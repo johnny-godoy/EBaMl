@@ -8,7 +8,8 @@ import enum
 import inspect
 import re
 from collections.abc import Callable, Mapping, Sequence
-from typing import Protocol, cast, runtime_checkable
+from types import NoneType, UnionType
+from typing import Protocol, TypeAliasType, Union, cast, get_args, get_origin, runtime_checkable
 
 import attrs
 import numpy as np
@@ -40,6 +41,10 @@ from ebaml.edit.history import HistoryKind, HistoryRow
 from ebaml.edit.model_view import interaction_names, term_view
 from ebaml.edit.selections import Selection
 from ebaml.mcp.model_store import ModelStore
+
+# ``int | None`` has the origin ``UnionType``, and ``Optional[int]`` or a union with a type alias has ``Union``.
+_UNION_ORIGINS = frozenset({Union, UnionType})
+_CLASS_NAMES = {NoneType: "None"}
 
 _KIND = "kind"
 _RECORD_TYPE = "type"
@@ -244,14 +249,31 @@ def list_bins(store: ModelStore, feature: str, revision: str = CURRENT) -> BinLi
 
 
 def _hint_text(hint: object) -> str:  # nosemgrep: ebaml-no-object-type -- the type hint of any field of an edit class
+    # The text is built from the parts of the hint, not from ``str(hint)``, because the text of a hint differs between
+    # Python versions: 3.15 writes a type alias with its module (``ebaml.core.custom_types.ClassLabel``).
     # nosemgrep: ebaml-polymorphism-not-type-branches -- the hint is a type of an attrs field, with no method to ask
-    if isinstance(hint, type) and issubclass(hint, enum.StrEnum):
+    if isinstance(hint, TypeAliasType) or get_origin(hint) in _UNION_ORIGINS:
+        # a type alias such as ClassLabel means nothing to a client, so the help shows the types that it stands for
+        members = (hint.__value__,) if isinstance(hint, TypeAliasType) else get_args(hint)
+        return " | ".join(_hint_text(member) for member in members)
+    if isinstance(hint, type):
+        return _class_text(hint)
+    return str(hint)
+
+
+def _class_text(hint: type) -> str:
+    """Name a class of a type hint as the help shows it.
+
+    Returns
+    -------
+    str
+        The allowed values of an enum, ``selection`` for a selection, ``None`` for the type of ``None``, or the name.
+
+    """
+    if issubclass(hint, enum.StrEnum):
         # the allowed values are the part of the help that tells a client what to send
         return " | ".join(repr(member.value) for member in hint)
-    if isinstance(hint, type):
-        return "selection" if issubclass(hint, Selection) else hint.__name__
-    # a type alias such as ClassLabel means nothing to a client, so the help shows the types that it stands for
-    return str(hint).replace("typing.", "").replace("ClassLabel", str(ClassLabel.__value__))
+    return "selection" if issubclass(hint, Selection) else _CLASS_NAMES.get(hint, hint.__name__)
 
 
 @runtime_checkable
