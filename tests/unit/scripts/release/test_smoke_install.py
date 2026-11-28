@@ -104,7 +104,7 @@ def test_install_command_installs_a_file_without_extras(tmp_path: Path) -> None:
 def test_the_steps_run_in_order_and_the_smoke_test_gets_a_clean_environment(fake_run: FakeRun) -> None:
     assert smoke_install.main(["ebaml==1.2.3", "1.2.3"]) == 0
     create, install, smoke = fake_run.calls
-    assert create.command[:4] == ["/bin/uv", "venv", "--python", "3.13"]
+    assert create.command[:4] == ["/bin/uv", "venv", "--python", smoke_install.RUNNING_PYTHON]
     assert install.command[:3] == ["/bin/uv", "pip", "install"]
     assert smoke.command[1:3] == ["-I", "-c"]
     assert smoke.command[-1] == "1.2.3"
@@ -113,6 +113,12 @@ def test_the_steps_run_in_order_and_the_smoke_test_gets_a_clean_environment(fake
     assert smoke.cwd == Path(smoke.env["HOME"])
     assert create.env is None
     assert install.env is None
+
+
+def test_the_clean_environment_uses_the_python_version_that_the_caller_names(fake_run: FakeRun) -> None:
+    assert smoke_install.main(["ebaml==1.2.3", "1.2.3", "--python", "3.12"]) == 0
+    create, _, _ = fake_run.calls
+    assert create.command[:4] == ["/bin/uv", "venv", "--python", "3.12"]
 
 
 def test_a_failed_step_stops_with_its_output(fake_run: FakeRun) -> None:
