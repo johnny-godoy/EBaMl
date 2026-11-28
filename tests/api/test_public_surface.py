@@ -6,10 +6,10 @@ Update the snapshot with ``EBAML_UPDATE_SNAPSHOTS=1 uv run pytest tests/api --no
 """
 
 import enum
-import importlib
 import inspect
 import os
 import re
+import sys
 from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import TypeAliasType
@@ -35,11 +35,9 @@ _DOTTED_NAME = re.compile(r"\b((?:[A-Za-z_]\w*\.)+)([A-Za-z_]\w*)\b")
 
 
 def _alias_name(match: re.Match[str]) -> str:
+    # a hint names a module that ebaml has loaded, so the lookup reads sys.modules and imports nothing
     module_name, name = match.group(1).rstrip("."), match.group(2)
-    try:
-        target = getattr(importlib.import_module(module_name), name, None)
-    except ImportError:
-        return match.group(0)
+    target = getattr(sys.modules.get(module_name), name, None)
     return name if isinstance(target, TypeAliasType) else match.group(0)
 
 
