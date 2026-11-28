@@ -90,12 +90,20 @@ ruleset makes no other use of the bypass. Add a required review when a second ma
 
 | What | When it runs | State |
 | --- | --- | --- |
-| Tests, coverage, mutation testing | Each pull request. | Linux, Python 3.13. |
-| Clean install of the wheel and the sdist | Each release. | Linux, Python 3.13. |
-| Install with the newest and the lowest dependencies | Each week. | Linux, Python 3.13. |
-| Other operating systems and Python versions | Planned before 1.0.0. | The plan `docs/plans/stable-api.md` lists them. |
+| Tests with coverage | Each pull request. | Linux, Python 3.14. |
+| Tests without coverage | Each pull request. | Linux, Python 3.12. |
+| Tests without coverage | Each push to `main`. | Linux, Python 3.12 and 3.13. |
+| Tests without coverage | Each week. | Linux, Python 3.12, 3.13 and 3.14. |
+| Mutation testing | Each pull request. | Linux, Python 3.13. |
+| Tests on the next CPython pre-release | Each week. It does not gate. | Linux, Python 3.15. |
+| Clean install of the wheel and the sdist | Each release. | Linux, Python 3.12, 3.13 and 3.14. |
+| Install with the newest and the lowest dependencies | Each week. | Linux, Python 3.12, 3.13 and 3.14. |
+| Other operating systems | Planned before 1.0.0. | The plan `docs/plans/stable-api.md` lists them. |
 
-`requires-python` is `>=3.13`. The tests cover Python 3.13 only, so a later version is not tested yet.
+`requires-python` is `>=3.12`, and the classifiers name 3.12, 3.13 and 3.14. A release needs a green CI run of `main`,
+which tests each of these versions. `tests/contract/test_python_versions.py` fails when the classifiers, `requires-python`
+and the matrices of the workflows name different versions. To add a version, add its classifier and add it to each
+matrix that the test reads.
 
 The documentation site shows the state of `main`. Each version has its entry in the [changelog](changelog.md).
 
