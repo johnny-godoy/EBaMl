@@ -10,14 +10,16 @@ classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",
     "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
     "Typing :: Typed",
 ]
 authors = [
     { name = "Johnny Godoy", email = "johnny.godoy@ing.uchile.cl" }
 ]
-requires-python = ">=3.13"
+requires-python = ">=3.12"
 dependencies = [
     "attrs>=26.1.0",
     # The wheel ships a baml_sdk that names its toolchain, and baml-bridge refuses another one. baml.toml pins the same
@@ -122,7 +124,7 @@ fix = true
 preview = true
 line-length = 120
 src = ["src"]
-target-version = "py313"
+target-version = "py312"
 unsafe-fixes = true
 
 [tool.ruff.format]
@@ -343,6 +345,9 @@ forbidden_modules = ["ebaml.core", "ebaml.graphs", "ebaml.edit", "ebaml.local", 
 [tool.pyrefly]
 # The strict preset reports implicit `Any` in parameters, lambdas, attributes, empty containers and type arguments.
 preset = "strict"
+# Check the code against the lowest Python version that the package supports, so a newer name of the standard library
+# fails here and not on the users of that version.
+python-version = "3.12"
 # The repository root holds the `scripts` and `tests` packages. A config turns off the guessed fallback search path.
 search-path = ["src", "."]
 

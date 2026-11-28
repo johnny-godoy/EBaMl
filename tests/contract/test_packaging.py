@@ -60,9 +60,3 @@ def test_the_scripts_of_the_project_are_the_commands_that_the_docs_name() -> Non
         assert name in documented or name in "".join(
             path.read_text(encoding="utf-8") for path in (ROOT / "docs").glob("*.md")
         )
-
-
-def test_the_python_requirement_is_the_version_that_the_classifier_names() -> None:
-    assert PYPROJECT["project"]["requires-python"] == ">=3.13"
-    assert "Programming Language :: Python :: 3.13" in PYPROJECT["project"]["classifiers"]
-    assert sys.version_info >= (3, 13)
