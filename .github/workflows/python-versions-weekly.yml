@@ -1,0 +1,95 @@
+name: Python versions (weekly)
+
+# A pull request tests the oldest and the newest Python version that the package supports, and a push to main tests
+# every version (ci.yml). This run tests every version each week, and the next CPython pre-release too, so a change of
+# the runner image or of the interpreters shows before the next merge. It opens an issue when a supported version
+# fails, and it adds a comment to that issue on later runs while the issue stays open.
+#
+# The pre-release job reports and does not gate: a dependency can lack a wheel for a pre-release for months. Its result
+# is in the summary of the run. When CPython releases it, add the version to the classifiers of pyproject.toml, to the
+# matrices of the workflows, and move this job to the next pre-release (tests/contract/test_python_versions.py).
+on:
+  schedule:
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  # Offline BAML tests run on a scripted client; the key is only read when a request is sent.
+  OPENROUTER_API_KEY: unused
+
+jobs:
+  pytest:
+    name: pytest (Python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false # a failure on one version must not hide the result of the others
+      matrix:
+        # tests/contract/test_python_versions.py checks that these are the versions that pyproject.toml claims.
+        python: ["3.12", "3.13", "3.14"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+        with:
+          python: ${{ matrix.python }}
+      - name: Run the unit, integration, API and contract tests
+        run: |
+          uv run python --version
+          uv run pytest --color=no --no-cov tests/unit tests/integration tests/api tests/contract
+
+  pre-release:
+    name: pytest (Python pre-release ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45 # a dependency with no wheel for the pre-release builds from source
+    continue-on-error: true
+    strategy:
+      matrix:
+        python: ["3.15"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+        with:
+          python: ${{ matrix.python }}
+      - name: Run the unit, integration, API and contract tests
+        run: |
+          uv run python --version
+          uv run pytest --color=no --no-cov tests/unit tests/integration tests/api tests/contract
+      - name: Write the result to the summary of the run
+        if: always()
+        env:
+          RESULT: ${{ job.status }}
+          PYTHON: ${{ matrix.python }}
+        run: |
+          echo "Python $PYTHON (pre-release): $RESULT. This job does not gate." >> "$GITHUB_STEP_SUMMARY"
+
+  report:
+    name: report
+    needs: [pytest]
+    if: failure()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Open an issue, or comment on the open one
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          echo "The weekly test of the supported Python versions failed. Run: $run_url" > /tmp/issue.md
+          open=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search 'in:title "Weekly Python versions check"' \
+            --json number --jq '.[0].number // empty')
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --repo "$GITHUB_REPOSITORY" --body-file /tmp/issue.md
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "Weekly Python versions check failed ($(date -u +%F))" \
+              --body-file /tmp/issue.md
+          fi

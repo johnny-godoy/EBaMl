@@ -2,7 +2,8 @@ name: Install check (weekly)
 
 # A user installs the newest release of each dependency that the requirements allow, and the lockfile hides what that
 # release does. This run builds the wheel from main every week and installs it in a clean environment two ways, as a
-# user gets it (the newest releases) and with the oldest release that each direct requirement allows (the lower bounds).
+# user gets it (the newest releases) and with the oldest release that each direct requirement allows (the lower bounds),
+# on each Python version that the package supports.
 # Each install runs the smoke test of scripts/release/smoke_install.py. It opens an issue when one fails, and it adds a comment
 # to that issue on later runs while the issue stays open, so one open problem gives one issue.
 on:
@@ -19,13 +20,15 @@ defaults:
 
 jobs:
   install:
-    name: install (${{ matrix.resolution }})
+    name: install (${{ matrix.resolution }}, Python ${{ matrix.python }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
         resolution: [highest, lowest-direct]
+        # tests/contract/test_python_versions.py checks that these are the versions that pyproject.toml claims.
+        python: ["3.12", "3.13", "3.14"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup # the wheel must contain the generated baml_sdk
@@ -34,7 +37,7 @@ jobs:
         run: |
           version="$(uv version --short --frozen)"
           uv run --frozen --only-group dist python -m scripts.release.smoke_install dist/*.whl "$version" \
-            --extras mcp --resolution "${{ matrix.resolution }}"
+            --extras mcp --resolution "${{ matrix.resolution }}" --python "${{ matrix.python }}"
 
   report:
     name: report

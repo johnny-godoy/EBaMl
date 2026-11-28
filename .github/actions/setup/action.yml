@@ -1,6 +1,9 @@
 name: Setup
 description: Install uv, the BAML toolchain, the project environment, and generate the BAML SDK
 inputs:
+  python:
+    description: The Python version of the project environment. Empty takes the version of `.python-version`.
+    default: ""
   generate:
     description: Run `baml generate` (src/baml_sdk is gitignored, so anything importing ebaml needs it)
     default: "true"
@@ -11,6 +14,8 @@ runs:
       with:
         enable-cache: true
         cache-dependency-glob: uv.lock
+        # Sets UV_PYTHON for the next steps, so `uv sync` and `uv run` use this version. Empty keeps `.python-version`.
+        python-version: ${{ inputs.python }}
     - name: Install BAML toolchain
       shell: bash
       # The installer takes the newest toolchain unless it gets a version. A toolchain newer than the baml-bridge of

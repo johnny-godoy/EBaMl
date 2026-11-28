@@ -36,6 +36,7 @@ NOT_GATES = {
     "docs changes": "decides whether the docs build runs, and has no check of its own to pass",
     "mutant plan": "splits the mutation run into parts, and the gate `mutation` sums up the result",
     "mutant part ${{ matrix.part }}": "one part of the mutation run, and the gate `mutation` sums up the parts",
+    "pytest (Python ${{ matrix.python }})": "one Python version, and the gate `versions` sums up the versions",
     "progress": "writes the progress comment, so it is not a result",
     "report": "writes the final report, so it is not a result",
     "deploy": "publishes the site after a merge, so it never runs on a pull request",

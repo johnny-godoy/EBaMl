@@ -74,7 +74,7 @@ def test_the_progress_comment_counts_the_gates_that_it_waits_for(
     monkeypatch.setenv("GITHUB_RUN_ID", "1")
     states = ci_report.gate_states([check_run("docs build", "completed", "failure")], "pull_request")
     text = ci_report.render_progress(states, {"docs": "the docs failed"})
-    assert "CI in progress: 1 of 13 gates finished, 1 failed" in text
+    assert "CI in progress: 1 of 14 gates finished, 1 failed" in text
     assert "### ❌ docs build" in text
     assert "not started" in text
 
@@ -94,7 +94,7 @@ def test_the_final_report_names_a_failed_gate_of_another_workflow(
     monkeypatch.setenv("GITHUB_RUN_ID", "1")
     ci_report.assemble()
     text = (tmp_path / "comment.md").read_text()
-    assert "CI failed: 1 of 13 gates" in text
+    assert "CI failed: 1 of 14 gates" in text
     assert "[job log](https://example.test/title)" in text
 
 
@@ -171,3 +171,22 @@ def test_a_download_that_is_not_a_zip_archive_does_not_stop_the_watch(
 ) -> None:
     _report_artifacts(ci_report, monkeypatch, b"not a zip archive")
     assert not ci_report.download_report("semgrep")
+
+
+def test_a_failed_python_version_reports_its_failing_tests(
+    ci_report: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    (tmp_path / "pytest.log").write_text("FAILED tests/unit/ebaml/test_x.py::test_y - AssertionError\n")
+    monkeypatch.setattr(ci_report, "LOGS", tmp_path)
+    annotations: list[str] = []
+
+    def record(file: str, line: int | str, message: str) -> None:
+        annotations.append(f"{file}:{line}: {message}")
+
+    monkeypatch.setattr(ci_report, "annotate", record)
+    report = ci_report.versions()
+    assert "**Failing tests**" in report
+    assert "tests/unit/ebaml/test_x.py::test_y" in report
+    assert annotations[0].startswith("tests/unit/ebaml/test_x.py:1: FAILED")
