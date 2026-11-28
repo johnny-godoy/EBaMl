@@ -16,6 +16,7 @@ Run it from the repo root: ``uv run python -m scripts.architecture.layout``.
 """
 
 import ast
+import fnmatch
 import sys
 import tomllib
 from collections import Counter
@@ -223,7 +224,7 @@ def banned_file_problems(files: Iterable[Path], banned: Mapping[str, str]) -> li
         f"{path.as_posix()}: a banned file ({glob}). Use {use} instead (.claude/rules/libraries.md)."
         for path in files
         for glob, use in banned.items()
-        if path.full_match(glob) or ("/" not in glob and path.match(glob))
+        if fnmatch.fnmatchcase(path.as_posix(), glob) or ("/" not in glob and path.match(glob))
     ]
 
 
