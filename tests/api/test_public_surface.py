@@ -22,11 +22,40 @@ SNAPSHOT = Path(__file__).parent / "public_api.json"
 
 # the repr of a default value that is an object or a function holds its address, which changes in each process
 _ADDRESS = re.compile(r" at 0x[0-9a-f]+")
+# Each supported Python version must give one text. The standard library moves a class into a private module in some
+# versions (``pathlib.Path`` is ``pathlib._local.Path`` in 3.13), and ``typing`` writes ``Union[E, str]`` before 3.14
+# and ``E | str`` from 3.14. So the snapshot writes the public module and the ``|`` form.
+_PRIVATE_MODULES = re.compile(r"\bpathlib\._local\.")
+_UNION = "Union["
+
+
+def _union_as_operator(text: str) -> str:
+    start = text.find(_UNION)
+    if start == -1:
+        return text
+    depth, member_start = 1, start + len(_UNION)
+    members: list[str] = []
+    for position, character in enumerate(text[member_start:], start=member_start):
+        if character == "[":
+            depth += 1
+        elif character == "]":
+            depth -= 1
+        if depth == 0 or (depth == 1 and character == ","):
+            members.append(text[member_start:position].strip())
+            member_start = position + 1
+        if depth == 0:
+            union = " | ".join(_union_as_operator(member) for member in members)
+            return text[:start] + union + _union_as_operator(text[position + 1 :])
+    return text
+
+
+def _public_text(text: str) -> str:
+    return _union_as_operator(_PRIVATE_MODULES.sub("pathlib.", text))
 
 
 def _signature(target: Callable[..., object]) -> str | None:
     try:
-        return _ADDRESS.sub("", str(inspect.signature(target)))
+        return _public_text(_ADDRESS.sub("", str(inspect.signature(target))))
     except (TypeError, ValueError):
         return None
 
@@ -57,7 +86,7 @@ def describe(name: str, target: object) -> dict[str, object]:
             entry["kind"] = "enum"
             entry["members"] = [member.name for member in target]
         if attrs.has(target):
-            entry["fields"] = [f"{field.name}: {field.type}" for field in attrs.fields(target)]
+            entry["fields"] = [_public_text(f"{field.name}: {field.type}") for field in attrs.fields(target)]
         if issubclass(target, BaseException):
             entry["kind"] = "exception"
         entry["signature"] = _signature(target)

@@ -36,7 +36,7 @@
       "class_label: ClassLabel | None"
     ],
     "kind": "class",
-    "signature": "(feature: str, selection: ebaml.edit.selections.Selection, to: Union[E, str], class_label: ClassLabel | None = None) -> None"
+    "signature": "(feature: str, selection: ebaml.edit.selections.Selection, to: E | str, class_label: ClassLabel | None = None) -> None"
   },
   "AssignScores": {
     "bases": [
@@ -722,14 +722,14 @@
       "object"
     ],
     "fields": [
-      "path: <class 'pathlib._local.Path'>",
+      "path: <class 'pathlib.Path'>",
       "commit_count: <class 'int'>",
       "sample_count: <class 'int'>",
       "synthetic_samples: <class 'bool'>",
       "left_out: tuple[str, ...]"
     ],
     "kind": "class",
-    "signature": "(path: pathlib._local.Path, commit_count: int, sample_count: int, synthetic_samples: bool, left_out: tuple[str, ...]) -> None"
+    "signature": "(path: pathlib.Path, commit_count: int, sample_count: int, synthetic_samples: bool, left_out: tuple[str, ...]) -> None"
   },
   "GraphImageOptions": {
     "bases": [
@@ -855,7 +855,7 @@
       "reviewed: <class 'bool'>"
     ],
     "kind": "class",
-    "signature": "(id: str, short_id: str, sequence: int, time: datetime.datetime, kind: Union[E, str], feature: str | None, edit_type: str | None, description: str, reason: str, reviewed: bool) -> None"
+    "signature": "(id: str, short_id: str, sequence: int, time: datetime.datetime, kind: E | str, feature: str | None, edit_type: str | None, description: str, reason: str, reviewed: bool) -> None"
   },
   "Interpolate": {
     "bases": [
@@ -1159,7 +1159,7 @@
       "class_label: ClassLabel | None"
     ],
     "kind": "class",
-    "signature": "(feature: str, direction: Union[E, str], selection: ebaml.edit.selections.Selection = NOTHING, class_label: ClassLabel | None = None) -> None"
+    "signature": "(feature: str, direction: E | str, selection: ebaml.edit.selections.Selection = NOTHING, class_label: ClassLabel | None = None) -> None"
   },
   "Monotonize": {
     "bases": [
@@ -1173,7 +1173,7 @@
       "class_label: ClassLabel | None"
     ],
     "kind": "class",
-    "signature": "(feature: str, direction: Union[E, str], selection: ebaml.edit.selections.Selection = NOTHING, class_label: ClassLabel | None = None) -> None"
+    "signature": "(feature: str, direction: E | str, selection: ebaml.edit.selections.Selection = NOTHING, class_label: ClassLabel | None = None) -> None"
   },
   "MulticlassClassifier": {
     "bases": [
