@@ -1,5 +1,14 @@
 # EBaMl
 
+[![PyPI](https://img.shields.io/pypi/v/ebaml)](https://pypi.org/project/ebaml/)
+[![Python versions](https://img.shields.io/pypi/pyversions/ebaml)](https://pypi.org/project/ebaml/)
+[![CI](https://github.com/johnny-godoy/EBaMl/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/johnny-godoy/EBaMl/actions/workflows/ci.yml)
+[![Docs](https://github.com/johnny-godoy/EBaMl/actions/workflows/docs.yml/badge.svg?branch=main)](https://johnny-godoy.github.io/EBaMl/)
+[![Proofs](https://github.com/johnny-godoy/EBaMl/actions/workflows/proofs.yml/badge.svg?branch=main)](https://github.com/johnny-godoy/EBaMl/actions/workflows/proofs.yml)
+[![License: MIT](https://img.shields.io/github/license/johnny-godoy/EBaMl)](https://github.com/johnny-godoy/EBaMl/blob/main/LICENSE)
+[![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
+[![uv](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/uv/main/assets/badge/v0.json)](https://github.com/astral-sh/uv)
+
 <!-- --8<-- [start:intro] -->
 EBaMl explains an [Explainable Boosting Machine](https://johnny-godoy.github.io/EBaMl/what-is-an-ebm/#ebm) (EBM) in plain words. An EBM is a
 [glass-box model](https://johnny-godoy.github.io/EBaMl/what-is-an-ebm/#glass-box-model) for tabular data: it adds one learned
