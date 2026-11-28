@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!-- scriv-insert-here -->
 
+<a id='changelog-0.16.0'></a>
+## [0.16.0] - 2026-11-28
+
+### Added
+
+- `DescribeEBMRequest(render_timing=...)` chooses when `describe_ebm` renders its graphs. `RenderTiming.BEFORE_REQUESTS`, the default, renders every graph before the first request, so a graph that cannot fit the token budget fails before the LLM is paid. `RenderTiming.WITH_REQUESTS` renders each graph while the other requests wait for the LLM, which is 8 % faster on a model with 100 features and 1024 bins when each reply takes 100 ms.
+
+### Changed
+
+- The graph text is 40 to 58 % faster on every model of the performance benchmark, for example 1.31 s to 0.58 s for the 100 graphs of a model with 1024 bins, so `describe_ebm`, `describe_graph` and the graph tools of the MCP server wait less. Each text stays the same.
+- `edit_effect` predicts each set of rows once for each model: 0.47 s to 0.22 s for an edit of a model with 100 features, and 69 ms to 49 ms for the `get_edit_effect` tool. The numbers stay the same.
+- `explain_instance_async` computes the facts, and `describe_ebm_async` renders the graphs, in a thread, so the event loop serves other work meanwhile. The facts blocked the loop for up to 0.6 s on a model with 500 features.
+- `import ebaml` loads skops only at the first save, which is about 0.25 s less at each start of a process.
+
+- The graph text of a model with many bins is 20 to 35 % faster, for example 633 ms to 446 ms for the 100 graphs of a model with 1024 bins, so `describe_ebm`, `describe_graph` and the graph tools of the MCP server wait less. Each text stays the same.
+- `edit_effect` scores the rows once for each model: an edit of a model with 100 features and its effect take 153 ms instead of 272 ms. The numbers stay the same.
+- `import ebaml` loads OR-Tools only at the first MIP search, which is about 0.1 s less at each start of a process that computes no local explanation.
+
+- EBaMl requires `baml-bridge` 0.26.0 and the BAML toolchain 0.26. A source checkout must run `baml generate` with the toolchain 0.26, because the BAML files use its syntax.
+
 <a id='changelog-0.15.1'></a>
 ## [0.15.1] - 2026-11-28
 
