@@ -6,11 +6,13 @@ Update the snapshot with ``EBAML_UPDATE_SNAPSHOTS=1 uv run pytest tests/api --no
 """
 
 import enum
+import importlib
 import inspect
 import os
 import re
 from collections.abc import Callable, Mapping
 from pathlib import Path
+from typing import TypeAliasType
 
 import attrs
 import orjson
@@ -24,9 +26,21 @@ SNAPSHOT = Path(__file__).parent / "public_api.json"
 _ADDRESS = re.compile(r" at 0x[0-9a-f]+")
 # Each supported Python version must give one text. The standard library moves a class into a private module in some
 # versions (``pathlib.Path`` is ``pathlib._local.Path`` in 3.13), and ``typing`` writes ``Union[E, str]`` before 3.14
-# and ``E | str`` from 3.14. So the snapshot writes the public module and the ``|`` form.
+# and ``E | str`` from 3.14. 3.15 writes a type alias with its module (``ebaml.core.custom_types.ClassLabel``), and
+# the versions before it write its name only. So the snapshot writes the public module, the ``|`` form and the name of
+# an alias.
 _PRIVATE_MODULES = re.compile(r"\bpathlib\._local\.")
 _UNION = "Union["
+_DOTTED_NAME = re.compile(r"\b((?:[A-Za-z_]\w*\.)+)([A-Za-z_]\w*)\b")
+
+
+def _alias_name(match: re.Match[str]) -> str:
+    module_name, name = match.group(1).rstrip("."), match.group(2)
+    try:
+        target = getattr(importlib.import_module(module_name), name, None)
+    except ImportError:
+        return match.group(0)
+    return name if isinstance(target, TypeAliasType) else match.group(0)
 
 
 def _union_as_operator(text: str) -> str:
@@ -50,7 +64,7 @@ def _union_as_operator(text: str) -> str:
 
 
 def _public_text(text: str) -> str:
-    return _union_as_operator(_PRIVATE_MODULES.sub("pathlib.", text))
+    return _union_as_operator(_DOTTED_NAME.sub(_alias_name, _PRIVATE_MODULES.sub("pathlib.", text)))
 
 
 def _signature(target: Callable[..., object]) -> str | None:
