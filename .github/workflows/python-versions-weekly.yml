@@ -33,7 +33,7 @@ jobs:
       fail-fast: false # a failure on one version must not hide the result of the others
       matrix:
         # tests/contract/test_python_versions.py checks that these are the versions that pyproject.toml claims.
-        python: ["3.12", "3.13", "3.14"]
+        python: ["3.12", "3.13", "3.14", "3.15"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
@@ -51,7 +51,7 @@ jobs:
     continue-on-error: true
     strategy:
       matrix:
-        python: ["3.15"]
+        python: ["3.16"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
