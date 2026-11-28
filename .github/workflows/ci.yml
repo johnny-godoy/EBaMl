@@ -25,7 +25,8 @@ env:
 # Fail-fast order: cheap static gates first, in parallel; slower dynamic gates only run once those pass.
 #   changes: decides which gates a pull request needs (dorny/paths-filter); a push to main runs every gate but mutation
 #   stage 1: prek, trufflehog, semgrep, trivy
-#   stage 2: baml, pytest (need prek only, so they start while the scanners still run)
+#   stage 2: baml, pytest, pytest-versions (need prek only, so they start while the scanners still run). pytest runs the
+#            newest Python version with the coverage gate, pytest-versions the other versions; see the comment there
 #   stage 3: mutation (needs every gate above; slowest). Pull requests only: only the lines changed against the base
 #            run, split into parts of about 400 lines, one job for each part (mutation-plan, mutation-shards: the jobs `mutant plan` and `mutant part`). The job
 #            `mutation` sums up the parts under the name that the ruleset requires. A push to main skips it, because its
@@ -255,6 +256,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
+        with:
+          python: "3.14" # the newest Python version that the package supports; pytest-versions runs the others
       - name: Run tests
         # pyproject addopts adds --cov; branch coverage with fail_under = 100 fails the run below 100%, for the unit tests
         run: |
@@ -274,6 +277,57 @@ jobs:
         if: failure()
         with:
           gate: pytest
+
+  # The other supported Python versions run every suite but the docs examples, without coverage: the coverage gate
+  # above measures the newest version. A pull request pays for runner time on each push, so it runs the oldest version
+  # only, and the coverage job above runs the newest. A push to main runs every version, and the release needs a green
+  # CI run of main. python-versions-weekly.yml runs every version and the next pre-release each week.
+  # tests/contract/test_python_versions.py checks that these versions are the versions that pyproject.toml claims.
+  pytest-versions:
+    name: pytest (Python ${{ matrix.python }})
+    needs: [changes, prek]
+    if: needs.changes.outputs.python == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false # a failure on one version must not hide the result of the others
+      matrix:
+        python: ["3.12", "3.13"]
+        event: ["${{ github.event_name }}"]
+        exclude:
+          - python: "3.13"
+            event: pull_request
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+        with:
+          python: ${{ matrix.python }}
+      - name: Run the unit, integration, API and contract tests
+        run: |
+          mkdir -p "$CI_LOGS"
+          uv run python --version
+          uv run pytest --color=no --no-cov tests/unit tests/integration tests/api tests/contract 2>&1 | tee "$CI_LOGS/pytest.log"
+      - uses: ./.github/actions/failure-report
+        if: failure()
+        with:
+          gate: versions
+          suffix: -${{ matrix.python }} # each version uploads its own artifact; two jobs cannot share a name
+
+  # The ruleset requires this name, so it stays the name of one job that sums up the versions.
+  pytest-versions-summary:
+    name: pytest (every Python version)
+    needs: [pytest-versions]
+    # A skipped matrix (no Python file changed) passes. `!cancelled()` is false only when the whole run is cancelled.
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fail unless every version passed or was skipped
+        env:
+          RESULT: ${{ needs.pytest-versions.result }}
+        run: |
+          echo "Result of the Python versions: $RESULT"
+          [ "$RESULT" = success ] || [ "$RESULT" = skipped ]
 
   mutation-plan:
     name: mutant plan # not `mutation ...`: the progress comment reads the jobs whose names start with a gate id
@@ -301,7 +355,7 @@ jobs:
 
   mutation-shards:
     name: mutant part ${{ matrix.part }}
-    needs: [changes, mutation-plan, prek, trufflehog, semgrep, trivy, baml, pytest]
+    needs: [changes, mutation-plan, prek, trufflehog, semgrep, trivy, baml, pytest, pytest-versions]
     # A skipped gate does not block this job, so a failed or cancelled gate must be named. Without `!cancelled()` the
     # default `success()` would skip the job whenever any gate is skipped.
     if: >-
@@ -384,7 +438,7 @@ jobs:
   report:
     name: report
     if: always()
-    needs: [changes, prek, trufflehog, semgrep, trivy, baml, pytest, mutation, progress] # progress ends first, so it cannot overwrite the report
+    needs: [changes, prek, trufflehog, semgrep, trivy, baml, pytest, pytest-versions-summary, mutation, progress] # progress ends first, so it cannot overwrite the report
     runs-on: ubuntu-latest
     timeout-minutes: 25 # the report waits up to 15 minutes for the gates of the other workflows
     permissions:

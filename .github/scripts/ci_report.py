@@ -96,6 +96,7 @@ GATES = [
     Gate("trivy", "trivy", "trivy (vulnerabilities, secrets, misconfig)", "always"),
     Gate("baml", "baml check + test", "BAML fmt, check, test", "always"),
     Gate("pytest", "pytest (100% coverage)", "pytest + 100% coverage", "always"),
+    Gate("versions", "pytest (every Python version)", "pytest on the other Python versions", "always"),
     Gate("mutation", "mutation (changed modules, 100% score)", "mutation score 100%", "always"),
     Gate("docs", "docs build", "docs build", "always"),
     Gate("site", "docs site checks", "docs site checks (accessibility, links, HTML, layout, performance)", "always"),
@@ -424,6 +425,20 @@ def pytest() -> str:
     return "\n\n".join(parts)
 
 
+def versions() -> str:
+    """Report the failing tests of one of the other Python versions.
+
+    The job of each version writes the same ``pytest.log`` as the gate ``pytest``, with no coverage table.
+
+    Returns
+    -------
+    str
+        The markdown with the failure and how to fix it.
+
+    """
+    return pytest()
+
+
 def mutation() -> str:
     """Report the mutants that survived.
 
@@ -463,7 +478,7 @@ def mutation() -> str:
     )
 
 
-BUILDERS = {fn.__name__: fn for fn in (prek, trufflehog, semgrep, trivy, baml, pytest, mutation)}
+BUILDERS = {fn.__name__: fn for fn in (prek, trufflehog, semgrep, trivy, baml, pytest, versions, mutation)}
 
 
 def snippet(gate: str) -> None:
