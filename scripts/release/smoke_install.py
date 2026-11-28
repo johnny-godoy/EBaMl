@@ -24,6 +24,8 @@ import cyclopts
 
 from scripts.fixed_command import run_fixed
 
+RUNNING_PYTHON = f"{sys.version_info.major}.{sys.version_info.minor}"
+
 SMOKE_PROGRAM = """
 import importlib.metadata
 import shutil
@@ -159,6 +161,7 @@ def smoke_install(
     *,
     extras: Sequence[str] = (),
     resolution: Literal["highest", "lowest-direct"] = "highest",
+    python: str = RUNNING_PYTHON,
 ) -> int:
     """Install a distribution in a clean environment and test the installed package.
 
@@ -172,6 +175,9 @@ def smoke_install(
         The optional dependency groups to install with the package, for example ``mcp``.
     resolution : Literal["highest", "lowest-direct"]
         Which release of each dependency to install. ``"lowest-direct"`` tests the lower bounds of the requirements.
+    python : str
+        The Python version of the clean environment, for example ``3.12``. The default is the version that runs this
+        script. CI runs the smoke test once for each version that the package supports.
 
     Returns
     -------
@@ -193,7 +199,7 @@ def smoke_install(
         environment = workspace / "venv"
         home = workspace / "home"
         home.mkdir()
-        _run([uv, "venv", "--python", "3.13", str(environment)], environment=None, working_directory=workspace)
+        _run([uv, "venv", "--python", python, str(environment)], environment=None, working_directory=workspace)
         _run(
             install_command(uv, environment, requirement, extras, resolution),
             environment=None,
