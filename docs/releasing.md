@@ -90,17 +90,17 @@ ruleset makes no other use of the bypass. Add a required review when a second ma
 
 | What | When it runs | State |
 | --- | --- | --- |
-| Tests with coverage | Each pull request. | Linux, Python 3.14. |
+| Tests with coverage | Each pull request. | Linux, Python 3.15. |
 | Tests without coverage | Each pull request. | Linux, Python 3.12. |
-| Tests without coverage | Each push to `main`. | Linux, Python 3.12 and 3.13. |
-| Tests without coverage | Each week. | Linux, Python 3.12, 3.13 and 3.14. |
+| Tests without coverage | Each push to `main`. | Linux, Python 3.12, 3.13, 3.14 and 3.15. |
+| Tests without coverage | Each week. | Linux, Python 3.12, 3.13, 3.14 and 3.15. |
 | Mutation testing | Each pull request. | Linux, Python 3.13. |
-| Tests on the next CPython pre-release | Each week. It does not gate. | Linux, Python 3.15. |
-| Clean install of the wheel and the sdist | Each release. | Linux, Python 3.12, 3.13 and 3.14. |
-| Install with the newest and the lowest dependencies | Each week. | Linux, Python 3.12, 3.13 and 3.14. |
+| Tests on the next CPython pre-release | Each week. It does not gate. | Linux, Python 3.16. |
+| Clean install of the wheel and the sdist | Each release. | Linux, Python 3.12, 3.13, 3.14 and 3.15. |
+| Install with the newest and the lowest dependencies | Each week. | Linux, Python 3.12, 3.13, 3.14 and 3.15. |
 | Other operating systems | Planned before 1.0.0. | The plan `docs/plans/stable-api.md` lists them. |
 
-`requires-python` is `>=3.12`, and the classifiers name 3.12, 3.13 and 3.14. A release needs a green CI run of `main`,
+`requires-python` is `>=3.12`, and the classifiers name 3.12, 3.13, 3.14 and 3.15. A release needs a green CI run of `main`,
 which tests each of these versions. `tests/contract/test_python_versions.py` fails when the classifiers, `requires-python`
 and the matrices of the workflows name different versions. To add a version, add its classifier and add it to each
 matrix that the test reads.

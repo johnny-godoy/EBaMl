@@ -28,7 +28,7 @@ jobs:
       matrix:
         resolution: [highest, lowest-direct]
         # tests/contract/test_python_versions.py checks that these are the versions that pyproject.toml claims.
-        python: ["3.12", "3.13", "3.14"]
+        python: ["3.12", "3.13", "3.14", "3.15"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup # the wheel must contain the generated baml_sdk

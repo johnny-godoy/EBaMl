@@ -39,7 +39,7 @@ EBaMl will reach three goals:
 | 0.18.0 | Verified kernels: `EBMGraph.simplify` runs as compiled Lean code that a Lean proof covers, in an optional extra with one wheel for each platform, and the Python code stays as the fallback. | [lean-kernels](docs/plans/lean-kernels.md) | 0.16.0, 0.17.0 | Planned |
 | **1.0.0** | **Stable API.** No breaking change without a new MAJOR version. | [stable-api](docs/plans/stable-api.md) | 0.11.0, 0.12.0, 0.13.0, 0.14.0, 0.15.0, 0.16.0, 0.17.0, 0.18.0 | Planned |
 
-CI tests Linux with every Python version from 3.12 to 3.14. A pull request runs the oldest and the newest version, and
+CI tests Linux with every Python version from 3.12 to 3.15. A pull request runs the oldest and the newest version, and
 a push to `main` runs all of them. The plan of 0.18.0 builds the wheels of the kernels for each platform, and the plan
 of 1.0.0 adds the other operating systems. Each plan makes the package claim only what the matrix passes.
 

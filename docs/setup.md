@@ -6,7 +6,7 @@ description: Install EBaMl from PyPI or from a source checkout, set the API key 
 
 ## Requirements
 
-- Python 3.12, 3.13 or 3.14. CI tests each of them on Linux. Other operating systems are not tested yet.
+- Python 3.12, 3.13, 3.14 or 3.15. CI tests each of them on Linux. Other operating systems are not tested yet.
 - A package installer such as [pip](https://pip.pypa.io) or [uv](https://docs.astral.sh/uv/getting-started/installation/).
 - An API key for an LLM provider. The default is [OpenRouter](https://openrouter.ai)'s free router, which needs no
   paid plan. You can use another provider instead: see [Choosing the model](providers.md).
