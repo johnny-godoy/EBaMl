@@ -16,12 +16,14 @@ import skops.io
 
 from ebaml.core.ebm_classes import ExplainableBoostingClassifier, ExplainableBoostingRegressor
 from ebaml.graphs.ebm_graph import EBMGraph
-from tests.unit.ebaml.conftest import PandasFrame, frame_of_columns
+from tests.unit.ebaml.conftest import FitOptions, PandasFrame, frame_of_columns
 
 ROW_COUNT = 600
 FEATURES = ("age", "score", "group", "grade")
 # the feature types of the fixture: two continuous, one nominal, and one ordinal with its order
 FEATURE_TYPES = ["continuous", "continuous", "nominal", ["low", "mid", "high"]]
+# the fixture ``fit_ebm`` of ``tests/unit/ebaml/conftest.py``: it shares the fitted models of the mutation shards
+type FitEBM = Callable[..., ExplainableBoostingClassifier | ExplainableBoostingRegressor]
 
 
 @pytest.fixture(scope="module")
@@ -46,7 +48,7 @@ def edit_data() -> PandasFrame:
 
 
 @pytest.fixture(scope="module")
-def edit_ebm(edit_data: PandasFrame) -> ExplainableBoostingClassifier:
+def edit_ebm(edit_data: PandasFrame, fit_ebm: FitEBM) -> ExplainableBoostingClassifier:
     """Give a fitted binary classifier with pair terms, a missing bin and an ordinal feature.
 
     Returns
@@ -62,14 +64,21 @@ def edit_ebm(edit_data: PandasFrame) -> ExplainableBoostingClassifier:
         + (edit_data["grade"] == "high").to_numpy()
     )
     target = ((signal + random_generator.normal(size=ROW_COUNT)) > 0).astype(int)
-    model = ExplainableBoostingClassifier(interactions=2, random_state=0, outer_bags=4, feature_types=FEATURE_TYPES)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")  # interpret warns that the graphs do not show the missing values
-        return model.fit(edit_data, target)
+        model = fit_ebm(
+            edit_data,
+            target,
+            interactions=2,
+            random_state=0,
+            options=FitOptions(outer_bags=4, feature_types=FEATURE_TYPES),
+        )
+    assert isinstance(model, ExplainableBoostingClassifier)
+    return model
 
 
 @pytest.fixture(scope="module")
-def edit_regressor(edit_data: PandasFrame) -> ExplainableBoostingRegressor:
+def edit_regressor(edit_data: PandasFrame, fit_ebm: FitEBM) -> ExplainableBoostingRegressor:
     """Give a fitted regressor without pair terms.
 
     Returns
@@ -80,17 +89,24 @@ def edit_regressor(edit_data: PandasFrame) -> ExplainableBoostingRegressor:
     """
     random_generator = np.random.default_rng(4)
     target = 2 * np.nan_to_num(edit_data["age"].to_numpy()) + random_generator.normal(size=ROW_COUNT)
-    model = ExplainableBoostingRegressor(interactions=0, random_state=0, outer_bags=4, feature_types=FEATURE_TYPES)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        return model.fit(edit_data, target)
+        model = fit_ebm(
+            edit_data,
+            target,
+            interactions=0,
+            random_state=0,
+            options=FitOptions(regression=True, outer_bags=4, feature_types=FEATURE_TYPES),
+        )
+    assert isinstance(model, ExplainableBoostingRegressor)
+    return model
 
 
 MULTICLASS_CLASSES = ("low", "mid", "high")
 
 
 @pytest.fixture(scope="module")
-def multiclass_edit_ebm(edit_data: PandasFrame) -> ExplainableBoostingClassifier:
+def multiclass_edit_ebm(edit_data: PandasFrame, fit_ebm: FitEBM) -> ExplainableBoostingClassifier:
     """Give a fitted classifier with three classes, a pair term, a missing bin and an ordinal feature.
 
     Returns
@@ -106,14 +122,21 @@ def multiclass_edit_ebm(edit_data: PandasFrame) -> ExplainableBoostingClassifier
         + random_generator.normal(size=ROW_COUNT)
     )
     target = np.where(signal > 1, "high", np.where(signal < -1, "low", "mid"))
-    model = ExplainableBoostingClassifier(interactions=1, random_state=0, outer_bags=3, feature_types=FEATURE_TYPES)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        return model.fit(edit_data, target)
+        model = fit_ebm(
+            edit_data,
+            target,
+            interactions=1,
+            random_state=0,
+            options=FitOptions(outer_bags=3, feature_types=FEATURE_TYPES),
+        )
+    assert isinstance(model, ExplainableBoostingClassifier)
+    return model
 
 
 @pytest.fixture(scope="module")
-def gamchanger_ebm(edit_data: PandasFrame) -> ExplainableBoostingClassifier:
+def gamchanger_ebm(edit_data: PandasFrame, fit_ebm: FitEBM) -> ExplainableBoostingClassifier:
     """Give a model that GAM Changer can open: continuous and nominal features, a missing value and a pair term.
 
     Returns
@@ -126,10 +149,11 @@ def gamchanger_ebm(edit_data: PandasFrame) -> ExplainableBoostingClassifier:
     random_generator = np.random.default_rng(5)
     signal = np.nan_to_num(data["age"].to_numpy()) + (data["group"] == "x").to_numpy()
     target = ((signal + random_generator.normal(size=len(data))) > 0).astype(int)
-    model = ExplainableBoostingClassifier(interactions=1, random_state=0, outer_bags=2, feature_types=None)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        return model.fit(data, target)
+        model = fit_ebm(data, target, interactions=1, random_state=0, options=FitOptions(outer_bags=2))
+    assert isinstance(model, ExplainableBoostingClassifier)
+    return model
 
 
 @pytest.fixture(scope="module")

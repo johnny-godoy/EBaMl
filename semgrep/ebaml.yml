@@ -116,6 +116,27 @@ rules:
     paths:
       include: ["/tests/"]
 
+  - id: ebaml-shared-fixture-fits-through-cache
+    languages: [python]
+    severity: ERROR
+    message: >-
+      Fit the model of a shared fixture with the fixture fit_ebm (tests/unit/ebaml/conftest.py). Each mutant of the
+      mutation run starts the tests in a new process, and fit_ebm reads the fit from the cache that the shards share.
+      A direct fit runs again for every mutant, and a weekly mutation job then stops at its time limit.
+    patterns:
+      - pattern: $MODEL.fit(...)
+      - pattern-either:
+          - pattern-inside: |
+              @pytest.fixture
+              def $FIXTURE(...): ...
+          - pattern-inside: |
+              @pytest.fixture(...)
+              def $FIXTURE(...): ...
+      - pattern-not-inside: |
+          def fit_ebm(...): ...
+    paths:
+      include: ["/tests/unit/**/conftest.py"]
+
   - id: ebaml-asdict-recurse-false
     languages: [python]
     severity: ERROR

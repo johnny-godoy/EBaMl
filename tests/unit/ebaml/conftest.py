@@ -14,6 +14,7 @@ from collections.abc import Callable, Coroutine, Mapping, MutableMapping, Mutabl
 from pathlib import Path
 from typing import Any, override
 
+import attrs
 import interpret
 import joblib  # ruff: ignore[banned-api] -- the test writes the joblib file that ebaml-mcp loads
 import narwhals as nw
@@ -97,6 +98,19 @@ def save_model(model: object, path: Path) -> None:
 SDK_STUB: Path = Path(baml_sdk.__file__).with_suffix(".pyi")
 
 
+@attrs.frozen(kw_only=True)
+class FitOptions:
+    """The settings of a model that ``fit_ebm`` fits, other than ``interactions`` and ``random_state``.
+
+    ``regression`` picks a regressor instead of a classifier. ``outer_bags`` and ``feature_types`` keep the defaults of
+    ``interpret``.
+    """
+
+    regression: bool = False
+    outer_bags: int = 14
+    feature_types: Sequence[str | Sequence[str]] | None = None
+
+
 @pytest.fixture(scope="session")
 def fit_ebm() -> Callable[..., ExplainableBoostingClassifier | ExplainableBoostingRegressor]:
     """Return a function that fits an EBM, or reads the same fit from the cache directory.
@@ -109,8 +123,8 @@ def fit_ebm() -> Callable[..., ExplainableBoostingClassifier | ExplainableBoosti
     Returns
     -------
     Callable[..., ExplainableBoostingClassifier | ExplainableBoostingRegressor]
-        The function. It takes the data, the target, and the ``interactions`` and ``random_state`` of the model. With
-        ``regression=True`` it fits a regressor, else a classifier.
+        The function. It takes the data, the target, the ``interactions`` and ``random_state`` of the model, and the
+        other settings of the model as ``FitOptions``.
 
     """
     cache = os.environ.get("EBAML_FIT_CACHE")
@@ -121,11 +135,16 @@ def fit_ebm() -> Callable[..., ExplainableBoostingClassifier | ExplainableBoosti
         *,
         interactions: int,
         random_state: int,
-        regression: bool = False,
+        options: FitOptions = FitOptions(),
     ) -> ExplainableBoostingClassifier | ExplainableBoostingRegressor:
-        params = {"interactions": interactions, "random_state": random_state, "regression": regression}
-        model_class = ExplainableBoostingRegressor if regression else ExplainableBoostingClassifier
-        ebm = model_class(interactions=interactions, random_state=random_state)
+        params = {"interactions": interactions, "random_state": random_state, **attrs.asdict(options)}
+        model_class = ExplainableBoostingRegressor if options.regression else ExplainableBoostingClassifier
+        ebm = model_class(
+            interactions=interactions,
+            random_state=random_state,
+            outer_bags=options.outer_bags,
+            feature_types=options.feature_types,
+        )
         if not cache:
             return ebm.fit(data, target)
         digest = hashlib.sha256(interpret.__version__.encode())
@@ -165,7 +184,7 @@ def regression_ebm(
     rng = np.random.default_rng(3)
     data = pd.DataFrame({"a": rng.normal(size=400), "c": rng.choice(["x", "y"], 400)})
     target = 2 * data["a"] + (data["c"] == "x") + rng.normal(size=400)
-    ebm = fit_ebm(data, target, interactions=0, random_state=0, regression=True)
+    ebm = fit_ebm(data, target, interactions=0, random_state=0, options=FitOptions(regression=True))
     assert isinstance(ebm, ExplainableBoostingRegressor)
     return ebm
 
@@ -216,10 +235,18 @@ def partial_models(
     models = {}
     for kind, target in targets.items():
         regression = kind == "regressor"
-        with_interaction = fit_ebm(data, target, interactions=1, random_state=0, regression=regression)
+        with_interaction = fit_ebm(
+            data,
+            target,
+            interactions=1,
+            random_state=0,
+            options=FitOptions(regression=regression),
+        )
         assert sum(len(features) > 1 for features in with_interaction.term_features_) == 1
         models[kind, "interaction"] = (with_interaction, data)
-        without_term = copy.deepcopy(fit_ebm(data, target, interactions=0, random_state=0, regression=regression))
+        without_term = copy.deepcopy(
+            fit_ebm(data, target, interactions=0, random_state=0, options=FitOptions(regression=regression)),
+        )
         models[kind, "removed_term"] = (without_term.remove_terms([REMOVED_FEATURE]), data)
     return models
 

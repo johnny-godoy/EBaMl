@@ -21,8 +21,8 @@ from ebaml.edit.gamchanger_export import save_gamchanger
 from ebaml.edit.gamchanger_files import apply_gamchanger, load_gamchanger
 from ebaml.edit.model_view import term_view
 from ebaml.edit.selections import Bins, Categories, MissingBin
-from tests.unit.ebaml.conftest import PandasFrame, as_frame
-from tests.unit.ebaml.edit.conftest import fixed_clock
+from tests.unit.ebaml.conftest import FitOptions, PandasFrame, as_frame
+from tests.unit.ebaml.edit.conftest import FitEBM, fixed_clock
 
 type Document = dict[str, JSONValue]
 
@@ -169,13 +169,21 @@ def test_a_second_edit_of_a_feature_adds_no_second_original_commit(
 
 def test_a_regressor_writes_its_labels_as_numbers_and_complete_data_leaves_out_no_row(
     edit_data: PandasFrame,
+    fit_ebm: FitEBM,
     tmp_path: Path,
 ) -> None:
     data = edit_data[["score", "group"]]
     target = 2 * data["score"].to_numpy() + (data["group"] == "x").to_numpy()
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        regressor = ExplainableBoostingRegressor(interactions=0, random_state=0, outer_bags=2).fit(data, target)
+        regressor = fit_ebm(
+            data,
+            target,
+            interactions=0,
+            random_state=0,
+            options=FitOptions(regression=True, outer_bags=2),
+        )
+    assert isinstance(regressor, ExplainableBoostingRegressor)
     session = EditSession(regressor, clock=fixed_clock())
     session.apply(Shift("score", Bins(0, 2), 0.5), "Low scores were under-estimated")
     result = save_gamchanger(session, tmp_path / "edit.gamchanger", as_frame(data), target)
