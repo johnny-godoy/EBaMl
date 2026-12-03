@@ -102,6 +102,27 @@ def fakes(monkeypatch, counted):
     monkeypatch.setattr(baml_sdk, "summarize_ebm", fake_sdk("summarize_ebm", returning(counted)))
 
 
+@pytest.fixture(scope="module")
+def directly_fitted_ebm(data, target):
+    # ruleid: ebaml-shared-fixture-fits-through-cache
+    return ExplainableBoostingClassifier(interactions=0).fit(data, target)
+
+
+@pytest.fixture
+def cached_ebm(data, target, fit_ebm):
+    # ok: ebaml-shared-fixture-fits-through-cache
+    return fit_ebm(data, target, interactions=0, random_state=0)
+
+
+@pytest.fixture(scope="session")
+def fit_ebm():
+    def fit(data, target):
+        # ok: ebaml-shared-fixture-fits-through-cache
+        return ExplainableBoostingClassifier().fit(data, target)
+
+    return fit
+
+
 # ruleid: ebaml-return-attrs-not-container
 def returns_dict(x) -> dict[str, float]:
     return {"a": x}

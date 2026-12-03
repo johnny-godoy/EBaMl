@@ -39,6 +39,7 @@ from ebaml.local.minimality import MinimalityStatus
 from ebaml.local.ortools_backend import OrToolsBackend
 from ebaml.local.recourse import Levels, RangeMatch, RecourseOptions, ValueRange
 from tests.unit.ebaml.conftest import (
+    FitOptions,
     FittedClassifier,
     FittedRegressor,
     PandasFrame,
@@ -413,7 +414,13 @@ def fit_template(fit_ebm: Callable[..., FittedModel], kind: str, shape: Sequence
         "multiclass": random_generator.integers(0, CLASS_COUNT, len(data)),
         "regressor": random_generator.normal(size=len(data)),
     }
-    return fit_ebm(data, targets[kind], interactions=0, random_state=0, regression=kind == "regressor")
+    return fit_ebm(
+        data,
+        targets[kind],
+        interactions=0,
+        random_state=0,
+        options=FitOptions(regression=kind == "regressor"),
+    )
 
 
 @pytest.fixture(scope="session")
@@ -1109,7 +1116,7 @@ def categorical_regressor(
     data = frame_of_columns({name: rng.choice(CATEGORIES, 900) for name in NAMES})
     target = data["f0"].map({"p": 3.0, "q": 0.0, "r": -3.0}) + data["f1"].map({"p": 1.0, "q": 0.0, "r": -1.0})
     target += data["f2"].map({"p": 0.4, "q": 0.0, "r": -0.4}) + rng.normal(size=900) * 0.2
-    ebm = fit_ebm(data, target, interactions=0, random_state=0, regression=True)
+    ebm = fit_ebm(data, target, interactions=0, random_state=0, options=FitOptions(regression=True))
     assert isinstance(ebm, ExplainableBoostingRegressor)
     return ebm, data
 
