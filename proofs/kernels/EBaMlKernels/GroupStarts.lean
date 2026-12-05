@@ -24,19 +24,13 @@ def groupStarts {β : Type} (close : β → β → Bool) : List β → List Nat
   | [] => []
   | first :: rest => 0 :: startsAfter close first rest 1
 
-/-- The size of a number: `difference` if it is at least `0`, else `-difference`. A NaN is not at least `0`, so its
-size is a NaN too. -/
-def magnitude {α : Type} [Neg α] [OfNat α 0] [LE α] [DecidableRel (α := α) (· ≤ ·)] (difference : α) : α :=
-  if (0 : α) ≤ difference then difference else -difference
-
-/-- A row is close to the anchor if, in every column, the size of `anchor - row` is at most `threshold`. The test of
-each column computes one subtraction and one comparison, in this order. A NaN in any column makes the rows not close,
-because a comparison with a NaN is false. -/
-def rowsClose {α : Type} [Sub α] [Neg α] [OfNat α 0] [LE α] [DecidableRel (α := α) (· ≤ ·)] (threshold : α)
+/-- A row is close to the anchor if, in every column, `anchor - row` and `row - anchor` are both at most
+`threshold`. The test of each column computes the two subtractions and the two comparisons, in this order. In IEEE
+arithmetic `row - anchor` is the negation of `anchor - row`, so the test asks if the size of the difference is at most
+`threshold`. A NaN in any column makes the rows not close, because a comparison with a NaN is false. -/
+def rowsClose {α : Type} [Sub α] [LE α] [DecidableRel (α := α) (· ≤ ·)] (threshold : α)
     (anchor row : List α) : Bool :=
-  (List.zip anchor row).all fun pair => decide (magnitude (pair.1 - pair.2) ≤ threshold)
-
-instance : OfNat Float 0 := ⟨0.0⟩
+  (List.zip anchor row).all fun pair => decide (pair.1 - pair.2 ≤ threshold ∧ pair.2 - pair.1 ≤ threshold)
 
 /-- The rows of a flat array of `binCount * width` scores, one list of `width` scores for each bin. -/
 def rowsOfFlat (flat : FloatArray) (binCount width : Nat) (fits : binCount * width ≤ flat.size) :
