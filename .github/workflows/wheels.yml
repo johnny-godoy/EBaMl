@@ -73,6 +73,10 @@ jobs:
           auto-config: "false"
           build: "false"
           use-mathlib-cache: "false"
+      # The build frontend build[uv] needs uv. The manylinux container has it, the macOS and Windows runners do not.
+      - name: Install uv
+        if: runner.os != 'Linux'
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
       - uses: pypa/cibuildwheel@f9b966cfadf4109556cadc5bb39ddb72d0ce664e # v4.3.5
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
