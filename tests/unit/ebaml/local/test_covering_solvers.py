@@ -384,7 +384,7 @@ def test_the_mip_solves_set_cover_through_the_reduction_of_the_proof(
     solver: CoveringSolver,
     sets: Sequence[frozenset[int]],
 ) -> None:
-    # Theorem 8 of proofs/EBaMlProofs/LocalExplanations/Hardness.lean links the code to Set Cover
+    # Theorem 7 of proofs/EBaMlProofs/LocalExplanations/Hardness.lean links the code to Set Cover
     result = solver.solve(set_cover_problem(sets), seed=0)
     smallest = smallest_cover(sets)
     if smallest is None:

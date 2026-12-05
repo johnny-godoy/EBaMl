@@ -48,34 +48,34 @@ with no new proof (@sec-regressor, Lemmas 7 and 8). The code does this shift in 
 
 *Claim 4 (inside an interval).* When the predicted value is inside the interval, the decision has two margins. The
 fewest features that flip it are the fewest of the two answers for the margins, and `_smallest_counterfactual` returns
-this number (Theorem 6).
+this number (Theorem 5).
 
 *Claim 5 (solvers).* For a decision with several margins, the code builds a covering problem, and a `CoveringSolver`
 of `covering_solvers.py` solves it: `MipCover`, `LocalSearchCover` or `GreedyCover`. Each set that a solver returns is
 sufficient, because the code checks it with the definition of @sec-covering. The status `minimality` says that the set is
 the smallest only if the MIP solver reports a proved optimum (`SOLVER_PROOF`), or if the size of the set equals a lower
-bound (`AT_LOWER_BOUND`) (Theorem 5, Corollary 3, Lemma 17). A
+bound (`AT_LOWER_BOUND`) (Theorem 12, Corollary 6, Lemma 17). A
 proved optimum rests on the certificate of the MIP solver, which Lean does not check, and on floating-point tolerances
 (@sec-solvers). The removal pass of the greedy returns a set from which no feature can be removed (Theorem 4).
 
 *Claim 6 (multiclass classifier).* For a multiclass classifier, the predicted class $w$ has one margin for each rival
 class $j$: the score of $w$ minus the score of $j$, with the deviation $sigma_w + sigma_j$. The fewest features that
 change the predicted class are the fewest of the answers for the rivals, and `_smallest_counterfactual` returns this
-number (Theorem 7). A set keeps the class iff it is sufficient for the margin of every rival, so Claim 5 holds for the
+number (Theorem 6). A set keeps the class iff it is sufficient for the margin of every rival, so Claim 5 holds for the
 sufficient reason of a multiclass classifier (Lemma 11). The sum $sigma_w + sigma_j$ is an upper bound of the deviation
 of the margin for any correlation between the two scores (Lemma 12).
 
 *Claim 7 (hardness).* The covering problem of several margins contains Set Cover. A set of features is sufficient for
-the problem of the reduction iff the matching sets cover every element (Theorem 8). A multiclass classifier with one
-rival class for each element has this problem as its sufficient reason (Theorem 9). The decision problem is NP-complete
-(Corollary 4), so an algorithm that finds a smallest sufficient set in polynomial time exists only if P = NP. The
-reduction keeps the optimum and the approximation ratio (Theorem 10). So the hardness of approximation of Set Cover
-@dinur2014 holds for the sufficient reason (Corollary 5). The claim covers the gain table of the sufficient reason.
+the problem of the reduction iff the matching sets cover every element (Theorem 7). A multiclass classifier with one
+rival class for each element has this problem as its sufficient reason (Theorem 8). The decision problem is NP-complete
+(Corollary 3), so an algorithm that finds a smallest sufficient set in polynomial time exists only if P = NP. The
+reduction keeps the optimum and the approximation ratio (Theorem 9). So the hardness of approximation of Set Cover
+@dinur2014 holds for the sufficient reason (Corollary 4). The claim covers the gain table of the sufficient reason.
 It does not cover the counterfactual of a chosen class (@sec-limits).
 
 *Claim 8 (allowed bins).* When the caller limits the bins that a feature may move to, and makes some features
 immutable, Claims 1, 4 and 6 hold for the changes that keep to these limits. The answer never changes an immutable
-feature, and fewer allowed bins never make a flip easier (@sec-allowed, Theorems 11 and 12, Lemmas 18 and 19). The
+feature, and fewer allowed bins never make a flip easier (@sec-allowed, Theorems 10 and 11, Lemmas 18 and 19). The
 code builds $A$ from `LocalOptions.recourse` in `RecourseOptions.restrict`, and computes the case $A = P$ when the
 options set no limit.
 
@@ -456,34 +456,10 @@ $"prune"(l, C)$ be the result for a list $l$ of features and a set $C$ at the st
   #step(1, "3", [*Q.E.D.* The assumption of the theorem is the invariant for $C$, because each $f in C$ is in $l$.])
 ]
 
-A MIP solver that ends with the status `OPTIMAL` claims two facts: its set $F$ is sufficient, and no set with fewer
-features is sufficient. The next theorem is the form of this claim that the code uses. A search by size, as the
-brute-force oracle of the tests does, visits at most $2^n$ sets. The code does not search by size.
-
-#theorem("the exact search", [
-  Let $F$ be sufficient, and let no set with fewer than $|F|$ features be sufficient. Then each sufficient set has
-  at least $|F|$ features. A search by size visits at most $2^n$ sets for $n$ features.
-], lean: ("proofs/EBaMlProofs/LocalExplanations/Covering.lean", "EBaMlProofs.LocalExplanations.Covering.Problem.exact_minimum", "EBaMlProofs.LocalExplanations.Covering.Problem.card_search_space"))
-
-#proof[
-  A sufficient set $G$ with $|G| < |F|$ would contradict the assumption. The sets that a search by size visits are
-  subsets of $I$, and there are $2^n$ of them.
-]
-
-#corollary("a set of at most one feature", [
-  Let $R$ be sufficient with $|R| <= 1$. If $R$ is empty, or the empty set is not sufficient, then each sufficient
-  set has at least $|R|$ features.
-], lean: ("proofs/EBaMlProofs/LocalExplanations/Covering.lean", "EBaMlProofs.LocalExplanations.Covering.Problem.minimum_of_card_le_one"))
-
-#proof[
-  If $R$ is empty, the claim is $0 <= |G|$. Otherwise the empty set is not sufficient, so each sufficient set $G$ is
-  not empty, and $|G| >= 1 >= |R|$.
-]
-
 Each solver of the code checks the empty set first. When the empty set is not sufficient, the lower bound of the
 solver is at least $1$: the code takes `max(1, ...)` of the LP value in `_lower_bound`, and it uses $1$ when the solver
 has no backend for the LP. So a result with one feature reaches the bound, and its status
-`minimality` is `AT_LOWER_BOUND`. Corollary 3 proves this case. For a larger result, the status rests on the solver or on
+`minimality` is `AT_LOWER_BOUND`. Corollary 6 proves this case. For a larger result, the status rests on the solver or on
 the bound of Lemma 17. An example shows that the two passes of the greedy alone do not give a smallest set. Take three margins with
 $W = (-3/2, -5/2, -7/2)$ and four features with the gains $h_1 = (2, 2, 0)$, $h_2 = (2, 0, 2)$, $h_3 = (1, 2, 3)$
 and $h_4 = (0, 3, 3)$. The first pass adds the features $3, 1, 2$, and the set is sufficient. No feature can be
@@ -583,7 +559,7 @@ The sufficient reason of a decision with the margins $m_k$ is a covering problem
   the problem for the margin $k$. The gains of a model are not negative, so the data form a problem.
 ]
 
-Lemma 9 puts the sufficient reason of "inside" under Lemma 6, Theorems 4 and 5 and Corollary 3. The function
+Lemma 9 puts the sufficient reason of "inside" under Lemma 6, Theorems 4 and 12 and Corollary 6. The function
 `gain_table` computes the numbers $W_k$ and $h_(k,i)$, and `_several_margins_reason` gives them to the solver of
 `LocalOptions.search` as a problem with one alternative for each feature.
 
@@ -603,7 +579,7 @@ Lemma 9 puts the sufficient reason of "inside" under Lemma 6, Theorems 4 and 5 a
   [first pass of `Greedy`], [`_next_pick` until `problem.sufficient(picked)`], [`greedy_cover`],
   [$"prune"$], [`for pick in reversed(list(picked))`], [`greedy_cover`],
   [$F$ is sufficient], [`all(margin > 0 for margin in self.margins(choices))`], [`CoveringProblem.sufficient`],
-  [the bound $1$ of Corollary 3], [`max(1, math.ceil(...))`, or `1` with no backend], [`_lower_bound`, `_open`],
+  [the bound $1$ of Corollary 6], [`max(1, math.ceil(...))`, or `1` with no backend], [`_lower_bound`, `_open`],
   [the status `minimality`], [`len(ordered) <= lower_bound`, then `proved`], [`make_cover`],
 )
 
@@ -659,7 +635,7 @@ every pair strictly. @sec-limits discusses the tie.
 ]
 
 Each rival has its own position $k_j$ from Theorem 2, or no position. The rival with the smallest position is $j_0$, and
-the other rivals have a larger position or none, so the assumption of Theorem 7 holds. The code takes the first rival
+the other rivals have a larger position or none, so the assumption of Theorem 6 holds. The code takes the first rival
 when two rivals have the same position (`min` in `_smallest_counterfactual`). The size is the same, and the named
 features may differ.
 
@@ -674,7 +650,7 @@ The sufficient reason of the predicted class has one condition for each rival, s
   This is Lemma 9 for the family of the models $m_j$, indexed by the rivals.
 ]
 
-Lemma 11 puts the sufficient reason of a multiclass classifier under Lemma 6, Theorems 4 and 5 and Corollary 3, as
+Lemma 11 puts the sufficient reason of a multiclass classifier under Lemma 6, Theorems 4 and 12 and Corollary 6, as
 Lemma 9 does for the answer "inside". The function `gain_table` computes the numbers, and the search of
 `LocalOptions.search` solves the problem. The status `minimality` has the same meaning as in Claim 5.
 
@@ -746,7 +722,7 @@ that is linear in the size of the instance.
     statement of the theorem follows, because the same $F$ serves both questions and $|F|$ is the same.])
 ]
 
-The second statement of Theorem 8 is the claim of a reduction. It maps a question about covers to a question about sufficient
+The second statement of Theorem 7 is the claim of a reduction. It maps a question about covers to a question about sufficient
 sets, and the answers are equal.
 
 #corollary("NP-completeness", [
@@ -756,12 +732,12 @@ sets, and the answers are equal.
 
 #proof[
   The question is in NP: a set $F$ of features is a certificate, and a check of the sums takes a time that is
-  polynomial in the size of the problem. The question is NP-hard: Set Cover is NP-hard @karp1972, and Theorem 8 reduces
-  it to this question in linear time. Lean checks Theorem 8. The membership in NP and the time of the reduction are
+  polynomial in the size of the problem. The question is NP-hard: Set Cover is NP-hard @karp1972, and Theorem 7 reduces
+  it to this question in linear time. Lean checks Theorem 7. The membership in NP and the time of the reduction are
   not checked in Lean (@sec-limits).
 ]
 
-Theorem 8 is about an abstract table of gains. The next two statements show that a multiclass classifier of the model
+Theorem 7 is about an abstract table of gains. The next two statements show that a multiclass classifier of the model
 of @sec-model produces this table. The first one is about a binary model with two bins for each feature.
 
 #lemma("a model of the shape of the reduction", [
@@ -801,7 +777,7 @@ of @sec-model produces this table. The first one is about a binary model with tw
 ]
 
 If an element lies in no set, no cover exists, and a check in linear time finds this case. So the restriction of
-Theorem 9 does not change the hardness.
+Theorem 8 does not change the hardness.
 
 The reduction also keeps the quality of an answer. For a property $P$ of sets of features, the _optimum_ is the smallest
 size of a set with $P$. A set $F$ is a _$rho$-approximate_ set if $F$ has $P$ and $|F| <= rho$ times the optimum. The
@@ -809,17 +785,17 @@ properties "sufficient" and "cover" are the two cases of this section.
 
 #theorem("the approximation ratio", [
   Let each element of $U$ lie in some set $S_i$. Then the following hold, both for the problem of the reduction and for
-  the multiclass classifier $M(I)$ of Theorem 9.
+  the multiclass classifier $M(I)$ of Theorem 8.
   + A number $o$ is the smallest size of a sufficient set iff $o$ is the smallest size of a cover.
   + For each $rho$, a set $F$ is a $rho$-approximate sufficient set iff $F$ is a $rho$-approximate cover.
 ], lean: ("proofs/EBaMlProofs/LocalExplanations/Hardness.lean", "EBaMlProofs.LocalExplanations.Hardness.SetCover.isOptimum_iff", "EBaMlProofs.LocalExplanations.Hardness.SetCover.isApprox_iff", "EBaMlProofs.LocalExplanations.Hardness.multiclass_isOptimum_iff", "EBaMlProofs.LocalExplanations.Hardness.multiclass_isApprox_iff"))
 
 #proof[
-  By Theorems 8 and 9, the sufficient sets are exactly the covers. The optimum and the $rho$-approximate sets depend
+  By Theorems 7 and 8, the sufficient sets are exactly the covers. The optimum and the $rho$-approximate sets depend
   only on which sets have the property, so they are the same for both properties.
 ]
 
-Theorem 10 says that the reduction is _strict_: it maps each solution to itself, and it keeps both the optimum and the
+Theorem 9 says that the reduction is _strict_: it maps each solution to itself, and it keeps both the optimum and the
 ratio. So each guarantee of an approximation algorithm for one problem is the same guarantee for the other. The next
 statement uses this fact for the lower bound.
 
@@ -837,17 +813,17 @@ statement uses this fact for the lower bound.
   #step(1, "1", [Given a Set Cover instance, check in linear time that each element lies in a set. If not, no cover
     exists, and the algorithm says so.])
   #step(1, "2", [Otherwise build the problem of the reduction in linear time. It has $m$ margins, and a sufficient set
-    exists by Theorem 8, because the set of all indices is a cover.])
-  #step(1, "3", [Run $A$ and return its set. By Theorem 10, this set is a cover with at most $rho(m)$ times the smallest
+    exists by Theorem 7, because the set of all indices is a cover.])
+  #step(1, "3", [Run $A$ and return its set. By Theorem 9, this set is a cover with at most $rho(m)$ times the smallest
     size of a cover.])
   #step(1, "4", [*Q.E.D.* For the second sentence, take $rho(m) = (1 - alpha) ln m$. By Corollary 1.5 of Dinur and
     Steurer @dinur2014, for each $alpha > 0$ it is NP-hard to approximate Set Cover within $(1 - alpha) ln n$ for an
     instance of size $n$. We read $n$ as the number of elements, as the proof of that corollary does. So an algorithm
     $A$ with this ratio would give a polynomial-time algorithm for an NP-hard problem. The last sentence follows from
-    Theorem 9 in the same way.])
+    Theorem 8 in the same way.])
 ]
 
-Lean checks Theorem 10, and the paper cites Corollary 1.5 of @dinur2014 as stated. The proof of Corollary 5 uses that
+Lean checks Theorem 9, and the paper cites Corollary 1.5 of @dinur2014 as stated. The proof of Corollary 4 uses that
 corollary and the linear time of the reduction. Lean checks neither of them (@sec-limits).
 
 *The upper bound.* Set Cover has a polynomial-time algorithm with the ratio $1 + ln m$ @chvatal1979. For the covering
@@ -882,7 +858,7 @@ smallest cover.
 
 = Solvers, the greedy and the lower bound <sec-solvers>
 
-This section states what the solvers of `covering_solvers.py` prove. Lean checks Lemmas 15 to 17 and Corollary 6 in
+This section states what the solvers of `covering_solvers.py` prove. Lean checks Lemmas 15 to 17 and Corollary 5 in
 `proofs/EBaMlProofs/Recourse/Reduction.lean` and `Bounds.lean`, on the groups of alternatives of the recourse paper
 (`Recourse.Problem`), which allow gains of any sign and positive costs. The covering problem of this section is the
 case with no cap and no exclusion. Lean does not check what a MIP or LP solver returns (@sec-limits).
@@ -964,7 +940,7 @@ of the solver in Python with the definition above. If the check fails, it solves
 times larger, and it tries three values. When the greedy found a set of size $g$, the MIP also asks for at most $g - 1$
 picks. A solver that ends with the status `OPTIMAL` then proves its set smallest among the sets whose margins reach
 $epsilon$, and a solver that proves this MIP infeasible proves the set of the greedy smallest in the same sense
-(Theorem 5). A set whose smallest margin is positive but below $epsilon$ times the size of its numbers can be missed. In
+(Theorem 12). A set whose smallest margin is positive but below $epsilon$ times the size of its numbers can be missed. In
 that case the status `minimality` can say that a set is the smallest when it is not. Lean does not check the certificate of a
 solver, and no solver on PyPI gives an exact answer in rational numbers.
 
@@ -989,7 +965,7 @@ its $epsilon$, and a group with several alternatives is outside his setting. So 
 *The local search.* `LocalSearchCover` starts from the greedy set. Each step removes a random share of the current
 picks, at least one, and runs the greedy from the picks that stay, without the removed ones. It keeps the new set if it
 is not larger, and it remembers the smallest set. The removal pass of the greedy runs in each step, so Theorem 4 holds
-for each set of the search. The search is not global and proves nothing about the size, except through Corollary 3 and
+for each set of the search. The search is not global and proves nothing about the size, except through Corollary 6 and
 Lemma 17. It stops early when a set reaches the bound. A fixed seed gives the same set.
 
 *Correspondence of symbols to the code* for this section.
@@ -1080,8 +1056,8 @@ not change (a) to (d).
 
 #theorem([the model of @sec-model is the case $A = P$], [
   Let $A_i = P_i$ for each feature. Then $E_i = P_i$, $d_i (A) = d_i$, the bins $beta$ are lowest over $A$, and a change
-  is admissible over $A$ iff it is a change of @sec-model. Therefore Lemma 4 and Theorem 2 are Lemma 18 and Theorem 11
-  with $A = P$. The same holds for Theorem 6 and Theorem 7, which Lean restates for allowed bins.
+  is admissible over $A$ iff it is a change of @sec-model. Therefore Lemma 4 and Theorem 2 are Lemma 18 and Theorem 10
+  with $A = P$. The same holds for Theorem 5 and Theorem 6, which Lean restates for allowed bins.
 ], lean: ("proofs/EBaMlProofs/LocalExplanations/Model.lean", "EBaMlProofs.LocalExplanations.Model.bins_P", "EBaMlProofs.LocalExplanations.Model.dropOn_P", "EBaMlProofs.LocalExplanations.Model.isLowest_beta", "EBaMlProofs.LocalExplanations.Model.canFlipOn_P"))
 
 #proof[
@@ -1091,8 +1067,8 @@ not change (a) to (d).
   #step(1, "2", [$d_i (A) = d_i$ and the bins $beta$ are lowest, because the minimum over $E_i$ is the minimum over
     $P_i$ by $chevron.l 1 chevron.r 1$, and $p_i (beta_i)$ is that minimum.])
   #step(1, "3", [The admissible changes are the changes of @sec-model by $chevron.l 1 chevron.r 1$.])
-  #step(1, "4", [*Q.E.D.* Lean derives Lemma 4 and Theorem 2 from Lemma 18 and Theorem 11 with
-    $chevron.l 1 chevron.r 1$ to $chevron.l 1 chevron.r 3$. It derives Theorems 6 and 7 from their statements over
+  #step(1, "4", [*Q.E.D.* Lean derives Lemma 4 and Theorem 2 from Lemma 18 and Theorem 10 with
+    $chevron.l 1 chevron.r 1$ to $chevron.l 1 chevron.r 3$. It derives Theorems 5 and 6 from their statements over
     $A$ in the same way. The appendix names each Lean theorem.])
 ]
 
@@ -1110,7 +1086,37 @@ not change (a) to (d).
     $d_i (A) <= d_i (A')$.])
   #step(1, "2", [An admissible change over $A$ is admissible over $A'$ by $chevron.l 1 chevron.r 1$. Its robust
     margin does not depend on $A$.])
-  #step(1, "3", [*Q.E.D.* The last claim is $chevron.l 1 chevron.r 2$ with $A' = P$ and Theorem 12.])
+  #step(1, "3", [*Q.E.D.* The last claim is $chevron.l 1 chevron.r 2$ with $A' = P$ and Theorem 11.])
+]
+
+= Results with no code <sec-no-code>
+
+The results of this section describe no function of the code. They state two facts about the covering problem of
+@sec-covering that the statuses of `minimality` rest on: a solver that proves that no smaller set is sufficient, and a
+set of one feature when the empty set is not sufficient.
+
+A MIP solver that ends with the status `OPTIMAL` claims two facts: its set $F$ is sufficient, and no set with fewer
+features is sufficient. The next theorem states what these two facts give. A search by size, as the
+brute-force oracle of the tests does, visits at most $2^n$ sets. The code does not search by size.
+
+#theorem("the exact search", [
+  Let $F$ be sufficient, and let no set with fewer than $|F|$ features be sufficient. Then each sufficient set has
+  at least $|F|$ features. A search by size visits at most $2^n$ sets for $n$ features.
+], lean: ("proofs/EBaMlProofs/LocalExplanations/Covering.lean", "EBaMlProofs.LocalExplanations.Covering.Problem.exact_minimum", "EBaMlProofs.LocalExplanations.Covering.Problem.card_search_space"))
+
+#proof[
+  A sufficient set $G$ with $|G| < |F|$ would contradict the assumption. The sets that a search by size visits are
+  subsets of $I$, and there are $2^n$ of them.
+]
+
+#corollary("a set of at most one feature", [
+  Let $R$ be sufficient with $|R| <= 1$. If $R$ is empty, or the empty set is not sufficient, then each sufficient
+  set has at least $|R|$ features.
+], lean: ("proofs/EBaMlProofs/LocalExplanations/Covering.lean", "EBaMlProofs.LocalExplanations.Covering.Problem.minimum_of_card_le_one"))
+
+#proof[
+  If $R$ is empty, the claim is $0 <= |G|$. Otherwise the empty set is not sufficient, so each sufficient set $G$ is
+  not empty, and $|G| >= 1 >= |R|$.
 ]
 
 = Limits <sec-limits>
@@ -1136,10 +1142,10 @@ The proof does not cover the following points.
   convention as the logit $0$ of a classifier. Every change that the code finds does flip the decision (Lemma 8), and
   "fewest" counts the changes that cross $tau$ strictly. A point mass at $tau$ has no meaning in floating point.
 - *The order of the greedy.* The proof allows any order in both passes of the greedy. It proves a set from which no feature
-  can be removed (Theorem 4). About the size, it proves only Corollary 3 and the bound of Lemma 17.
-- *The running time in the hardness result.* Lean checks that the reduction is correct (Theorem 8). It does not check
-  that the reduction runs in polynomial time, that the decision problem is in NP (Corollary 4), or Karp's theorem
-  @karp1972. The proof of Corollary 4 argues the first two in a few lines, and the third is a citation. Corollary 5 uses Corollary
+  can be removed (Theorem 4). About the size, it proves only Corollary 6 and the bound of Lemma 17.
+- *The running time in the hardness result.* Lean checks that the reduction is correct (Theorem 7). It does not check
+  that the reduction runs in polynomial time, that the decision problem is in NP (Corollary 3), or Karp's theorem
+  @karp1972. The proof of Corollary 3 argues the first two in a few lines, and the third is a citation. Corollary 4 uses Corollary
   1.5 of @dinur2014 as stated. Lean does not check it, and the paper does not re-prove it. The paper reads the size $n$ in
   that corollary as the number of elements, which is how its proof counts. A reader who wants another measure of size
   must check the translation of $ln n$.
@@ -1152,9 +1158,9 @@ The proof does not cover the following points.
 - *The solvers.* A proved optimum rests on the certificate of HiGHS, SCIP or CP-SAT, which Lean does not check, and on
   their floating-point tolerances. A set whose smallest margin is positive but below $epsilon$ times the size of its
   numbers can be missed, so the status `minimality` can be wrong in that case (@sec-solvers). The lower bound depends on the
-  tolerances of GLOP. Lean checks Lemmas 15 to 17 and Corollary 6 over the real numbers, for any number $L$ that
+  tolerances of GLOP. Lean checks Lemmas 15 to 17 and Corollary 5 over the real numbers, for any number $L$ that
   bounds the linear program from below, but not that the number of GLOP is such a bound.
-- *The statement `card_search_space`.* Theorem 5 keeps the bound $2^n$ of a search by size. No function of the code
+- *The statement `card_search_space`.* Theorem 12 keeps the bound $2^n$ of a search by size. No function of the code
   searches by size, so this part describes the oracle of the tests only.
 - *The confidence of a decision with several margins.* Each margin moves by $z$ deviations against its own claim, as in
   @sec-model. The proof covers this definition, which is the code. EBMs store no covariance between the scores of two
@@ -1166,12 +1172,12 @@ The proof does not cover the following points.
 - *The class $j$ as target.* The Lean model of this paper covers the counterfactual "the predicted class is no longer
   $w$". The recourse paper models the counterfactual of a chosen class $j$ in Lean (`Recourse/Target.lean`): its valid
   plans are exactly the changes that make every margin of $j$ positive. Its problem is a `Recourse.Problem`, so the
-  Lean statements of Lemmas 15 to 17 and Corollary 6 apply to it, and Theorem 8 of the recourse paper checks the
+  Lean statements of Lemmas 15 to 17 and Corollary 5 apply to it, and Theorem 7 of the recourse paper checks the
   reduction from Set Cover to it (`Recourse/TargetHardness.lean`). The code solves
   it as a problem of @sec-solvers with one alternative for each plausible bin (`_target_counterfactual`), so the search
-  runs over every choice of bins. Lemmas 15 to 17 apply to it. Theorems 4 and 5 model one alternative for each feature
+  runs over every choice of bins. Lemmas 15 to 17 apply to it. Theorems 4 and 12 model one alternative for each feature
   with gains that are not negative, so they do not apply. Lean does not check that its reduction runs in polynomial
-  time, as for Corollary 4.
+  time, as for Corollary 3.
 - *The probability of the new class.* `Counterfactual.new_output` of a multiclass classifier is the softmax probability
   from the mean scores after the change. It is a report and not an optimality claim, as for a binary classifier.
 - *The correlation between classes.* Lemma 12 shows an upper bound for the deviation of a margin. The code uses the
@@ -1222,14 +1228,14 @@ the versions, the expected output and a table from each statement to its Lean na
   inset: 5pt,
   [*Item*], [*Value*],
   [Repository], [`https://github.com/johnny-godoy/EBaMl`],
-  [Lean sources checked at commit], [`555fb31c03f07e9082160ec9d561dbf458d459f5`],
+  [Lean sources checked at commit], [`e805966b02871b1d90d1e7557d1c91cd67dd5640`],
   [Lean], [`leanprover/lean4:v4.35.0` (commit `eb6cafb7290e`)],
   [Mathlib], [tag `v4.35.0` (commit `56a005855ea17e0b0958f73ec801ae140b0a1679`)],
   [Typst], [`0.15.1`],
 )
 
 The files in `proofs/EBaMlProofs/LocalExplanations/`, `proofs/lakefile.toml`, `proofs/lean-toolchain` and `proofs/lake-manifest.json`
-are the same at the commit above and at the commit of this paper. The Lean files of Lemmas 15 to 17 and Corollary 6,
+are the same at the commit above and at the commit of this paper. The Lean files of Lemmas 15 to 17 and Corollary 5,
 `proofs/EBaMlProofs/Recourse/Reduction.lean` and `Bounds.lean`, were checked at the commit
 `19f6851f899812027abbe1fb3aa2186bfa8b5fd9`, and the recourse paper prints their axioms. The functions of @sec-model are in
 `src/ebaml/local/facts.py`, `fact_features.py`, `counterfactuals.py`, `sufficient_reasons.py`,
@@ -1241,7 +1247,7 @@ are the same at the commit above and at the commit of this paper. The Lean files
 # install elan, then restart the shell
 curl https://elan.lean-lang.org/elan-init.sh -sSf | sh
 git clone https://github.com/johnny-godoy/EBaMl && cd EBaMl
-git checkout 555fb31c03f07e9082160ec9d561dbf458d459f5
+git checkout e805966b02871b1d90d1e7557d1c91cd67dd5640
 cd proofs
 lake exe cache get        # download the compiled Mathlib
 lake build                # check every proof
@@ -1349,45 +1355,45 @@ stands for a Lean namespace:
   [Theorem 3 (c)], [`Model.min_sufficient_reason_none`], [`Model.lean`],
   [Lemma 6 (monotone)], [`Covering.sufficient_mono`], [`Covering.lean`],
   [Theorem 4 (removal pass)], [`Covering.prune_minimal`, `Covering.prune_invariant`], [`Covering.lean`],
-  [Theorem 5 (exact search)], [`Covering.exact_minimum`, `Covering.card_search_space`], [`Covering.lean`],
-  [Corollary 3 (at most one feature)], [`Covering.minimum_of_card_le_one`], [`Covering.lean`],
   [Lemma 7 (shift)], [`Model.shift_logit`, `Model.shift_eps`, `Model.shift_margin_eq`], [`Regressor.lean`],
   [Lemma 8 (crossing)], [`Model.shift_robustMargin_neg_iff`], [`Regressor.lean`],
-  [Theorem 6 (a)], [`Model.inside_eps`], [`Regressor.lean`],
-  [Theorem 6 (b)], [`Model.canFlipInside_iff`], [`Regressor.lean`],
-  [Theorem 6 (c)], [`Model.min_change_inside`], [`Regressor.lean`],
-  [Theorem 6 (d)], [`Model.min_change_inside_none`], [`Regressor.lean`],
+  [Theorem 5 (a)], [`Model.inside_eps`], [`Regressor.lean`],
+  [Theorem 5 (b)], [`Model.canFlipInside_iff`], [`Regressor.lean`],
+  [Theorem 5 (c)], [`Model.min_change_inside`], [`Regressor.lean`],
+  [Theorem 5 (d)], [`Model.min_change_inside_none`], [`Regressor.lean`],
   [Lemma 9 (several margins)], [`LE.problemOfModels_sufficient`], [`Regressor.lean`],
   [Lemma 10 (the winner)], [`MC.logit_marginModel`, `MC.winner_iff`, `MC.marginModel_eps`], [`Multiclass.lean`],
-  [Theorem 7 (a)], [`MC.canFlipClass_iff`], [`Multiclass.lean`],
-  [Theorem 7 (b)], [`MC.min_change_class`], [`Multiclass.lean`],
-  [Theorem 7 (c)], [`MC.min_change_class_none`], [`Multiclass.lean`],
+  [Theorem 6 (a)], [`MC.canFlipClass_iff`], [`Multiclass.lean`],
+  [Theorem 6 (b)], [`MC.min_change_class`], [`Multiclass.lean`],
+  [Theorem 6 (c)], [`MC.min_change_class_none`], [`Multiclass.lean`],
   [Lemma 11 (several rivals)], [`MC.sufficient_class_iff`], [`Multiclass.lean`],
   [Lemma 12 (deviation)], [`LE.sd_sum_bound`], [`Multiclass.lean`],
   [Lemma 13 (counting the gains)], [`HD.SetCover.half_lt_sum_iff`], [`Hardness.lean`],
-  [Theorem 8 (the reduction)], [`HD.SetCover.sufficient_iff_cover`, `HD.SetCover.min_size_iff`], [`Hardness.lean`],
-  [Corollary 4 (NP-completeness)], [Not checked in Lean (@sec-limits)], [none],
+  [Theorem 7 (the reduction)], [`HD.SetCover.sufficient_iff_cover`, `HD.SetCover.min_size_iff`], [`Hardness.lean`],
+  [Corollary 3 (NP-completeness)], [Not checked in Lean (@sec-limits)], [none],
   [Lemma 14 (the shape)], [`HD.sufficient_of_shape`], [`Hardness.lean`],
-  [Theorem 9 (multiclass)], [`HD.multiclass`, `HD.sufficient_reason_iff_cover`], [`Hardness.lean`],
-  [Theorem 10 (approximation ratio)], [`HD.SetCover.isOptimum_iff`, `HD.SetCover.isApprox_iff`, `HD.multiclass_isOptimum_iff`, `HD.multiclass_isApprox_iff`], [`Hardness.lean`],
-  [Corollary 5 (same hardness)], [Not checked in Lean (@sec-limits)], [none],
+  [Theorem 8 (multiclass)], [`HD.multiclass`, `HD.sufficient_reason_iff_cover`], [`Hardness.lean`],
+  [Theorem 9 (approximation ratio)], [`HD.SetCover.isOptimum_iff`, `HD.SetCover.isApprox_iff`, `HD.multiclass_isOptimum_iff`, `HD.multiclass_isApprox_iff`], [`Hardness.lean`],
+  [Corollary 4 (same hardness)], [Not checked in Lean (@sec-limits)], [none],
   [Lemma 15 (no positive gain)], [`RP.valid_erase`], [`Recourse/Reduction.lean`],
   [Lemma 16 (a dominated alternative)], [`RP.valid_swap`], [`Recourse/Reduction.lean`],
-  [Corollary 6 (the reduction of the code)], [`RP.exists_kept`, `RP.exists_kept_plan`, `RP.exists_plan_iff_kept`, `RP.smallest_plan_iff_kept`], [`Recourse/Reduction.lean`],
+  [Corollary 5 (the reduction of the code)], [`RP.exists_kept`, `RP.exists_kept_plan`, `RP.exists_plan_iff_kept`, `RP.smallest_plan_iff_kept`], [`Recourse/Reduction.lean`],
   [Lemma 17 (the lower bound of the LP)], [`RP.lp_lower_bound`, `RP.no_plan_of_relaxation_infeasible`], [`Recourse/Bounds.lean`],
   [Definition 2 (allowed bins)], [`Model.bins`, `Model.dropOn`, `Model.IsLowest`, `Model.AdmissibleOn`,
     `Model.CanFlipOn`, `Model.exists_isLowest`], [`Model.lean`],
   [Lemma 18 (best change over allowed bins)], [`Model.robustMargin_geOn`, `Model.robustMargin_lowest`,
     `Model.canFlipOn_iff`], [`Model.lean`],
-  [Theorem 11 (a, b)], [`Model.min_changeOn`], [`Model.lean`],
-  [Theorem 11 (c)], [`Model.chosen_bin_differsOn`], [`Model.lean`],
-  [Theorem 11 (d)], [`Model.min_changeOn_none`], [`Model.lean`],
-  [Theorem 12 (the case $A = P$)], [`Model.bins_P`, `Model.amin_P`, `Model.dropOn_P`, `Model.isLowest_beta`,
+  [Theorem 10 (a, b)], [`Model.min_changeOn`], [`Model.lean`],
+  [Theorem 10 (c)], [`Model.chosen_bin_differsOn`], [`Model.lean`],
+  [Theorem 10 (d)], [`Model.min_changeOn_none`], [`Model.lean`],
+  [Theorem 11 (the case $A = P$)], [`Model.bins_P`, `Model.amin_P`, `Model.dropOn_P`, `Model.isLowest_beta`,
     `Model.admissibleOn_P`, `Model.canFlipOn_P`], [`Model.lean`],
-  [Theorem 12 for Theorem 6], [`Model.canFlipInsideOn_iff`, `Model.min_change_insideOn`,
+  [Theorem 11 for Theorem 5], [`Model.canFlipInsideOn_iff`, `Model.min_change_insideOn`,
     `Model.min_change_insideOn_none`, `Model.canFlipInsideOn_P`], [`Regressor.lean`],
-  [Theorem 12 for Theorem 7], [`MC.canFlipClassOn_iff`, `MC.min_change_classOn`, `MC.min_change_classOn_none`,
+  [Theorem 11 for Theorem 6], [`MC.canFlipClassOn_iff`, `MC.min_change_classOn`, `MC.min_change_classOn_none`,
     `MC.canFlipClassOn_P`], [`Multiclass.lean`],
   [Lemma 19 (fewer allowed bins)], [`Model.dropOn_mono`, `Model.canFlipOn_mono`, `Model.canFlip_of_canFlipOn`],
     [`Model.lean`],
+  [Theorem 12 (exact search)], [`Covering.exact_minimum`, `Covering.card_search_space`], [`Covering.lean`],
+  [Corollary 6 (at most one feature)], [`Covering.minimum_of_card_le_one`], [`Covering.lean`],
 )
