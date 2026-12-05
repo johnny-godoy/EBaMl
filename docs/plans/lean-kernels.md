@@ -80,24 +80,48 @@ The user fixed these points. Ask the user before you change one.
 - This plan replaces the earlier plan of 0.18.0, which shipped one kernel (`group_starts`) through ctypes in an
   optional extra with a Python fallback. `group_starts` is kernel K1 below.
 
-Ask the user about these points with the measurements of phase 0, before phase 2:
+- **Where the extension ships.** Platform wheels of `ebaml` itself, with the `abi3` tag (`cp312-abi3-<platform>`),
+  and an sdist whose build needs elan and a C and C++ compiler. The build backend changes from `uv_build` to
+  scikit-build-core with a small CMake file.
+- **Which platforms.** Linux x86-64 and arm64 (manylinux_2_28), macOS arm64 and x86-64, and Windows x86-64, each a
+  `cibuildwheel` job. The package claims only the platforms that the matrix passes.
+- **The Lean runtime.** The official `libleanrt.a` has local-exec thread-local storage, so it cannot link into a
+  shared object. The build compiles the runtime sources of the pinned Lean tag again with `-fPIC` and
+  `-ftls-model=initial-exec`, the flags of Lean's own target `leanrt_initial-exec`. This second build is approved.
+- **The status of a result that fails the gap condition.** A new `MinimalityStatus` member `FLOAT_NEAR_TIE`. The
+  result stays the kernel's answer, but it claims no minimality. The change of contract is approved, and it needs a
+  **BREAKING:** fragment.
+- **Theorem 5 and `minimum_of_card_le_one`.** Move them into a section "Results with no code" of the paper. Write no
+  kernel for them.
 
-1. **Where the extension ships.** The kernels are not optional, so the recommendation is platform wheels of `ebaml`
-   itself, with the `abi3` tag (`cp312-abi3-<platform>`), and an sdist whose build needs elan. The build backend
-   changes from `uv_build` to one that runs a build step: scikit-build-core with a small CMake file, or setuptools with
-   the `cffi_modules` hook. The alternative is a required dependency `ebaml-kernels` with its own wheels, which keeps
-   the release of `ebaml` pure, at the cost of a second package to version and publish.
-2. **Which platforms.** The recommendation is Linux x86-64 and arm64 (manylinux_2_28), macOS arm64 and x86-64, and
-   Windows x86-64, each a `cibuildwheel` job. A platform without a wheel needs elan and a C compiler at install time.
-   The package must claim only the platforms that the matrix passes.
-3. **The status of a result that fails the gap condition.** Contract 2 forbids a result that claims more than the
-   computation proved. The recommendation is a new `MinimalityStatus` member, for example `FLOAT_NEAR_TIE`, for a
-   sorting result whose gap condition failed. The result stays the kernel's answer, but it claims no minimality. This
-   changes a public enum, so it needs a **BREAKING:** fragment. Before you change the status of a result that could
-   claim one, also get the user's approval for the change of contract.
-4. **Theorem 5 and `minimum_of_card_le_one`.** These theorems cover code that was removed. The recommendation is to
-   move them into a section "Results with no code" of the paper, or delete them. Do not write a kernel for them.
 </decisions>
+
+<phase0>
+Measured on Linux x86-64 with Lean `v4.35.0`, GCC and CPython 3.13. Measure the other platforms in CI.
+
+- `libleanrt.a` of the official toolchain has 307 `R_X86_64_TPOFF32` relocations (local-exec TLS). A shared object
+  that links it does not build. The toolchain ships no runtime sources and no `libleanrt_initial-exec.a`.
+  `libleanshared.so` uses initial-exec TLS, but it is 161 MB stripped.
+- The runtime sources of the tag `v4.35.0` (`src/runtime`, the list `RUNTIME_OBJS` of its `CMakeLists.txt`, and
+  `mimalloc.cpp` with mimalloc `v3.4.5`) compile with `g++ -std=c++20 -O3 -fPIC -ftls-model=initial-exec
+  -ffp-contract=off -DLEAN_MULTI_THREAD -DLEAN_MMAP -DLEAN_EXPORTING`, the headers of libuv `v1.48.0` and the
+  installed `include/` of the toolchain, without GMP. The build takes about one minute. The toolchain's `libuv.a`,
+  `libgmp.a`, `libssl.a` and `libcrypto.a` have no non-PIC relocations.
+- Lake compiles the generated C of a library with `-ffp-contract=off -fPIC` (facet `static.export`).
+- The cffi extension (`abi3`) links the Lean library, `libInit.a`, the PIC runtime, `libuv.a` and a static
+  libstdc++. It is 3.9 MB, it needs only `libc`, `libm` and `libgcc_s`, and it has 224 bytes of static TLS.
+- Import 1.6 ms, runtime start 3.6 ms. `group_starts` on 100 features of 64 bins: 1.1 ms through cffi and NumPy,
+  0.9 ms in Python. Calls from 16 threads, each started with `lean_initialize_thread`, give correct results.
+- A differential run of 20000 random inputs found differences only for NaN scores in graphs with several columns.
+  The Python code uses the built-in `max`, which keeps a NaN only in the first column, so a NaN in a later column does
+  not open a group. Its comment says that a NaN opens a group. K1 makes every NaN open a group, and its pull request
+  names the fix.
+- The Mathlib cache of `proofs/` downloads. lean-ieee754 (commit `529ed78`) builds on `v4.35.0` with the Mathlib of
+  `proofs/` after a change of three lines in `FP/Native/Unpack.lean`. Its native bridge proves `+`, `-`, `*` and
+  sums, with the three standard axioms only. It has no native theorem for `/`, `<`, `≤`, `abs`, `min` or `max`. Core
+  defines `Float.lt`, `Float.le`, `Float.div` and `Float.neg` through `Float.toModel`, so these theorems can be
+  proved on the same model. Vendor the bridge with its notice in `proofs/vendor/`.
+</phase0>
 
 <kernels>
 The table lists every function in `src/` that a theorem covers and that no blocker stops. Each row is one kernel: one
@@ -154,7 +178,7 @@ These parts stay out of scope. Name each one in the limits of the papers and in 
    - that the generated C compiles with `-ffp-contract=off` on each compiler, and that a test of `fma`-sensitive
      input gives the same bits as numpy.
    If a platform fails or the bridge does not build, stop and report to the user with the measurements. Do not add a
-   second build system or a new axiom to work around a failure.
+   new axiom to work around a failure.
 1. **Lay out the Lean code.** Add to the Lake project of `proofs/`:
    - a library `EBaMlKernels` that imports only core Lean, never Mathlib, so that the extension stays small and its
      build needs no Mathlib cache. It holds the generic definitions, the `Float` instances, the exports and nothing
