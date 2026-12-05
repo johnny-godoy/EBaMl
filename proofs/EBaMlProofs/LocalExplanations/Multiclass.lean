@@ -11,11 +11,11 @@ predicted class `w` against a rival `j` is `s_w - s_j`, and its deviation is the
 * `Multiclass` is the model of Section 2 for several classes, and `marginModel` is the binary model of one margin.
 * `winner_iff` and `marginModel_eps` are Lemma 10: the predicted class is the one whose margins are all positive,
   and then every margin model has the sign `1`.
-* `canFlipClass_iff` is Theorem 7, part 1: the class changes when one margin fails.
-* `min_change_class` and `min_change_class_none` are Theorem 7, parts 2 and 3: the smallest change of the class is the
+* `canFlipClass_iff` is Theorem 6, part 1: the class changes when one margin fails.
+* `min_change_class` and `min_change_class_none` are Theorem 6, parts 2 and 3: the smallest change of the class is the
   smallest of the answers for the rivals.
-* `canFlipClassOn_iff`, `min_change_classOn` and `min_change_classOn_none` restate Theorem 7 for the allowed bins
-  `A` of `Model.lean`. `canFlipClassOn_P` shows that `A = P` gives `CanFlipClass`, and parts 1 to 3 of Theorem 7 are
+* `canFlipClassOn_iff`, `min_change_classOn` and `min_change_classOn_none` restate Theorem 6 for the allowed bins
+  `A` of `Model.lean`. `canFlipClassOn_P` shows that `A = P` gives `CanFlipClass`, and parts 1 to 3 of Theorem 6 are
   their corollaries.
 * `sufficient_class_iff` is Lemma 11: a set keeps the class iff it is sufficient for each margin. So the
   sufficient reason is the covering problem of `Covering.lean`.
@@ -93,7 +93,7 @@ at least one rival is negative. -/
 def CanFlipClass (S : Finset ι) : Prop :=
   ∃ v : ∀ i, B i, (∀ i ∈ S, v i ∈ M.P i) ∧ ∃ j, j ≠ M.w ∧ (M.marginModel j).robustMargin S v < 0
 
-/-! ### Theorem 7 for allowed bins -/
+/-! ### Theorem 6 for allowed bins -/
 
 section Allowed
 
@@ -107,7 +107,7 @@ theorem marginModel_bins (j : κ) : (M.marginModel j).bins A = (M.marginModel M.
 def CanFlipClassOn (S : Finset ι) : Prop :=
   ∃ v : ∀ i, B i, (M.marginModel M.w).AdmissibleOn A S v ∧ ∃ j, j ≠ M.w ∧ (M.marginModel j).robustMargin S v < 0
 
-/-- Theorem 7, part 1, for allowed bins: a set can change the class iff it can flip the margin of one rival. -/
+/-- Theorem 6, part 1, for allowed bins: a set can change the class iff it can flip the margin of one rival. -/
 theorem canFlipClassOn_iff (S : Finset ι) :
     M.CanFlipClassOn A S ↔ ∃ j, j ≠ M.w ∧ (M.marginModel j).CanFlipOn A S := by
   constructor
@@ -116,7 +116,7 @@ theorem canFlipClassOn_iff (S : Finset ι) :
   · rintro ⟨j, hj, v, hv, h⟩
     exact ⟨v, hv, j, hj, h⟩
 
-/-- Theorem 7, part 2, for allowed bins (minimum change of the class). The rival `j₀` has the position `k` of
+/-- Theorem 6, part 2, for allowed bins (minimum change of the class). The rival `j₀` has the position `k` of
 `min_changeOn`, and every other rival is impossible to flip over `A`, or needs at least `k` features. -/
 theorem min_change_classOn {n : ℕ} {e : Fin n ≃ ι} {j₀ : κ} (hj₀ : j₀ ≠ M.w)
     (he : Antitone ((M.marginModel j₀).dropOn A ∘ e)) {k : ℕ} (hk : k ≤ n)
@@ -135,7 +135,7 @@ theorem min_change_classOn {n : ℕ} {e : Fin n ≃ ι} {j₀ : κ} (hj₀ : j�
   · exact absurd hflipj (hnone S)
   · exact hcard S hflipj
 
-/-- Theorem 7, part 3, for allowed bins (no answer). -/
+/-- Theorem 6, part 3, for allowed bins (no answer). -/
 theorem min_change_classOn_none (hnone : ∀ j, j ≠ M.w → ∀ S, ¬ (M.marginModel j).CanFlipOn A S)
     (S : Finset ι) : ¬ M.CanFlipClassOn A S := by
   rw [canFlipClassOn_iff]
@@ -149,7 +149,7 @@ theorem canFlipClassOn_P (S : Finset ι) : M.CanFlipClassOn M.P S ↔ M.CanFlipC
 
 end Allowed
 
-/-- Theorem 7, part 1: the class changes when one margin fails. A set can change it iff it can flip the margin
+/-- Theorem 6, part 1: the class changes when one margin fails. A set can change it iff it can flip the margin
 of one rival. This is `canFlipClassOn_iff` with `A = P`. -/
 theorem canFlipClass_iff (S : Finset ι) :
     M.CanFlipClass S ↔ ∃ j, j ≠ M.w ∧ (M.marginModel j).CanFlip S := by
@@ -157,7 +157,7 @@ theorem canFlipClass_iff (S : Finset ι) :
   rw [← M.canFlipClassOn_P, canFlipClassOn_iff]
   exact exists_congr fun j => and_congr_right fun _ => (M.marginModel j).canFlipOn_P S
 
-/-- Theorem 7, part 2 (minimum change of the class). Let the rival `j₀` have the position `k` of `min_change`,
+/-- Theorem 6, part 2 (minimum change of the class). Let the rival `j₀` have the position `k` of `min_change`,
 and let every other rival either be impossible to flip, or need at least `k` features. Then `k` is the size of the
 smallest set that changes the class, and the set of `j₀` changes it. This is `min_change_classOn` with `A = P`. -/
 theorem min_change_class {n : ℕ} {e : Fin n ≃ ι} {j₀ : κ} (hj₀ : j₀ ≠ M.w)
@@ -179,7 +179,7 @@ theorem min_change_class {n : ℕ} {e : Fin n ≃ ι} {j₀ : κ} (hj₀ : j₀ 
   obtain ⟨⟨S, hS, hcard⟩, hmin⟩ := M.min_change_classOn M.P hj₀ he hk hflip hbefore hrivals'
   exact ⟨⟨S, (M.canFlipClassOn_P S).1 hS, hcard⟩, fun S hS => hmin S ((M.canFlipClassOn_P S).2 hS)⟩
 
-/-- Theorem 7, part 3 (no answer): if no set can flip the margin of any rival, no set changes the class. This is
+/-- Theorem 6, part 3 (no answer): if no set can flip the margin of any rival, no set changes the class. This is
 `min_change_classOn_none` with `A = P`. -/
 theorem min_change_class_none (hnone : ∀ j, j ≠ M.w → ∀ S, ¬ (M.marginModel j).CanFlip S) (S : Finset ι) :
     ¬ M.CanFlipClass S := by

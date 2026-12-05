@@ -14,7 +14,7 @@ any sign, as `CoveringProblem` has them.
   same changed groups.
 * `Useful`, `Dominates` and `Kept` are the rules of `reduce_problem`, with `pos` as the position of an alternative in
   its group. `exists_kept` shows that each useful alternative has a kept alternative with gains at least as large.
-  `exists_kept_plan`, `exists_plan_iff_kept` and `smallest_plan_iff_kept` are Corollary 6: the reduction keeps the
+  `exists_kept_plan`, `exists_plan_iff_kept` and `smallest_plan_iff_kept` are Corollary 5: the reduction keeps the
   existence of a valid plan and its smallest size.
 -/
 
@@ -145,7 +145,7 @@ theorem valid_swap {L : Limits ι α} {p : Plan ι α} {i : ι} {a b : α i} (hp
   · rw [cost_update]
     simp [pickCost, hpi]
 
-/-! ### Corollary 6: the reduction of the code -/
+/-! ### Corollary 5: the reduction of the code -/
 
 variable (pos : ∀ i, α i → ℕ)
 
@@ -251,7 +251,7 @@ theorem kept_of_reducePlan (p : Plan ι α) (i : ι) (b : α i) (hb : P.reducePl
     · simp [reducePlan, hpi, reduceAlt, ha] at hb
 
 omit [DecidableEq ι] [∀ i, DecidableEq (α i)] in
-/-- Corollary 6, the construction. For a problem with a cap and no exclusion, as `reduce_problem` receives it, each
+/-- Corollary 5, the construction. For a problem with a cap and no exclusion, as `reduce_problem` receives it, each
 valid plan gives a valid plan that picks only kept alternatives and changes no more groups. -/
 theorem exists_kept_plan (cap : Option ℕ) {p : Plan ι α} (hp : P.Valid ⟨cap, fun _ _ => False⟩ p) :
     ∃ q, P.Valid ⟨cap, fun _ _ => False⟩ q ∧ (∀ i b, q i = some b → P.Kept pos i b) ∧
@@ -262,7 +262,7 @@ theorem exists_kept_plan (cap : Option ℕ) {p : Plan ι α} (hp : P.Valid ⟨ca
   exact lt_of_lt_of_le (hp.1 k) (add_le_add le_rfl (Finset.sum_le_sum fun i _ => P.pickGain_le_reducePlan pos p i k))
 
 omit [DecidableEq ι] [∀ i, DecidableEq (α i)] in
-/-- Corollary 6, existence: a valid plan exists iff a valid plan of kept alternatives exists. -/
+/-- Corollary 5, existence: a valid plan exists iff a valid plan of kept alternatives exists. -/
 theorem exists_plan_iff_kept (cap : Option ℕ) :
     (∃ p, P.Valid ⟨cap, fun _ _ => False⟩ p) ↔
       ∃ q, P.Valid ⟨cap, fun _ _ => False⟩ q ∧ ∀ i b, q i = some b → P.Kept pos i b := by
@@ -274,7 +274,7 @@ theorem exists_plan_iff_kept (cap : Option ℕ) :
     exact ⟨q, hq⟩
 
 omit [DecidableEq ι] [∀ i, DecidableEq (α i)] in
-/-- Corollary 6, size: a valid plan of at most `n` changes exists iff a valid plan of kept alternatives with at most
+/-- Corollary 5, size: a valid plan of at most `n` changes exists iff a valid plan of kept alternatives with at most
 `n` changes exists. So the smallest size is the same before and after the reduction. -/
 theorem smallest_plan_iff_kept (cap : Option ℕ) (n : ℕ) :
     (∃ p, P.Valid ⟨cap, fun _ _ => False⟩ p ∧ (changed p).card ≤ n) ↔

@@ -8,16 +8,16 @@ shows that the covering problem is as hard as Set Cover, so no sorting rule solv
 the polynomial size of the reduction are in the paper, and the NP-completeness of Set Cover is Karp's theorem.
 
 * `SetCover` and `SetCover.IsCover` are the instance and its covers.
-* `SetCover.problem` is the covering problem of the reduction, and `sufficient_iff_cover` is Theorem 8: a set of
+* `SetCover.problem` is the covering problem of the reduction, and `sufficient_iff_cover` is Theorem 7: a set of
   features is sufficient iff the matching sets cover every element.
-* `min_size_iff` is the decision form of Theorem 8: a cover of at most `K` sets exists iff a sufficient set of at most
+* `min_size_iff` is the decision form of Theorem 7: a cover of at most `K` sets exists iff a sufficient set of at most
   `K` features exists.
 * `IsOptimum` and `IsApprox` define the smallest size of a set and a `ρ`-approximate set for any property of sets.
-  `SetCover.isOptimum_iff` and `SetCover.isApprox_iff` are Theorem 10: the two properties "sufficient" and "cover" give
+  `SetCover.isOptimum_iff` and `SetCover.isApprox_iff` are Theorem 9: the two properties "sufficient" and "cover" give
   the same optimum and the same approximate sets.
 * `multiclass` is a multiclass classifier with one rival class for each element.
-  `sufficient_reason_iff_cover` is Theorem 9: its sufficient reason is the problem of the reduction.
-  `multiclass_isOptimum_iff` and `multiclass_isApprox_iff` are Theorem 10 for the classifier.
+  `sufficient_reason_iff_cover` is Theorem 8: its sufficient reason is the problem of the reduction.
+  `multiclass_isOptimum_iff` and `multiclass_isApprox_iff` are Theorem 9 for the classifier.
 -/
 
 open Finset EBaMlProofs.LocalExplanations
@@ -82,7 +82,7 @@ theorem half_lt_sum_iff (I : SetCover ι κ) (k : κ) (F : Finset ι) :
     have hone : (1 : ℝ) ≤ (F.filter fun i => k ∈ I.sets i).card := by exact_mod_cast hpos
     linarith
 
-/-- Theorem 8 (the reduction). A set of features is sufficient for the problem of the reduction iff the matching
+/-- Theorem 7 (the reduction). A set of features is sufficient for the problem of the reduction iff the matching
 sets cover every element. -/
 theorem sufficient_iff_cover (I : SetCover ι κ) (F : Finset ι) : I.problem.Sufficient F ↔ I.IsCover F := by
   unfold Covering.Problem.Sufficient IsCover
@@ -91,7 +91,7 @@ theorem sufficient_iff_cover (I : SetCover ι κ) (F : Finset ι) : I.problem.Su
   change (0 : ℝ) < -1 / 2 + ∑ i ∈ F, I.gain k i ↔ _
   constructor <;> intro h <;> linarith
 
-/-- Theorem 8, decision form. A cover of at most `K` sets exists iff a sufficient set of at most `K` features
+/-- Theorem 7, decision form. A cover of at most `K` sets exists iff a sufficient set of at most `K` features
 exists. So an algorithm for the minimum sufficient reason decides Set Cover. -/
 theorem min_size_iff (I : SetCover ι κ) (K : ℕ) :
     (∃ F : Finset ι, F.card ≤ K ∧ I.problem.Sufficient F) ↔ ∃ F : Finset ι, F.card ≤ K ∧ I.IsCover F := by
@@ -101,12 +101,12 @@ theorem min_size_iff (I : SetCover ι κ) (K : ℕ) :
 theorem problem_sufficient_eq_cover (I : SetCover ι κ) : I.problem.Sufficient = I.IsCover :=
   funext fun F => propext (sufficient_iff_cover I F)
 
-/-- Theorem 10, part 1. A number is the smallest size of a sufficient set iff it is the smallest size of a cover. -/
+/-- Theorem 9, part 1. A number is the smallest size of a sufficient set iff it is the smallest size of a cover. -/
 theorem isOptimum_iff (I : SetCover ι κ) (opt : ℕ) :
     IsOptimum I.problem.Sufficient opt ↔ IsOptimum I.IsCover opt := by
   rw [problem_sufficient_eq_cover]
 
-/-- Theorem 10, part 2. A set is a `ρ`-approximate sufficient set iff it is a `ρ`-approximate cover. So each
+/-- Theorem 9, part 2. A set is a `ρ`-approximate sufficient set iff it is a `ρ`-approximate cover. So each
 approximation guarantee for one problem is the same guarantee for the other. -/
 theorem isApprox_iff (I : SetCover ι κ) (ρ : ℝ) (opt : ℕ) (F : Finset ι) :
     IsApprox I.problem.Sufficient ρ opt F ↔ IsApprox I.IsCover ρ opt F := by
@@ -170,7 +170,7 @@ noncomputable def multiclass (I : SetCover ι κ) : Multiclass ι (fun _ => Bool
   sd_nonneg _ _ _ := le_rfl
   c_mem _ := Finset.mem_univ _
 
-/-- Theorem 9. Let every element lie in a set, so that the predicted class `none` wins. Then a set of features is
+/-- Theorem 8. Let every element lie in a set, so that the predicted class `none` wins. Then a set of features is
 sufficient for the predicted class of `multiclass I` iff the matching sets cover every element. So the sufficient reason
 of a multiclass classifier contains Set Cover. -/
 theorem sufficient_reason_iff_cover (I : SetCover ι κ) (hcov : ∀ k, ∃ i, k ∈ I.sets i) (F : Finset ι) :
@@ -205,12 +205,12 @@ theorem multiclass_sufficient_eq_cover (I : SetCover ι κ) (hcov : ∀ k, ∃ i
     (multiclass I).problem.Sufficient = I.IsCover :=
   funext fun F => propext (sufficient_reason_iff_cover I hcov F)
 
-/-- Theorem 10 for the classifier, part 1: the smallest sufficient set has the size of the smallest cover. -/
+/-- Theorem 9 for the classifier, part 1: the smallest sufficient set has the size of the smallest cover. -/
 theorem multiclass_isOptimum_iff (I : SetCover ι κ) (hcov : ∀ k, ∃ i, k ∈ I.sets i) (opt : ℕ) :
     IsOptimum (multiclass I).problem.Sufficient opt ↔ IsOptimum I.IsCover opt := by
   rw [multiclass_sufficient_eq_cover I hcov]
 
-/-- Theorem 10 for the classifier, part 2: a `ρ`-approximate sufficient set is a `ρ`-approximate cover. -/
+/-- Theorem 9 for the classifier, part 2: a `ρ`-approximate sufficient set is a `ρ`-approximate cover. -/
 theorem multiclass_isApprox_iff (I : SetCover ι κ) (hcov : ∀ k, ∃ i, k ∈ I.sets i) (ρ : ℝ) (opt : ℕ)
     (F : Finset ι) :
     IsApprox (multiclass I).problem.Sufficient ρ opt F ↔ IsApprox I.IsCover ρ opt F := by
