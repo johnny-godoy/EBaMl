@@ -905,6 +905,17 @@
     "kind": "exception",
     "signature": "(option: str, valid_options: collections.abc.Collection[str]) -> None"
   },
+  "KernelError": {
+    "bases": [
+      "EBaMlError",
+      "RuntimeError",
+      "Exception",
+      "BaseException",
+      "object"
+    ],
+    "kind": "exception",
+    "signature": null
+  },
   "LLMReplyError": {
     "bases": [
       "LLMRequestError",

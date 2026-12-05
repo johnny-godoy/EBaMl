@@ -26,6 +26,14 @@ capabilities:
     keywords: [graph, extract, simplify, ebm, feature]
     status: active
 
+  - id: lean-kernel-binding
+    responsibility: Start the Lean runtime and call a compiled Lean kernel through the cffi module
+    owner: ebaml.core
+    symbol: ebaml.core.lean_kernels:group_starts
+    consumers: [ebaml.graphs]
+    keywords: [lean, kernel, cffi, native, compiled, proof, float]
+    status: active
+
   - id: model-kind
     responsibility: Tell what an EBM predicts and how its scores map to the outcome
     owner: ebaml.graphs
