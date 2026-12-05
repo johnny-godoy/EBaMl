@@ -216,7 +216,7 @@ def make_cover(problem: CoveringProblem, choices: Sequence[Choice], lower_bound:
 def reduce_problem(problem: CoveringProblem) -> list[list[int]]:
     """Remove the alternatives that no smallest set needs, and return the positions that stay.
 
-    Two rules remove an alternative. Each keeps the smallest size and the existence of a sufficient set (Corollary 6 of
+    Two rules remove an alternative. Each keeps the smallest size and the existence of a sufficient set (Corollary 5 of
     ``proofs/papers/local-explanations/paper.typ``, checked in ``proofs/EBaMlProofs/Recourse/Reduction.lean``):
 
     - An alternative with no positive gain: a set without it has margins at least as large, and one pick fewer.
