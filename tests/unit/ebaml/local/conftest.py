@@ -136,7 +136,7 @@ def set_covers(draw: st.DrawFn) -> list[frozenset[int]]:
 
 
 def set_cover_problem(sets: Sequence[frozenset[int]]) -> CoveringProblem:
-    """Build the problem of the reduction of Theorem 8 of ``proofs/EBaMlProofs/LocalExplanations/Hardness.lean``.
+    """Build the problem of the reduction of Theorem 7 of ``proofs/EBaMlProofs/LocalExplanations/Hardness.lean``.
 
     A margin for each element with the worst case -1/2, and a group for each set with the gain 1 for its elements. A
     sufficient set is then a cover.

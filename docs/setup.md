@@ -6,11 +6,16 @@ description: Install EBaMl from PyPI or from a source checkout, set the API key 
 
 ## Requirements
 
-- Python 3.12, 3.13, 3.14 or 3.15. CI tests each of them on Linux. Other operating systems are not tested yet.
+- Python 3.12, 3.13, 3.14 or 3.15. CI tests each of them on Linux.
+- One of the platforms that has a wheel: Linux on x86-64 or arm64 (glibc 2.28 or later), macOS on arm64 or x86-64, or
+  Windows on x86-64. Each wheel holds the compiled Lean kernels, and CI runs the unit tests on it.
 - A package installer such as [pip](https://pip.pypa.io) or [uv](https://docs.astral.sh/uv/getting-started/installation/).
 - An API key for an LLM provider. The default is [OpenRouter](https://openrouter.ai)'s free router, which needs no
   paid plan. You can use another provider instead: see [Choosing the model](providers.md).
 - The BAML toolchain 0.26, only in a source checkout (step 1).
+- [elan](https://github.com/leanprover/elan) and a C and C++ compiler, only in a source checkout or for an install from
+  the sdist (step 2). The build compiles the Lean kernels of `proofs/kernels` with the Lean release of
+  `proofs/lean-toolchain`.
 
 ## Install from PyPI
 
@@ -52,11 +57,23 @@ If a command stops with "the BAML agent skill is required", run `baml agent inst
 
 ### 2. Get the code and install the Python dependencies
 
+Install elan, which installs the Lean release that `proofs/lean-toolchain` names on first use:
+
+```bash
+curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+```
+
+Then get the code and install the dependencies:
+
 ```bash
 git clone https://github.com/johnny-godoy/EBaMl.git
 cd EBaMl
 uv sync
 ```
+
+`uv sync` builds the package with CMake. The first build gets the pinned sources of the Lean runtime with git, compiles
+them and the kernels, and takes a few minutes. Later builds use the cache in `build/`. A C and C++ compiler must be on
+`PATH` (GCC or Clang on Linux and macOS, Visual Studio on Windows).
 
 ### 3. Set the API key of your LLM provider
 

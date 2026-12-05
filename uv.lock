@@ -1,5 +1,5 @@
 version = 1
-revision = 5
+revision = 3
 requires-python = ">=3.12"
 resolution-markers = [
     "python_full_version >= '3.14' and sys_platform == 'win32'",
@@ -1058,6 +1058,7 @@ dependencies = [
     { name = "attrs" },
     { name = "baml-bridge" },
     { name = "beartype" },
+    { name = "cffi" },
     { name = "interpret" },
     { name = "narwhals" },
     { name = "numpy" },
@@ -1116,6 +1117,7 @@ dev = [
     { name = "skops" },
     { name = "sybil" },
     { name = "twine" },
+    { name = "types-cffi" },
     { name = "types-pyyaml" },
     { name = "typst" },
     { name = "vulture" },
@@ -1138,6 +1140,7 @@ requires-dist = [
     { name = "attrs", specifier = ">=26.1.0" },
     { name = "baml-bridge", specifier = "==0.26.0" },
     { name = "beartype", specifier = ">=0.23.1" },
+    { name = "cffi", specifier = ">=2.0.0" },
     { name = "cyclopts", marker = "extra == 'mcp'", specifier = ">=5.3.2" },
     { name = "interpret", specifier = ">=0.7.8" },
     { name = "joblib", marker = "extra == 'mcp'", specifier = ">=1.6.0" },
@@ -1191,6 +1194,7 @@ dev = [
     { name = "skops", specifier = ">=0.16.0" },
     { name = "sybil", specifier = ">=10.1.0" },
     { name = "twine", specifier = ">=7.0.0" },
+    { name = "types-cffi", specifier = ">=2.1.0.20261122" },
     { name = "types-pyyaml", specifier = ">=6.0.12.20261030" },
     { name = "typst", specifier = ">=0.15.0" },
     { name = "vulture", specifier = ">=2.16" },
@@ -4864,12 +4868,33 @@ wheels = [
 ]
 
 [[package]]
+name = "types-cffi"
+version = "2.1.0.20261122"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "types-setuptools" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/ac/c3/99349b9bc6be145146fcfc0c0de7ffe3c8bc7cb530402b2d0fa906fcc911/types_cffi-2.1.0.20261122.tar.gz", hash = "sha256:6525d3c871f6346718d90204c3bef93861b1732531ea18582015a12474a625fb", size = 18190, upload-time = "2026-11-22T09:00:53.152Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/24/3d/9d87c8b7114ac948599f9b2314cc51ce592b3a108da85852cf6453fcd3e8/types_cffi-2.1.0.20261122-py3-none-any.whl", hash = "sha256:db8c1354c9b3ebfc15f724a2c224883ead71573df244604be5ef333c4d5e6aca", size = 20538, upload-time = "2026-11-22T09:00:52.399Z" },
+]
+
+[[package]]
 name = "types-pyyaml"
 version = "6.0.12.20261122"
 source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/3d/fe/e4d32b089d06f3b5d2f3f1909b1cb450ce2e18ea6e2c1863d2b29ad0090e/types_pyyaml-6.0.12.20261122.tar.gz", hash = "sha256:7fa577c893a1db255cbb02320884ffcb97b7a219fe515bec6c5f15d5d3af41ed", size = 19093, upload-time = "2026-11-22T08:57:28.481Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/4c/71/8dc5553ca25c3a4799ce789f8300d2c3933d427585222c431c77450ed60d/types_pyyaml-6.0.12.20261122-py3-none-any.whl", hash = "sha256:689fbbe883b60471166dede9dba6ac0dbdbcf0ea98062d7ec195430f5bbdb009", size = 21356, upload-time = "2026-11-22T08:57:27.509Z" },
+]
+
+[[package]]
+name = "types-setuptools"
+version = "84.2.0.20261122"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/ae/54/f543f2aba50a2220c642f5e0d900c7ce5231e31a2dca18f855c4bf6278ca/types_setuptools-84.2.0.20261122.tar.gz", hash = "sha256:5c513edc18ac4e5feb11204c379e15c26b849127f569e8d5284e380986cbdcc8", size = 46725, upload-time = "2026-11-22T08:58:32.509Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/43/92/774f6ce90fd16d98dc07d57270f82a8f64243f01bf81288360c44a90a178/types_setuptools-84.2.0.20261122-py3-none-any.whl", hash = "sha256:b8cec8f40ad925233859f59922d6cf3df069f31530394a429604cb9521b69ea7", size = 70396, upload-time = "2026-11-22T08:58:31.58Z" },
 ]
 
 [[package]]

@@ -9,7 +9,7 @@ OpenRouter's `openrouter/free`, which needs `OPENROUTER_API_KEY`.
 </project>
 
 <commands>
-Requirements: Python 3.12 or later (CI tests 3.12, 3.13, 3.14 and 3.15; the development environment uses `.python-version`), `uv`, and the BAML toolchain 0.26 or later. `baml.toml` pins the toolchain to the `baml-bridge` version that `pyproject.toml` requires, because the wheel ships a generated `baml_sdk` (`scripts/release/toolchain_pin.py`). Put `~/.baml/bin` first on `PATH`,
+Requirements: Python 3.12 or later (CI tests 3.12, 3.13, 3.14 and 3.15; the development environment uses `.python-version`), `uv`, the BAML toolchain 0.26 or later, elan and a C and C++ compiler. `uv sync` builds the package with scikit-build-core and CMake (`CMakeLists.txt`): it compiles the Lean runtime from pinned sources and the kernels of `proofs/kernels` into the cffi extension `ebaml.core._kernels`, which only `ebaml.core.lean_kernels` imports. `baml.toml` pins the toolchain to the `baml-bridge` version that `pyproject.toml` requires, because the wheel ships a generated `baml_sdk` (`scripts/release/toolchain_pin.py`). Put `~/.baml/bin` first on `PATH`,
 because older `baml` versions lack `describe`.
 
 ```bash

@@ -223,7 +223,7 @@ its Lean name.
   inset: 5pt,
   [*Item*], [*Value*],
   [Repository], [`https://github.com/johnny-godoy/EBaMl`],
-  [Lean sources checked at commit], [`0a7f1bf69d09a7f0681649af0a64c0b3620ed1b6`],
+  [Lean sources checked at commit], [`e805966b02871b1d90d1e7557d1c91cd67dd5640`],
   [Lean], [`leanprover/lean4:v4.35.0` (commit `eb6cafb7290e`)],
   [Mathlib], [tag `v4.35.0` (commit `56a005855ea17e0b0958f73ec801ae140b0a1679`)],
   [Typst], [`0.15.0`],
@@ -240,7 +240,7 @@ these files at the commit of this paper.
 # install elan, then restart the shell
 curl https://elan.lean-lang.org/elan-init.sh -sSf | sh
 git clone https://github.com/johnny-godoy/EBaMl && cd EBaMl
-git checkout 0a7f1bf69d09a7f0681649af0a64c0b3620ed1b6
+git checkout e805966b02871b1d90d1e7557d1c91cd67dd5640
 cd proofs
 lake exe cache get        # download the compiled Mathlib
 lake build                # check every proof

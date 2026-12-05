@@ -2,7 +2,7 @@
 __pycache__/
 *.py[cod]
 *.egg-info/
-build/
+/build/
 dist/
 wheels/
 .pytest_cache/
@@ -42,6 +42,7 @@ graphify-out/
 
 # Lean (proofs/)
 proofs/.lake/
+proofs/kernels/.lake/
 proofs/papers/**/*.pdf
 # Notebooks exported by scripts/docs/build.py
 docs/notebooks/

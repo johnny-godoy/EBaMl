@@ -158,10 +158,10 @@ $t_i (c_i) - p_i (v)$ of the change of feature $i$ to bin $v$. The notation is t
   *ASSUME:* unit costs and the conditions of the statement. *PROVE:* the two parts.
 
   #step(1, "1", [With unit costs, the cost of a plan is its number of changes (`cost_unit`).])
-  #step(1, "2", [Theorem 11 of @ebamllocal gives lowest bins $w$ whose change of the first $k$ features flips the
+  #step(1, "2", [Theorem 10 of @ebamllocal gives lowest bins $w$ whose change of the first $k$ features flips the
     prediction, and each of these bins is in $A_i$ and differs from $c_i$. They form a plan, valid by Lemma 1.])
   #step(1, "3", [A valid plan flips the prediction by Lemma 1 with admissible bins, so it changes at least $k$
-    features by Theorem 11 (b) of @ebamllocal.])
+    features by Theorem 10 (b) of @ebamllocal.])
   #step(1, "4", [*Q.E.D.* by $chevron.l 1 chevron.r 1$ to $chevron.l 1 chevron.r 3$.])
 ]
 
@@ -258,7 +258,7 @@ bin $v$ for the rival $j$ that is the term of $v$ minus the term of $c_i$.
   #step(1, "1", [Each feature has one alternative, the bin `true`, so a changed feature of a plan takes it
     (`targetBins_cover`).])
   #step(1, "2", [The margin of $tau$ against $k$ is $-1/2 + sum_(i in S) [k in T_i]$ for the changed set $S$
-    (`rivalMargin_cover`). It is positive iff some $i in S$ has $k in T_i$, by Theorem 8 of @ebamllocal.])
+    (`rivalMargin_cover`). It is positive iff some $i in S$ has $k in T_i$, by Theorem 7 of @ebamllocal.])
   #step(1, "3", [(a) holds by $chevron.l 1 chevron.r 2$ and Lemma 3. For (b), the plan that changes exactly the
     features of a cover is valid by (a).])
   #step(1, "4", [*Q.E.D.* The optimum and the approximate sets follow, because the two properties of sets are
@@ -332,7 +332,7 @@ of each main theorem. The appendix gives the commands and the expected output.
   inset: 5pt,
   [*Item*], [*Value*],
   [Repository], [`https://github.com/johnny-godoy/EBaMl`],
-  [Lean sources checked at commit], [`19f6851f899812027abbe1fb3aa2186bfa8b5fd9`],
+  [Lean sources checked at commit], [`e805966b02871b1d90d1e7557d1c91cd67dd5640`],
   [Lean], [`leanprover/lean4:v4.35.0` (commit `eb6cafb7290e`)],
   [Mathlib], [tag `v4.35.0` (commit `56a005855ea17e0b0958f73ec801ae140b0a1679`)],
   [Typst], [`0.15.1`],
@@ -346,7 +346,7 @@ The files in `proofs/EBaMlProofs/Recourse/`, `proofs/lakefile.toml`, `proofs/lea
 ```sh
 curl https://elan.lean-lang.org/elan-init.sh -sSf | sh
 git clone https://github.com/johnny-godoy/EBaMl && cd EBaMl
-git checkout 19f6851f899812027abbe1fb3aa2186bfa8b5fd9
+git checkout e805966b02871b1d90d1e7557d1c91cd67dd5640
 cd proofs
 lake exe cache get
 lake build

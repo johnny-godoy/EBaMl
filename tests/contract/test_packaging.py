@@ -1,6 +1,7 @@
 """What the package promises to an installer: the files it ships, its extras and the imports that it avoids."""
 
 import importlib.metadata
+import importlib.util
 import sys
 import tomllib
 from pathlib import Path
@@ -29,8 +30,17 @@ def test_the_package_is_typed() -> None:
 
 
 def test_the_wheel_ships_the_generated_sdk_and_the_bundled_token_weights() -> None:
-    assert PYPROJECT["tool"]["uv"]["build-backend"]["module-name"] == ["ebaml", "baml_sdk"]
+    assert PYPROJECT["tool"]["scikit-build"]["wheel"]["packages"] == ["src/ebaml", "src/baml_sdk"]
     assert (Path(ebaml.__file__).parent / "llm" / "token_weights.json").is_file()
+
+
+def test_the_wheel_ships_the_compiled_kernels_for_the_limited_api_of_the_oldest_python() -> None:
+    oldest = PYPROJECT["project"]["requires-python"].removeprefix(">=").replace(".", "")
+    assert PYPROJECT["tool"]["scikit-build"]["wheel"]["py-api"] == f"cp{oldest}"
+    spec = importlib.util.find_spec("ebaml.core._kernels")
+    assert spec is not None
+    assert spec.origin is not None
+    assert ".abi3." in Path(spec.origin).name
 
 
 def test_the_extra_for_the_server_names_the_packages_that_only_the_server_imports() -> None:
