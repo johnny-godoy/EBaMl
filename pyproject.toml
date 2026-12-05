@@ -287,6 +287,29 @@ ignore_decorators = ["@pytest.fixture", "@server.tool", "@server.resource", "@ap
 # references them, so vulture reports them as unused.
 ignore_names = ["pytestmark", "pytest_*", "__getattr__", "__dir__", "do_POST", "translate_path", "log_message", "request_queue_size", "handle_starttag"]
 
+[tool.cibuildwheel]
+# The module uses the limited API of CPython 3.12 (wheel.py-api), so one build serves every later CPython.
+build = "cp312-*"
+# reason: the Lean toolchain ships glibc builds only, so a musl wheel has no libInit.a to link.
+skip = "*-musllinux_*"
+build-frontend = "build[uv]"
+# Each wheel runs the unit suite. The tests import ebaml from the wheel, and tests/ and scripts/ from the project.
+test-groups = ["dev"]
+test-extras = ["mcp", "vision"]
+test-command = "cd {project} && python -m pytest tests/unit --no-cov -q -p no:cacheprovider"
+
+[tool.cibuildwheel.linux]
+manylinux-x86_64-image = "manylinux_2_28"
+manylinux-aarch64-image = "manylinux_2_28"
+# The build runs in a manylinux container, so elan and the pinned Lean are installed there. The installer is pinned to
+# the commit of elan v4.5.0.
+before-all = """
+curl -sSfL https://raw.githubusercontent.com/leanprover/elan/36ddaff586712bd1b667caf5ee2a55137eb5a89a/elan-init.sh \
+  | sh -s -- -y --default-toolchain none
+"$HOME/.elan/bin/elan" toolchain install "$(cat proofs/lean-toolchain)"
+"""
+environment = { PATH = "$HOME/.elan/bin:$PATH" }
+
 [tool.pytest.ini_options]
 testpaths = ["tests/unit", "tests/integration", "tests/api", "tests/contract"]
 addopts = "--cov=ebaml --cov-report=term-missing --strict-markers"

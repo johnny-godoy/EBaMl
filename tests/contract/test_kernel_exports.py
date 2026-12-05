@@ -102,3 +102,9 @@ def test_the_stub_types_each_function_of_the_cdef() -> None:
 def test_the_binding_calls_each_function_of_the_cdef() -> None:
     called = set(re.findall(r"_kernels\.lib\.(\w+)\(", BINDING.read_text(encoding="utf-8")))
     assert called == CALLED
+
+
+def test_the_kernels_and_the_proofs_pin_one_lean_release() -> None:
+    kernels = (KERNELS / "lean-toolchain").read_text(encoding="utf-8")
+    proofs = (ROOT / "proofs" / "lean-toolchain").read_text(encoding="utf-8")
+    assert kernels == proofs
