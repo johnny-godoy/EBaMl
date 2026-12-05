@@ -11,6 +11,8 @@ on:
       - "proofs/lakefile.toml"
       - "proofs/lean-toolchain"
       - "proofs/lake-manifest.json"
+      - "proofs/kernels/**"
+      - "proofs/vendor/**"
       - ".github/workflows/proofs.yml"
   pull_request:
     paths:
@@ -19,6 +21,8 @@ on:
       - "proofs/lakefile.toml"
       - "proofs/lean-toolchain"
       - "proofs/lake-manifest.json"
+      - "proofs/kernels/**"
+      - "proofs/vendor/**"
       - ".github/workflows/proofs.yml"
   workflow_dispatch:
 
