@@ -158,7 +158,9 @@ add_custom_command(
 Python_add_library(_kernels MODULE USE_SABI 3.12 WITH_SOABI "${CFFI_SOURCE}" native/ebaml_kernels.c)
 add_dependencies(_kernels lean_kernels)
 target_include_directories(_kernels PRIVATE native "${LEAN_PREFIX}/include")
-target_compile_options(_kernels PRIVATE -ffp-contract=off)
+# GCC 14 and later reject a call to an undeclared function. The flag makes every compiler reject it, so a local
+# build fails where CI fails.
+target_compile_options(_kernels PRIVATE -ffp-contract=off -Werror=implicit-function-declaration)
 # The C++ runtime makes the linker a C++ linker, so that it links the C++ standard library.
 set_target_properties(_kernels PROPERTIES LINKER_LANGUAGE CXX)
 target_link_libraries(

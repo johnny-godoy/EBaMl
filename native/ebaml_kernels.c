@@ -7,6 +7,9 @@
 
 #include "ebaml_kernels.h"
 
+/* The runtime exports these two functions, but lean.h does not declare them. */
+void lean_initialize_runtime_module(void);
+void lean_initialize_thread(void);
 lean_object *initialize_ebaml__kernels_EBaMlKernels(uint8_t builtin);
 lean_object *ebaml_group_starts(lean_object *flat, size_t bin_count, size_t width, double threshold);
 
