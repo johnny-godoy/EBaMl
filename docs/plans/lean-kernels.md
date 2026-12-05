@@ -182,14 +182,22 @@ These parts stay out of scope. Name each one in the limits of the papers and in 
       code (contract 1).
    3. Prove the refinement theorem, with the gap condition or the error bound in the table.
    4. Make the export return the gap flag with the answer, and turn a failed gap into the status of decision 3.
-   5. Replace the body of the Python function with a call to its wrapper. Keep the public signatures, the attrs
+   5. Run a differential check against the Python function before you delete it, so that you know nothing changed.
+      Write a throwaway hypothesis script in your scratch directory, not in `tests/`. It calls the old Python function
+      and the new kernel on the same inputs: random EBMs of every kind, the fixtures of the unit suite, ties, equal
+      bins, large and tiny scores, and inputs at the gap. Compare every field of the results. Expect bit equality where
+      the kernel keeps the order of operations of the Python code. Investigate each difference. A difference is
+      acceptable only when the kernel flags the input as within the gap. Report the number of cases and every
+      difference in the pull request. Do not commit the script: once the Python function is gone it has nothing to
+      compare against, and the oracles of step 4 guard the kernel from then on.
+   6. Replace the body of the Python function with a call to its wrapper. Keep the public signatures, the attrs
       result types and the docstrings, and point each docstring to the paper in one sentence. Validate the inputs at
       the edge (finite scores and deviations, shapes, `z ≥ 0`), and raise the errors of `ebaml.core.exceptions`.
-   6. Delete the Python arithmetic that the kernel replaced, and search for its old helpers (`rg -n "<name>"`).
+   7. Delete the Python arithmetic that the kernel replaced, and search for its old helpers (`rg -n "<name>"`).
 4. **Test each kernel.** Pick the suite by the question (`testing.md`):
    - Unit: the existing tests of each module run unchanged against the kernel. Add one test per kernel for the gap
      flag: an input built to sit within the gap of a tie gets the near-tie status.
-   - Differential: a hypothesis test compares each kernel with the independent oracles of
+   - Oracles: a committed hypothesis test compares each kernel with the independent oracles of
      `tests/unit/ebaml/local/conftest.py` on small models, and with a NumPy reference written in the test for the
      values (K2, K6, K13). Assert the error bound of the refinement theorem, not bit equality, for the values.
    - Contract: a test reads the `cdef` and the exported Lean names, and fails when a symbol or a signature differs. Add
@@ -236,6 +244,8 @@ this plan in that pull request, unless a later milestone uses it.
 
 <done>
 - Each function in `<kernels>` calls its kernel, and none of its Python arithmetic is left. `rg` finds no fallback.
+- The uncommitted differential check of step 3.5 ran for each kernel. Each pull request reports the number of cases
+  and explains every difference.
 - For each kernel, the `ℝ` instance meets the existing theorems, and a refinement theorem links the `Float` instance
   to it. `lake build` passes, and every `#print axioms` lists only `propext`, `Classical.choice` and `Quot.sound`.
 - A result whose gap condition failed reports the status of decision 3, and a unit test shows it for each sorting
