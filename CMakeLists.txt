@@ -127,6 +127,9 @@ set_source_files_properties(
     COMPILE_DEFINITIONS "MI_SHARED_LIB;MI_SHARED_LIB_EXPORT;MI_WIN_NOREDIRECT;MI_MAX_ALIGN_SIZE=8;MI_SECURE=0"
     INCLUDE_DIRECTORIES "${mimalloc_SOURCE_DIR}/include;${mimalloc_SOURCE_DIR}/src"
 )
+# openssl.cpp only reports the version of OpenSSL, and no kernel asks for it. Its branch for a build with no OpenSSL
+# (LEAN_EMSCRIPTEN) needs no OpenSSL headers, which the manylinux images, macOS and Windows do not have.
+set_property(SOURCE "${LEAN_SOURCE}/runtime/openssl.cpp" APPEND PROPERTY COMPILE_DEFINITIONS LEAN_EMSCRIPTEN)
 if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
   set_property(SOURCE "${LEAN_SOURCE}/runtime/mimalloc.cpp" APPEND PROPERTY COMPILE_OPTIONS -fno-semantic-interposition)
 endif()
