@@ -3,7 +3,7 @@ cmake_minimum_required(VERSION 3.26)
 project(ebaml_kernels LANGUAGES C CXX)
 
 # The Python extension `ebaml.core._kernels` runs the kernels of `proofs/kernels` (`.claude/rules/proofs.md`).
-# It links four parts: the kernel library that Lake compiles, `libInit.a` of the Lean toolchain, the Lean runtime and
+# It links four parts: the C that Lake writes for the kernels, `libInit.a` of the Lean toolchain, the Lean runtime and
 # the libuv of the toolchain. The official `libleanrt.a` uses local-exec thread-local storage, which no shared object
 # may contain, so this file compiles the runtime sources of the pinned Lean tag again, with the flags of Lean's own
 # target `leanrt_initial-exec`.
@@ -134,19 +134,33 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
   set_property(SOURCE "${LEAN_SOURCE}/runtime/mimalloc.cpp" APPEND PROPERTY COMPILE_OPTIONS -fno-semantic-interposition)
 endif()
 
-# The kernel library. Lake compiles its C with `-fPIC -ffp-contract=off` (facet `static.export`).
-set(KERNEL_ARCHIVE "${KERNELS_DIR}/.lake/build/lib/libebaml__kernels_EBaMlKernels.a.export")
+# The kernel library. Lake writes the C of each kernel module (facet `c`), and this build compiles it with the same
+# compiler as the runtime. The clang of the Lean toolchain needs glibc 2.29, which the manylinux_2_28 image lacks.
 file(GLOB_RECURSE KERNEL_LEAN_FILES CONFIGURE_DEPENDS "${KERNELS_DIR}/*.lean")
 list(FILTER KERNEL_LEAN_FILES EXCLUDE REGEX "/\\.lake/")
+set(KERNEL_C_TARGETS "")
+set(KERNEL_C_FILES "")
+foreach(lean_file IN LISTS KERNEL_LEAN_FILES)
+  file(RELATIVE_PATH module_path "${KERNELS_DIR}" "${lean_file}")
+  string(REGEX REPLACE "\\.lean$" "" module_path "${module_path}")
+  string(REPLACE "/" "." module_name "${module_path}")
+  list(APPEND KERNEL_C_TARGETS "+${module_name}:c")
+  list(APPEND KERNEL_C_FILES "${KERNELS_DIR}/.lake/build/ir/${module_path}.c")
+endforeach()
 add_custom_command(
-  OUTPUT "${KERNEL_ARCHIVE}"
-  COMMAND "${LAKE_EXECUTABLE}" build EBaMlKernels:static.export
+  OUTPUT ${KERNEL_C_FILES}
+  COMMAND "${LAKE_EXECUTABLE}" build ${KERNEL_C_TARGETS}
   WORKING_DIRECTORY "${KERNELS_DIR}"
   DEPENDS ${KERNEL_LEAN_FILES} "${KERNELS_DIR}/lakefile.toml" "${KERNELS_DIR}/lean-toolchain"
-  COMMENT "Compiling the Lean kernels"
+  COMMENT "Writing the C of the Lean kernels"
   VERBATIM
 )
-add_custom_target(lean_kernels DEPENDS "${KERNEL_ARCHIVE}")
+add_library(lean_kernels STATIC ${KERNEL_C_FILES})
+set_target_properties(lean_kernels PROPERTIES POSITION_INDEPENDENT_CODE ON C_VISIBILITY_PRESET hidden)
+target_include_directories(lean_kernels PRIVATE "${LEAN_PREFIX}/include")
+target_compile_definitions(lean_kernels PRIVATE LEAN_EXPORTING NDEBUG)
+# The C of Lean leaves some variables unused, so the warnings of this target are off.
+target_compile_options(lean_kernels PRIVATE -O3 -ffp-contract=off -w)
 
 # The cffi module: the C source that cffi writes from the cdef in native/ebaml_kernels.h.
 set(CFFI_SOURCE "${CMAKE_CURRENT_BINARY_DIR}/generated/_kernels.c")
@@ -159,7 +173,6 @@ add_custom_command(
 )
 
 Python_add_library(_kernels MODULE USE_SABI 3.12 WITH_SOABI "${CFFI_SOURCE}" native/ebaml_kernels.c)
-add_dependencies(_kernels lean_kernels)
 target_include_directories(_kernels PRIVATE native "${LEAN_PREFIX}/include")
 # GCC 14 and later reject a call to an undeclared function. The flag makes every compiler reject it, so a local
 # build fails where CI fails.
@@ -168,7 +181,7 @@ target_compile_options(_kernels PRIVATE -ffp-contract=off -Werror=implicit-funct
 set_target_properties(_kernels PROPERTIES LINKER_LANGUAGE CXX)
 target_link_libraries(
   _kernels
-  PRIVATE "${KERNEL_ARCHIVE}" "${LEAN_PREFIX}/lib/lean/libInit.a" leanrt_pic "${LEAN_PREFIX}/lib/libuv.a"
+  PRIVATE lean_kernels "${LEAN_PREFIX}/lib/lean/libInit.a" leanrt_pic "${LEAN_PREFIX}/lib/libuv.a"
 )
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
   # A static C++ library keeps the wheel free of a libstdc++ of the build machine. --exclude-libs hides the symbols of

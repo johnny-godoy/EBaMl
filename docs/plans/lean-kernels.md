@@ -107,7 +107,8 @@ Measured on Linux x86-64 with Lean `v4.35.0`, GCC and CPython 3.13. Measure the 
   -ffp-contract=off -DLEAN_MULTI_THREAD -DLEAN_MMAP -DLEAN_EXPORTING`, the headers of libuv `v1.48.0` and the
   installed `include/` of the toolchain, without GMP. The build takes about one minute. The toolchain's `libuv.a`,
   `libgmp.a`, `libssl.a` and `libcrypto.a` have no non-PIC relocations.
-- Lake compiles the generated C of a library with `-ffp-contract=off -fPIC` (facet `static.export`).
+- Lake writes the C of each kernel module (facet `c`). CMake compiles it with `-ffp-contract=off -fPIC` and the
+  compiler of the runtime, because the clang of the Lean toolchain needs glibc 2.29, which manylinux_2_28 lacks.
 - The cffi extension (`abi3`) links the Lean library, `libInit.a`, the PIC runtime, `libuv.a` and a static
   libstdc++. It is 3.9 MB, it needs only `libc`, `libm` and `libgcc_s`, and it has 224 bytes of static TLS.
 - Import 1.6 ms, runtime start 3.6 ms. `group_starts` on 100 features of 64 bins: 1.1 ms through cffi and NumPy,
