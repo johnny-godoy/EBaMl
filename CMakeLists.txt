@@ -172,7 +172,12 @@ add_custom_command(
   VERBATIM
 )
 
-Python_add_library(_kernels MODULE USE_SABI 3.12 WITH_SOABI "${CFFI_SOURCE}" native/ebaml_kernels.c)
+Python_add_library(_kernels MODULE USE_SABI 3.12 "${CFFI_SOURCE}" native/ebaml_kernels.c)
+# The wheel has the tag cp312-abi3 (wheel.py-api), so the module has the suffix that CPython 3.12 loads. FindPython
+# of Python 3.15 can name the module .abi3t, which CPython 3.12 to 3.14 do not load. Windows loads a plain .pyd.
+if(NOT WIN32)
+  set_target_properties(_kernels PROPERTIES SUFFIX ".abi3.so")
+endif()
 target_include_directories(_kernels PRIVATE native "${LEAN_PREFIX}/include")
 # GCC 14 and later reject a call to an undeclared function. The flag makes every compiler reject it, so a local
 # build fails where CI fails.
