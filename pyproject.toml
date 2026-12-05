@@ -310,6 +310,10 @@ curl -sSfL https://raw.githubusercontent.com/leanprover/elan/36ddaff586712bd1b66
 """
 environment = { PATH = "$HOME/.elan/bin:$PATH" }
 
+[tool.cibuildwheel.macos]
+# The Lean runtime waits on std::atomic, which macOS provides from 11.0. cibuildwheel targets 10.9 on x86-64.
+environment = { MACOSX_DEPLOYMENT_TARGET = "11.0" }
+
 [tool.pytest.ini_options]
 testpaths = ["tests/unit", "tests/integration", "tests/api", "tests/contract"]
 addopts = "--cov=ebaml --cov-report=term-missing --strict-markers"
