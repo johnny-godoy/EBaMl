@@ -1,0 +1,10 @@
+# The Rust code of ebaml. rust/kernels holds the kernels, which Charon and Aeneas translate to Lean for the proofs of
+# proofs/. rust/binding is the Python module ebaml.core._kernels, which maturin builds (pyproject.toml).
+[workspace]
+members = ["rust/kernels", "rust/binding"]
+resolver = "2"
+
+[profile.release]
+# One codegen unit and link-time optimization give the smallest and fastest module. The build stays short.
+codegen-units = 1
+lto = true

@@ -1,0 +1,9 @@
+[package]
+name = "ebaml-kernels"
+version = "0.0.0"
+edition = "2021"
+publish = false
+description = "The kernels of ebaml, in the subset of Rust that Charon and Aeneas translate to Lean"
+
+[lib]
+path = "src/lib.rs"

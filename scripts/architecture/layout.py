@@ -26,7 +26,17 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[2]
 # Directories of tools and builds: the project does not write their files, so a banned name there is not a choice.
-SKIPPED_DIRECTORIES = frozenset({".git", ".venv", ".lake", ".mutation", "__pycache__", "node_modules", "site", "dist"})
+SKIPPED_DIRECTORIES = frozenset({
+    ".git",
+    ".venv",
+    ".lake",
+    ".mutation",
+    "__pycache__",
+    "node_modules",
+    "site",
+    "dist",
+    "target",
+})
 # The benchmark has no import of another part of ebaml, so it is a layer of its own.
 TOP_LEVEL_MODULES = frozenset({"__init__.py", "benchmark.py"})
 LAYERS_CONTRACT = "layers"

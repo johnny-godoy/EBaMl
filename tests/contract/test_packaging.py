@@ -1,6 +1,7 @@
 """What the package promises to an installer: the files it ships, its extras and the imports that it avoids."""
 
 import importlib.metadata
+import importlib.util
 import sys
 import tomllib
 from pathlib import Path
@@ -29,8 +30,31 @@ def test_the_package_is_typed() -> None:
 
 
 def test_the_wheel_ships_the_generated_sdk_and_the_bundled_token_weights() -> None:
-    assert PYPROJECT["tool"]["uv"]["build-backend"]["module-name"] == ["ebaml", "baml_sdk"]
+    assert PYPROJECT["tool"]["maturin"]["python-source"] == "src"
+    assert PYPROJECT["tool"]["maturin"]["python-packages"] == ["baml_sdk"]
     assert (Path(ebaml.__file__).parent / "llm" / "token_weights.json").is_file()
+
+
+def test_a_wheel_built_from_the_source_tree_includes_the_gitignored_sdk() -> None:
+    # maturin skips the files that .gitignore names, and baml_sdk is gitignored. cibuildwheel builds the wheel from
+    # the source tree, not from the sdist, so the include list must name the sdk for the wheel too.
+    includes = {(entry["path"], entry["format"]) for entry in PYPROJECT["tool"]["maturin"]["include"]}
+    for extension in ("py", "json"):
+        assert (f"src/baml_sdk/**/*.{extension}", "sdist") in includes
+        assert (f"baml_sdk/**/*.{extension}", "wheel") in includes
+
+
+def test_the_wheel_ships_the_compiled_kernels_for_the_limited_api_of_the_oldest_python() -> None:
+    oldest = PYPROJECT["project"]["requires-python"].removeprefix(">=").replace(".", "")
+    binding = tomllib.loads((ROOT / "rust" / "binding" / "Cargo.toml").read_text())
+    assert f"abi3-py{oldest}" in binding["dependencies"]["pyo3"]["features"]
+    assert PYPROJECT["tool"]["maturin"]["module-name"] == "ebaml.core._kernels"
+    spec = importlib.util.find_spec("ebaml.core._kernels")
+    assert spec is not None
+    assert spec.origin is not None
+    # maturin names the module _kernels.abi3.so on Linux and macOS, and _kernels.pyd on Windows
+    name = Path(spec.origin).name
+    assert ".abi3." in name or name.endswith(".pyd")
 
 
 def test_the_extra_for_the_server_names_the_packages_that_only_the_server_imports() -> None:

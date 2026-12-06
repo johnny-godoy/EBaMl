@@ -1,0 +1,16 @@
+[package]
+name = "ebaml-kernels-binding"
+version = "0.0.0"
+edition = "2021"
+publish = false
+description = "The Python module ebaml.core._kernels, which calls the kernels of ebaml-kernels"
+
+[lib]
+name = "_kernels"
+crate-type = ["cdylib"]
+
+[dependencies]
+ebaml-kernels = { path = "../kernels" }
+numpy = "0.30"
+# abi3-py312: the module uses the limited API of CPython 3.12, so one wheel serves every later CPython.
+pyo3 = { version = "0.30", features = ["abi3-py312", "extension-module"] }
