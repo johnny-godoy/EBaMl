@@ -10,6 +10,15 @@ rev = "v4.35.0"
 name = "ebaml_kernels"
 path = "kernels"
 
+# The Lean library of Aeneas. EBaMlProofs/Kernels/Rust.lean, the Aeneas translation of rust/kernels, imports it. The
+# commit is on the branch conjure of the fork michaeljancsy/aeneas, which models Rust f64 as the native Float. It pins
+# the same Lean and Mathlib as this project.
+[[require]]
+name = "aeneas"
+git = "https://github.com/michaeljancsy/aeneas"
+rev = "5433b0974205f917f8393ea8c03d9683d9e464e3"
+subDir = "backends/lean"
+
 [[lean_lib]]
 name = "EBaMlProofs"
 
