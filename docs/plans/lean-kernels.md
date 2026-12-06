@@ -188,12 +188,28 @@ For each kernel of the table, in one pull request or a stack of small ones:
    kernel. Add its stub to `_kernels.pyi`, its wrapper to `ebaml.core.kernels`, and its name to `CALLED` of
    `tests/contract/test_kernel_translation.py`. The wrapper returns Python values or an attrs class (`types.md`).
 7. **Check against the Python function.** Run a differential check before you delete the Python function, so that you
-   know nothing changed. Write a throwaway hypothesis script in your scratch directory, not in `tests/`. It calls the
-   old Python function and the new kernel on the same inputs: random EBMs of every kind, the fixtures of the unit suite,
-   ties, equal bins, large and tiny scores, and inputs at the gap. Compare every field of the results. Expect bit
-   equality where the kernel keeps the order of operations of the Python code. Investigate each difference. A
-   difference is acceptable only when the kernel flags the input as within the gap. Report the number of cases and
-   every difference in the pull request. Do not commit the script.
+   know what changed. The check is a throwaway script in your scratch directory. Do not commit it: once the Python
+   function is gone, it has nothing to compare against, and the committed tests of step 9 guard the kernel.
+   1. Copy the old Python function from the base branch into the scratch directory (`git show <base>:<path>`), and
+      load it by path, so that the script calls the old code and the new kernel in one process.
+   2. Draw the inputs from a random generator with a fixed seed, and write the seed in the report. Cover random EBMs
+      of every kind, the fixtures of the unit suite, ties, equal and nearly equal values (`1e-16`, `5e-324` apart),
+      tiny and huge scales (`1e-300` to `1e300`), NaN, infinities, signed zeros, a threshold or margin of exactly 0, of
+      infinity and of exactly one compared value, and inputs at the gap. Run at least 100,000 cases.
+   3. Compare every field of the results of the old function and of the kernel. Count the differences by class (for
+      example "NaN, several classes" or "finite, within the gap").
+   4. Compare the kernel with a second oracle: the rule of the docstring or the paper, written plainly in the script.
+      This comparison must give no difference outside the gap. It shows that each difference of the first comparison
+      is a change that the PR intends, and not a new error.
+   5. Expect bit equality where the kernel keeps the order of operations of the Python code. A difference is
+      acceptable only when the kernel flags the input as within the gap, or when it is a bug of the Python code that
+      the PR fixes. A fix needs a guard test that fails on the old code and a `Fixed` changelog entry.
+   6. Report a table in the section "Tests and guards" of the PR: for each comparison, the number of cases, the number
+      of differences, their classes and the reason for each class. Name the seed and the input mix.
+
+   The check of K1 in #208 is the reference: 198,555 cases. Against the old Python function it gave 2,160
+   differences, all a NaN in a later class of a graph with several classes, which the old `max` let join a group (a
+   bug that the PR fixes). Against the rule of the docstring it gave none.
 8. **Replace the Python code.** Replace the body of the Python function with a call to its wrapper. Keep the public
    signatures, the attrs result types and the docstrings, and point each docstring to the paper in one sentence.
    Validate the inputs at the edge (finite scores and deviations, shapes, `z ≥ 0`), and raise the errors of
@@ -233,8 +249,8 @@ milestone uses it.
 
 <done>
 - Each function in `<kernels>` calls its kernel, and none of its Python arithmetic is left. `rg` finds no fallback.
-- The uncommitted differential check of step 7 ran for each kernel. Each pull request reports the number of cases and
-  explains every difference.
+- The uncommitted differential check of step 7, with both comparisons, ran for each kernel. Each pull request reports
+  the table of step 7.6 and explains every difference.
 - For each kernel, the `ℝ` instance meets the existing theorems, a float refinement theorem links the `Float` instance
   to it, and `<kernel>_spec` links the Rust translation to the `Float` instance. `lake build` passes, every
   `#print axioms` lists only `propext`, `Classical.choice` and `Quot.sound`, and the job `rust translation` passes.
