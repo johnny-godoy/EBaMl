@@ -1,0 +1,42 @@
+mathlib2020:
+  type: web
+  title: "The Lean Mathematical Library"
+  author: ["The mathlib Community"]
+  date: 2020
+  url: https://arxiv.org/abs/1910.09336
+  note: "arXiv:1910.09336. Source: https://github.com/leanprover-community/mathlib4."
+
+lean4:
+  type: web
+  title: "The Lean 4 Theorem Prover and Programming Language"
+  author: ["de Moura, Leonardo", "Ullrich, Sebastian"]
+  date: 2021
+  url: https://lean-lang.org
+
+ieee754:
+  type: report
+  title: "IEEE Standard for Floating-Point Arithmetic"
+  author: ["IEEE Computer Society"]
+  date: 2019
+  note: "IEEE Std 754-2019."
+
+leanieee754:
+  type: web
+  title: "FP: IEEE 754 arithmetic and floating-point numerical analysis in Lean"
+  author: ["Tunnell, Marc A."]
+  date: 2026
+  url: https://github.com/tunnellm/lean-ieee754
+  note: "Version 0.1.0, commit 529ed78d9b8cda5592e3cad3849ecfff52c7ece3. DOI 10.5281/zenodo.22775704. Apache License 2.0."
+
+aeneas:
+  type: article
+  title: "Aeneas: Rust Verification by Functional Translation"
+  author: ["Ho, Son", "Protzenko, Jonathan"]
+  date: 2022
+  parent:
+    type: periodical
+    title: "Proceedings of the ACM on Programming Languages"
+    volume: 6
+    issue: ICFP
+  serial-number:
+    doi: "10.1145/3547647"
