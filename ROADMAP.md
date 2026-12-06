@@ -36,7 +36,7 @@ EBaMl will reach three goals:
 | 0.15.0 | Async API: a native `_async` form of each public function that calls an LLM, next to the sync form, with one shared implementation, partial results of `describe_ebm`, and an MCP server that serves calls at the same time. | None | 0.14.0 | Done |
 | 0.16.0 | Benchmarks: one `benchmark/` directory for accuracy and performance, profiles of the whole system with the sync and the async forms, and fixes of the hotspots that do not change a fact. | None | 0.13.0, 0.15.0 | Done |
 | 0.17.0 | Python 3.12 and later: the package supports every CPython release from 3.12, and a CI matrix tests each one. | [python-versions](docs/plans/python-versions.md) | 0.16.0 | Done |
-| 0.18.0 | Verified float kernels: every algorithm that a Lean theorem covers runs as compiled Lean code through cffi, with the theorems at `ℝ` and a floating-point refinement theorem for the `Float` code, in platform wheels. The Python versions are deleted. | [lean-kernels](docs/plans/lean-kernels.md) | 0.16.0, 0.17.0 | Planned |
+| 0.18.0 | Verified float kernels: every algorithm that a Lean theorem covers runs as compiled Rust code, with the theorems at `ℝ`, a floating-point refinement theorem for the `Float` code, and a proof through Aeneas that the Rust code computes it, in platform wheels. The Python versions are deleted. | [lean-kernels](docs/plans/lean-kernels.md) | 0.16.0, 0.17.0 | Planned |
 | **1.0.0** | **Stable API.** No breaking change without a new MAJOR version. | [stable-api](docs/plans/stable-api.md) | 0.11.0, 0.12.0, 0.13.0, 0.14.0, 0.15.0, 0.16.0, 0.17.0, 0.18.0 | Planned |
 
 CI tests Linux with every Python version from 3.12 to 3.15. A pull request runs the oldest and the newest version, and
