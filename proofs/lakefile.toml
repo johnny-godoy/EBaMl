@@ -8,3 +8,8 @@ rev = "v4.35.0"
 
 [[lean_lib]]
 name = "EBaMlProofs"
+
+# The vendored part of lean-ieee754 (vendor/lean-ieee754/README.md).
+[[lean_lib]]
+name = "FP"
+srcDir = "vendor/lean-ieee754"
