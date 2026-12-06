@@ -1,0 +1,17 @@
+name = "ebaml_kernels_aeneas"
+defaultTargets = ["KernelsAeneas"]
+
+# The Lean library of Aeneas, at the commit of the fork that models f64 as the native `Float`.
+[[require]]
+name = "aeneas"
+git = "https://github.com/michaeljancsy/aeneas"
+rev = "5433b0974205f917f8393ea8c03d9683d9e464e3"
+subDir = "backends/lean"
+
+# The Lean kernels of ebaml, which state the specification of K1.
+[[require]]
+name = "ebaml_kernels"
+path = "../../../proofs/kernels"
+
+[[lean_lib]]
+name = "KernelsAeneas"

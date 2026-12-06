@@ -1,0 +1,14 @@
+[package]
+name = "ebaml-kernels-python"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[lib]
+name = "_kernels"
+crate-type = ["cdylib"]
+
+[dependencies]
+ebaml-kernels-core = { path = "../core" }
+numpy = "0.27"
+pyo3 = { version = "0.27", features = ["abi3-py312", "extension-module"] }
