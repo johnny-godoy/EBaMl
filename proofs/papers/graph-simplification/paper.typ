@@ -16,16 +16,18 @@
 
 *Summary.* `EBMGraph.simplify` makes a graph shorter before an LLM reads it. It merges neighbouring bins greedily:
 the first bin opens a group, and each next bin joins the open group if its scores are close to the scores of the first
-bin of the group. The merge runs as kernel K1, a Lean 4 function @lean4 that the Lean compiler turns into C code and
-that Python calls. This paper proves which lists of groups the merge makes, for every closeness test. It then proves
-how the floating-point test of the code relates to the test on the real numbers: the floating-point test accepts each
-pair of bins that is close, and a pair that it accepts is close up to half a unit in the last place. A Lean 4 library
-checks every statement, and the appendix tells the reader how to repeat the check.
+bin of the group. The merge runs as kernel K1, a Rust function that Python calls. Aeneas @aeneas translates the Rust
+function to Lean 4 @lean4. This paper proves which lists of groups the merge makes, for every closeness test. It then
+proves how the floating-point test of the code relates to the test on the real numbers: the floating-point test accepts
+each pair of bins that is close, and a pair that it accepts is close up to half a unit in the last place. Last, it
+proves that the translation of the Rust function computes this merge. A Lean 4 library checks every statement, and the
+appendix tells the reader how to repeat the check.
 
 = Claims and scope <sec-claims>
 
-The proof covers the Lean function `groupStartsFloat`, which is the code that runs, and the function `groupStarts` that
-it calls. A graph has $n$ bins, and each bin has a row of $w$ scores, one for each class.
+The proof covers the Rust function `group_starts` of `rust/kernels`, which is the code that runs, through its Aeneas
+translation `ebaml_kernels.group_starts`, and the Lean function `groupStarts` that the translation refines. A graph has
+$n$ bins, and each bin has a row of $w$ scores, one for each class.
 
 *Claim 1 (structure).* For every closeness test, the merge returns the one list of starts that has these properties:
 the starts increase, the first bin is a start, and a later bin is a start exactly when it is not close to the first
@@ -37,8 +39,9 @@ the group before it by more than the threshold in at least one column, in exact 
 *Claim 3 (no merge of far bins).* If the scores are finite, a bin that joins a group differs from the first bin of the
 group in each column by at most the threshold plus half a unit in the last place of the difference.
 
-*Claim 4 (input).* The export reads row $i$ of a graph from the positions $i w$ to $i w + w - 1$ of the flat array that
-Python passes.
+*Claim 4 (the Rust code).* If the slice that Python passes holds $n w$ scores, the translation of the Rust function does
+not fail, and it returns the list of the merge with the `Float` test on the rows of the slice. Row $i$ holds the scores
+at the positions $i w$ to $i w + w - 1$.
 
 Claims 2 and 3 also need differences below the overflow threshold of binary64, about $1.8 dot 10^308$. @sec-limits
 lists what the proof does not cover.
@@ -102,10 +105,10 @@ term everywhere.
   [*Symbol*], [*Computed by*], [*Function*],
   [$r_0, ..., r_(n-1)$], [`scores.reshape(len(self.x_vals), -1)`], [`EBMGraph.simplify`],
   [$t$], [`float(np.max(scores) - np.min(scores)) * min_variation_per_cent`], [`EBMGraph.simplify`],
-  [flat array], [`np.ascontiguousarray(score_rows, dtype=np.float64)`], [`lean_kernels.group_starts`],
-  [rows of the flat array], [`rowsOfFlat flat binCount width fits`], [`groupStartsFloat`],
-  [merge with the `Float` test], [`groupStarts (rowsClose threshold) rows`], [`groupStartsFloat`],
-  [starts], [`ebaml_kernel_group_starts` in `native/ebaml_kernels.c`], [`group_starts` in `bin_groups.py`],
+  [flat array], [`np.asarray(score_rows, dtype=np.float64)`, then `array.as_standard_layout()`], [`kernels.group_starts`, `group_starts` in `rust/binding`],
+  [rows of the flat array], [`row scores width bin` for each `bin < bin_count`], [`Kernels.GroupStarts.rowsFrom`],
+  [merge with the `Float` test], [the loops of `rows_close` and `group_starts`], [`group_starts` in `rust/kernels`],
+  [starts], [the `Vec<usize>` that `group_starts` returns], [`group_starts` in `bin_groups.py`],
 )
 
 = The abstract result <sec-abstract>
@@ -284,16 +287,43 @@ value $tau$, and the differences of the values are below the overflow threshold.
   #step(1, "4", qed[$chevron.l 1 chevron.r 1$ to $chevron.l 1 chevron.r 3$, with Theorem 5 for the column])
 ]
 
-#lemma("the export", [
-  If the flat array holds $n w$ scores, the export returns the list of `groupStarts` on the rows of the array, and row
-  $i$ holds the scores at the positions $i w$ to $i w + w - 1$.
-], lean: ("EBaMlProofs/GraphSimplification/Model.lean", "Model.groupStartsFloat_eq", "Model.rowsOfFlat_getElem"))
+The Rust function `group_starts` reads a slice of `f64` scores and returns a `Vec<usize>`. Aeneas translates it to a
+Lean function in the monad `Result`, in which each overflow of a `usize`, each index out of bounds and each failed
+`Vec.push` is a failure. The translation maps `f64` to `Float`, so each subtraction and each comparison of the Rust code
+is the `Float` operation of the model. A triple $f space {x => P(x)}$ says that $f$ does not fail and that its value
+$x$ satisfies $P$.
+
+#theorem("the Rust code", [
+  Let the slice $s$ hold at least $n w$ scores, and let $r_i$ be the list of the scores of $s$ at the positions $i w$ to
+  $i w + w - 1$. Then the translation of `group_starts` $(s, n, w, t)$ does not fail, and its value, read as a list of
+  natural numbers, is `groupStarts (rowsClose t)` $(r_0, ..., r_(n-1))$.
+], lean: ("EBaMlProofs/Kernels/GroupStarts.lean", "Kernels.GroupStarts.group_starts_spec"))
 
 #proof[
-  #qed[the definitions of `groupStartsFloat` and `rowsOfFlat`]
+  #step(1, "1", [The inner loop of `rows_close`, from column $k$ on, returns the conjunction of the column tests of the
+    columns $k$ to $w - 1$, and it does not fail. The proof is by induction on $w - k$. Each index is below
+    $(i + 1) w <= n w$, so it is in bounds, and no sum overflows, because the length of a slice is at most the largest
+    `usize`. (`rows_close_loop_spec`)])
+  #step(1, "2", [`rows_close` returns `rowsClose t` of the two rows: the zip of the two rows is the list of the column
+    pairs. (`rows_close_spec`)])
+  #step(1, "3", [The outer loop, from bin $b$ on with anchor $a < b$, appends `startsAfter` of the anchor row and of the
+    rows $r_b, ..., r_(n-1)$ to the starts found so far, and it does not fail. The proof is by induction on $n - b$.
+    The invariant $|"starts"| <= a + 1$ keeps each `Vec.push` below the largest `usize`.
+    (`group_starts_loop_spec`)])
+  #step(1, "4", qed[$chevron.l 1 chevron.r 3$ with $a = 0$ and $b = 1$, and Definition 1 for the first start])
 ]
 
-Claims 2 and 3 of @sec-claims are Theorem 8 (b) and (a). Claim 4 is Lemma 7.
+#corollary("the groups of the Rust code", [
+  Under the hypotheses of Theorem 8, the value of the translation of `group_starts` satisfies the conclusions (a) and
+  (b) of Theorem 8, and the greedy conditions for the `Float` test.
+], lean: ("EBaMlProofs/Kernels/GroupStarts.lean", "Kernels.GroupStarts.rust_float_groups"))
+
+#proof[
+  #qed[Theorem 9, which makes the value equal to the list of Theorem 8]
+]
+
+Claims 2 and 3 of @sec-claims are Theorem 8 (b) and (a), and Corollary 1 states them for the Rust code. Claim 4 is
+Theorem 9.
 
 = Limits <sec-limits>
 
@@ -307,11 +337,13 @@ The proof does not cover the following points.
   A score of a fitted EBM is far smaller.
 - *The size of the ulp.* $q(x) \/ 2 <= 2^(-53) |x|$ when $|x| >= 2^(-1022)$, and $q(x) \/ 2 = 2^(-1075)$ below. The
   proof states the bound with $q$, and does not prove this relative form.
-- *The compiled code.* The proofs are about the logical model of `Float` in core Lean. The compiled code calls the C
-  operations of the platform for `double`. The proof trusts that they follow IEEE 754 with rounding to nearest, that
-  the compiler does not contract the operations (the build passes `-ffp-contract=off`), and that the Lean compiler, the
-  C shim `native/ebaml_kernels.c` and cffi copy the arrays without change. The index conversion `Nat.toUSize` is exact
-  for fewer than $2^64$ bins, which a `size_t` count ensures.
+- *The translation.* Theorem 9 is about the Lean translation of the Rust code. The proof trusts that Charon and Aeneas
+  @aeneas translate the Rust code faithfully. The authors of Aeneas argue the soundness of its core, but the tool
+  itself has no machine-checked proof. The model of `f64` comes from a fork of Aeneas that is not merged upstream.
+- *The compiled code.* The proofs are about the logical model of `Float` in core Lean. The compiled Rust code uses the
+  `f64` operations of the platform. The proof trusts that they follow IEEE 754 with rounding to nearest, that rustc and
+  LLVM do not contract or reorder them (Rust does neither without an explicit `mul_add`), and that the binding
+  `rust/binding`, PyO3 and the crate `numpy` pass the scores of the array without change.
 - *The bridge.* Theorem 3 comes from lean-ieee754 @leanieee754, a library of one author that no journal has reviewed.
   Lean checks its proofs, and `Axioms.lean` checks that they use only the standard axioms. The copy has one local
   change, which `proofs/vendor/lean-ieee754/README.md` describes.
@@ -319,12 +351,15 @@ The proof does not cover the following points.
 = Computer check <sec-computer>
 
 The Lean 4 library in `proofs/` states each definition, lemma and theorem of @sec-model to @sec-application, and
-proves it with the Mathlib library @mathlib2020. The file `kernels/EBaMlKernels/GroupStarts.lean` holds the code. The
-file `EBaMlProofs/GraphSimplification/Greedy.lean` holds the abstract part, `FloatOrder.lean` holds the order of
-`Float`, and `Model.lean` holds the application. The file `EBaMlProofs/GraphSimplification/Axioms.lean` prints the
-axioms of the main theorems. The proof has no `sorry`, no `admit` and no new `axiom`.
+proves it with the Mathlib library @mathlib2020. The file `kernels/EBaMlKernels/GroupStarts.lean` holds the Lean
+kernel. The file `EBaMlProofs/GraphSimplification/Greedy.lean` holds the abstract part, `FloatOrder.lean` holds the
+order of `Float`, and `Model.lean` holds the application. The script `translate.sh` writes
+`EBaMlProofs/Kernels/Rust.lean`, the translation of `rust/kernels`, and `EBaMlProofs/Kernels/GroupStarts.lean` holds
+Theorem 9 and Corollary 1. The files `Axioms.lean` of both directories print the axioms of the main theorems. The proof
+has no `sorry`, no `admit` and no new `axiom`.
 
 A continuous integration job runs `lake build` when the Lean files, the kernels, the vendored files or the pins change.
+A second job translates `rust/kernels` again and fails if the result differs from `Rust.lean`.
 A reader can also run the check by hand. @sec-appendix gives the exact commands, the versions, the expected output and
 a table from each statement to its Lean name.
 
@@ -346,18 +381,21 @@ a table from each statement to its Lean name.
   inset: 5pt,
   [*Item*], [*Value*],
   [Repository], [`https://github.com/johnny-godoy/EBaMl`],
-  [Lean sources checked at commit], [`ddffa84e8c58761d695c9fc5e1988a08ce50d63d`],
+  [Lean sources checked at commit], [`e584ed4aa1d42ee46bbb0adf477ab666661c529e`],
   [Lean], [`leanprover/lean4:v4.35.0` (commit `eb6cafb7290e`)],
   [Mathlib], [tag `v4.35.0` (commit `56a005855ea17e0b0958f73ec801ae140b0a1679`)],
   [lean-ieee754], [commit `529ed78d9b8cda5592e3cad3849ecfff52c7ece3`, 15 files vendored],
+  [Aeneas], [fork `michaeljancsy/aeneas`, commit `5433b0974205f917f8393ea8c03d9683d9e464e3`],
+  [Charon], [commit `de8736f7c995ac54dc490345cef9ea5143c06c62`, with Rust `nightly-2026-09-17`],
   [Typst], [`0.15.0`],
 )
 
-The files in `proofs/EBaMlProofs/GraphSimplification/`, `proofs/kernels/`, `proofs/vendor/`, `proofs/lakefile.toml`,
-`proofs/lean-toolchain` and `proofs/lake-manifest.json` are the same at the commit above and at the commit of this
-paper. The functions of @sec-model are in `src/ebaml/graphs/ebm_graph.py`, `src/ebaml/graphs/bin_groups.py`,
-`src/ebaml/core/lean_kernels.py` and `native/ebaml_kernels.c`. Read the paper together with the version of these files
-at the commit of this paper.
+The files in `proofs/EBaMlProofs/GraphSimplification/`, `proofs/EBaMlProofs/Kernels/`, `proofs/kernels/`,
+`proofs/vendor/`, `rust/`, `proofs/lakefile.toml`, `proofs/lean-toolchain` and `proofs/lake-manifest.json` are the same
+at the commit above and at the commit of this paper. The functions of @sec-model are in
+`src/ebaml/graphs/ebm_graph.py`, `src/ebaml/graphs/bin_groups.py`, `src/ebaml/core/kernels.py`,
+`rust/binding/src/lib.rs` and `rust/kernels/src/lib.rs`. Read the paper together with the version of these files at the
+commit of this paper.
 
 *Commands from a clean clone.*
 
@@ -365,20 +403,23 @@ at the commit of this paper.
 # install elan, then restart the shell
 curl https://elan.lean-lang.org/elan-init.sh -sSf | sh
 git clone https://github.com/johnny-godoy/EBaMl && cd EBaMl
-git checkout ddffa84e8c58761d695c9fc5e1988a08ce50d63d
+git checkout e584ed4aa1d42ee46bbb0adf477ab666661c529e
 cd proofs
 lake exe cache get        # download the compiled Mathlib
 lake build                # check every proof
 typst compile --root papers papers/graph-simplification/paper.typ
 ```
 
-The last command needs the commit of this paper, because the commit above has no paper. If `lake exe cache get`
+The last command needs the commit of this paper, because the commit above has no paper. To check the translation too,
+build Charon and Aeneas at the commits of the table, and run `CHARON=<charon> AENEAS=<aeneas> proofs/translate.sh`
+from the root of the clone. `git diff` then shows no change. If `lake exe cache get`
 cannot reach its server, `lake build` compiles the imported part of Mathlib from source. This takes tens of minutes,
 and the result is the same.
 
 *Expected output of `lake build`.* The build ends with `Build completed successfully` and no line that starts
-with `error`. The file `EBaMlProofs/GraphSimplification/Axioms.lean` prints one line for each of these theorems, in
-this order, and each line ends with `depends on axioms: [propext, Classical.choice, Quot.sound]`:
+with `error`. The files `EBaMlProofs/GraphSimplification/Axioms.lean` and `EBaMlProofs/Kernels/Axioms.lean` print one
+line for each of these theorems, in this order, and each line ends with
+`depends on axioms: [propext, Classical.choice, Quot.sound]`:
 
 ```text
 FP.Native.float_sub_equiv
@@ -392,7 +433,8 @@ EBaMlProofs.GraphSimplification.Model.rowsClose_real_iff_columns
 EBaMlProofs.GraphSimplification.Model.rowsClose_float_of_real
 EBaMlProofs.GraphSimplification.Model.rowsClose_float_bound
 EBaMlProofs.GraphSimplification.Model.float_groups
-EBaMlProofs.GraphSimplification.Model.groupStartsFloat_eq
+EBaMlProofs.Kernels.GroupStarts.group_starts_spec
+EBaMlProofs.Kernels.GroupStarts.rust_float_groups
 ```
 
 The build may print warnings that Mathlib modules are "designed for use with the module system", and warnings of
@@ -403,8 +445,9 @@ breaks of long lines may differ. The word `sorryAx` must not appear. To search f
 The last command writes `papers/graph-simplification/paper.pdf` and prints nothing.
 
 #par(justify: false)[*Statements and Lean names.* The directory is `proofs/EBaMlProofs/GraphSimplification/`, except
-for the code in `proofs/kernels/` and the bridge in `proofs/vendor/lean-ieee754/`. In the table, the prefixes
-`Greedy.`, `FloatOrder.` and `Model.` stand for the namespaces of the same name under `EBaMlProofs.GraphSimplification`.]
+for the Lean kernel in `proofs/kernels/`, the bridge in `proofs/vendor/lean-ieee754/` and the Rust code in
+`proofs/EBaMlProofs/Kernels/`. In the table, the prefixes `Greedy.`, `FloatOrder.` and `Model.` stand for the
+namespaces of the same name under `EBaMlProofs.GraphSimplification`, and `Kernels.` stands for `EBaMlProofs.Kernels`.]
 
 #table(
   columns: (auto, 1fr, auto),
@@ -430,5 +473,6 @@ for the code in `proofs/kernels/` and the bridge in `proofs/vendor/lean-ieee754/
   [Theorem 6 (one column)], [`Model.column_float_of_real`, `Model.column_bound_of_float`], [`Model.lean`],
   [Theorem 7 (rows)], [`Model.rowsClose_float_of_real`, `Model.rowsClose_float_bound`], [`Model.lean`],
   [Theorem 8 (groups)], [`Model.float_groups`], [`Model.lean`],
-  [Lemma 7 (the export)], [`Model.groupStartsFloat_eq`, `Model.rowsOfFlat_getElem`], [`Model.lean`],
+  [Theorem 9 (the Rust code)], [`Kernels.GroupStarts.group_starts_spec`, with `rows_close_loop_spec`, `rows_close_spec` and `group_starts_loop_spec`], [`Kernels/GroupStarts.lean`],
+  [Corollary 1 (the groups of the Rust code)], [`Kernels.GroupStarts.rust_float_groups`], [`Kernels/GroupStarts.lean`],
 )
