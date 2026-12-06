@@ -35,13 +35,21 @@ def test_the_wheel_ships_the_generated_sdk_and_the_bundled_token_weights() -> No
     assert (Path(ebaml.__file__).parent / "llm" / "token_weights.json").is_file()
 
 
-def test_a_wheel_built_from_the_source_tree_includes_the_gitignored_sdk() -> None:
+def test_a_wheel_built_from_the_source_tree_includes_every_file_of_the_gitignored_sdk() -> None:
     # maturin skips the files that .gitignore names, and baml_sdk is gitignored. cibuildwheel builds the wheel from
-    # the source tree, not from the sdist, so the include list must name the sdk for the wheel too.
-    includes = {(entry["path"], entry["format"]) for entry in PYPROJECT["tool"]["maturin"]["include"]}
-    for extension in ("py", "json"):
-        assert (f"src/baml_sdk/**/*.{extension}", "sdist") in includes
-        assert (f"baml_sdk/**/*.{extension}", "wheel") in includes
+    # the source tree, so the include list of the wheel must match every file of the sdk: the stubs and py.typed too.
+    source = ROOT / "src"
+    maturin = PYPROJECT["tool"]["maturin"]
+    wheel_globs = [entry["path"] for entry in maturin["include"] if entry["format"] == "wheel"]
+    included = {path for pattern in wheel_globs for path in source.glob(pattern) if path.is_file()}
+    sdk_files = {
+        path
+        for path in (source / "baml_sdk").rglob("*")
+        if path.is_file() and path.name != ".gitignore" and "__pycache__" not in path.parts
+    }
+    assert sdk_files
+    assert sdk_files <= included
+    assert {"**/.gitignore", "**/__pycache__/**"} <= set(maturin["exclude"])
 
 
 def test_the_wheel_ships_the_compiled_kernels_for_the_limited_api_of_the_oldest_python() -> None:
