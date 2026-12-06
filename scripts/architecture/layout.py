@@ -26,10 +26,17 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[2]
 # Directories of tools and builds: the project does not write their files, so a banned name there is not a choice.
-SKIPPED_DIRECTORIES = frozenset({".git", ".venv", ".lake", ".mutation", "__pycache__", "node_modules", "site", "dist"})
-# scikit-build-core builds the extension in build/ at the root, with the sources that CMakeLists.txt downloads. The name
-# build is skipped at the root only, because scripts/build holds code of the project.
-SKIPPED_ROOT_DIRECTORIES = frozenset({"build"})
+SKIPPED_DIRECTORIES = frozenset({
+    ".git",
+    ".venv",
+    ".lake",
+    ".mutation",
+    "__pycache__",
+    "node_modules",
+    "site",
+    "dist",
+    "target",
+})
 # The benchmark has no import of another part of ebaml, so it is a layer of its own.
 TOP_LEVEL_MODULES = frozenset({"__init__.py", "benchmark.py"})
 LAYERS_CONTRACT = "layers"
@@ -201,9 +208,7 @@ def project_files(root: Path) -> list[Path]:
     return sorted(
         path.relative_to(root)
         for path in root.rglob("*")
-        if path.is_file()
-        and not SKIPPED_DIRECTORIES.intersection(path.relative_to(root).parts[:-1])
-        and path.relative_to(root).parts[0] not in SKIPPED_ROOT_DIRECTORIES
+        if path.is_file() and not SKIPPED_DIRECTORIES.intersection(path.relative_to(root).parts[:-1])
     )
 
 

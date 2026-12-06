@@ -2,14 +2,15 @@
 
 The merge is greedy. The first bin opens a group. Each next bin joins the open group if no score of the bin differs
 from the score of the first bin of the group by more than the threshold, and opens a new group otherwise. The merge
-runs as kernel K1 of the Lean kernels. The paper ``proofs/papers/graph-simplification`` proves its structure and
-links the floating-point test to the test on the real numbers.
+runs as kernel K1 of the Rust kernels, whose Lean translation refines the Lean kernel K1. The paper
+``proofs/papers/graph-simplification`` proves its structure and links the floating-point test to the test on the real
+numbers.
 """
 
 import numpy as np
 import numpy.typing as npt
 
-from ebaml.core import lean_kernels
+from ebaml.core import kernels
 
 
 def group_starts(score_rows: npt.NDArray[np.float64], threshold: float) -> list[int]:
@@ -37,4 +38,4 @@ def group_starts(score_rows: npt.NDArray[np.float64], threshold: float) -> list[
     [0, 2]
 
     """
-    return lean_kernels.group_starts(score_rows, threshold)
+    return kernels.group_starts(score_rows, threshold)

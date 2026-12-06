@@ -26,12 +26,12 @@ capabilities:
     keywords: [graph, extract, simplify, ebm, feature]
     status: active
 
-  - id: lean-kernel-binding
-    responsibility: Start the Lean runtime and call a compiled Lean kernel through the cffi module
+  - id: kernel-binding
+    responsibility: Call a compiled kernel, a Rust function whose Lean translation refines a Lean kernel
     owner: ebaml.core
-    symbol: ebaml.core.lean_kernels:group_starts
+    symbol: ebaml.core.kernels:group_starts
     consumers: [ebaml.graphs]
-    keywords: [lean, kernel, cffi, native, compiled, proof, float]
+    keywords: [lean, kernel, rust, aeneas, native, compiled, proof, float]
     status: active
 
   - id: model-kind
