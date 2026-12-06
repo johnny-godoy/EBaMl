@@ -6,6 +6,10 @@ name = "mathlib"
 git = "https://github.com/leanprover-community/mathlib4"
 rev = "v4.35.0"
 
+[[require]]
+name = "ebaml_kernels"
+path = "kernels"
+
 [[lean_lib]]
 name = "EBaMlProofs"
 
