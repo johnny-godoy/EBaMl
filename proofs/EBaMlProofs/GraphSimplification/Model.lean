@@ -15,7 +15,8 @@ subtractions and two comparisons in each column. This file proves:
   threshold is the value of the `Float` threshold;
 * that a pair of rows that the `Float` test accepts differs in each column by at most the threshold plus half a unit
   in the last place of the difference (`rowsClose_float_bound`);
-* the theorem on the groups that the export computes (`float_groups`).
+* the theorem on the groups of the `Float` merge (`float_groups`). `EBaMlProofs.Kernels.GroupStarts` applies it to
+  the Rust code that runs.
 
 All the theorems assume finite scores and differences below the overflow threshold of binary64.
 -/
@@ -147,7 +148,7 @@ theorem rowsClose_float_bound {limit : Float} {bound : ℝ} (hlimit : floatValue
     · exact rowsClose_float_bound hlimit htail hrowTail (fun pair h => hover pair (List.mem_cons_of_mem _ h))
         hclose.2 pair hpair
 
-/-! ## The groups that the export computes -/
+/-! ## The groups of the `Float` merge -/
 
 /-- The groups of the `Float` merge are the greedy groups of the `Float` test (`IsGreedy`). Each bin inside a group
 differs from its anchor in each column by at most the threshold plus half a unit in the last place. Each bin that
@@ -184,24 +185,5 @@ theorem float_groups {limit : Float} {bound : ℝ} (hlimit : floatValue limit = 
     have := rowsClose_float_of_real hlimit (hvalues anchor hanchor) (hvalues index hindex)
       (hover anchor index hanchor hindex) hreal
     simp [this] at hfloat
-
-/-- The export reads the rows of the flat array and returns the starts of `groupStarts` when the array holds every
-score. -/
-theorem groupStartsFloat_eq (flat : FloatArray) (binCount width : USize) (threshold : Float)
-    (fits : binCount.toNat * width.toNat ≤ flat.size) :
-    groupStartsFloat flat binCount width threshold =
-      ((groupStarts (rowsClose threshold) (rowsOfFlat flat binCount.toNat width.toNat fits)).map Nat.toUSize).toArray :=
-  by simp [groupStartsFloat, fits]
-
-/-- The row `bin` of the flat array holds the scores from position `bin * width` on, one for each column. -/
-theorem rowsOfFlat_getElem (flat : FloatArray) (binCount width : ℕ) (fits : binCount * width ≤ flat.size)
-    (bin column : ℕ) (hbin : bin < binCount) (hcolumn : column < width) :
-    ((rowsOfFlat flat binCount width fits)[bin]'(by simp [rowsOfFlat, hbin]))[column]'(by
-      simp [rowsOfFlat, hcolumn]) =
-      flat[bin * width + column]'(by
-        have hstep : bin * width + column < (bin + 1) * width := by rw [Nat.succ_mul]; omega
-        have hmono : (bin + 1) * width ≤ binCount * width := Nat.mul_le_mul_right width hbin
-        omega) := by
-  simp [rowsOfFlat]
 
 end EBaMlProofs.GraphSimplification.Model

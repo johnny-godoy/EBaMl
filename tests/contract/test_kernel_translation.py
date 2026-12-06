@@ -1,0 +1,97 @@
+"""The crossings between the Rust kernels, their Lean translation, the proofs and the Python binding.
+
+A kernel crosses three boundaries. The crate ``rust/kernels`` defines it, and Charon and Aeneas translate it to
+``proofs/EBaMlProofs/Kernels/Rust.lean``. A refinement theorem ``<kernel>_spec`` in ``proofs/EBaMlProofs/Kernels/``
+links the translation to the Lean kernel, and the axiom check prints its axioms. The crate ``rust/binding`` exposes the
+kernel to Python, and ``ebaml.core.kernels`` calls it. Each test reads both sides of one boundary from its source of
+truth. The workflow ``proofs.yml`` runs the translation again and checks that ``Rust.lean`` is the current one.
+"""
+
+import ast
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+KERNELS_CRATE = ROOT / "rust" / "kernels" / "src" / "lib.rs"
+BINDING_CRATE = ROOT / "rust" / "binding" / "src" / "lib.rs"
+PROOFS = ROOT / "proofs" / "EBaMlProofs" / "Kernels"
+TRANSLATION = PROOFS / "Rust.lean"
+STUB = ROOT / "src" / "ebaml" / "core" / "_kernels.pyi"
+BINDING = ROOT / "src" / "ebaml" / "core" / "kernels.py"
+# The kernels that Python calls. A new kernel needs a row here, so that a reviewer sees each new crossing.
+CALLED = frozenset({"group_starts"})
+_PUBLIC_FUNCTION = re.compile(r"^pub fn (\w+)\(", re.MULTILINE)
+_PYFUNCTION = re.compile(r"#\[pyfunction\]\s*fn (\w+)\(")
+_KERNEL_CALL = re.compile(r"ebaml_kernels::(\w+)\(")
+
+
+def _lean_definitions() -> set[str]:
+    """Read the names of the definitions of the Lean translation.
+
+    Returns
+    -------
+    set[str]
+        The name of each ``def`` of ``Rust.lean``.
+
+    """
+    return set(re.findall(r"^def (\w+)", TRANSLATION.read_text(encoding="utf-8"), re.MULTILINE))
+
+
+def _proof_text() -> str:
+    """Read the Lean files of the refinement proofs, without the translation.
+
+    Returns
+    -------
+    str
+        The text of each Lean file of ``proofs/EBaMlProofs/Kernels/`` but ``Rust.lean``.
+
+    """
+    return "\n".join(path.read_text(encoding="utf-8") for path in sorted(PROOFS.glob("*.lean")) if path != TRANSLATION)
+
+
+def _attribute_calls(path: Path, owner: str) -> set[str]:
+    """Read the names of the attributes of ``owner`` that the module at ``path`` calls.
+
+    Returns
+    -------
+    set[str]
+        The name of each called attribute.
+
+    """
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    return {
+        node.func.attr
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Attribute)
+        and isinstance(node.func.value, ast.Name)
+        and node.func.value.id == owner
+    }
+
+
+def test_each_public_function_of_the_kernels_has_a_lean_translation() -> None:
+    public_functions = set(_PUBLIC_FUNCTION.findall(KERNELS_CRATE.read_text(encoding="utf-8")))
+    assert public_functions
+    assert public_functions <= _lean_definitions()
+
+
+def test_each_kernel_that_the_binding_calls_has_a_refinement_theorem_with_checked_axioms() -> None:
+    called = set(_KERNEL_CALL.findall(BINDING_CRATE.read_text(encoding="utf-8")))
+    proofs = _proof_text()
+    for kernel in called:
+        assert re.search(rf"^theorem {kernel}_spec\b", proofs, re.MULTILINE), kernel
+        assert re.search(rf"^#print axioms [\w.]+\.{kernel}_spec$", proofs, re.MULTILINE), kernel
+
+
+def test_the_binding_exposes_the_kernels_that_it_calls_and_nothing_else() -> None:
+    binding = BINDING_CRATE.read_text(encoding="utf-8")
+    assert set(_PYFUNCTION.findall(binding)) == set(_KERNEL_CALL.findall(binding)) == CALLED
+
+
+def test_the_stub_types_each_function_of_the_binding() -> None:
+    stub = ast.parse(STUB.read_text(encoding="utf-8"))
+    assert {node.name for node in stub.body if isinstance(node, ast.FunctionDef)} == CALLED
+
+
+def test_the_python_binding_calls_only_the_functions_of_the_compiled_module() -> None:
+    assert _attribute_calls(BINDING, "_kernels") == CALLED
