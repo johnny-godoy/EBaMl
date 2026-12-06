@@ -105,6 +105,8 @@ GATES = [
     Gate("commits", "commits", "commit messages", "pull_request"),
     Gate("prompts", "live prompt tests", "live prompt tests", "some"),
     Gate("proofs", "lake build", "Lean proofs", "some"),
+    Gate("translation", "rust translation", "Lean translation of the Rust kernels", "some"),
+    Gate("wheels", "wheels", "platform wheels with the Rust kernels", "some"),
     Gate("performance", "performance", "performance (base against head)", "pull_request"),
 ]
 

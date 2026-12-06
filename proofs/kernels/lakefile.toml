@@ -1,0 +1,6 @@
+name = "ebaml_kernels"
+defaultTargets = ["EBaMlKernels"]
+
+# The kernels import only core Lean, so that the build of the Python extension needs no Mathlib.
+[[lean_lib]]
+name = "EBaMlKernels"

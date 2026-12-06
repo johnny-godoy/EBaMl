@@ -10,7 +10,7 @@ This file proves that the local explanations of a regressor are the explanations
 
 * `shift` is the model of a margin with the threshold `τ`. `shift_eps` and `shift_margin_eq` are Lemma 7.
 * `shift_robustMargin_neg_iff` is Lemma 8: a change flips the margin iff the new score is on the other side of `τ`.
-* `canFlipInside_iff`, `min_change_inside` and `min_change_inside_none` are Theorem 6. They are the case `A = P` of
+* `canFlipInside_iff`, `min_change_inside` and `min_change_inside_none` are Theorem 5. They are the case `A = P` of
   `canFlipInsideOn_iff`, `min_change_insideOn` and `min_change_insideOn_none`, which hold for the allowed bins `A` of
   `Model.lean`.
 * `ofModels_sufficient` is Lemma 9, and it links the sufficient reason of several margins to `Covering`.
@@ -84,7 +84,7 @@ theorem shift_robustMargin_neg_iff (hz : m.z = 0) (τ : ℝ) (S : Finset ι) (w 
   · constructor <;> intro h' <;> linarith
   · constructor <;> intro h' <;> linarith
 
-/-! ### Theorem 6: the decision "inside" -/
+/-! ### Theorem 5: the decision "inside" -/
 
 /-- The answer "inside": the predicted value is above `lo` and at most `hi`. -/
 def Inside (lo hi : ℝ) : Prop := lo < m.logit ∧ m.logit ≤ hi
@@ -100,7 +100,7 @@ theorem inside_eps {lo hi : ℝ} (h : m.Inside lo hi) : (m.shift lo).eps = 1 ∧
 def CanFlipInside (lo hi : ℝ) (S : Finset ι) : Prop :=
   ∃ w, m.Admissible S w ∧ ((m.shift lo).robustMargin S w < 0 ∨ (m.shift hi).robustMargin S w < 0)
 
-/-! ### Theorem 6 for allowed bins -/
+/-! ### Theorem 5 for allowed bins -/
 
 section Allowed
 
@@ -110,7 +110,7 @@ variable [∀ i, DecidableEq (B i)] (A : ∀ i, Finset (B i))
 def CanFlipInsideOn (lo hi : ℝ) (S : Finset ι) : Prop :=
   ∃ w, m.AdmissibleOn A S w ∧ ((m.shift lo).robustMargin S w < 0 ∨ (m.shift hi).robustMargin S w < 0)
 
-/-- Theorem 6, part 1, for allowed bins: a set can flip "inside" iff it can flip the margin of the low end or the
+/-- Theorem 5, part 1, for allowed bins: a set can flip "inside" iff it can flip the margin of the low end or the
 margin of the high end. The shifted models have the bins of `m`, because they keep the bin of the instance. -/
 theorem canFlipInsideOn_iff (lo hi : ℝ) (S : Finset ι) :
     m.CanFlipInsideOn A lo hi S ↔ (m.shift lo).CanFlipOn A S ∨ (m.shift hi).CanFlipOn A S := by
@@ -122,7 +122,7 @@ theorem canFlipInsideOn_iff (lo hi : ℝ) (S : Finset ι) :
     · exact ⟨w, hw, Or.inl h⟩
     · exact ⟨w, hw, Or.inr h⟩
 
-/-- Theorem 6, part 2, for allowed bins (minimum change of "inside"). Let each margin have the position `k` of
+/-- Theorem 5, part 2, for allowed bins (minimum change of "inside"). Let each margin have the position `k` of
 `min_changeOn`. Then the smaller position is the size of the smallest set that flips the answer over `A`. -/
 theorem min_change_insideOn {lo hi : ℝ} {n : ℕ} {e₁ e₂ : Fin n ≃ ι}
     (he₁ : Antitone ((m.shift lo).dropOn A ∘ e₁)) {k₁ : ℕ} (hk₁ : k₁ ≤ n)
@@ -145,7 +145,7 @@ theorem min_change_insideOn {lo hi : ℝ} {n : ℕ} {e₁ e₂ : Fin n ≃ ι}
     · exact (min_le_left _ _).trans (hc₁ S h)
     · exact (min_le_right _ _).trans (hc₂ S h)
 
-/-- Theorem 6, part 3, for allowed bins (no answer). -/
+/-- Theorem 5, part 3, for allowed bins (no answer). -/
 theorem min_change_insideOn_none {lo hi : ℝ} {n : ℕ} {e₁ e₂ : Fin n ≃ ι}
     (he₁ : Antitone ((m.shift lo).dropOn A ∘ e₁))
     (h₁ : ∀ k ≤ n, partialSum ((m.shift lo).dropOn A) e₁ k ≤ (m.shift lo).margin)
@@ -163,7 +163,7 @@ theorem canFlipInsideOn_P (lo hi : ℝ) (S : Finset ι) : m.CanFlipInsideOn m.P 
 
 end Allowed
 
-/-- Theorem 6, part 1: the answer "inside" fails when one margin fails. A set can flip it iff it can flip
+/-- Theorem 5, part 1: the answer "inside" fails when one margin fails. A set can flip it iff it can flip
 the margin of the low end or the margin of the high end. This is `canFlipInsideOn_iff` with `A = P`. -/
 theorem canFlipInside_iff (lo hi : ℝ) (S : Finset ι) :
     m.CanFlipInside lo hi S ↔ (m.shift lo).CanFlip S ∨ (m.shift hi).CanFlip S := by
@@ -171,7 +171,7 @@ theorem canFlipInside_iff (lo hi : ℝ) (S : Finset ι) :
   rw [← m.canFlipInsideOn_P, canFlipInsideOn_iff, ← (m.shift lo).canFlipOn_P, ← (m.shift hi).canFlipOn_P]
   rfl
 
-/-- Theorem 6, part 2 (minimum change of "inside"). Let each margin have the position `k` of `min_change`.
+/-- Theorem 5, part 2 (minimum change of "inside"). Let each margin have the position `k` of `min_change`.
 Then the smaller of the two positions is the size of the smallest set that flips the answer, and the set of the
 margin with the smaller position flips it. This is `min_change_insideOn` with `A = P`. -/
 theorem min_change_inside {lo hi : ℝ} {n : ℕ} {e₁ e₂ : Fin n ≃ ι}
@@ -193,7 +193,7 @@ theorem min_change_inside {lo hi : ℝ} {n : ℕ} {e₁ e₂ : Fin n ≃ ι}
   exact ⟨⟨S, (m.canFlipInsideOn_P lo hi S).1 hS, hcard⟩,
     fun S hS => hmin S ((m.canFlipInsideOn_P lo hi S).2 hS)⟩
 
-/-- Theorem 6, part 3 (no answer): if neither margin can be flipped by any set, "inside" cannot be flipped. This
+/-- Theorem 5, part 3 (no answer): if neither margin can be flipped by any set, "inside" cannot be flipped. This
 is `min_change_insideOn_none` with `A = P`. -/
 theorem min_change_inside_none {lo hi : ℝ} {n : ℕ} {e₁ e₂ : Fin n ≃ ι}
     (he₁ : Antitone ((m.shift lo).drop ∘ e₁)) (h₁ : ∀ k ≤ n, partialSum (m.shift lo).drop e₁ k ≤ (m.shift lo).margin)
