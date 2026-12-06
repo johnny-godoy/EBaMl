@@ -6,11 +6,15 @@ description: Install EBaMl from PyPI or from a source checkout, set the API key 
 
 ## Requirements
 
-- Python 3.12, 3.13, 3.14 or 3.15. CI tests each of them on Linux. Other operating systems are not tested yet.
+- Python 3.12, 3.13, 3.14 or 3.15. CI tests each of them on Linux.
+- One of the platforms that has a wheel: Linux on x86-64 or arm64 (glibc 2.34 or later), macOS on arm64 or x86-64, or
+  Windows on x86-64. Each wheel holds the compiled Rust kernels, and CI runs the unit tests on it.
 - A package installer such as [pip](https://pip.pypa.io) or [uv](https://docs.astral.sh/uv/getting-started/installation/).
 - An API key for an LLM provider. The default is [OpenRouter](https://openrouter.ai)'s free router, which needs no
   paid plan. You can use another provider instead: see [Choosing the model](providers.md).
 - The BAML toolchain 0.26, only in a source checkout (step 1).
+- A [Rust](https://rustup.rs) toolchain, only in a source checkout or for an install from the sdist (step 2). The
+  build compiles the Rust kernels of `rust/kernels`.
 
 ## Install from PyPI
 
@@ -52,11 +56,22 @@ If a command stops with "the BAML agent skill is required", run `baml agent inst
 
 ### 2. Get the code and install the Python dependencies
 
+Install Rust with rustup:
+
+```bash
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+```
+
+Then get the code and install the dependencies:
+
 ```bash
 git clone https://github.com/johnny-godoy/EBaMl.git
 cd EBaMl
 uv sync
 ```
+
+`uv sync` builds the package with maturin, which compiles the Rust kernels. The first build takes about a minute.
+Later builds use the cache in `target/`. On Windows, Rust also needs the C++ build tools of Visual Studio.
 
 ### 3. Set the API key of your LLM provider
 
