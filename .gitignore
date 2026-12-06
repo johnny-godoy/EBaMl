@@ -58,3 +58,8 @@ node_modules/
 
 # The fitted models of the performance benchmark (benchmark/performance/models.py fits them on the first run)
 benchmark/performance/.models/
+# Rust (rust/)
+/target/
+# The compiled kernels that maturin develop writes into the source tree
+src/ebaml/core/_kernels*.so
+src/ebaml/core/_kernels*.pyd
