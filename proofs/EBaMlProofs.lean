@@ -15,3 +15,7 @@ import EBaMlProofs.Recourse.Axioms
 import EBaMlProofs.MulticlassScores.Softmax
 import EBaMlProofs.MulticlassScores.Model
 import EBaMlProofs.MulticlassScores.Axioms
+import EBaMlProofs.GraphSimplification.Greedy
+import EBaMlProofs.GraphSimplification.FloatOrder
+import EBaMlProofs.GraphSimplification.Model
+import EBaMlProofs.GraphSimplification.Axioms
