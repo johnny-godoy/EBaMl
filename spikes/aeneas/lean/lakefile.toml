@@ -13,5 +13,10 @@ subDir = "backends/lean"
 name = "ebaml_kernels"
 path = "../../../proofs/kernels"
 
+# The proofs of ebaml, whose theorems about `groupStarts` then hold for the Rust code. They pin the same Mathlib.
+[[require]]
+name = "ebaml_proofs"
+path = "../../../proofs"
+
 [[lean_lib]]
 name = "KernelsAeneas"
