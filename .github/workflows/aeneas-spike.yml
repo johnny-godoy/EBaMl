@@ -1,0 +1,100 @@
+name: Aeneas spike
+
+# The spike of the kernels in Rust (spikes/aeneas). It checks the two claims of the spike:
+#   wheel:       maturin builds one abi3 wheel for each platform, with no Lean runtime, and the wheel gives the
+#                expected groups on Python 3.12 and 3.14.
+#   translation: Charon and Aeneas translate the Rust code to the committed Lean file, and the refinement proofs build
+#                with only the three standard axioms.
+# It runs on a push to a spike branch only, so it is not a gate of a pull request.
+on:
+  push:
+    branches:
+      - claude/aeneas-spike-*
+    paths:
+      - spikes/aeneas/**
+      - .github/workflows/aeneas-spike.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  wheel:
+    name: spike wheel (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false # a failure on one platform must not hide the result of the others
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, macos-15-intel, windows-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - name: Run the Rust tests
+        working-directory: spikes/aeneas
+        run: cargo test --package ebaml-kernels-core
+      - name: Build the wheel
+        working-directory: spikes/aeneas/python
+        run: uvx maturin build --release --out "$RUNNER_TEMP/wheels"
+      - name: Check the wheel on Python 3.12 and 3.14
+        run: |
+          wheel=$(ls "$RUNNER_TEMP"/wheels/*.whl)
+          echo "built: $(basename "$wheel")"
+          for python in 3.12 3.14; do
+            uv run --no-project --isolated --python "$python" --with "$wheel" python -c '
+          import numpy as np
+          from ebaml_kernels_spike import group_starts
+          assert group_starts(np.array([[0.0], [0.1], [1.0], [1.05]]), 0.2) == [0, 2]
+          assert group_starts(np.array([[0.0, 1.0], [np.nan, 1.0], [0.0, 1.0]]), 1.0) == [0, 1, 2]
+          assert group_starts(np.asfortranarray([[0.0, 5.0], [0.1, 5.0], [3.0, 5.0]]), 0.2) == [0, 2]
+          assert group_starts(np.zeros((0, 3)), 0.2) == []
+          print("the wheel gives the expected groups")
+          '
+          done
+
+  translation:
+    name: spike translation and proofs
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@2126ae7fc54c9df00dd18f7f18754393182c73cd # v31.9.1
+      - name: Build Charon and the fork of Aeneas
+        # The fork models f64 as the native Float. Its package of Aeneas also links the Charon of its charon-pin.
+        run: |
+          rev=$(sed -n 's/^rev = "\(.*\)"$/\1/p' spikes/aeneas/lean/lakefile.toml | head -1)
+          nix build "github:michaeljancsy/aeneas/$rev#aeneas" --out-link "$RUNNER_TEMP/aeneas" -L
+      - name: Translate the Rust code and compare with the committed Lean
+        run: |
+          CHARON="$RUNNER_TEMP/aeneas/bin/charon" AENEAS="$RUNNER_TEMP/aeneas/bin/aeneas" spikes/aeneas/translate.sh
+          git diff --exit-code spikes/aeneas/lean/KernelsAeneas/RustK1.lean
+      - name: Install Lean and download the Mathlib cache
+        uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee # v1.7.1
+        with:
+          lake-package-directory: spikes/aeneas/lean
+          build: "false"
+          use-github-cache: "true"
+      - name: Build the proofs
+        working-directory: spikes/aeneas/lean
+        run: lake build 2>&1 | tee "$RUNNER_TEMP/lake-build.log"
+      - name: Check the axioms
+        run: |
+          log="$RUNNER_TEMP/lake-build.log"
+          grep -q "Build completed successfully" "$log" || { echo "::error::the build did not complete"; exit 1; }
+          if grep -qE "declaration uses .sorry." "$log"; then
+            echo "::error::a declaration uses sorry"; exit 1
+          fi
+          axioms=$(tr '\n' ' ' < "$log" | sed 's/  */ /g' | grep -oE "depends on axioms: \[[^]]*\]" || true)
+          test "$(printf '%s\n' "$axioms" | grep -c .)" -eq 2 || { echo "::error::expected two axiom lines"; exit 1; }
+          expected="depends on axioms: [propext, Classical.choice, Quot.sound]"
+          if [ -n "$(printf '%s\n' "$axioms" | grep -vxF "$expected" || true)" ]; then
+            echo "::error::a theorem depends on another axiom"; printf '%s\n' "$axioms"; exit 1
+          fi
