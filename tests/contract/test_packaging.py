@@ -30,17 +30,22 @@ def test_the_package_is_typed() -> None:
 
 
 def test_the_wheel_ships_the_generated_sdk_and_the_bundled_token_weights() -> None:
-    assert PYPROJECT["tool"]["scikit-build"]["wheel"]["packages"] == ["src/ebaml", "src/baml_sdk"]
+    assert PYPROJECT["tool"]["maturin"]["python-source"] == "src"
+    assert PYPROJECT["tool"]["maturin"]["python-packages"] == ["baml_sdk"]
     assert (Path(ebaml.__file__).parent / "llm" / "token_weights.json").is_file()
 
 
 def test_the_wheel_ships_the_compiled_kernels_for_the_limited_api_of_the_oldest_python() -> None:
     oldest = PYPROJECT["project"]["requires-python"].removeprefix(">=").replace(".", "")
-    assert PYPROJECT["tool"]["scikit-build"]["wheel"]["py-api"] == f"cp{oldest}"
+    binding = tomllib.loads((ROOT / "rust" / "binding" / "Cargo.toml").read_text())
+    assert f"abi3-py{oldest}" in binding["dependencies"]["pyo3"]["features"]
+    assert PYPROJECT["tool"]["maturin"]["module-name"] == "ebaml.core._kernels"
     spec = importlib.util.find_spec("ebaml.core._kernels")
     assert spec is not None
     assert spec.origin is not None
-    assert ".abi3." in Path(spec.origin).name
+    # maturin names the module _kernels.abi3.so on Linux and macOS, and _kernels.pyd on Windows
+    name = Path(spec.origin).name
+    assert ".abi3." in name or name.endswith(".pyd")
 
 
 def test_the_extra_for_the_server_names_the_packages_that_only_the_server_imports() -> None:

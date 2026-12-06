@@ -99,14 +99,6 @@ class SDKUnavailableError(EBaMlError, ImportError):
     """
 
 
-class KernelError(EBaMlError, RuntimeError):
-    """Exception raised when the compiled Lean kernels of ``ebaml.core._kernels`` fail to start or reject a call.
-
-    The kernels ship in the platform wheels of ``ebaml``. A build from the source distribution compiles them, and it
-    needs elan and a C and C++ compiler.
-    """
-
-
 class MissingExtraError(EBaMlError, ImportError):
     """Exception raised when a feature needs an optional extra of ``ebaml`` that is not installed.
 

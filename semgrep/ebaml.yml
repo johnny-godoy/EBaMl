@@ -341,16 +341,16 @@ rules:
     languages: [python]
     severity: ERROR
     message: >-
-      ebaml.core.lean_kernels starts the Lean runtime before the first call of a kernel, and a direct call of the cffi
-      module skips the start. Call the function of lean_kernels. import-linter cannot see a compiled module, so this
-      rule guards it.
+      ebaml.core.kernels holds the typed function of each kernel and passes arrays of the dtype that the Rust kernel
+      reads, and a direct call of the compiled module skips both. Call the function of ebaml.core.kernels.
+      import-linter cannot see a compiled module, so this rule guards it.
     pattern-either:
       - pattern: import ebaml.core._kernels
       - pattern: from ebaml.core import _kernels
       - pattern: from ebaml.core._kernels import $NAME
     paths:
       include: ["/src/ebaml/"]
-      exclude: ["/src/ebaml/core/lean_kernels.py"]
+      exclude: ["/src/ebaml/core/kernels.py"]
 
   - id: ebaml-no-sleep-loop
     languages: [python]

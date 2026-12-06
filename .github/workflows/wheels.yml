@@ -1,6 +1,6 @@
 name: Wheels
 
-# Build the platform wheels of ebaml, which hold the compiled Lean kernels, and the sdist, and test each wheel:
+# Build the platform wheels of ebaml, which hold the compiled Rust kernels, and the sdist, and test each wheel:
 #   sdk:    generate baml_sdk once. It is plain Python, and every wheel ships the same copy.
 #   wheel:  build one abi3 wheel for each platform with cibuildwheel, and run the unit suite on it.
 #   sdist:  build the sdist and check that a build from it gives a wheel that loads the kernels.
@@ -8,12 +8,10 @@ name: Wheels
 on:
   pull_request:
     paths:
-      - CMakeLists.txt
-      - native/**
-      - proofs/lean-toolchain
-      - proofs/kernels/**
+      - Cargo.toml
+      - Cargo.lock
+      - rust/**
       - pyproject.toml
-      - scripts/build/**
       - .github/workflows/wheels.yml
   workflow_call:
     inputs:
@@ -63,16 +61,8 @@ jobs:
         with:
           name: baml-sdk
           path: src/baml_sdk/
-      # On macOS and Windows, cibuildwheel builds on the runner, so CMake needs elan there. On Linux, it builds in a
-      # manylinux container, and before-all of [tool.cibuildwheel.linux] installs elan in the container.
-      - name: Install Lean
-        if: runner.os != 'Linux'
-        uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee # v1.7.1
-        with:
-          lake-package-directory: proofs/kernels
-          auto-config: "false"
-          build: "false"
-          use-mathlib-cache: "false"
+      # maturin compiles the crate rust/binding. On macOS and Windows, cibuildwheel builds on the runner, which has
+      # cargo. On Linux, it builds in a manylinux container, and before-all of [tool.cibuildwheel.linux] installs Rust.
       # cibuildwheel uses uv on the runner: for the build frontend build[uv] on macOS and Windows, and for the audit
       # of the wheel after the build on every platform.
       - name: Install uv

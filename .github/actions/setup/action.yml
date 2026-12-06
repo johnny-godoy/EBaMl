@@ -1,5 +1,5 @@
 name: Setup
-description: Install uv, the BAML toolchain, elan with the pinned Lean, the project environment, and generate the BAML SDK
+description: Install uv, the BAML toolchain and the project environment, and generate the BAML SDK
 inputs:
   python:
     description: The Python version of the project environment. Empty takes the version of `.python-version`.
@@ -39,16 +39,6 @@ runs:
           sleep "$wait_seconds"
         done
         echo "$HOME/.baml/bin" >> "$GITHUB_PATH"
-    # The project build compiles the Lean kernels of proofs/kernels (CMakeLists.txt), so it needs elan with the Lean of
-    # proofs/kernels/lean-toolchain. lean-action installs both. The kernels import no Mathlib, so the job needs no cache.
-    - name: Install Lean
-      if: inputs.generate == 'true'
-      uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee # v1.7.1
-      with:
-        lake-package-directory: proofs/kernels
-        auto-config: "false"
-        build: "false"
-        use-mathlib-cache: "false"
     # The project build needs src/baml_sdk, so generate before the sync. Without generation, skip installing the project.
     - name: Generate BAML SDK
       if: inputs.generate == 'true'

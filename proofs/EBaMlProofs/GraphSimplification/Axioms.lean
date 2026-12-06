@@ -21,4 +21,3 @@ lean-ieee754 bridge that they use. The expected output for each is only `propext
 #print axioms EBaMlProofs.GraphSimplification.Model.rowsClose_float_of_real
 #print axioms EBaMlProofs.GraphSimplification.Model.rowsClose_float_bound
 #print axioms EBaMlProofs.GraphSimplification.Model.float_groups
-#print axioms EBaMlProofs.GraphSimplification.Model.groupStartsFloat_eq

@@ -605,6 +605,6 @@ def calls_a_kernel_directly():
 
 def calls_a_kernel_through_the_binding():
     # ok: ebaml-kernels-only-through-the-binding
-    from ebaml.core import lean_kernels
+    from ebaml.core import kernels
 
-    return lean_kernels
+    return kernels

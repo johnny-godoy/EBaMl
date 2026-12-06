@@ -178,17 +178,10 @@ jobs:
         with:
           name: dist
           path: dist/
-      # The install of the sdist compiles the Lean kernels, so it needs elan with the pinned Lean.
-      - name: Install Lean
-        uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee # v1.7.1
-        with:
-          lake-package-directory: proofs/kernels
-          auto-config: "false"
-          build: "false"
-          use-mathlib-cache: "false"
       - name: Install each file in a clean environment and run the smoke test
         # Both runs install the newest release of each dependency that the requirements allow, as a user gets them. The
-        # runner is Linux x86-64, so it installs the wheel of that platform; wheels.yml tested the others.
+        # runner is Linux x86-64, so it installs the wheel of that platform; wheels.yml tested the others. The install
+        # of the sdist compiles the Rust kernels with the cargo of the runner.
         env:
           VERSION: ${{ needs.version.outputs.version }}
           PYTHON: ${{ matrix.python }}

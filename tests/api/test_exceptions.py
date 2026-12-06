@@ -29,7 +29,6 @@ BUILTIN_BASE = {
     "ProviderUnreachableError": None,
     "RateLimitedError": None,
     "RecourseOptionError": ValueError,
-    "KernelError": RuntimeError,
     "SDKUnavailableError": ImportError,
     "SearchLimitError": None,
     "SelectionError": ValueError,

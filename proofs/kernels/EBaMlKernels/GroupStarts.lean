@@ -6,7 +6,9 @@ if it is close to the first bin of the group, and opens a new group otherwise.
 
 `groupStarts` is generic over the closeness test, so the structure theorems of
 `EBaMlProofs.GraphSimplification.Greedy` hold for every test. `rowsClose` is generic over the number type: its
-instance at `ℝ` is the closeness of the proofs, and its instance at `Float` is the code that runs.
+instance at `ℝ` is the closeness of the proofs, and its instance at `Float` is the test of the code that runs. The code
+that runs is the Rust function `group_starts` of `rust/kernels`. `EBaMlProofs.Kernels.GroupStarts.group_starts_spec`
+says that its Aeneas translation computes `groupStarts (rowsClose threshold)` at `Float`.
 -/
 
 namespace EBaMlKernels.GroupStarts
@@ -31,25 +33,5 @@ arithmetic `row - anchor` is the negation of `anchor - row`, so the test asks if
 def rowsClose {α : Type} [Sub α] [LE α] [DecidableRel (α := α) (· ≤ ·)] (threshold : α)
     (anchor row : List α) : Bool :=
   (List.zip anchor row).all fun pair => decide (pair.1 - pair.2 ≤ threshold ∧ pair.2 - pair.1 ≤ threshold)
-
-/-- The rows of a flat array of `binCount * width` scores, one list of `width` scores for each bin. -/
-def rowsOfFlat (flat : FloatArray) (binCount width : Nat) (fits : binCount * width ≤ flat.size) :
-    List (List Float) :=
-  List.ofFn fun (bin : Fin binCount) => List.ofFn fun (column : Fin width) =>
-    flat[bin.val * width + column.val]'(by
-      have hbin : bin.val + 1 ≤ binCount := bin.isLt
-      have hcolumn : column.val < width := column.isLt
-      have hstep : bin.val * width + column.val < (bin.val + 1) * width := by
-        rw [Nat.succ_mul]; omega
-      have hmono : (bin.val + 1) * width ≤ binCount * width := Nat.mul_le_mul_right width hbin
-      omega)
-
-/-- The starts of the groups of a graph of `binCount` bins with `width` scores each, read from `flat` row by row.
-Returns an empty array if `flat` holds fewer than `binCount * width` scores. -/
-@[export ebaml_group_starts]
-def groupStartsFloat (flat : FloatArray) (binCount width : USize) (threshold : Float) : Array USize :=
-  if fits : binCount.toNat * width.toNat ≤ flat.size then
-    ((groupStarts (rowsClose threshold) (rowsOfFlat flat binCount.toNat width.toNat fits)).map Nat.toUSize).toArray
-  else #[]
 
 end EBaMlKernels.GroupStarts
