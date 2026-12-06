@@ -52,6 +52,11 @@ def test_a_wheel_built_from_the_source_tree_includes_every_file_of_the_gitignore
     assert {"**/.gitignore", "**/__pycache__/**"} <= set(maturin["exclude"])
 
 
+def test_the_wheel_build_targets_only_the_architecture_of_each_runner() -> None:
+    # The dependencies have no wheels for 32-bit Windows, so a win32 wheel cannot install its test extras.
+    assert PYPROJECT["tool"]["cibuildwheel"]["archs"] == ["native"]
+
+
 def test_the_wheel_ships_the_compiled_kernels_for_the_limited_api_of_the_oldest_python() -> None:
     oldest = PYPROJECT["project"]["requires-python"].removeprefix(">=").replace(".", "")
     binding = tomllib.loads((ROOT / "rust" / "binding" / "Cargo.toml").read_text())
