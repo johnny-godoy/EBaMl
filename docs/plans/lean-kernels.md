@@ -1,108 +1,130 @@
-# Plan: verified float kernels in Lean (0.18.0)
+# Plan: verified float kernels in Rust, proved in Lean (0.18.0)
 
-You are a senior engineer who writes Lean 4 proofs, floating-point error analysis and native extensions for Python
-packages. You will implement one milestone of `ROADMAP.md` in the EBaMl repository. Read `CLAUDE.md` and every file in
-`.claude/rules/` first. Take special care with `proofs.md`, `semantic-contracts.md`, `architecture.md`, `types.md` and
-`changelog-and-versioning.md`, because the project's hooks enforce those rules and `prek run --all-files` must pass
-before you finish.
+You are a senior engineer who writes Lean 4 proofs, floating-point error analysis and Rust extensions for Python
+packages. You will implement one milestone of `ROADMAP.md` in the EBaMl repository, one kernel or one small group of
+kernels per pull request. Read `CLAUDE.md` and every file in `.claude/rules/` first. Take special care with
+`proofs.md`, `semantic-contracts.md`, `architecture.md`, `types.md` and `changelog-and-versioning.md`, because the
+project's hooks enforce those rules and `prek run --all-files` must pass before you finish.
 
 <goal>
-Every algorithm of EBaMl that a Lean theorem covers runs as compiled Lean code. Python calls that code through a cffi
-extension in API mode, and the Python version of each algorithm is deleted. Today each proof describes a model of the
-Python code over the real numbers, and a unit test guards the link (contract 1 of `semantic-contracts.md`). After this
-milestone the theorems are about the function that runs:
+Every algorithm of EBaMl that a Lean theorem covers runs as compiled Rust code, and the Python version of each
+algorithm is deleted. Today each proof describes a model of the Python code over the real numbers, and a unit test
+guards the link (contract 1 of `semantic-contracts.md`). After this milestone the theorems are about the function that
+runs:
 
-1. Each algorithm is written once in Lean, generic over its number type.
+1. Each algorithm is written once in Lean, generic over its number type (`proofs/kernels`). This is the
+   specification.
 2. The instance at `ℝ` meets the hypotheses of the existing theorems, so those theorems hold for it.
-3. The instance at `Float` is the code that ships. A refinement theorem links it to the instance at `ℝ`. A value gets
-   an error bound. A discrete answer (a set of features, a count, a flag) gets a gap condition: when every number that
-   the algorithm compares is far enough from the boundary, the `Float` run takes the same branches as the `ℝ` run.
-4. The kernel reports whether the gap condition held. A result that fails it never claims the guarantee of the proof.
+3. The instance at `Float` is linked to the instance at `ℝ` by a float refinement theorem. A value gets an error
+   bound. A discrete answer (a set of features, a count, a flag) gets a gap condition: when every number that the
+   algorithm compares is far enough from the boundary, the `Float` run takes the same branches as the `ℝ` run.
+4. The code that ships is a Rust function in `rust/kernels`. Charon and Aeneas translate it to Lean, and a refinement
+   theorem `<kernel>_spec` proves that the translation does not fail and returns the value of the `Float` instance.
+   So the theorems of steps 2 and 3 hold for the Rust code.
+5. The kernel reports whether the gap condition held. A result that fails it never claims the guarantee of the proof.
 
 The gain in speed is small. The value of the milestone is that the proofs cover the code that runs, including its
 floating-point arithmetic.
 </goal>
 
 <context>
-These facts were true when the plan was written. Check each one again before you act on it. The facts that nobody has
-tested yet are marked "check in phase 0".
+These facts were true when the plan was written. Check each one again before you act on it.
 
-- `proofs/` is one Lake project with Lean and Mathlib pinned to `v4.35.0`. It has three topics, `LocalExplanations`,
-  `MulticlassScores` and `Recourse`, with 98 main theorems listed in the three `Axioms.lean` files. The models are
-  `noncomputable` definitions over `ℝ`, and the theorems state "the first k with ..." through hypotheses, not
-  through a function.
-- A computable map from `ℝ` to `Float` cannot exist, because rounding a real number needs comparisons that are not
-  decidable. So the definitions cannot become computable by a coercion at their inputs and outputs. The route is a
-  definition generic over `α` with only the operations that it uses (`Add`, `Sub`, `Mul`, `Div`, `Neg`, `LT`, `LE`,
-  `DecidableRel`, `OfScientific`). Core `Float` has all of them, and so does `ℝ` through Mathlib. The `ℝ` instance of
-  `DecidableRel` is classical. That is acceptable, because the `ℝ` instance only appears in proofs and never runs.
-- The theorems do not transfer to `Float` directly. `Float` is not an ordered field: its addition is not associative,
-  NaN breaks the total order, and it has two zeros. The refinement theorems close this gap.
-- Core `Float` operations are `@[extern]` functions with no lemmas in core or Mathlib.
-  [lean-ieee754](https://github.com/girving/lean-ieee754) (Apache-2.0) proves, with only the three standard axioms,
-  that Lean's `Float` multiplication and addition equal the rounded real operations for finite operands with no
-  overflow. Its theorems are `float_add_equiv`, `float_mul_equiv` and `floatDot_equiv`. It has summation and
-  dot-product error bounds based on `γ₂ₙ`. It pins Lean 4.33.1. It is young (a few commits), was written mostly by
-  language models, and has had no independent expert review. It covers the logical model of `Float`, not the C code
-  that Lean generates. Check in phase 0: whether it builds on `v4.35.0` with the Mathlib pin of `proofs/`, and whether
-  it covers subtraction, division, negation, `abs`, `min`, `max` and the order `<` and `≤`.
-  [flean](https://github.com/MinusGix/flean) (MIT or Apache-2.0, sorry-free) is the fallback for the rounding theory,
-  but it has no bridge to Lean's `Float`.
+- K1 (`graphs.bin_groups.group_starts`) is done, and its files are the template for each next kernel:
+
+  | Part | File |
+  | --- | --- |
+  | Lean specification, generic over the number type, core Lean only | `proofs/kernels/EBaMlKernels/GroupStarts.lean` |
+  | Theorems at `ℝ` and the float refinement | `proofs/EBaMlProofs/GraphSimplification/` |
+  | Rust kernel, in the subset that Aeneas accepts | `rust/kernels/src/lib.rs` |
+  | Lean translation of the Rust kernels (generated, never edited) | `proofs/EBaMlProofs/Kernels/Rust.lean`, written by `proofs/translate.sh` |
+  | Refinement theorem `group_starts_spec` and its loop lemmas | `proofs/EBaMlProofs/Kernels/GroupStarts.lean` |
+  | Axiom check | `proofs/EBaMlProofs/Kernels/Axioms.lean` |
+  | PyO3 function, which reads NumPy arrays | `rust/binding/src/lib.rs` |
+  | Type stub of the compiled module | `src/ebaml/core/_kernels.pyi` |
+  | Python wrapper, the one way to call a kernel | `src/ebaml/core/kernels.py` |
+  | Contract test of the crossings (`CALLED`) | `tests/contract/test_kernel_translation.py` |
+  | Paper: Theorem 9 and Corollary 1 | `proofs/papers/graph-simplification/paper.typ` |
+
+- `proofs/` is one Lake project with Lean and Mathlib pinned to `v4.35.0`. It requires the Aeneas Lean library from
+  the fork `michaeljancsy/aeneas` at one commit (`proofs/lakefile.toml`). Upstream Aeneas has no float model. The fork
+  maps Rust `f64` to Lean `Float` and pins the same Lean and Mathlib as `proofs/`.
+- `proofs/translate.sh` runs Charon on `rust/kernels` and Aeneas with `-loops-to-rec` on the result. The job
+  `rust translation` of `.github/workflows/proofs.yml` builds both with Nix, runs the script, and fails if `Rust.lean`
+  differs from the committed file. To run it locally, build Charon at the commit of the fork's `charon-pin`, and the
+  fork with OCaml 5.3 (`opam install ./src --deps-only`, then `make build-dev`).
+- The translation puts each Rust operation that can fail (an index out of bounds, an integer overflow, a failed
+  `Vec::push`) in the monad `Result`. A refinement theorem that proves `ok` therefore also proves that the Rust code
+  does not panic and does not overflow. The proofs use the Aeneas tactics `step`, `scalar_tac` and `scalar_decr_tac`,
+  the attribute `@[step]` on each loop lemma, and `termination_by` for each loop.
+- Aeneas accepts `while` loops, slices, `Vec`, scalar arithmetic and simple control flow. It rejects some forms, for
+  example a `return` inside nested loops, and it does not translate the sort methods of the standard library. Write
+  each kernel with `while` loops over indices and plain functions, and check that `translate.sh` accepts it before you
+  write a proof.
+- `proofs/vendor/lean-ieee754/` proves that the `Float` subtraction rounds to nearest (`float_sub_equiv`), and
+  `GraphSimplification/FloatOrder.lean` proves that the order of `Float` is the order of the real numbers. The bridge
+  also proves `+`, `*` and sums. It has no theorem for `/`, `abs`, `min` or `max`. Core defines them through
+  `Float.toModel`, so they can be proved on the same model.
+- rustc does not contract `a * b + c` into a fused multiply-add and does not reorder float operations, so the Rust code
+  rounds as the Lean `Float` model does. Do not call `mul_add` or a fast-math intrinsic in a kernel.
+- maturin builds the package from `rust/binding` (`[tool.maturin]` in `pyproject.toml`). The module is
+  `ebaml.core._kernels`, with the `abi3-py312` feature of PyO3. `wheels.yml` builds the wheels with cibuildwheel and runs
+  the unit suite on each one.
 - The Python code computes in IEEE 754 doubles with numpy and the built-in `sum`. The values cross into the LLM
   prompts and the MCP tools, and the result types carry a `MinimalityStatus` (`src/ebaml/local/minimality.py`).
-- The package is pure Python: `uv_build` builds one `py3-none-any` wheel that ships the generated `baml_sdk`. CI runs on
-  `ubuntu-latest` only, with Python 3.12 to 3.15.
-- cffi in API mode compiles a CPython extension module from a C source and a `cdef`. It releases the GIL during each
-  call. With `py_limited_api` it builds an `abi3` wheel that serves every CPython from 3.12. A free-threaded CPython
-  cannot load an `abi3` module. Check in phase 0: a cffi wheel for Python 3.15, and the `abi3` build on each platform.
-- A C caller of a Lean library starts the runtime once (`lean_initialize_runtime_module`, the `initialize_<Module>`
-  function of the library, then `lean_io_mark_end_initialization`). A thread that the runtime did not start calls
-  `lean_initialize_thread` before it touches a Lean object. `describe_ebm` and the MCP server call from several
-  threads. Check in phase 0: the exact names and calls for `v4.35.0`, and the static libraries that the runtime needs
-  (`libleanrt`, `libInit`, GMP, libuv).
-- Clang contracts `a * b + c` into a fused multiply-add by default (`-ffp-contract=on`), which rounds differently from
-  the model. The generated C must be compiled with `-ffp-contract=off`.
 - `proofs/EBaMlProofs/LocalExplanations/Covering.lean` proves Theorem 5 (`exact_minimum`, `card_search_space`) about
   `ExactOrMinimal`, and `minimum_of_card_le_one` about the flag `minimum` of `Minimal`. Neither name exists in
-  `src/` any longer. Only `CHANGELOG.md` still names them.
+  `src/`. Only `CHANGELOG.md` names them.
 </context>
 
 <decisions>
 The user fixed these points. Ask the user before you change one.
 
-- The binding is cffi in API mode, not ctypes.
+- The kernels are Rust functions with Lean proofs through Charon and Aeneas. The Lean kernels in `proofs/kernels` are
+  the specification, and they are not compiled into the package.
+- The binding is PyO3, built by maturin into one `abi3` module. Each kernel gets one `#[pyfunction]` in
+  `rust/binding`, and Python calls it only through `ebaml.core.kernels`.
 - The migration is complete. Each covered Python function calls its kernel, and its Python arithmetic is deleted. No
   environment variable selects a Python fallback. The independent oracles in the tests (the exhaustive search of
   `tests/unit/ebaml/local/conftest.py`) stay, because they check the kernels from outside.
-- The kernels run on `Float` (IEEE 754 doubles), the standard of machine learning. Do not replace them with exact
+- The kernels run on `f64` (IEEE 754 doubles), the standard of machine learning. Do not replace them with exact
   rational arithmetic.
-- Each kernel has a generic definition, theorems at `ℝ`, and a refinement theorem from `Float` to `ℝ`.
-- This plan replaces the earlier plan of 0.18.0, which shipped one kernel (`group_starts`) through ctypes in an
-  optional extra with a Python fallback. `group_starts` is kernel K1 below.
-
-Ask the user about these points with the measurements of phase 0, before phase 2:
-
-1. **Where the extension ships.** The kernels are not optional, so the recommendation is platform wheels of `ebaml`
-   itself, with the `abi3` tag (`cp312-abi3-<platform>`), and an sdist whose build needs elan. The build backend
-   changes from `uv_build` to one that runs a build step: scikit-build-core with a small CMake file, or setuptools with
-   the `cffi_modules` hook. The alternative is a required dependency `ebaml-kernels` with its own wheels, which keeps
-   the release of `ebaml` pure, at the cost of a second package to version and publish.
-2. **Which platforms.** The recommendation is Linux x86-64 and arm64 (manylinux_2_28), macOS arm64 and x86-64, and
-   Windows x86-64, each a `cibuildwheel` job. A platform without a wheel needs elan and a C compiler at install time.
-   The package must claim only the platforms that the matrix passes.
-3. **The status of a result that fails the gap condition.** Contract 2 forbids a result that claims more than the
-   computation proved. The recommendation is a new `MinimalityStatus` member, for example `FLOAT_NEAR_TIE`, for a
-   sorting result whose gap condition failed. The result stays the kernel's answer, but it claims no minimality. This
-   changes a public enum, so it needs a **BREAKING:** fragment. Before you change the status of a result that could
-   claim one, also get the user's approval for the change of contract.
-4. **Theorem 5 and `minimum_of_card_le_one`.** These theorems cover code that was removed. The recommendation is to
-   move them into a section "Results with no code" of the paper, or delete them. Do not write a kernel for them.
+- Each kernel has a generic Lean definition, theorems at `ℝ`, a float refinement theorem from `Float` to `ℝ`, and a
+  refinement theorem from the Rust translation to the `Float` instance.
+- **Where the extension ships.** Platform wheels of `ebaml` itself, with the `abi3` tag (`cp312-abi3-<platform>`),
+  and an sdist whose build needs a Rust toolchain.
+- **Which platforms.** Linux x86-64 and arm64 (glibc), macOS arm64 and x86-64, and Windows x86-64, each a job of
+  `wheels.yml`. The package claims only the platforms that the matrix passes. The Linux arm64 job fails its tests
+  because OR-Tools, a dependency, has no wheel for that platform. That question is open with the user, and it is not a
+  kernel problem.
+- **The status of a result that fails the gap condition.** A new `MinimalityStatus` member `FLOAT_NEAR_TIE`. The
+  result stays the kernel's answer, but it claims no minimality. The change of contract is approved, and it needs a
+  **BREAKING:** fragment.
+- **Theorem 5 and `minimum_of_card_le_one`.** Move them into a section "Results with no code" of the paper. Write no
+  kernel for them.
 </decisions>
+
+<risks>
+1. **The fork of Aeneas.** The float model lives in an unmerged fork, pinned to one commit. If upstream Aeneas takes
+   a different float design, the translation and the refinement proofs must follow it. Before the last kernel, ask
+   upstream about the status of the float work. If it stays unmerged, vendor the Lean files of the fork in
+   `proofs/vendor/`, as the float bridge is, and tell the user.
+2. **The sorts.** K3 and K4 sort features by a key. Aeneas does not translate `sort_by`, so write a stable sort in
+   the subset (an insertion sort or a merge sort over indices) and prove that it returns `List.mergeSort` of the
+   specification. Two stable sorts by the same key give the same list, so prove that your sort is stable and sorted,
+   and use the uniqueness lemma of Mathlib. Prove this once, in a file of its own, before K3.
+3. **The size of the proofs.** `group_starts_spec` with its loop lemmas has about 100 lines. The gap conditions of
+   K3 to K10 are proved on the Lean side, at `Float` against `ℝ`, so the refinement proof of each kernel only follows
+   its loops. If a proof grows past about 400 lines, stop and report to the user.
+4. **Mutation testing.** cosmic-ray cannot mutate Rust or Lean. The proofs cover the logic of the kernels, and the
+   mutation run covers the Python wrappers.
+</risks>
 
 <kernels>
 The table lists every function in `src/` that a theorem covers and that no blocker stops. Each row is one kernel: one
-generic Lean definition, one export, and one Python wrapper that replaces the function. The names of the theorems are
-the Lean names.
+generic Lean definition, one Rust function, one refinement theorem `<kernel>_spec`, and one Python wrapper that
+replaces the function. The names of the theorems are the Lean names. K1 is on `main`: follow its files as the
+template.
 
 | Kernel | Python function it replaces | Theorems at `ℝ` | Float refinement |
 | --- | --- | --- | --- |
@@ -118,11 +140,14 @@ the Lean names.
 | K10 bounds and status | `covering_problem.make_cover`, `make_weighted_cover`, `counterfactuals._cost_lower_bound` | Lemma 17 (`card_mul_le_cost`, `cost_lower_bound`, `one_le_card`) | One multiplication. The LP value enters as a hypothesis, as in the paper. |
 | K11 MIP encoding and decoding | `covering_backend.build_model` (the matrix, the scaling and `_coefficient`), the decoding of a solution into choices | Recourse Thm 1 and Cor 1 (`ofPlan_feasible_iff`, `toPlan_valid`, `objective_*`, `cheapest_of_optimum`), plus two new lemmas: division by a positive scale keeps the feasible set, and zeroing coefficients below `_NOISE` moves each margin by at most `_NOISE·n`, which is below `MARGIN_EPSILON` | The decoded plan is checked with K7. A plan that K7 rejects is never returned, whatever the solver said. |
 | K12 diverse plans | `counterfactuals._exclude` (the reachable masks after each plan) | Recourse Thm 3(b) (`valid_excludeUsed_new`, `cost_mono_excludeUsed`), `valid_of_limits_le` | Exact: masks are Booleans. `cost_mono_excludeUsed` keeps the optimality of the solver as a hypothesis. |
-| K13 centring of multiclass graphs | The centring in `graphs.ebm_graph` (`scores - scores.mean(axis=1, keepdims=True)`) | MulticlassScores Thm 4(b) (`graph_mean`, `graph_sub`) | A bound on each difference of two classes. It needs division in the bridge (check in phase 0). |
+| K13 centring of multiclass graphs | The centring in `graphs.ebm_graph` (`scores - scores.mean(axis=1, keepdims=True)`) | MulticlassScores Thm 4(b) (`graph_mean`, `graph_sub`) | A bound on each difference of two classes. It needs division in the bridge. |
 
-Do the kernels in this order: K1 (the pilot, which builds the whole route), then K2–K5, then K6–K10, then K11–K13. Ask
-the user to drop K12 if its cost is high: it replaces a few lines of mask code, and its theorem holds for the masks as
-they are.
+Do the kernels in this order: K2–K5, then K6–K10, then K11–K13. Two questions are open with the user. Ask them again
+before the pull request of the kernel, and do not start K11, K12 or K13 without an answer:
+
+- Drop K12? It replaces a few lines of mask code, and its theorem holds for the masks as they are.
+- Keep K11 and K13 at `ℝ`? K11 builds the matrix of a solver whose answer K7 checks anyway, and K13 needs division
+  in the float bridge. The proposal is to name both in the limits of the papers, and to write no kernel for them.
 
 These parts stay out of scope. Name each one in the limits of the papers and in the docs page:
 
@@ -140,118 +165,84 @@ These parts stay out of scope. Name each one in the limits of the papers and in 
   keep it, and list it in the limits.
 - The hardness theorems (Thm 8 and Thm 10, Recourse Thm 8): they are about the problems, not about a function.
 </kernels>
-
 <steps>
-0. **Check that the route works (a spike).** On a branch, write a Lean library that imports only core Lean, with one
-   generic function over `α` and its `Float` instance exported with `@[export ebaml_spike]`. Write a C shim and a cffi
-   API-mode build (`ffibuilder.cdef`, `ffibuilder.set_source("ebaml._kernels", ...)` with the static libraries of
-   `lake build` and the Lean runtime). Call it from Python on the CI runners of every platform of decision 2. Record:
-   - the build time, the size of the extension, and which runtime libraries it links;
-   - the time to start the runtime, and the time of one call on 100 features of 64 bins;
-   - calls from a pool of threads, with and without `lean_initialize_thread`, under `describe_ebm`;
-   - an `abi3` wheel that loads on Python 3.12 and 3.15;
-   - whether lean-ieee754 builds on `v4.35.0` with the Mathlib of `proofs/`, and which operations its bridge covers;
-   - that the generated C compiles with `-ffp-contract=off` on each compiler, and that a test of `fma`-sensitive
-     input gives the same bits as numpy.
-   If a platform fails or the bridge does not build, stop and report to the user with the measurements. Do not add a
-   second build system or a new axiom to work around a failure.
-1. **Lay out the Lean code.** Add to the Lake project of `proofs/`:
-   - a library `EBaMlKernels` that imports only core Lean, never Mathlib, so that the extension stays small and its
-     build needs no Mathlib cache. It holds the generic definitions, the `Float` instances, the exports and nothing
-     else;
-   - a topic `EBaMlProofs/Kernels/` that imports `EBaMlKernels`, Mathlib and the float bridge. For each kernel it
-     holds the proof that the `ℝ` instance meets the hypotheses of the existing theorem, and the refinement theorem;
-   - the float bridge, as a pinned Lake dependency if it builds on `v4.35.0`, else as vendored files with their
-     Apache-2.0 notice in `proofs/vendor/`. Run `#print axioms` on every bridge theorem that you use.
-   Write each kernel over arrays with proved bounds (`Fin n`, `Array.size` facts), so that it can never `panic!`, and
-   use `List.mergeSort` with its lemmas for the sorts. Give each definition the order of operations that the
-   refinement theorem assumes, and write that order in its docstring.
-2. **Write the C shim and the binding.** Add `src/ebaml/core/kernels/` (or one module, `src/ebaml/core/lean_kernels.py`,
-   if one file is enough):
-   - one C file with one function for each export. Each function takes flat `double` and `int32_t` buffers with their
-     lengths, copies them into Lean arrays, calls the export, writes the result into buffers that the caller
-     allocated, and releases every Lean object. Python never holds a Lean object;
-   - the cffi build script and the `cdef` of the shim;
-   - a loader that starts the runtime once, under a lock, and starts each new thread before its first call.
-   `core` is the lowest layer, so `graphs` and `local` may both import the binding. Register the binding in
-   `architecture/abstractions.yml` as the one contract for calling a kernel. Run the semgrep rule of I/O in domain code,
-   and ask the user if it fails. Add the module of the extension to the import-linter contracts.
-3. **Port one kernel at a time.** For each kernel of the table, in one pull request or a stack of small ones:
-   1. Write the generic definition and its `Float` instance.
-   2. Prove that the `ℝ` instance meets the hypotheses of the theorems in the table. Do not weaken a theorem to fit the
-      code (contract 1).
-   3. Prove the refinement theorem, with the gap condition or the error bound in the table.
-   4. Make the export return the gap flag with the answer, and turn a failed gap into the status of decision 3.
-   5. Run a differential check against the Python function before you delete it, so that you know nothing changed.
-      Write a throwaway hypothesis script in your scratch directory, not in `tests/`. It calls the old Python function
-      and the new kernel on the same inputs: random EBMs of every kind, the fixtures of the unit suite, ties, equal
-      bins, large and tiny scores, and inputs at the gap. Compare every field of the results. Expect bit equality where
-      the kernel keeps the order of operations of the Python code. Investigate each difference. A difference is
-      acceptable only when the kernel flags the input as within the gap. Report the number of cases and every
-      difference in the pull request. Do not commit the script: once the Python function is gone it has nothing to
-      compare against, and the oracles of step 4 guard the kernel from then on.
-   6. Replace the body of the Python function with a call to its wrapper. Keep the public signatures, the attrs
-      result types and the docstrings, and point each docstring to the paper in one sentence. Validate the inputs at
-      the edge (finite scores and deviations, shapes, `z ≥ 0`), and raise the errors of `ebaml.core.exceptions`.
-   7. Delete the Python arithmetic that the kernel replaced, and search for its old helpers (`rg -n "<name>"`).
-4. **Test each kernel.** Pick the suite by the question (`testing.md`):
-   - Unit: the existing tests of each module run unchanged against the kernel. Add one test per kernel for the gap
-     flag: an input built to sit within the gap of a tie gets the near-tie status.
+For each kernel of the table, in one pull request or a stack of small ones:
+
+1. **Write the specification.** Add the generic definition and its `Float` instance to `proofs/kernels/EBaMlKernels/`,
+   with core Lean only. Give it the order of operations of the Python code, and write that order in its docstring.
+2. **Prove the theorems at `ℝ`.** Prove that the `ℝ` instance meets the hypotheses of the theorems in the table. Do
+   not weaken a theorem to fit the code (contract 1).
+3. **Prove the float refinement.** Prove the gap condition or the error bound of the table, from the `Float` instance
+   to the `ℝ` instance. Add each new bridge theorem (division, `abs`, `min`, `max`) next to the ones of
+   `FloatOrder.lean`, with the three standard axioms only.
+4. **Write the Rust kernel.** Add a `pub fn` to `rust/kernels/src/lib.rs` (or a module of the crate when the file
+   grows). It reads slices of `f64` and `usize` and returns its result with the gap flag. It allocates no memory that
+   it can size before the loop, and it has a Rust unit test. Run `proofs/translate.sh` and commit `Rust.lean`.
+5. **Prove the refinement of the translation.** Add `proofs/EBaMlProofs/Kernels/<Kernel>.lean` with one `@[step]`
+   lemma for each loop and the theorem `<kernel>_spec`: under the size hypotheses that the binding guarantees, the
+   translation returns `ok` with the value of the `Float` instance. Add a corollary that applies the theorems of
+   steps 2 and 3 to the Rust code, as `rust_float_groups` does. Add both to `Kernels/Axioms.lean`, and import the file
+   in `proofs/EBaMlProofs.lean`. Run `cd proofs && lake build`.
+6. **Expose the kernel to Python.** Add a `#[pyfunction]` to `rust/binding/src/lib.rs` that reads NumPy arrays
+   (`as_standard_layout` for any order of the array), checks the sizes that `<kernel>_spec` assumes, and calls the
+   kernel. Add its stub to `_kernels.pyi`, its wrapper to `ebaml.core.kernels`, and its name to `CALLED` of
+   `tests/contract/test_kernel_translation.py`. The wrapper returns Python values or an attrs class (`types.md`).
+7. **Check against the Python function.** Run a differential check before you delete the Python function, so that you
+   know nothing changed. Write a throwaway hypothesis script in your scratch directory, not in `tests/`. It calls the
+   old Python function and the new kernel on the same inputs: random EBMs of every kind, the fixtures of the unit suite,
+   ties, equal bins, large and tiny scores, and inputs at the gap. Compare every field of the results. Expect bit
+   equality where the kernel keeps the order of operations of the Python code. Investigate each difference. A
+   difference is acceptable only when the kernel flags the input as within the gap. Report the number of cases and
+   every difference in the pull request. Do not commit the script.
+8. **Replace the Python code.** Replace the body of the Python function with a call to its wrapper. Keep the public
+   signatures, the attrs result types and the docstrings, and point each docstring to the paper in one sentence.
+   Validate the inputs at the edge (finite scores and deviations, shapes, `z ≥ 0`), and raise the errors of
+   `ebaml.core.exceptions`. Turn a failed gap into the status of decision 8. Delete the Python arithmetic that the
+   kernel replaced, and search for its old helpers (`rg -n "<name>"`).
+9. **Test the kernel.** Pick the suite by the question (`testing.md`):
+   - Unit: the existing tests of each module run unchanged against the kernel. Add one test for the gap flag: an input
+     built to sit within the gap of a tie gets the near-tie status. Add the tests of `test_kernels.py` for the new
+     wrapper: an empty input, an array that is not contiguous, and calls from many threads.
    - Oracles: a committed hypothesis test compares each kernel with the independent oracles of
      `tests/unit/ebaml/local/conftest.py` on small models, and with a NumPy reference written in the test for the
-     values (K2, K6, K13). Assert the error bound of the refinement theorem, not bit equality, for the values.
-   - Contract: a test reads the `cdef` and the exported Lean names, and fails when a symbol or a signature differs. Add
-     each crossing to a table, as `CALLED` of `test_sdk_calls.py` does for `baml_sdk`.
+     values (K2, K6). Assert the error bound of the refinement theorem, not bit equality, for the values.
+   - Contract: `test_kernel_translation.py` must pass with the new row of `CALLED`.
    - Semantic contracts: the guards of `semantic-contracts.md` must pass unchanged. A change to a guard or to an oracle
      needs the user's approval.
-   - Threads: one integration test runs `describe_ebm` with a fake LLM and a pool of threads that call the kernels.
-   Mutation testing cannot mutate Lean code. Write in the PR that the proofs cover the Lean side, and keep the
-   mutation run on the Python wrappers.
-5. **Write the papers.** Add a section "Floating-point refinement" to each of the three papers, and the topic
-   `GraphSimplification` with its own paper. For each kernel give: the generic definition, the instance at `ℝ` and the
-   theorem that it meets, the rounding model and the bridge theorems that it uses, the gap condition or the error
-   bound with its constants, and the table from each symbol to the Lean name and the Python wrapper. The limits name
-   the C shim, cffi, the compiler flags, the bridge (its review status included) and the out-of-scope parts of
-   `<kernels>`. Follow every step of `proofs.md`, including the rendering check of each page.
-6. **Package and release.** Follow decisions 1 and 2:
-   - Change the build backend, and keep the generated `baml_sdk` in the wheel.
-   - Add a `cibuildwheel` workflow that installs elan, runs `lake build EBaMlKernels`, builds the extension with
-     `-ffp-contract=off`, and runs the unit suite on each wheel. Add its jobs to `GATES` of `.github/scripts/ci_report.py`
-     and, if they are required, to `.github/rulesets/main.json`.
-   - Install elan in every CI job that imports `ebaml`: pytest, the docs, the notebooks and the benchmarks. Add a
-     check, like `scripts/release/toolchain_pin.py`, that the elan toolchain of the build equals `proofs/lean-toolchain`.
-   - Run `scripts/release/smoke_install.py` on each wheel, and check that the extension loads and K3 returns the
-     result of a known model.
-   - Update `.github/workflows/release.yml` so that the tag builds and publishes every wheel and the sdist.
-   - Update `CLAUDE.md` (the commands and the toolchain line), `docs/setup.md`, `CONTRIBUTING.md` and the README
-     requirements: `uv sync` now needs elan.
-7. **Measure.** Run `uv run python benchmark/run.py performance` on the branch and on `main`, and compare them with
-   `benchmark/run.py performance compare`. Put the table in `benchmark/performance/README.md`. Report a kernel that is
-   slower than the code that it replaced to the user before you ship it.
-8. **Write the docs.** Add `docs/float-kernels.md`. It says what the kernels are, what is proved and what is not, which
-   platforms have wheels, and what the near-tie status means for a reader of an explanation. Add
-   `docs/graph-simplification-proof.md` with the parts that `proofs.md` lists, and update the three existing proof
-   pages with the refinement. Add the pages to the nav in `zensical.toml`, and add the topic to `proofs/README.md`.
+10. **Write the paper.** Add a section "Floating-point refinement" to the paper of the topic of the kernel. For each
+    kernel give: the generic definition, the instance at `ℝ` and the theorem that it meets, the rounding model and the
+    bridge theorems that it uses, the gap condition or the error bound with its constants, the refinement theorem of
+    the Rust code, and the table from each symbol to the Lean name, the Rust function and the Python wrapper. The
+    limits name the translation (Charon, the fork of Aeneas), rustc, PyO3, the bridge (its review status included)
+    and the out-of-scope parts of `<kernels>`. Section 6 of `proofs/papers/graph-simplification/paper.typ` is the
+    template. Follow every step of `proofs.md`, including the rendering check of each page, and update the proof page
+    in `docs/`.
+11. **Measure.** Run `uv run python benchmark/run.py performance` on the branch and on `main`, and compare them with
+    `benchmark/run.py performance compare`. Report a kernel that is slower than the code that it replaced to the user
+    before you ship it.
 </steps>
 
 <release>
-The work comes in several pull requests: the spike (no release), the layout and K1, one stack for each group of
-kernels, and the packaging. Each one that changes behaviour or the public API gets a changelog fragment. The new
-status of decision 3 is **BREAKING:**. The pull request that ships the platform wheels and completes the table sets
-`version = "0.18.0"` in `pyproject.toml`, runs `uv lock`, and marks the 0.18.0 row of `ROADMAP.md` as done. Delete
-this plan in that pull request, unless a later milestone uses it.
+Each kernel pull request that changes behaviour or the public API gets a changelog fragment. The first pull request
+that uses the status of decision 8 marks it **BREAKING:**. The pull request that completes the table sets
+`version = "0.18.0"` in `pyproject.toml`, runs `uv lock`, adds `docs/float-kernels.md` (what the kernels are, what is
+proved and what is not, which platforms have wheels, and what the near-tie status means for a reader of an
+explanation), and marks the 0.18.0 row of `ROADMAP.md` as done. Delete this plan in that pull request, unless a later
+milestone uses it.
 </release>
 
 <done>
 - Each function in `<kernels>` calls its kernel, and none of its Python arithmetic is left. `rg` finds no fallback.
-- The uncommitted differential check of step 3.5 ran for each kernel. Each pull request reports the number of cases
-  and explains every difference.
-- For each kernel, the `ℝ` instance meets the existing theorems, and a refinement theorem links the `Float` instance
-  to it. `lake build` passes, and every `#print axioms` lists only `propext`, `Classical.choice` and `Quot.sound`.
-- A result whose gap condition failed reports the status of decision 3, and a unit test shows it for each sorting
+- The uncommitted differential check of step 7 ran for each kernel. Each pull request reports the number of cases and
+  explains every difference.
+- For each kernel, the `ℝ` instance meets the existing theorems, a float refinement theorem links the `Float` instance
+  to it, and `<kernel>_spec` links the Rust translation to the `Float` instance. `lake build` passes, every
+  `#print axioms` lists only `propext`, `Classical.choice` and `Quot.sound`, and the job `rust translation` passes.
+- A result whose gap condition failed reports the status of decision 8, and a unit test shows it for each sorting
   kernel.
 - The papers name every out-of-scope part, and their pages render without layout errors.
-- The wheels of decision 2 install and pass the unit suite on every platform, and the sdist builds with elan.
+- The wheels install and pass the unit suite on every platform of decision 7, and the sdist builds with a Rust
+  toolchain.
 - `tests/api/public_api.json` changes only by the names that the user approved.
 - `prek run --all-files`, `uv run pytest`, the mutation run of the changed Python lines, `cd proofs && lake build`
   and the strict docs build pass.
