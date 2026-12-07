@@ -52,6 +52,12 @@ term per feature.
   derives the claims above from the claims with limits. The sufficient reason does not read the limits. The limits are
   `LocalOptions.recourse` (see [Recourse limits](local-explanations.md#recourse-limits)).
 
+- **The robust scores in floating point.** The score of each bin moved by `z` standard deviations runs as compiled
+  Rust code (kernel K2). A Lean proof shows that the Rust code computes the robust score of the Lean model, and that
+  each score is within two roundings of the exact value: half a unit in the last place of the product `z * σ`, plus
+  half a unit in the last place of the result. The proof needs finite inputs, and the explanation rejects a model
+  with a NaN or an infinite score.
+
 Both claims of the first two items come from one abstract result. Sort numbers from the largest to the smallest, and add them until the sum
 passes a threshold. The number of terms that this takes is the smallest number of terms of any set that passes the
 threshold. For the counterfactual, the numbers are the *drops* of the features. For the sufficient reason, they are
@@ -59,7 +65,10 @@ the *gains*.
 
 ## What is not proved
 
-- Floating point. The proof works over the real numbers.
+- Floating point, except the robust scores. The other claims work over the real numbers. A rounding error can
+  change the order of two nearly equal values, or the sign of a margin that is nearly zero.
+- The translation of the Rust code. Charon and a fork of Aeneas translate it to Lean, and the proof trusts them,
+  rustc and the binding of PyO3.
 - Ties between bins. The proof allows any bin at the minimum, and the code takes the first.
 - The completions. They are sampled, so there is nothing exact to prove.
 - A change that lands exactly on the threshold. The robust margin is then zero, and the code does not count it as a
@@ -175,6 +184,9 @@ A Lean 4 library checks each statement with the Mathlib library. The paper names
 Its appendix gives the commands to repeat the check. A CI job repeats it when the Lean files change.
 
 - [Lean files](https://github.com/johnny-godoy/EBaMl/tree/main/proofs/EBaMlProofs)
+- [Lean code of the kernels](https://github.com/johnny-godoy/EBaMl/tree/main/proofs/kernels)
+- [Rust code of the kernels](https://github.com/johnny-godoy/EBaMl/tree/main/rust/kernels)
+- [Proofs that the Rust code refines the Lean kernels](https://github.com/johnny-godoy/EBaMl/tree/main/proofs/EBaMlProofs/Kernels)
 - [Typst source of the paper](https://github.com/johnny-godoy/EBaMl/tree/main/proofs/papers/local-explanations)
 
 <p><a href="proofs/local-explanations.pdf">Open the paper (PDF) in its own page</a></p>
