@@ -114,6 +114,9 @@ class GainTable:
 def gain_table(features: Sequence[Feature], bounds: Sequence[Bound], z: float) -> GainTable:
     """Read, for each margin, its worst case and how much each feature raises it when fixed.
 
+    Kernel K6 computes the numbers of each margin (``ebaml.core.kernels.gain_table``). The paper of the local
+    explanations bounds the error of each gain and of each worst case (``rust_gain_table_error``).
+
     Parameters
     ----------
     features : Sequence[Feature]
@@ -132,11 +135,19 @@ def gain_table(features: Sequence[Feature], bounds: Sequence[Bound], z: float) -
     worst: list[float] = []
     gains: list[list[float]] = []
     for bound in bounds:
-        guaranteed = [robust_scores(f.against(bound.columns), bound.sign, z, towards_outcome=True) for f in features]
-        worst.append(bound.sign * bound.intercept + sum(float(scores.min()) for scores in guaranteed))
-        gains.append([
-            float(scores[f.bin_index] - scores.min()) for f, scores in zip(features, guaranteed, strict=True)
-        ])
+        views = [feature.against(bound.columns) for feature in features]
+        margin = kernels.gain_table(
+            kernels.GainProblem(
+                features=[
+                    kernels.ThresholdFeature(view.scores, view.stds, view.plausible, view.bin_index) for view in views
+                ],
+                sign=bound.sign,
+                z=z,
+                offset=bound.intercept,
+            ),
+        )
+        worst.append(margin.worst)
+        gains.append(margin.gains)
     return GainTable(worst, gains)
 
 

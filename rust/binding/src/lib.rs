@@ -59,11 +59,11 @@ type ThresholdAnswer = (Vec<usize>, Vec<usize>, bool, usize, f64, bool);
 
 /// Fail with a `ValueError` that names the broken bound of the inputs.
 fn bound_error(message: String) -> PyErr {
-    pyo3::exceptions::PyValueError::new_err(format!("The kernel of the threshold search {message}"))
+    pyo3::exceptions::PyValueError::new_err(format!("The kernel {message}"))
 }
 
-/// Check the bounds that the refinement theorem `threshold_search_spec` assumes (`Bounds` of
-/// `EBaMlProofs.Kernels.FeatureValues`), so that the kernel reads no entry out of bounds and does not fail.
+/// Check the bounds that the refinement theorems of K3, K4 and K6 assume (`Bounds` of
+/// `EBaMlProofs.Kernels.FeatureValues`), so that a kernel reads no entry out of bounds and does not fail.
 fn check_bounds(
     bin_count: usize,
     deviation_count: usize,
@@ -98,17 +98,53 @@ fn check_bounds(
     Ok(())
 }
 
-/// Kernels K3 and K4: the threshold search of the minimum change (K3) and of the minimum sufficient reason (K4). The
-/// features of the flat arrays run from `starts[i]` to `starts[i + 1]`, so `starts` has one entry more than
-/// `instance_bins`. The binding checks the bounds of the refinement theorem `threshold_search_spec` first.
+/// The flat arrays of the features of kernels K3, K4 and K6, in the standard layout. Feature `i` has the bins
+/// `starts[i]` to `starts[i + 1] - 1`, so `starts` has one entry more than `instance_bins`. The constructor checks the
+/// bounds that the refinement theorems assume, so a kernel that reads the arrays reads no entry out of bounds.
+#[pyclass(frozen)]
+struct Features {
+    scores: Vec<f64>,
+    deviations: Vec<f64>,
+    allowed: Vec<bool>,
+    starts: Vec<usize>,
+    instance_bins: Vec<usize>,
+}
+
+#[pymethods]
+impl Features {
+    /// Read the arrays in any order of their memory, and check the bounds of `Bounds`.
+    #[new]
+    fn new(
+        scores: PyReadonlyArray1<'_, f64>,
+        deviations: PyReadonlyArray1<'_, f64>,
+        allowed: PyReadonlyArray1<'_, bool>,
+        starts: PyReadonlyArray1<'_, usize>,
+        instance_bins: PyReadonlyArray1<'_, usize>,
+    ) -> PyResult<Self> {
+        let features = Features {
+            scores: scores.as_array().as_standard_layout().to_vec(),
+            deviations: deviations.as_array().as_standard_layout().to_vec(),
+            allowed: allowed.as_array().as_standard_layout().to_vec(),
+            starts: starts.as_array().as_standard_layout().to_vec(),
+            instance_bins: instance_bins.as_array().as_standard_layout().to_vec(),
+        };
+        check_bounds(
+            features.scores.len(),
+            features.deviations.len(),
+            features.allowed.len(),
+            &features.starts,
+            &features.instance_bins,
+        )?;
+        Ok(features)
+    }
+}
+
+/// Kernels K3 and K4: the threshold search of the minimum change (K3) and of the minimum sufficient reason (K4).
+/// `Features` holds the bounds of the refinement theorem `threshold_search_spec`.
 #[allow(clippy::too_many_arguments)] // reason: one argument for each input of the kernel, as the theorem names them
 #[pyfunction]
 fn threshold_search(
-    scores: PyReadonlyArray1<'_, f64>,
-    deviations: PyReadonlyArray1<'_, f64>,
-    allowed: PyReadonlyArray1<'_, bool>,
-    starts: PyReadonlyArray1<'_, usize>,
-    instance_bins: PyReadonlyArray1<'_, usize>,
+    features: PyRef<'_, Features>,
     sign: f64,
     z: f64,
     offset: f64,
@@ -117,25 +153,13 @@ fn threshold_search(
     slack: f64,
     floor: f64,
 ) -> PyResult<ThresholdAnswer> {
-    let score_values = scores.as_array().as_standard_layout().to_vec();
-    let deviation_values = deviations.as_array().as_standard_layout().to_vec();
-    let allowed_values = allowed.as_array().as_standard_layout().to_vec();
-    let start_values = starts.as_array().as_standard_layout().to_vec();
-    let instance_values = instance_bins.as_array().as_standard_layout().to_vec();
-    check_bounds(
-        score_values.len(),
-        deviation_values.len(),
-        allowed_values.len(),
-        &start_values,
-        &instance_values,
-    )?;
     let answer = ebaml_kernels::threshold_search(
-        &score_values,
-        &deviation_values,
-        &allowed_values,
-        &start_values,
-        &instance_values,
-        instance_values.len(),
+        &features.scores,
+        &features.deviations,
+        &features.allowed,
+        &features.starts,
+        &features.instance_bins,
+        features.instance_bins.len(),
         sign,
         z,
         offset,
@@ -145,6 +169,24 @@ fn threshold_search(
         floor,
     );
     Ok((answer.order, answer.bins, answer.found, answer.count, answer.total, answer.certified))
+}
+
+/// Kernel K6: the worst case, the gains and the largest size of one margin of the covering problem of a sufficient
+/// reason. `Features` holds the bounds of the refinement theorem `gain_table_spec`.
+#[pyfunction]
+fn gain_table(features: PyRef<'_, Features>, sign: f64, z: f64, offset: f64) -> PyResult<(f64, Vec<f64>, f64)> {
+    let table = ebaml_kernels::gain_table(
+        &features.scores,
+        &features.deviations,
+        &features.allowed,
+        &features.starts,
+        &features.instance_bins,
+        features.instance_bins.len(),
+        sign,
+        z,
+        offset,
+    );
+    Ok((table.worst, table.gains, table.largest))
 }
 
 /// Kernel K5: the first margin whose answer has the fewest changes, among the margins with an answer, and whether
@@ -168,8 +210,10 @@ fn smallest_margin(found: Vec<bool>, counts: Vec<usize>, certified: Vec<bool>) -
 
 #[pymodule]
 fn _kernels(module: &Bound<'_, PyModule>) -> PyResult<()> {
+    module.add_class::<Features>()?;
     module.add_function(wrap_pyfunction!(group_starts, module)?)?;
     module.add_function(wrap_pyfunction!(robust_scores, module)?)?;
     module.add_function(wrap_pyfunction!(threshold_search, module)?)?;
+    module.add_function(wrap_pyfunction!(gain_table, module)?)?;
     module.add_function(wrap_pyfunction!(smallest_margin, module)?)
 }

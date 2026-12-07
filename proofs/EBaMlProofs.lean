@@ -42,3 +42,4 @@ import EBaMlProofs.Kernels.ThresholdSearch
 import EBaMlProofs.Kernels.ThresholdCertified
 import EBaMlProofs.Kernels.Axioms
 import EBaMlProofs.Kernels.SmallestMargin
+import EBaMlProofs.Kernels.GainTable

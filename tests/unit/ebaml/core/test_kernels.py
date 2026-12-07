@@ -329,6 +329,75 @@ def test_a_certified_answer_of_the_threshold_search_is_the_exact_answer(problem:
         assert answer.count == _exact_count(problem)
 
 
+def _gain_problem(features: list[kernels.ThresholdFeature], offset: float) -> kernels.GainProblem:
+    return kernels.GainProblem(features=features, sign=1, z=0.0, offset=offset)
+
+
+def test_the_gain_table_has_the_worst_case_and_the_gain_of_each_feature() -> None:
+    # the lowest scores are -1 and -1, so the worst case is 0.5 - 2; the gains are 0 - (-1) and 2 - (-1)
+    features = [_feature([0.0, -1.0], 0), _feature([2.0, -1.0], 0)]
+    table = kernels.gain_table(_gain_problem(features, 0.5))
+    assert table == kernels.MarginGains(worst=-1.5, gains=[1.0, 3.0], largest=3.0)
+
+
+def test_the_gain_table_of_no_feature_is_the_offset() -> None:
+    assert kernels.gain_table(_gain_problem([], -2.0)) == kernels.MarginGains(worst=-2.0, gains=[], largest=2.0)
+
+
+def test_the_gain_table_skips_a_bin_that_is_not_allowed() -> None:
+    feature = kernels.ThresholdFeature(np.array([2.0, -9.0, -1.0]), np.zeros(3), np.array([True, False, True]), 0)
+    assert kernels.gain_table(_gain_problem([feature], 0.0)).gains == [3.0]
+
+
+def test_the_gain_table_reads_arrays_that_are_not_contiguous() -> None:
+    table = np.array([[2.0, 0.0], [0.0, 0.0], [-1.0, 0.0]])
+    feature = kernels.ThresholdFeature(table[:, 0], table[:, 1], np.ones(3, dtype=np.bool_), 0)
+    assert kernels.gain_table(_gain_problem([feature], 0.0)).gains == [3.0]
+
+
+def test_the_gain_table_is_the_same_from_many_threads() -> None:
+    random_generator = np.random.default_rng(0)
+    problem = _gain_problem([_feature(random_generator.normal(size=5).tolist(), 2) for _ in range(16)], 0.3)
+    expected = kernels.gain_table(problem)
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        futures = [pool.submit(kernels.gain_table, problem) for _ in range(200)]
+        assert all(future.result() == expected for future in futures)
+
+
+def test_the_gain_table_rejects_a_feature_that_the_proof_does_not_cover() -> None:
+    with pytest.raises(UnsupportedModelError, match="finite"):
+        kernels.gain_table(_gain_problem([_feature([math.nan, 0.0], 0)], 0.0))
+
+
+_UNIT_ROUNDOFF = Fraction(1, 2**53)
+_SMALLEST_SUBNORMAL = Fraction(1, 2**1074)
+
+
+@given(problem=_threshold_problems())
+def test_each_gain_and_the_worst_case_are_within_the_error_bound_of_the_exact_numbers(
+    problem: kernels.ThresholdProblem,
+) -> None:
+    # rust_gain_table_error: five units for a gain and 3 n + 2 units for the worst case, a unit being 2 u largest + η
+    table = kernels.gain_table(
+        kernels.GainProblem(features=problem.features, sign=problem.sign, z=problem.z, offset=problem.offset),
+    )
+    z = Fraction(problem.z)
+    lowest_scores: list[Fraction] = []
+    anchors: list[Fraction] = []
+    for feature in problem.features:
+        guaranteed = [
+            problem.sign * Fraction(score) - z * Fraction(deviation)
+            for score, deviation in zip(feature.scores, feature.deviations, strict=True)
+        ]
+        lowest_scores.append(min(score for score, allowed in zip(guaranteed, feature.allowed, strict=True) if allowed))
+        anchors.append(guaranteed[feature.instance_bin])
+    unit = 2 * _UNIT_ROUNDOFF * Fraction(table.largest) + _SMALLEST_SUBNORMAL
+    exact_worst = problem.sign * Fraction(problem.offset) + sum(lowest_scores, Fraction(0))
+    assert abs(Fraction(table.worst) - exact_worst) <= (3 * len(problem.features) + 2) * unit
+    for gain, anchor, lowest in zip(table.gains, anchors, lowest_scores, strict=True):
+        assert abs(Fraction(gain) - (anchor - lowest)) <= 5 * unit
+
+
 def _answer(count: int | None, *, certified: bool = True) -> kernels.ThresholdAnswer:
     return kernels.ThresholdAnswer(order=[0], bins=[0], count=count, total=0.0, certified=certified)
 

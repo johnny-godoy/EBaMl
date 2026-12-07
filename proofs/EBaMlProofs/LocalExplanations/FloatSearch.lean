@@ -137,20 +137,25 @@ structure FloatInputs where
   slack : Float
   floor : Float
 
-/-- The inputs at `Float` agree with the inputs at `Rounded`, the tolerance factors are in `[0, 1]`, and the bins of
-each feature are bins of the lists. -/
-structure Matches (floats : FloatInputs) (input : Inputs) (slack floor : Rounded) : Prop where
+/-- The numbers of the inputs at `Float` agree with the inputs at `Rounded`, and the bins of each feature are bins of
+the lists. -/
+structure ValuesMatch (floats : FloatInputs) (input : Inputs) : Prop where
   inputs_agree : InputsAgree floats.sign floats.z floats.scores floats.deviations input.sign input.z input.scores
     input.deviations
   offset_agrees : Agrees floats.offset input.offset
+  ranges : ∀ feature < input.featureCount,
+    FeatureRange input.starts input.instanceBins floats.scores.length floats.deviations.length feature
+
+/-- The inputs at `Float` agree with the inputs at `Rounded`, the tolerance factors are in `[0, 1]`, and the bins of
+each feature are bins of the lists. -/
+structure Matches (floats : FloatInputs) (input : Inputs) (slack floor : Rounded) : Prop extends
+    ValuesMatch floats input where
   slack_agrees : Agrees floats.slack slack
   floor_agrees : Agrees floats.floor floor
   slack_nonneg : 0 ≤ slack.val
   slack_le : slack.val ≤ 1
   floor_nonneg : 0 ≤ floor.val
   floor_le : floor.val ≤ 1
-  ranges : ∀ feature < input.featureCount,
-    FeatureRange input.starts input.instanceBins floats.scores.length floats.deviations.length feature
 
 variable (floats : FloatInputs) (input : Inputs) (slack floor : Rounded)
 
@@ -161,15 +166,19 @@ abbrev floatFeatures : Values Float :=
 
 variable {floats input slack floor}
 
-theorem agrees_features (hvalid : input.Valid) (hmatch : Matches floats input slack floor) :
+theorem agrees_features_of {bound : ℝ} (hcovers : input.Covers bound) (hmatch : ValuesMatch floats input) :
     ValuesAgree (floatFeatures floats input) input.features := by
-  have hbounds := input.feature_bounds hvalid
+  have hbounds := input.feature_bounds hcovers
   exact agrees_values_fold input.towardsOutcome input.allowed input.starts input.instanceBins hmatch.inputs_agree
     (List.range input.featureCount) ⟨⟨rfl, by simp⟩, rfl, agrees_zero, agrees_zero⟩
     (fun feature hfeature => hmatch.ranges feature (List.mem_range.1 hfeature))
-    (input.features_le.trans hvalid.largest)
+    (hcovers.features_le.trans hcovers.small)
     (fun feature hfeature => hbounds.1 feature (List.mem_range.1 hfeature))
     fun count hcount => hbounds.2 count (by simpa using hcount)
+
+theorem agrees_features (hvalid : input.Valid) (hmatch : Matches floats input slack floor) :
+    ValuesAgree (floatFeatures floats input) input.features :=
+  agrees_features_of (input.covers_largest hvalid) hmatch.toValuesMatch
 
 theorem agrees_tolerance (hvalid : input.Valid) (hmatch : Matches floats input slack floor) {floatLargest : Float}
     (hlargest : Agrees floatLargest input.largest) :
@@ -246,11 +255,15 @@ theorem agrees_sums (hvalid : input.Valid) (hmatch : Matches floats input slack 
   rw [hfeatures.values.length, input.values_length]
   exact List.mem_range.1 ((sortByValue_perm input.features.values input.featureCount).mem_iff.1 hindex)
 
-theorem agrees_base (hvalid : input.Valid) (hmatch : Matches floats input slack floor) :
+theorem agrees_base_of {bound : ℝ} (hcovers : input.Covers bound) (hmatch : ValuesMatch floats input) :
     Agrees (floatBase floats input) input.base :=
   agrees_add (agrees_signed hmatch.inputs_agree.sign_agrees hmatch.offset_agrees hmatch.inputs_agree.sign_unit)
-    (agrees_features hvalid hmatch).total
-    (abs_lt_overflow_of_round ((input.base_bounds hvalid).2.trans hvalid.largest))
+    (agrees_features_of hcovers hmatch).total
+    (abs_lt_overflow_of_round (hcovers.base_bounds.2.trans hcovers.small))
+
+theorem agrees_base (hvalid : input.Valid) (hmatch : Matches floats input slack floor) :
+    Agrees (floatBase floats input) input.base :=
+  agrees_base_of (input.covers_largest hvalid) hmatch.toValuesMatch
 
 theorem agrees_threshold (hvalid : input.Valid) (hmatch : Matches floats input slack floor) :
     Agrees (floatThreshold floats input) input.threshold := by

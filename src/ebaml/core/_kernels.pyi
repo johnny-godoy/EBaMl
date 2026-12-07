@@ -3,6 +3,16 @@
 import numpy as np
 import numpy.typing as npt
 
+class Features:
+    def __init__(
+        self,
+        scores: npt.NDArray[np.float64],
+        deviations: npt.NDArray[np.float64],
+        allowed: npt.NDArray[np.bool_],
+        starts: npt.NDArray[np.uintp],
+        instance_bins: npt.NDArray[np.uintp],
+    ) -> None: ...
+
 def group_starts(score_rows: npt.NDArray[np.float64], threshold: float) -> list[int]: ...
 def robust_scores(
     scores: npt.NDArray[np.float64],
@@ -12,11 +22,7 @@ def robust_scores(
     towards_outcome: bool,
 ) -> npt.NDArray[np.float64]: ...
 def threshold_search(
-    scores: npt.NDArray[np.float64],
-    deviations: npt.NDArray[np.float64],
-    allowed: npt.NDArray[np.bool_],
-    starts: npt.NDArray[np.uintp],
-    instance_bins: npt.NDArray[np.uintp],
+    features: Features,
     sign: float,
     z: float,
     offset: float,
@@ -31,6 +37,16 @@ def threshold_search(
     int,
     float,
     bool,
+]: ...
+def gain_table(
+    features: Features,
+    sign: float,
+    z: float,
+    offset: float,
+) -> tuple[  # nosemgrep: ebaml-return-attrs-not-container -- PyO3 returns a tuple; MarginGains wraps it
+    float,
+    list[float],
+    float,
 ]: ...
 def smallest_margin(
     found: list[bool],
