@@ -16,7 +16,7 @@ path = "kernels"
 name = "Aeneas"
 srcDir = "vendor/aeneas"
 # reason: the models of the Rust standard library mirror Rust paths (core.clone.Clone.clone), as upstream sets it.
-leanOptions = {"weak.linter.dupNamespace" = false}
+leanOptions = {weak.linter.dupNamespace = false}
 
 [[lean_lib]]
 name = "AeneasMeta"
