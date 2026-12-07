@@ -23,4 +23,5 @@ import EBaMlProofs.GraphSimplification.Axioms
 import EBaMlProofs.Kernels.Rust
 import EBaMlProofs.Kernels.GroupStarts
 import EBaMlProofs.Kernels.RobustScores
+import EBaMlProofs.Kernels.StableSort
 import EBaMlProofs.Kernels.Axioms
