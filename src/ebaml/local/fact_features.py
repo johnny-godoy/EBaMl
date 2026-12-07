@@ -9,6 +9,7 @@ import numpy as np
 import numpy.typing as npt
 from interpret.utils._clean_x import _densify_categorical  # ruff: ignore[import-private-name] -- interpret has no public function that writes a value as the text of its category
 
+from ebaml.core import kernels
 from ebaml.core.custom_types import PANDAS_NA_TYPE, ExplainableBoostingModel, FeatureType, FeatureValue, Interval
 from ebaml.core.exceptions import InvalidInstanceError, UnsupportedModelError
 from ebaml.graphs.ebm_graph import EBMGraph
@@ -270,7 +271,8 @@ def read_features(
     Raises
     ------
     UnsupportedModelError
-        If the model has interactions, or a feature has no main-effect term.
+        If the model has interactions, a feature has no main-effect term, or a score or a standard deviation is not
+        finite.
     InvalidInstanceError
         If the instance lacks a feature, a value is missing, or a category was not seen in training.
 
@@ -291,6 +293,7 @@ def read_features(
             msg = f"The instance has no value for feature {name!r}."
             raise InvalidInstanceError(msg)
         graph = EBMGraph.from_ebm(ebm, index)
+        _check_finite(graph)
         weights = np.asarray(ebm.bin_weights_[main_term(ebm, index)][1:-1], dtype=float)
         bin_index = _bin_index(ebm, index, graph, instance[name])
         plausible = _plausible_bins(
@@ -301,6 +304,34 @@ def read_features(
         plausible[bin_index] = True
         features.append(Feature(name, graph, weights, bin_index, instance[name], plausible))
     return features
+
+
+def _check_finite(graph: EBMGraph) -> None:
+    """Check that the scores and the standard deviations of a graph are finite.
+
+    The error bound of kernel K2 holds for finite inputs only, so a value that is not finite stops the explanation
+    before any fact is computed.
+
+    Parameters
+    ----------
+    graph: EBMGraph
+        The graph of one feature.
+
+    Raises
+    ------
+    UnsupportedModelError
+        If a score or a standard deviation is NaN or infinite.
+
+    """
+    if not (
+        np.isfinite(np.asarray(graph.scores, dtype=float)).all()
+        and np.isfinite(np.asarray(graph.stds, dtype=float)).all()
+    ):
+        msg = (
+            "Local explanations need finite scores and standard deviations. "
+            f"The graph of {graph.feature_name!r} has a NaN or an infinite value."
+        )
+        raise UnsupportedModelError(msg)
 
 
 def robust_scores(
@@ -316,6 +347,9 @@ def robust_scores(
     it they are raised, so they are the most the outcome can still be argued against. Bins without enough support are
     ``inf``, so that taking the minimum skips them. Without ``towards_outcome`` the scores serve the counterfactual, so
     every bin that it cannot reach (``Feature.reachable``) is ``inf`` too.
+
+    Kernel K2 computes the scores (``ebaml.core.kernels.robust_scores``). The paper of the local explanations bounds the
+    error of each score by two roundings (``robustScore_float_error``).
 
     Parameters
     ----------
@@ -334,8 +368,5 @@ def robust_scores(
         The score of each bin.
 
     """
-    scores = sign * feature.scores
-    stds = z * feature.stds
-    if towards_outcome:
-        return np.where(feature.plausible, scores - stds, np.inf)
-    return np.where(feature.reachable, scores + stds, np.inf)
+    robust = kernels.robust_scores(feature.scores, feature.stds, sign, z, towards_outcome=towards_outcome)
+    return np.where(feature.plausible if towards_outcome else feature.reachable, robust, np.inf)
