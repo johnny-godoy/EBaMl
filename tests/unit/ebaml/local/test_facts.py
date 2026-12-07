@@ -16,7 +16,6 @@ from ebaml.core.custom_types import ClassLabel, FeatureValue
 from ebaml.core.ebm_classes import ExplainableBoostingClassifier, ExplainableBoostingRegressor
 from ebaml.core.exceptions import InvalidInstanceError, OptionRangeError, RecourseOptionError, UnsupportedModelError
 from ebaml.local import completions as completions_module
-from ebaml.local import counterfactuals as counterfactuals_module
 from ebaml.local import fact_features as fact_features_module
 from ebaml.local import fact_types as fact_types_module
 from ebaml.local import facts as facts_module
@@ -61,6 +60,7 @@ from tests.unit.ebaml.local.conftest import (
     model_row,
     model_scores,
     multiclass_model,
+    one_margin_counterfactual,
     oracle_problem,
     plausible_bins,
     probability_after,
@@ -415,7 +415,7 @@ def test_facts_of_a_positive_prediction(monkeypatch: pytest.MonkeyPatch) -> None
         fact_types_module.Contribution("a", "a0", 1.0, 0.3),
         fact_types_module.Contribution("b", "b0", -0.5, 0.4),
     ]
-    expected = counterfactuals_module._counterfactual(
+    expected = one_margin_counterfactual(
         features,
         0.25,
         1,
@@ -442,7 +442,7 @@ def test_facts_of_a_negative_prediction(monkeypatch: pytest.MonkeyPatch) -> None
     assert prediction.margin == pytest.approx(-logit)
     assert prediction.lower == pytest.approx(1 - sig(logit + z * std))
     assert prediction.upper == pytest.approx(1 - sig(logit - z * std))
-    expected = counterfactuals_module._counterfactual(
+    expected = one_margin_counterfactual(
         features,
         -0.25,
         -1,

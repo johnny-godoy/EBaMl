@@ -5,8 +5,8 @@ import EBaMlProofs.LocalExplanations.ThresholdGap
 # A certified answer of the threshold search on rounded real numbers is exact
 
 Let the search run at `Rounded` on valid inputs, and let `exact` be any values of the features within five units of the
-values of the run, and `τ` any threshold within `3 n + 1` units of the threshold of the run. If the tolerance covers
-`9 n + 2` units and the run certifies its answer, the answer is the answer of `exact` and `τ`:
+values of the run, and `τ` any threshold within `3 n + 2` units of the threshold of the run. If the tolerance covers
+`9 n + 3` units and the run certifies its answer, the answer is the answer of `exact` and `τ`:
 
 * `certified_some`: the first `k` features of the order have an exact sum above `τ`, and every set with an exact sum
   above `τ` has at least `k` features.
@@ -38,7 +38,7 @@ abbrev terms : List Rounded := input.order.map (input.features.values[·]!)
 abbrev tolerance (slack floor : Rounded) : Rounded := slack * input.largest + floor
 
 /-- The number of error units that the tolerance must cover. -/
-abbrev unitCount : ℝ := 9 * input.featureCount + 2
+abbrev unitCount : ℝ := 9 * input.featureCount + 3
 
 theorem order_length : input.order.length = input.featureCount := by
   rw [(sortByValue_perm input.features.values input.featureCount).length_eq, List.length_range]
@@ -93,7 +93,7 @@ theorem sum_close (hvalid : input.Valid) {position : Nat} (hposition : position 
   rw [partialSum_orderEquiv input.order _ (fun index => (input.features.values[index]!).val) hposition]
   exact herror
 
-/-- The tolerance covers `9 n + 2` units. -/
+/-- The tolerance covers `9 n + 3` units. -/
 theorem tolerance_ge {slack floor : Rounded}
     (hslack : 4 * unitCount input * binary64.unitRoundoff ≤ slack.val)
     (hfloor : 2 * unitCount input * binary64.minSubnormal ≤ floor.val) :
@@ -115,7 +115,7 @@ variable {input} {exact : Fin input.featureCount → ℝ} {τ : ℝ} {slack floo
 /-- A partial sum that the run tests clear below the threshold is below the exact threshold, with a margin of five
 units for each term. -/
 theorem below_of_clear (hvalid : input.Valid)
-    (hτ : |input.threshold.val - τ| ≤ (3 * input.featureCount + 1) * input.unit)
+    (hτ : |input.threshold.val - τ| ≤ (3 * input.featureCount + 2) * input.unit)
     (htolerance : unitCount input * input.unit ≤ (tolerance input slack floor).val)
     {position : Nat} (hposition : position ≤ input.featureCount)
     (hclear : (tolerance input slack floor).val <
@@ -133,7 +133,7 @@ theorem below_of_clear (hvalid : input.Valid)
 /-- A partial sum that the run tests clear above the threshold is above the exact threshold, with a margin of five
 units for each term. -/
 theorem above_of_clear (hvalid : input.Valid)
-    (hτ : |input.threshold.val - τ| ≤ (3 * input.featureCount + 1) * input.unit)
+    (hτ : |input.threshold.val - τ| ≤ (3 * input.featureCount + 2) * input.unit)
     (htolerance : unitCount input * input.unit ≤ (tolerance input slack floor).val)
     {position : Nat} (hposition : position ≤ input.featureCount)
     (hclear : (tolerance input slack floor).val <
@@ -161,7 +161,7 @@ theorem clear_of_certified {first : Nat}
 exact sum above `τ`, and every set of features with an exact sum above `τ` has at least `k` features. -/
 theorem certified_some (hvalid : input.Valid)
     (hexact : ∀ feature, |approx input feature - exact feature| ≤ 5 * input.unit)
-    (hτ : |input.threshold.val - τ| ≤ (3 * input.featureCount + 1) * input.unit)
+    (hτ : |input.threshold.val - τ| ≤ (3 * input.featureCount + 2) * input.unit)
     (hslack : 4 * unitCount input * binary64.unitRoundoff ≤ slack.val)
     (hfloor : 2 * unitCount input * binary64.minSubnormal ≤ floor.val) {first count : Nat}
     (hpassing : firstPassing input.sums.sums input.threshold first = some count)
@@ -190,7 +190,7 @@ theorem certified_some (hvalid : input.Valid)
 /-- A certified run with no answer is right: no set of features has an exact sum above `τ`. -/
 theorem certified_none (hvalid : input.Valid)
     (hexact : ∀ feature, |approx input feature - exact feature| ≤ 5 * input.unit)
-    (hτ : |input.threshold.val - τ| ≤ (3 * input.featureCount + 1) * input.unit)
+    (hτ : |input.threshold.val - τ| ≤ (3 * input.featureCount + 2) * input.unit)
     (hslack : 4 * unitCount input * binary64.unitRoundoff ≤ slack.val)
     (hfloor : 2 * unitCount input * binary64.minSubnormal ≤ floor.val) {first : Nat}
     (hpassing : firstPassing input.sums.sums input.threshold first = none)

@@ -572,8 +572,8 @@ Lemma 9 puts the sufficient reason of "inside" under Lemma 6, Theorems 4 and 12 
   [*Symbol*], [*Computed by*], [*Function*],
   [$(sigma, tau)$], [`Margin(sign, threshold, opposite)`], [`Threshold.side`, `Interval.side`],
   [intercept $b - tau$], [`Bound(intercept - margin.threshold, margin.sign)`], [`compute_local_facts`],
-  [the answer for a margin], [`_counterfactual(features, intercept - margin.threshold, margin.sign, ...)`], [`_smallest_counterfactual`],
-  [$min(k_1, k_2)$], [`min(found, key=lambda c: len(c.changes), default=None)`], [`_smallest_counterfactual`],
+  [the answer for a margin], [`_change_search(view, margin.offset(intercepts), margin.sign, z)`], [`_smallest_counterfactual`],
+  [$min(k_1, k_2)$], [`kernels.smallest_margin(answers)` (kernel K5, @sec-margin-choice)], [`_smallest_counterfactual`],
   [$W_k (emptyset)$], [`bound.sign * bound.intercept + sum(scores.min() ...)`], [`gain_table`],
   [$h_(k,i)$], [`scores[f.bin_index] - scores.min()`], [`gain_table`],
   [first pass of `Greedy`], [`_next_pick` until `problem.sufficient(picked)`], [`greedy_cover`],
@@ -678,8 +678,8 @@ of @sec-model takes the deviation of each margin as given, so the proof covers t
   [$b_w - b_j$], [`intercepts[winner] - intercepts[rival]`], [`Margin.offset`],
   [$s_(w,i) - s_(j,i)$], [`scores[:, winner] - scores[:, rival]`], [`Feature.scores`],
   [$sigma_(w,i) + sigma_(j,i)$], [`stds[:, winner] + stds[:, rival]`], [`Feature.stds`],
-  [the answer for a rival], [`_counterfactual(... margin.offset(intercepts), margin.sign, ...)`], [`_smallest_counterfactual`],
-  [the rival with the smallest position], [`min(found, key=lambda c: len(c.changes), default=None)`], [`_smallest_counterfactual`],
+  [the answer for a rival], [`_change_search(view, margin.offset(intercepts), margin.sign, z)`], [`_smallest_counterfactual`],
+  [the rival with the smallest position], [`kernels.smallest_margin(answers)` (kernel K5, @sec-margin-choice)], [`_smallest_counterfactual`],
   [$W_j (emptyset)$, $h_(j,i)$], [`robust_scores(f.against(bound.columns), ...)`], [`gain_table`],
 )
 
@@ -1411,8 +1411,9 @@ of the instance is a bin of its feature, and the largest size $L$ of the run is 
   Let the inputs be valid, and let $u_L$ be the error unit at the largest size $L$ of the rounded run. Then
   (a) each value of the run is within $5 u_L$ of the exact value $c_i - ell_i$, with the exact anchor and the exact
   lowest robust score, and within $5 u_L$ of the exact value with the robust score of the bin $beta_i$ of the run, and
-  (b) the threshold of the run is within $(3 n + 1) u_L$ of the exact threshold.
-], lean: ("EBaMlProofs/LocalExplanations/RoundedSearch.lean", "RoundedSearch.Inputs.value_error", "RoundedSearch.Inputs.threshold_error"))
+  (b) if the offset $o$ of the inputs is within $u_L$ of a real number $o^*$, the threshold of the run is within
+  $(3 n + 2) u_L$ of the exact threshold with the offset $o^*$. If $o = "rd"(o^*)$, then $o$ is within $u_L$ of $o^*$.
+], lean: ("EBaMlProofs/LocalExplanations/RoundedSearch.lean", "RoundedSearch.Inputs.value_error", "RoundedSearch.Inputs.threshold_error", "RoundedSearch.Inputs.offset_close_of_round"))
 
 #proof[
   #step(1, "1", [Each robust score has two roundings, so it is within $2 u_L$ of its exact value. The lowest score of
@@ -1420,8 +1421,9 @@ of the instance is a bin of its feature, and the largest size $L$ of the run is 
     (`robust_error`, `lowest_error`)])
   #step(1, "2", [The anchor has at most two roundings, and the value has one more rounding. This gives (a). (`value_error`)])
   #step(1, "3", [A sum of $m$ terms that rounds after each term adds at most $m u_L$ to the errors of its terms. The
-    threshold adds $n$ terms of at most two units each, and $epsilon o$ last. This gives (b). (`sum_error`,
-    `threshold_error`)])
+    threshold adds $n$ terms of at most two units each, and $epsilon o$ last. The offset adds one unit more. This
+    gives (b). For $o = "rd"(o^*)$, Lemma 23 (c) applies, because $|o| <= L$. (`sum_error`, `threshold_error`,
+    `offset_close_of_round`)])
   #step(1, "4", qed[$chevron.l 1 chevron.r 2$ and $chevron.l 1 chevron.r 3$])
 ]
 
@@ -1434,12 +1436,12 @@ of the instance is a bin of its feature, and the largest size $L$ of the run is 
   #qed[Lemma 23 (c) for the two roundings, and $u <= 1 \/ 4$]
 ]
 
-The code passes $lambda = (9 n + 2) 2^(-51)$ and $phi = (9 n + 2) 2^(-1073)$, so Lemma 25 holds with $N = 9 n + 2$.
+The code passes $lambda = (9 n + 3) 2^(-51)$ and $phi = (9 n + 3) 2^(-1073)$, so Lemma 25 holds with $N = 9 n + 3$.
 Both numbers are exact in binary64.
 
 #theorem("a certified rounded answer is exact", [
   Let the inputs be valid, let each exact value $a_i$ be within $5 u_L$ of the value of the rounded run, let $tau$ be
-  within $(3 n + 1) u_L$ of the threshold of the run, and let $4 (9 n + 2) u <= lambda$ and $2 (9 n + 2) eta <= phi$.
+  within $(3 n + 2) u_L$ of the threshold of the run, and let $4 (9 n + 3) u <= lambda$ and $2 (9 n + 3) eta <= phi$.
   If the rounded run is certified, then
   (a) if its answer is $k$, the first $k$ features of its order have an exact sum above $tau$, and each set with an
   exact sum above $tau$ has at least $k$ features, and
@@ -1451,7 +1453,7 @@ Both numbers are exact in binary64.
     (`sortByValue_perm`, `sortByValue_pairwise`)])
   #step(1, "2", [Each partial sum $A_k$ of the run is within $k u_L$ of the sum of its values, so within $6 k u_L$
     of the exact sum. (`sum_close`)])
-  #step(1, "3", [$6 k + 3 n + 1 <= 9 n + 2$, so the certificate and Lemma 25 give $A_k$ with the margins of
+  #step(1, "3", [$6 k + 3 n + 2 <= 9 n + 3$, so the certificate and Lemma 25 give $A_k$ with the margins of
     Lemma 24 for $delta = 5 u_L$, after the error $k u_L$ of each partial sum and the error of the threshold.
     (`below_of_clear`, `above_of_clear`)])
   #step(1, "4", qed[Lemma 24 (a) for the answer $k$ and Lemma 24 (b) for no answer])
@@ -1475,13 +1477,15 @@ Both numbers are exact in binary64.
 ]
 
 An EBM of @sec-model is described by the inputs if the bins of the feature $i$ are its bins in the lists, the
-plausible bins $P_i$ are the allowed bins, $z >= 0$, each deviation is at least $0$, and the bin of the instance is
-allowed (`Describes`). The model then has the drops and the gains of Theorems 2 and 3, and Theorem 18 bounds the
+plausible bins $P_i$ are the allowed bins, $z >= 0$, each deviation is at least $0$, the bin of the instance is
+allowed, and the offset $o$ of the inputs is within $u_L$ of the intercept $o^*$ of the model (`Describes`). The code
+passes $o = "rd"(b - t)$ for a threshold $t$ of a regressor and $o = "rd"(b_w - b_j)$ for a rival $j$, so Theorem 18 (b)
+gives the last condition for the exact intercept $b - t$ or $b_w - b_j$. The model then has the drops and the gains of Theorems 2 and 3, and Theorem 18 bounds the
 errors of the run against them.
 
 #theorem("the answer of the model", [
-  Let the inputs be valid and describe a model whose sign is the sign of the inputs, and let $4 (9 n + 2) u <=
-  lambda$ and $2 (9 n + 2) eta <= phi$. Let the rounded run be certified.
+  Let the inputs be valid and describe a model whose sign is the sign of the inputs, and let $4 (9 n + 3) u <=
+  lambda$ and $2 (9 n + 3) eta <= phi$. Let the rounded run be certified.
   (a) Without $T$, if the answer is $k$, the first $k$ features of the order, moved to the bins $beta_i$ of the run,
   flip the prediction, and each change that flips it moves at least $k$ features. If there is no answer, no change
   flips the prediction.
@@ -1522,7 +1526,8 @@ The table links each symbol of this part to the code.
   [$t$], [`Inputs.threshold`], [`threshold` of `threshold_search` (Rust)],
   [$f$], [`first`], [`ThresholdProblem.first`],
   [$T$], [`towardsOutcome`], [`ThresholdProblem.towards_outcome`],
-  [$lambda$, $phi$], [`slack`, `floor`], [`math.ldexp(9 n + 2, -51)` and `math.ldexp(9 n + 2, -1073)` in `kernels.py`],
+  [$o$, $o^*$], [`offset`, `exactOffset`], [`margin.offset(intercepts)`, which rounds $b - t$ or $b_w - b_j$ to $o$],
+  [$lambda$, $phi$], [`slack`, `floor`], [`math.ldexp(9 n + 3, -51)` and `math.ldexp(9 n + 3, -1073)` in `kernels.py`],
   [the answer $k$], [`firstPassing`], [`ThresholdAnswer.count`],
   [certified], [`clearOfThreshold`], [`ThresholdAnswer.certified`],
   [$u_L$], [`errorUnit`], [none: a tool of the proof],
@@ -1533,6 +1538,91 @@ proves. An answer that is not certified has the status `FLOAT_NEAR_TIE`: it is t
 shows that it is the smallest, and its lower bound is $0$. The wrapper `ebaml.core.kernels.threshold_search` rejects
 inputs that are not finite or larger than $2^(900)$ in size, a negative $z$ or deviation, and a bin of the instance
 that is not allowed, so the hypotheses of Theorem 17 and of `Describes` hold for every call.
+
+== The choice of the margin <sec-margin-choice>
+
+Theorems 5 and 6 show that a decision with several margins fails when one margin fails. For each margin, the
+function `_smallest_counterfactual` runs kernel K3. Then the Rust function `smallest_margin` of `rust/kernels`
+(kernel K5) chooses the margin, through `ebaml.core.kernels.smallest_margin`. This part proves that a certified choice is the minimum change of the
+decision.
+
+#definition("the choice of the margin", [
+  Let $r$ margins each have a flag $"found"_j$ and a count $k_j$. The choice runs over the margins from $r - 1$ down
+  to $0$. The margin $j$ replaces the choice if $"found"_j$ holds and the choice is empty or has a count of at least
+  $k_j$. So the choice is the first margin of the smallest count among the margins with an answer, or empty if no
+  margin has one. The flag of the choice holds if the answer of every margin is certified.
+], lean: ("proofs/kernels/EBaMlKernels/SmallestMargin.lean", "EBaMlKernels.SmallestMargin.smallestMargin", "EBaMlKernels.SmallestMargin.allCertified"))
+
+#lemma("the choice", [
+  (a) If the choice is the margin $m$, then $m < r$, $"found"_m$ holds, and $k_m <= k_j$ for each margin $j$ with
+  $"found"_j$. (b) If the choice is empty, no margin has $"found"_j$.
+], lean: ("EBaMlProofs/LocalExplanations/SeveralMargins.lean", "LE.SeveralMargins.foldl_chooseStep", "LE.SeveralMargins.smallestMargin_some", "LE.SeveralMargins.smallestMargin_none"))
+
+#proof[
+  #qed[induction on the list of margins, with the facts of the choice so far as the hypothesis]
+]
+
+Let each margin $j$ have a property $Q_j$ of a set of features. The answer of the margin $j$ is _the minimum of_
+$Q_j$ if, with $"found"_j$, some set of at most $k_j$ features has $Q_j$ and each set with $Q_j$ has at least $k_j$
+features, and, without $"found"_j$, no set has $Q_j$ (`MinimumOf`).
+
+#theorem("the minimum over the margins", [
+  Let the answer of each margin $j < r$ be the minimum of $Q_j$. (a) If the choice is $m$, some set of at most $k_m$
+  features has $Q_m$, and each set with $Q_j$ for some $j < r$ has at least $k_m$ features. (b) If the choice is
+  empty, no set has $Q_j$ for any $j < r$.
+], lean: ("EBaMlProofs/LocalExplanations/SeveralMargins.lean", "LE.SeveralMargins.smallest_minimum"))
+
+#proof[
+  #qed[Lemma 26, and the minimum of each margin]
+]
+
+#corollary("inside an interval and the class", [
+  (a) Let the margin $0$ have $Q_0 = $ "flips the margin of the low end" and the margin $1$ have $Q_1 = $ "flips the
+  margin of the high end". If both answers are minima and the choice is $m$, each set that flips "inside" has at least
+  $k_m$ features. If the choice is empty, no set flips "inside". (b) Let the margins be the rivals $j != w$ of a
+  multiclass classifier, each rival once, with $Q_j = $ "flips $m_j$". If each answer is a minimum and the choice is
+  $m$, each set that changes the class has at least $k_m$ features. If the choice is empty, no set changes it.
+], lean: ("EBaMlProofs/LocalExplanations/SeveralMargins.lean", "LE.SeveralMargins.smallest_inside", "LE.SeveralMargins.smallest_class"))
+
+#proof[
+  #qed[Theorem 22 with Theorem 5 (b) for (a), and with Theorem 6 (a) for (b)]
+]
+
+#theorem("the Rust choice", [
+  If each of the three lists of the call holds an entry for each margin, the translation of `smallest_margin` does
+  not fail, and it returns the choice and the flag of Definition 7.
+], lean: ("EBaMlProofs/Kernels/SmallestMargin.lean", "Kernels.SmallestMargin.smallest_margin_loop_spec", "Kernels.SmallestMargin.smallest_margin_spec"))
+
+#proof[
+  #qed[induction on the loop, which reads the margins from the last to the first, as Definition 7 does]
+]
+
+#corollary("a certified choice of the Rust code", [
+  Under the hypotheses of Corollary 8 for each margin, let the translation of `threshold_search` return a certified
+  answer for each margin, and let `smallest_margin` read their flags and counts. Then each answer is the minimum of
+  "flips the model of the margin", and the choice of `smallest_margin` has the minimum of Theorem 22 and of
+  Corollary 9.
+], lean: ("EBaMlProofs/Kernels/ThresholdCertified.lean", "Kernels.ThresholdCertified.rust_minimum"))
+
+#proof[
+  #qed[Theorem 21 (a) gives the minimum of each margin (`rust_minimum`), Theorem 23 gives the choice, and Theorem 22
+    and Corollary 9 give the minimum of the decision]
+]
+
+The Python function reads the choice as follows. If the flag holds, the counterfactual has the status `SORTING_PROOF`,
+as Corollary 10 proves. Else at least one margin has an answer that is not certified, and a change of fewer features
+can exist for that margin, so the counterfactual has the status `FLOAT_NEAR_TIE` and the lower bound $0$.
+
+#table(
+  columns: (auto, 1fr, 1fr),
+  stroke: 0.4pt + luma(160),
+  inset: 5pt,
+  [*Symbol*], [*Lean*], [*Code*],
+  [$"found"_j$, $k_j$], [`found`, `counts`], [`ThresholdAnswer.count` of each margin],
+  [the choice $m$], [`smallestMargin`], [`smallest_margin` (Rust); `MarginChoice.margin`],
+  [the flag], [`allCertified`], [`MarginChoice.certified`],
+  [$Q_j$], [`(model ...).CanFlip`], [the model of the view of the margin `j`],
+)
 
 = Limits <sec-limits>
 
@@ -1547,11 +1637,13 @@ The proof does not cover the following points.
   larger than $2^(900)$ in size. Each number of the run is then at most about $(4 n + 4) 2^(900)$ in size, so $L <=
   2^(1000)$ holds for fewer than about $2^(97)$ features. The values of $lambda$ and $phi$ that `kernels.py` computes satisfy the hypotheses of
   Lemma 25 and $lambda, phi <= 1$ by arithmetic on exact binary64 numbers, which Lean does not check either.
-- *The rounded inputs of a margin.* The Python code passes the offset of a margin and the scores of a view of a
-  margin as `Float` values that it has already rounded: $"rd"(b - t)$ for a regressor, $"rd"(b_w - b_j)$ and
-  $"rd"(s_w - s_j)$ for a multiclass classifier. Corollary 8 is about the model with these rounded numbers. For a
-  classifier with one output the offset is the intercept and the scores are the scores of the graphs, so the model is
-  exact. For the other models, a rounding error of the inputs can move a margin that is nearly zero.
+- *The rounded inputs of a margin.* The Python code rounds the offset of a margin to $o = "rd"(b - t)$ or $o =
+  "rd"(b_w - b_j)$. Corollary 8 holds for the exact offset, because Theorem 18 (b) covers this rounding, but Lean
+  does not check that the Python subtraction rounds to the nearest binary64 number. A multiclass classifier also
+  passes the scores of a view as $"rd"(s_w - s_j)$ and the deviations as $"rd"(sigma_w + sigma_j)$. Corollaries 8
+  and 10 are about the model with these rounded scores and deviations, so a rounding error of the scores can move a
+  margin that is nearly zero. For a classifier with one output and for a regressor, the scores are the scores of the
+  graphs.
 - *An answer that is not certified.* Corollary 8 says nothing about such an answer. The code reports it with the status
   `FLOAT_NEAR_TIE`. When the rounded run finds no answer and is not certified, the code reports no answer, although an
   exact answer can exist.
@@ -1641,7 +1733,9 @@ margins, the file `EBaMlProofs/LocalExplanations/Regressor.lean` holds the shift
 `EBaMlProofs/Kernels/StableSort.lean` holds the stable sort of @sec-sort. The files `ThresholdGap.lean`, `RoundedRun.lean`
 to `RoundedCertified.lean`, `FloatLowest.lean`, `FloatValues.lean`, `FloatSearch.lean` and `ThresholdModel.lean` in
 `EBaMlProofs/LocalExplanations/`, and `FeatureValues.lean`, `ThresholdSearch.lean` and `ThresholdCertified.lean` in
-`EBaMlProofs/Kernels/`, hold the threshold search of @sec-threshold. The file `EBaMlProofs/LocalExplanations/Axioms.lean` prints the
+`EBaMlProofs/Kernels/`, hold the threshold search of @sec-threshold. The files
+`EBaMlProofs/LocalExplanations/SeveralMargins.lean` and `EBaMlProofs/Kernels/SmallestMargin.lean` hold the choice of the
+margin of @sec-margin-choice. The file `EBaMlProofs/LocalExplanations/Axioms.lean` prints the
 axioms of the main theorems. The proof has no `sorry`, no `admit` and no new `axiom`. The files
 `EBaMlProofs/Recourse/Reduction.lean` and `EBaMlProofs/Recourse/Bounds.lean` hold the statements of @sec-solvers,
 and `EBaMlProofs/Recourse/Axioms.lean` prints their axioms.
@@ -1668,7 +1762,7 @@ the versions, the expected output and a table from each statement to its Lean na
   inset: 5pt,
   [*Item*], [*Value*],
   [Repository], [`https://github.com/johnny-godoy/EBaMl`],
-  [Lean sources checked at commit], [`dc363656f4873f436a94ab32ce43ab008bf242d7`],
+  [Lean sources checked at commit], [`4329e16ce5efddc04d681c43dafa2b4b136bffb5`],
   [Lean], [`leanprover/lean4:v4.35.0` (commit `eb6cafb7290e`)],
   [Mathlib], [tag `v4.35.0` (commit `56a005855ea17e0b0958f73ec801ae140b0a1679`)],
   [Typst], [`0.15.1`],
@@ -1679,8 +1773,9 @@ are the same at the commit above and at the commit of this paper. The Lean files
 `proofs/EBaMlProofs/Recourse/Reduction.lean` and `Bounds.lean`, were checked at the commit
 `19f6851f899812027abbe1fb3aa2186bfa8b5fd9`, and the recourse paper prints their axioms. The Lean files of @sec-float are `proofs/kernels/EBaMlKernels/RobustScores.lean`,
 `proofs/kernels/EBaMlKernels/StableSort.lean`, `proofs/EBaMlProofs/LocalExplanations/RobustScores.lean`,
-`proofs/kernels/EBaMlKernels/ThresholdSearch.lean`, `proofs/EBaMlProofs/Kernels/RobustScores.lean`,
-`proofs/EBaMlProofs/Kernels/StableSort.lean`, the files of the threshold search that @sec-computer names, and the
+`proofs/kernels/EBaMlKernels/ThresholdSearch.lean`, `proofs/kernels/EBaMlKernels/SmallestMargin.lean`,
+`proofs/EBaMlProofs/Kernels/RobustScores.lean`,
+`proofs/EBaMlProofs/Kernels/StableSort.lean`, the files of the threshold search and of the choice of the margin that @sec-computer names, and the
 translation `proofs/EBaMlProofs/Kernels/Rust.lean`, and `proofs/EBaMlProofs/Kernels/Axioms.lean` prints the axioms of
 the Rust statements. The Rust kernels are in `rust/kernels/src/lib.rs`. The functions of @sec-model are in
 `src/ebaml/local/facts.py`, `fact_features.py`, `counterfactuals.py`, `sufficient_reasons.py`,
@@ -1692,7 +1787,7 @@ the Rust statements. The Rust kernels are in `rust/kernels/src/lib.rs`. The func
 # install elan, then restart the shell
 curl https://elan.lean-lang.org/elan-init.sh -sSf | sh
 git clone https://github.com/johnny-godoy/EBaMl && cd EBaMl
-git checkout dc363656f4873f436a94ab32ce43ab008bf242d7
+git checkout 4329e16ce5efddc04d681c43dafa2b4b136bffb5
 cd proofs
 lake exe cache get        # download the compiled Mathlib
 lake build                # check every proof
@@ -1769,20 +1864,24 @@ info: EBaMlProofs/LocalExplanations/Axioms.lean:74:0: 'EBaMlProofs.LocalExplanat
 info: EBaMlProofs/LocalExplanations/Axioms.lean:75:0: 'EBaMlProofs.LocalExplanations.RobustScores.robustScore_float_mixed_error' depends on axioms: [propext, Classical.choice, Quot.sound]
 ```
 
-The file `Kernels/Axioms.lean` prints these lines for the Rust statements of @sec-float, after two lines for the graph
-simplification paper:
+The file `Kernels/Axioms.lean` prints these lines for the Rust statements of @sec-float and @sec-margin-choice, after
+two lines for the graph simplification paper:
 
 ```text
-info: EBaMlProofs/Kernels/Axioms.lean:17:0: 'EBaMlProofs.Kernels.RobustScores.robust_scores_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:18:0: 'EBaMlProofs.Kernels.RobustScores.rust_robust_scores_error' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:19:0: 'EBaMlProofs.Kernels.StableSort.sort_descending_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:20:0: 'EBaMlProofs.Kernels.StableSort.sort_descending_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:21:0: 'EBaMlProofs.Kernels.FeatureValues.feature_values_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:22:0: 'EBaMlProofs.Kernels.ThresholdSearch.threshold_search_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:23:0: 'EBaMlProofs.Kernels.ThresholdCertified.rust_change' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:24:0: 'EBaMlProofs.Kernels.ThresholdCertified.rust_no_change' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:25:0: 'EBaMlProofs.Kernels.ThresholdCertified.rust_sufficient' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:26:0: 'EBaMlProofs.Kernels.ThresholdCertified.rust_no_sufficient' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:18:0: 'EBaMlProofs.Kernels.RobustScores.robust_scores_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:19:0: 'EBaMlProofs.Kernels.RobustScores.rust_robust_scores_error' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:20:0: 'EBaMlProofs.Kernels.StableSort.sort_descending_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:21:0: 'EBaMlProofs.Kernels.StableSort.sort_descending_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:22:0: 'EBaMlProofs.Kernels.FeatureValues.feature_values_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:23:0: 'EBaMlProofs.Kernels.ThresholdSearch.threshold_search_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:24:0: 'EBaMlProofs.Kernels.ThresholdCertified.rust_change' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:25:0: 'EBaMlProofs.Kernels.ThresholdCertified.rust_no_change' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:26:0: 'EBaMlProofs.Kernels.ThresholdCertified.rust_sufficient' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:27:0: 'EBaMlProofs.Kernels.ThresholdCertified.rust_no_sufficient' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:28:0: 'EBaMlProofs.Kernels.ThresholdCertified.rust_minimum' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:29:0: 'EBaMlProofs.LocalExplanations.SeveralMargins.smallest_inside' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:30:0: 'EBaMlProofs.LocalExplanations.SeveralMargins.smallest_class' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:31:0: 'EBaMlProofs.Kernels.SmallestMargin.smallest_margin_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
 ```
 
 The build may print warnings that Mathlib modules are "designed for use with the module system". These warnings
@@ -1811,6 +1910,8 @@ stands for a Lean namespace:
 - `KFV.` stands for `EBaMlProofs.Kernels.FeatureValues.`, in `proofs/EBaMlProofs/Kernels/`
 - `KTS.` stands for `EBaMlProofs.Kernels.ThresholdSearch.`, in `proofs/EBaMlProofs/Kernels/`
 - `KTC.` stands for `EBaMlProofs.Kernels.ThresholdCertified.`, in `proofs/EBaMlProofs/Kernels/`
+- `KSM.` stands for `EBaMlProofs.Kernels.SmallestMargin.`, in `proofs/EBaMlProofs/Kernels/`
+- `ESM.` stands for `EBaMlKernels.SmallestMargin.`, in `proofs/kernels/EBaMlKernels/`
 
 #table(
   columns: (8em, 1fr, auto),
@@ -1907,7 +2008,8 @@ stands for a Lean namespace:
     [`ThresholdGap.lean`],
   [Theorem 18 (a)], [`LE.RoundedErrors.robust_error`, `LE.RoundedErrors.lowest_error`,
     `LE.RoundedSearch.Inputs.value_error`], [`RoundedErrors.lean` \ `RoundedSearch.lean`],
-  [Theorem 18 (b)], [`LE.RoundedValues.sum_error`, `LE.RoundedSearch.Inputs.threshold_error`],
+  [Theorem 18 (b)], [`LE.RoundedValues.sum_error`, `LE.RoundedSearch.Inputs.threshold_error`,
+    `LE.RoundedSearch.Inputs.offset_close_of_round`],
     [`RoundedValues.lean` \ `RoundedSearch.lean`],
   [Lemma 25 (the tolerance)], [`LE.RoundedOrder.tolerance_ge`, `LE.RoundedCertified.tolerance_ge`],
     [`RoundedOrder.lean` \ `RoundedCertified.lean`],
@@ -1922,4 +2024,15 @@ stands for a Lean namespace:
     [`ThresholdModel.lean`],
   [Corollary 8 (the Rust code)], [`KTC.rust_follows_rounded`, `KTC.rust_change`, `KTC.rust_no_change`,
     `KTC.rust_sufficient`, `KTC.rust_no_sufficient`], [`Kernels/ThresholdCertified.lean`],
+  [Definition 7 (the choice of the margin)], [`ESM.improves`, `ESM.chooseStep`, `ESM.smallestMargin`,
+    `ESM.allCertified`], [`SmallestMargin.lean`],
+  [Lemma 26 (the choice)], [`LE.SeveralMargins.foldl_chooseStep`, `LE.SeveralMargins.smallestMargin_some`,
+    `LE.SeveralMargins.smallestMargin_none`], [`SeveralMargins.lean`],
+  [Theorem 22 (the minimum over the margins)], [`LE.SeveralMargins.MinimumOf`, `LE.SeveralMargins.smallest_minimum`],
+    [`SeveralMargins.lean`],
+  [Corollary 9 (inside and the class)], [`LE.SeveralMargins.smallest_inside`, `LE.SeveralMargins.smallest_class`],
+    [`SeveralMargins.lean`],
+  [Theorem 23 (the Rust choice)], [`KSM.smallest_margin_loop_spec`, `KSM.smallest_margin_spec`],
+    [`Kernels/SmallestMargin.lean`],
+  [Corollary 10 (the certified choice)], [`KTC.rust_minimum`], [`Kernels/ThresholdCertified.lean`],
 )

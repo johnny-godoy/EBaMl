@@ -67,6 +67,12 @@ term per feature.
   covers the rounding errors of the run. A Lean proof shows that a certified answer is the exact minimum change or the
   exact minimum sufficient reason of the model. Such an answer has the status `SORTING_PROOF`. An answer that is not
   certified has the status `FLOAT_NEAR_TIE`, and no proof covers it.
+- **The choice of the margin.** A decision with several margins, such as "inside an interval" or the class of a
+  multiclass classifier, fails when one margin fails. The Rust function `smallest_margin` (kernel K5) takes the answer
+  of kernel K3 for each margin and chooses the margin with the fewest changes, the first one on a tie. A Lean proof
+  shows that the choice is the minimum change of the decision when the answer of every margin is certified. The
+  counterfactual then has the status `SORTING_PROOF`. If one answer is not certified, it has the status
+  `FLOAT_NEAR_TIE`.
 
 Both claims of the first two items come from one abstract result. Sort numbers from the largest to the smallest, and add them until the sum
 passes a threshold. The number of terms that this takes is the smallest number of terms of any set that passes the
@@ -80,9 +86,10 @@ the *gains*.
   zero.
 - An answer of the threshold search that is not certified (`FLOAT_NEAR_TIE`). If the search finds no answer and does
   not certify it, the code reports no answer, although an exact answer can exist.
-- The rounded inputs of a margin of a regressor or a multiclass classifier. The code rounds the offset `b - t` and
-  the differences of the scores of two classes before the threshold search, and the proof covers the model with
-  these rounded numbers. For a classifier with one output the inputs are exact.
+- The rounded scores of a multiclass classifier. The code rounds the differences of the scores of two classes and the
+  sums of their deviations before the threshold search, and the proof covers the model with these rounded numbers.
+  The proof covers the rounding of the offset `b - t` of a margin, but it assumes that the Python subtraction rounds
+  to the nearest number.
 - The size of the numbers of the threshold search. The proof assumes that no number of the run is larger than
   `2^1000`. The code rejects inputs larger than `2^900`, which keeps the run below `2^1000` for any realistic number
   of features, but Lean does not check this step.
