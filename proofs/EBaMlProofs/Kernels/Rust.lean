@@ -557,4 +557,58 @@ def threshold_search
       certified
     }
 
+/-- [ebaml_kernels::MarginChoice]
+    Source: 'rust/kernels/src/lib.rs', lines 396:0-403:1
+    Visibility: public -/
+structure MarginChoice where
+  found : Bool
+  margin : Std.Usize
+  certified : Bool
+
+/-- [ebaml_kernels::smallest_margin]: loop 0:
+    Source: 'rust/kernels/src/lib.rs', lines 1:0-418:5
+    Visibility: public -/
+@[rust_loop]
+def smallest_margin_loop
+  (found : Slice Bool) (counts : Slice Std.Usize) (certified : Slice Bool)
+  (b : Bool) (i : Std.Usize) (b1 : Bool) (margin : Std.Usize) :
+  Result (Bool × Std.Usize × Bool)
+  := do
+  if margin > 0#usize
+  then
+    let margin1 ← margin - 1#usize
+    let b2 ← Slice.index_usize found margin1
+    let (b3, i1) ←
+      if b2
+      then
+        if b
+        then
+          do
+          let i2 ← Slice.index_usize counts margin1
+          let i3 ← Slice.index_usize counts i
+          if i2 <= i3
+          then ok (true, margin1)
+          else ok (b, i)
+        else ok (true, margin1)
+      else ok (b, i)
+    if b1
+    then
+      let b4 ← Slice.index_usize certified margin1
+      smallest_margin_loop found counts certified b3 i1 b4 margin1
+    else smallest_margin_loop found counts certified b3 i1 false margin1
+  else ok (b, i, b1)
+partial_fixpoint
+
+/-- [ebaml_kernels::smallest_margin]:
+    Source: 'rust/kernels/src/lib.rs', lines 408:0-420:1
+    Visibility: public -/
+def smallest_margin
+  (found : Slice Bool) (counts : Slice Std.Usize) (certified : Slice Bool)
+  (margin_count : Std.Usize) :
+  Result MarginChoice
+  := do
+  let (b, i, b1) ←
+    smallest_margin_loop found counts certified false 0#usize true margin_count
+  ok { found := b, margin := i, certified := b1 }
+
 end ebaml_kernels

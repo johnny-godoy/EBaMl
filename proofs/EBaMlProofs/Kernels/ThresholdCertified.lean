@@ -1,6 +1,7 @@
 import EBaMlProofs.Kernels.ThresholdSearch
 import EBaMlProofs.LocalExplanations.FloatSearch
 import EBaMlProofs.LocalExplanations.ThresholdModel
+import EBaMlProofs.LocalExplanations.SeveralMargins
 
 /-!
 # A certified answer of the Rust kernel of K3 and K4 is the answer of the model
@@ -12,6 +13,7 @@ answer of the model that the inputs describe (`ThresholdModel`):
 
 * `rust_change` and `rust_no_change`: K3, the minimum change.
 * `rust_sufficient` and `rust_no_sufficient`: K4, the minimum sufficient reason.
+* `rust_minimum`: K3 in the form that the choice of the margin (K5, `SeveralMargins.smallest_minimum`) reads.
 -/
 
 open Aeneas Aeneas.Std Result
@@ -120,5 +122,28 @@ theorem rust_no_sufficient (htowards : towards_outcome = true) :
     fun _ ⟨_, hpassing, hcertified⟩ hresult hnone =>
       certified_no_sufficient hvalid hdescribes hsign hslack hfloor (hcertified ▸ hresult)
         (hshape.towards_outcome.trans htowards) (hpassing ▸ hnone)
+
+/-- K3 in the form of one margin of K5: a certified answer of the Rust function is the minimum change of the model
+(`SeveralMargins.MinimumOf`), so `SeveralMargins.smallest_minimum` applies to the answers of the margins. -/
+theorem rust_minimum (htowards : towards_outcome = false) :
+    threshold_search scores deviations allowed starts instance_bins feature_count sign z offset towards_outcome first
+      slack floor ⦃ result => result.certified = true →
+        EBaMlProofs.LocalExplanations.SeveralMargins.MinimumOf (model hvalid hdescribes).CanFlip result.found result.count.val ⦄ :=
+  WP.spec_mono (rust_follows_rounded scores deviations allowed starts instance_bins feature_count sign z offset
+    towards_outcome first slack floor hbounds hshape hvalid hmatch)
+    fun result ⟨_, hpassing, hcertified⟩ hresult => by
+      have hrounded := hcertified ▸ hresult
+      have hkernel := hshape.towards_outcome.trans htowards
+      refine ⟨fun hfound => ?_, fun hfound features => ?_⟩
+      · have hsome : firstPassing input.sums.sums input.threshold first.val = some result.count.val := by
+          rw [← hpassing]
+          simp [answerOf, hfound]
+        obtain ⟨hcount, hadmissible, hflip, hminimal⟩ :=
+          certified_change hvalid hdescribes hsign hslack hfloor hrounded hkernel hsome
+        exact ⟨⟨_, ⟨_, hadmissible, hflip⟩, (card_prefixSet _ hcount).le⟩, hminimal⟩
+      · have hnone : firstPassing input.sums.sums input.threshold first.val = none := by
+          rw [← hpassing]
+          simp [answerOf, hfound]
+        exact certified_no_change hvalid hdescribes hsign hslack hfloor hrounded hkernel hnone features
 
 end EBaMlProofs.Kernels.ThresholdCertified
