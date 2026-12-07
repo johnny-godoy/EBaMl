@@ -12,6 +12,10 @@
 //! `width` values for each bin. `group_starts` is the greedy merge of `EBaMlKernels.GroupStarts.groupStarts` with the
 //! closeness test `rowsClose`: the first bin opens a group, and each next bin joins the open group if it is close to
 //! the first bin of the group.
+//!
+//! Kernel K2 is `robust_scores`. It moves the score of each bin by `z` standard deviations, in the direction of the
+//! outcome: `sign * score - z * deviation` for the scores that are guaranteed in favour of the outcome, and
+//! `sign * score + z * deviation` for the pessimistic scores. It is `EBaMlKernels.RobustScores.robustScores`.
 
 /// Tests if the row `row` is close to the row `anchor`: in every column, `anchor - row` and `row - anchor` are both
 /// at most `threshold`. A NaN makes the rows not close, because a comparison with a NaN is false.
@@ -52,9 +56,53 @@ pub fn group_starts(scores: &[f64], bin_count: usize, width: usize, threshold: f
     starts
 }
 
+/// The score of one bin moved by `z` standard deviations: `sign * score - z * deviation` with `towards_outcome`, and
+/// `sign * score + z * deviation` without it. The two products are rounded first, then the sum or the difference.
+pub fn robust_score(sign: f64, z: f64, towards_outcome: bool, score: f64, deviation: f64) -> f64 {
+    let signed = sign * score;
+    let moved = z * deviation;
+    if towards_outcome {
+        signed - moved
+    } else {
+        signed + moved
+    }
+}
+
+/// The robust score of each of the first `bin_count` bins, in order.
+pub fn robust_scores(
+    scores: &[f64],
+    deviations: &[f64],
+    bin_count: usize,
+    sign: f64,
+    z: f64,
+    towards_outcome: bool,
+) -> Vec<f64> {
+    let mut robust = Vec::with_capacity(bin_count);
+    let mut bin = 0;
+    while bin < bin_count {
+        robust.push(robust_score(sign, z, towards_outcome, scores[bin], deviations[bin]));
+        bin += 1;
+    }
+    robust
+}
+
 #[cfg(test)]
 mod tests {
-    use super::group_starts;
+    use super::{group_starts, robust_scores};
+
+    #[test]
+    fn the_robust_scores_move_by_z_deviations() {
+        let scores = [1.0, -1.0];
+        let deviations = [0.5, 0.25];
+        assert_eq!(robust_scores(&scores, &deviations, 2, 1.0, 2.0, true), vec![0.0, -1.5]);
+        assert_eq!(robust_scores(&scores, &deviations, 2, 1.0, 2.0, false), vec![2.0, -0.5]);
+        assert_eq!(robust_scores(&scores, &deviations, 2, -1.0, 2.0, true), vec![-2.0, 0.5]);
+    }
+
+    #[test]
+    fn no_bins_give_no_robust_scores() {
+        assert_eq!(robust_scores(&[], &[], 0, 1.0, 1.0, true), Vec::<f64>::new());
+    }
 
     #[test]
     fn the_example_of_the_docstring_has_two_groups() {
