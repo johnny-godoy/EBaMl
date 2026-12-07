@@ -21,7 +21,7 @@ set_option maxRecDepth 2048
 namespace ebaml_kernels
 
 /-- [ebaml_kernels::rows_close]: loop 0:
-    Source: 'rust/kernels/src/lib.rs', lines 32:4-41:5
+    Source: 'rust/kernels/src/lib.rs', lines 40:4-49:5
     Visibility: public -/
 @[rust_loop]
 def rows_close_loop
@@ -50,7 +50,7 @@ def rows_close_loop
 partial_fixpoint
 
 /-- [ebaml_kernels::rows_close]:
-    Source: 'rust/kernels/src/lib.rs', lines 27:0-43:1
+    Source: 'rust/kernels/src/lib.rs', lines 35:0-51:1
     Visibility: public -/
 def rows_close
   (scores : Slice Float) (width : Std.Usize) (anchor : Std.Usize)
@@ -62,7 +62,7 @@ def rows_close
   rows_close_loop scores width threshold anchor_start row_start true 0#usize
 
 /-- [ebaml_kernels::group_starts]: loop 0:
-    Source: 'rust/kernels/src/lib.rs', lines 54:4-60:5
+    Source: 'rust/kernels/src/lib.rs', lines 62:4-68:5
     Visibility: public -/
 @[rust_loop]
 def group_starts_loop
@@ -86,7 +86,7 @@ def group_starts_loop
 partial_fixpoint
 
 /-- [ebaml_kernels::group_starts]:
-    Source: 'rust/kernels/src/lib.rs', lines 46:0-62:1
+    Source: 'rust/kernels/src/lib.rs', lines 54:0-70:1
     Visibility: public -/
 def group_starts
   (scores : Slice Float) (bin_count : Std.Usize) (width : Std.Usize)
@@ -100,7 +100,7 @@ def group_starts
     group_starts_loop scores bin_count width threshold starts 0#usize 1#usize
 
 /-- [ebaml_kernels::robust_score]:
-    Source: 'rust/kernels/src/lib.rs', lines 66:0-74:1
+    Source: 'rust/kernels/src/lib.rs', lines 74:0-82:1
     Visibility: public -/
 def robust_score
   (sign : Float) (z : Float) (towards_outcome : Bool) (score : Float)
@@ -112,7 +112,7 @@ def robust_score
   else ok (Float.add (Float.mul sign score) (Float.mul z deviation))
 
 /-- [ebaml_kernels::robust_scores]: loop 0:
-    Source: 'rust/kernels/src/lib.rs', lines 87:4-90:5
+    Source: 'rust/kernels/src/lib.rs', lines 95:4-98:5
     Visibility: public -/
 @[rust_loop]
 def robust_scores_loop
@@ -134,7 +134,7 @@ def robust_scores_loop
 partial_fixpoint
 
 /-- [ebaml_kernels::robust_scores]:
-    Source: 'rust/kernels/src/lib.rs', lines 77:0-92:1
+    Source: 'rust/kernels/src/lib.rs', lines 85:0-100:1
     Visibility: public -/
 def robust_scores
   (scores : Slice Float) (deviations : Slice Float) (bin_count : Std.Usize)
@@ -146,7 +146,7 @@ def robust_scores
     0#usize
 
 /-- [ebaml_kernels::ordered_insert]: loop 0:
-    Source: 'rust/kernels/src/lib.rs', lines 1:0-109:5
+    Source: 'rust/kernels/src/lib.rs', lines 1:0-117:5
     Visibility: public -/
 @[rust_loop]
 def ordered_insert_loop
@@ -177,7 +177,7 @@ def ordered_insert_loop
 partial_fixpoint
 
 /-- [ebaml_kernels::ordered_insert]:
-    Source: 'rust/kernels/src/lib.rs', lines 96:0-114:1
+    Source: 'rust/kernels/src/lib.rs', lines 104:0-122:1
     Visibility: public -/
 def ordered_insert
   (keys : Slice Float) (sorted : Slice Std.Usize) (index : Std.Usize) :
@@ -192,7 +192,7 @@ def ordered_insert
   else alloc.vec.Vec.push inserted index
 
 /-- [ebaml_kernels::sort_descending]: loop 0:
-    Source: 'rust/kernels/src/lib.rs', lines 120:4-123:5
+    Source: 'rust/kernels/src/lib.rs', lines 128:4-131:5
     Visibility: public -/
 @[rust_loop]
 def sort_descending_loop
@@ -209,7 +209,7 @@ def sort_descending_loop
 partial_fixpoint
 
 /-- [ebaml_kernels::sort_descending]:
-    Source: 'rust/kernels/src/lib.rs', lines 117:0-125:1
+    Source: 'rust/kernels/src/lib.rs', lines 125:0-133:1
     Visibility: public -/
 @[reducible]
 def sort_descending
@@ -217,5 +217,344 @@ def sort_descending
   Result (alloc.vec.Vec Std.Usize)
   := do
   sort_descending_loop keys (alloc.vec.Vec.new Std.Usize) count
+
+/-- [ebaml_kernels::magnitude]:
+    Source: 'rust/kernels/src/lib.rs', lines 136:0-142:1
+    Visibility: public -/
+def magnitude (value : Float) : Result Float := do
+  if value < (Float.ofBits 0)
+  then ok (Float.sub (Float.ofBits 0) value)
+  else ok value
+
+/-- [ebaml_kernels::widen]:
+    Source: 'rust/kernels/src/lib.rs', lines 145:0-152:1
+    Visibility: public -/
+def widen (largest : Float) (value : Float) : Result Float := do
+  let size ← magnitude value
+  if largest < size
+  then ok size
+  else ok largest
+
+/-- [ebaml_kernels::LowestBin]
+    Source: 'rust/kernels/src/lib.rs', lines 156:0-163:1
+    Visibility: public -/
+structure LowestBin where
+  bin : Std.Usize
+  score : Float
+  largest : Float
+
+/-- [ebaml_kernels::lowest_bin]: loop 0:
+    Source: 'rust/kernels/src/lib.rs', lines 1:0-191:5
+    Visibility: public -/
+@[rust_loop]
+def lowest_bin_loop
+  (scores : Slice Float) (deviations : Slice Float) (allowed : Slice Bool)
+  («end» : Std.Usize) (sign : Float) (z : Float) (towards_outcome : Bool)
+  (bin_of_lowest : Std.Usize) (lowest : Float) (found : Bool) (largest : Float)
+  (bin : Std.Usize) :
+  Result (Std.Usize × Float × Float)
+  := do
+  if bin < «end»
+  then
+    let fl ← Slice.index_usize scores bin
+    let fl1 ← Slice.index_usize deviations bin
+    let robust ← robust_score sign z towards_outcome fl fl1
+    let fl2 ← widen largest (Float.mul z fl1)
+    let largest1 ← widen fl2 robust
+    let b ← Slice.index_usize allowed bin
+    let (bin_of_lowest1, lowest1, found1) ←
+      if b
+      then
+        if found
+        then
+          if robust < lowest
+          then ok (bin, robust, true)
+          else ok (bin_of_lowest, lowest, found)
+        else ok (bin, robust, true)
+      else ok (bin_of_lowest, lowest, found)
+    let bin1 ← bin + 1#usize
+    lowest_bin_loop scores deviations allowed «end» sign z towards_outcome
+      bin_of_lowest1 lowest1 found1 largest1 bin1
+  else ok (bin_of_lowest, lowest, largest)
+partial_fixpoint
+
+/-- [ebaml_kernels::lowest_bin]:
+    Source: 'rust/kernels/src/lib.rs', lines 167:0-193:1
+    Visibility: public -/
+def lowest_bin
+  (scores : Slice Float) (deviations : Slice Float) (allowed : Slice Bool)
+  (start : Std.Usize) («end» : Std.Usize) (sign : Float) (z : Float)
+  (towards_outcome : Bool) :
+  Result LowestBin
+  := do
+  let (bin_of_lowest, lowest, largest) ←
+    lowest_bin_loop scores deviations allowed «end» sign z towards_outcome
+      start (Float.ofBits 0) false (Float.ofBits 0) start
+  let i ← bin_of_lowest - start
+  ok { bin := i, score := lowest, largest }
+
+/-- [ebaml_kernels::FeatureValues]
+    Source: 'rust/kernels/src/lib.rs', lines 196:0-206:1
+    Visibility: public -/
+structure FeatureValues where
+  values : alloc.vec.Vec Float
+  bins : alloc.vec.Vec Std.Usize
+  total : Float
+  largest : Float
+
+/-- [ebaml_kernels::feature_values]: loop 0:
+    Source: 'rust/kernels/src/lib.rs', lines 227:4-251:5
+    Visibility: public -/
+@[rust_loop]
+def feature_values_loop
+  (scores : Slice Float) (deviations : Slice Float) (allowed : Slice Bool)
+  (starts : Slice Std.Usize) (instance_bins : Slice Std.Usize)
+  (feature_count : Std.Usize) (sign : Float) (z : Float)
+  (towards_outcome : Bool) (values : alloc.vec.Vec Float)
+  (bins : alloc.vec.Vec Std.Usize) (total : Float) (largest : Float)
+  (feature : Std.Usize) :
+  Result ((alloc.vec.Vec Float) × (alloc.vec.Vec Std.Usize) × Float × Float)
+  := do
+  if feature < feature_count
+  then
+    let i ← Slice.index_usize starts feature
+    let i1 ← feature + 1#usize
+    let i2 ← Slice.index_usize starts i1
+    let lowest ←
+      lowest_bin scores deviations allowed i i2 sign z towards_outcome
+    let i3 ← Slice.index_usize instance_bins feature
+    let instance_bin ← i + i3
+    let anchor ←
+      if towards_outcome
+      then
+        do
+        let fl ← Slice.index_usize scores instance_bin
+        let fl1 ← Slice.index_usize deviations instance_bin
+        robust_score sign z true fl fl1
+      else
+        do
+        let fl ← Slice.index_usize scores instance_bin
+        ok (Float.mul sign fl)
+    let summand ← if towards_outcome
+                    then ok lowest.score
+                    else ok anchor
+    let fl ← widen largest lowest.largest
+    let fl1 ← widen fl anchor
+    let fl2 ← widen fl1 (Float.sub anchor lowest.score)
+    let largest1 ← widen fl2 (Float.add total summand)
+    let values1 ← alloc.vec.Vec.push values (Float.sub anchor lowest.score)
+    let bins1 ← alloc.vec.Vec.push bins lowest.bin
+    feature_values_loop scores deviations allowed starts instance_bins
+      feature_count sign z towards_outcome values1 bins1 (Float.add total
+      summand) largest1 i1
+  else ok (values, bins, total, largest)
+partial_fixpoint
+
+/-- [ebaml_kernels::feature_values]:
+    Source: 'rust/kernels/src/lib.rs', lines 211:0-253:1
+    Visibility: public -/
+def feature_values
+  (scores : Slice Float) (deviations : Slice Float) (allowed : Slice Bool)
+  (starts : Slice Std.Usize) (instance_bins : Slice Std.Usize)
+  (feature_count : Std.Usize) (sign : Float) (z : Float)
+  (towards_outcome : Bool) :
+  Result FeatureValues
+  := do
+  let (values, bins, total, largest) ←
+    feature_values_loop scores deviations allowed starts instance_bins
+      feature_count sign z towards_outcome (alloc.vec.Vec.new Float)
+      (alloc.vec.Vec.new Std.Usize) (Float.ofBits 0) (Float.ofBits 0) 0#usize
+  ok { values, bins, total, largest }
+
+/-- [ebaml_kernels::PrefixSums]
+    Source: 'rust/kernels/src/lib.rs', lines 256:0-261:1
+    Visibility: public -/
+structure PrefixSums where
+  sums : alloc.vec.Vec Float
+  largest : Float
+
+/-- [ebaml_kernels::prefix_sums]: loop 0:
+    Source: 'rust/kernels/src/lib.rs', lines 270:4-275:5
+    Visibility: public -/
+@[rust_loop]
+def prefix_sums_loop
+  (values : Slice Float) (order : Slice Std.Usize) (sums : alloc.vec.Vec Float)
+  (sum : Float) (largest : Float) (position : Std.Usize) :
+  Result ((alloc.vec.Vec Float) × Float)
+  := do
+  let i := Slice.len order
+  if position < i
+  then
+    let i1 ← Slice.index_usize order position
+    let fl ← Slice.index_usize values i1
+    let largest1 ← widen largest (Float.add sum fl)
+    let sums1 ← alloc.vec.Vec.push sums (Float.add sum fl)
+    let position1 ← position + 1#usize
+    prefix_sums_loop values order sums1 (Float.add sum fl) largest1 position1
+  else ok (sums, largest)
+partial_fixpoint
+
+/-- [ebaml_kernels::prefix_sums]:
+    Source: 'rust/kernels/src/lib.rs', lines 264:0-277:1
+    Visibility: public -/
+def prefix_sums
+  (values : Slice Float) (order : Slice Std.Usize) : Result PrefixSums := do
+  let sums ← alloc.vec.Vec.push (alloc.vec.Vec.new Float) (Float.ofBits 0)
+  let (sums1, largest) ←
+    prefix_sums_loop values order sums (Float.ofBits 0) (Float.ofBits 0)
+      0#usize
+  ok { sums := sums1, largest }
+
+/-- [ebaml_kernels::Passing]
+    Source: 'rust/kernels/src/lib.rs', lines 280:0-285:1
+    Visibility: public -/
+structure Passing where
+  found : Bool
+  count : Std.Usize
+
+/-- [ebaml_kernels::first_passing]: loop 0:
+    Source: 'rust/kernels/src/lib.rs', lines 291:4-296:5
+    Visibility: public -/
+@[rust_loop]
+def first_passing_loop
+  (sums : Slice Float) (threshold : Float) (first : Std.Usize) (b : Bool)
+  (i : Std.Usize) (position : Std.Usize) :
+  Result (Bool × Std.Usize)
+  := do
+  if position > first
+  then
+    let position1 ← position - 1#usize
+    let fl ← Slice.index_usize sums position1
+    if threshold < fl
+    then first_passing_loop sums threshold first true position1 position1
+    else first_passing_loop sums threshold first b i position1
+  else ok (b, i)
+partial_fixpoint
+
+/-- [ebaml_kernels::first_passing]:
+    Source: 'rust/kernels/src/lib.rs', lines 288:0-298:1
+    Visibility: public -/
+def first_passing
+  (sums : Slice Float) (threshold : Float) (first : Std.Usize) :
+  Result Passing
+  := do
+  let position := Slice.len sums
+  let (b, i) ← first_passing_loop sums threshold first false 0#usize position
+  ok { found := b, count := i }
+
+/-- [ebaml_kernels::clear_of_threshold]: loop 0:
+    Source: 'rust/kernels/src/lib.rs', lines 305:4-312:5
+    Visibility: public -/
+@[rust_loop]
+def clear_of_threshold_loop
+  (sums : Slice Float) (threshold : Float) (passing : Passing)
+  (tolerance : Float) (clear : Bool) (position : Std.Usize) :
+  Result Bool
+  := do
+  let i := Slice.len sums
+  if position < i
+  then
+    let clear1 ←
+      if passing.found
+      then
+        if position < passing.count
+        then
+          if clear
+          then
+            do
+            let fl ← Slice.index_usize sums position
+            ok (tolerance < (Float.sub threshold fl))
+          else ok false
+        else
+          if position = passing.count
+          then
+            if clear
+            then
+              do
+              let fl ← Slice.index_usize sums position
+              ok (tolerance < (Float.sub fl threshold))
+            else ok false
+          else ok clear
+      else
+        if clear
+        then
+          do
+          let fl ← Slice.index_usize sums position
+          ok (tolerance < (Float.sub threshold fl))
+        else ok false
+    let position1 ← position + 1#usize
+    clear_of_threshold_loop sums threshold passing tolerance clear1 position1
+  else ok clear
+partial_fixpoint
+
+/-- [ebaml_kernels::clear_of_threshold]:
+    Source: 'rust/kernels/src/lib.rs', lines 302:0-314:1
+    Visibility: public -/
+@[reducible]
+def clear_of_threshold
+  (sums : Slice Float) (threshold : Float) (passing : Passing)
+  (tolerance : Float) :
+  Result Bool
+  := do
+  clear_of_threshold_loop sums threshold passing tolerance true 0#usize
+
+/-- [ebaml_kernels::ThresholdSearch]
+    Source: 'rust/kernels/src/lib.rs', lines 317:0-331:1
+    Visibility: public -/
+structure ThresholdSearch where
+  order : alloc.vec.Vec Std.Usize
+  bins : alloc.vec.Vec Std.Usize
+  found : Bool
+  count : Std.Usize
+  total : Float
+  certified : Bool
+
+/-- [ebaml_kernels::threshold_search]:
+    Source: 'rust/kernels/src/lib.rs', lines 339:0-383:1
+    Visibility: public -/
+def threshold_search
+  (scores : Slice Float) (deviations : Slice Float) (allowed : Slice Bool)
+  (starts : Slice Std.Usize) (instance_bins : Slice Std.Usize)
+  (feature_count : Std.Usize) (sign : Float) (z : Float) (offset : Float)
+  (towards_outcome : Bool) (first : Std.Usize) (slack : Float) (floor : Float)
+  :
+  Result ThresholdSearch
+  := do
+  let features ←
+    feature_values scores deviations allowed starts instance_bins feature_count
+      sign z towards_outcome
+  let threshold ←
+    if towards_outcome
+    then
+      ok (Float.sub (Float.ofBits 0) (Float.add (Float.mul sign offset)
+        features.total))
+    else ok (Float.add (Float.mul sign offset) features.total)
+  let s := alloc.vec.Vec.deref features.values
+  let order ← sort_descending s feature_count
+  let s1 := alloc.vec.Vec.deref features.values
+  let s2 := alloc.vec.Vec.deref order
+  let «prefix» ← prefix_sums s1 s2
+  let fl ← widen features.largest «prefix».largest
+  let fl1 ← widen fl (Float.mul sign offset)
+  let largest ← widen fl1 (Float.add (Float.mul sign offset) features.total)
+  let s3 := alloc.vec.Vec.deref «prefix».sums
+  let passing ← first_passing s3 threshold first
+  let s4 := alloc.vec.Vec.deref «prefix».sums
+  let certified ←
+    clear_of_threshold s4 threshold passing (Float.add (Float.mul slack
+      largest) floor)
+  let fl2 ←
+    alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Float)
+      «prefix».sums passing.count
+  ok
+    {
+      order,
+      bins := features.bins,
+      found := passing.found,
+      count := passing.count,
+      total :=
+        (Float.add (Float.add (Float.mul sign offset) features.total) fl2),
+      certified
+    }
 
 end ebaml_kernels
