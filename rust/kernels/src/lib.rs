@@ -16,6 +16,11 @@
 //! Kernel K2 is `robust_scores`. It moves the score of each bin by `z` standard deviations, in the direction of the
 //! outcome: `sign * score - z * deviation` for the scores that are guaranteed in favour of the outcome, and
 //! `sign * score + z * deviation` for the pessimistic scores. It is `EBaMlKernels.RobustScores.robustScores`.
+//!
+//! `sort_descending` is the stable sort of the kernels K3 and K4. It sorts the indices of the first `count` keys from
+//! the largest key to the smallest, and keeps the order of the indices of equal keys. It is the insertion sort of
+//! Mathlib, `List.insertionSort`, which inserts each index from the last to the first. For keys with no NaN it is
+//! `EBaMlKernels.StableSort.sortDescending`, the merge sort of the Lean core library.
 
 /// Tests if the row `row` is close to the row `anchor`: in every column, `anchor - row` and `row - anchor` are both
 /// at most `threshold`. A NaN makes the rows not close, because a comparison with a NaN is false.
@@ -86,9 +91,53 @@ pub fn robust_scores(
     robust
 }
 
+/// The indices of `sorted` with `index` inserted before the first index whose key is at most the key of `index`, or
+/// at the end if no such index exists. A NaN key is never at most another key, and no key is at most a NaN key.
+pub fn ordered_insert(keys: &[f64], sorted: &[usize], index: usize) -> Vec<usize> {
+    let key = keys[index];
+    let mut inserted = Vec::new();
+    let mut placed = false;
+    let mut position = 0;
+    while position < sorted.len() {
+        let other = sorted[position];
+        if !placed && keys[other] <= key {
+            inserted.push(index);
+            placed = true;
+        }
+        inserted.push(other);
+        position += 1;
+    }
+    if !placed {
+        inserted.push(index);
+    }
+    inserted
+}
+
+/// The indices `0` to `count - 1`, from the largest key to the smallest. Indices of equal keys keep their order.
+pub fn sort_descending(keys: &[f64], count: usize) -> Vec<usize> {
+    let mut sorted = Vec::new();
+    let mut index = count;
+    while index > 0 {
+        index -= 1;
+        sorted = ordered_insert(keys, &sorted, index);
+    }
+    sorted
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{group_starts, robust_scores};
+    use super::{group_starts, robust_scores, sort_descending};
+
+    #[test]
+    fn the_sort_puts_the_largest_key_first_and_keeps_the_order_of_ties() {
+        assert_eq!(sort_descending(&[1.0, 3.0, 1.0, 2.0, 3.0], 5), vec![1, 4, 3, 0, 2]);
+    }
+
+    #[test]
+    fn the_sort_reads_only_the_first_count_keys() {
+        assert_eq!(sort_descending(&[1.0, 2.0, 9.0], 2), vec![1, 0]);
+        assert_eq!(sort_descending(&[], 0), Vec::<usize>::new());
+    }
 
     #[test]
     fn the_robust_scores_move_by_z_deviations() {
