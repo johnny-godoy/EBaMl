@@ -21,6 +21,14 @@
 //! the largest key to the smallest, and keeps the order of the indices of equal keys. It is the insertion sort of
 //! Mathlib, `List.insertionSort`, which inserts each index from the last to the first. For keys with no NaN it is
 //! `EBaMlKernels.StableSort.sortDescending`, the merge sort of the Lean core library.
+//!
+//! Kernels K3 and K4 are `threshold_search`. For each feature, it finds the allowed bin with the lowest robust score
+//! (`lowest_bin`), and the value of the feature: the drop of K3 (`sign * score - lowest`, the robust scores raised) or
+//! the gain of K4 (`guaranteed - lowest`, the robust scores lowered). It sorts the features by value with
+//! `sort_descending`, adds the values in that order, and finds the first prefix whose sum is above the threshold. The
+//! threshold of K3 is the margin, and the threshold of K4 is minus the worst case. It also checks that each tested sum
+//! is further than a tolerance from the threshold. The tolerance bounds the rounding errors of the whole run, so a
+//! checked answer is the answer of the exact arithmetic (`EBaMlProofs.LocalExplanations.ThresholdFloat`).
 
 /// Tests if the row `row` is close to the row `anchor`: in every column, `anchor - row` and `row - anchor` are both
 /// at most `threshold`. A NaN makes the rows not close, because a comparison with a NaN is false.
@@ -124,9 +132,259 @@ pub fn sort_descending(keys: &[f64], count: usize) -> Vec<usize> {
     sorted
 }
 
+/// The size of a value: `0 - value` for a negative value, and the value otherwise.
+pub fn magnitude(value: f64) -> f64 {
+    if value < 0.0 {
+        0.0 - value
+    } else {
+        value
+    }
+}
+
+/// The larger of `largest` and the size of `value`.
+pub fn widen(largest: f64, value: f64) -> f64 {
+    let size = magnitude(value);
+    if largest < size {
+        size
+    } else {
+        largest
+    }
+}
+
+/// The allowed bin with the lowest robust score in the bins `start` to `end - 1` of one feature, and the largest size
+/// of a value that the search computes.
+pub struct LowestBin {
+    /// The first allowed bin with the lowest robust score, counted from `start`, or `0` if no bin is allowed.
+    pub bin: usize,
+    /// The robust score of `bin`, or `0` if no bin is allowed.
+    pub score: f64,
+    /// The largest size of a product `z * deviation` and of a robust score of the bins.
+    pub largest: f64,
+}
+
+/// Finds the first allowed bin with the lowest robust score among the bins `start` to `end - 1`.
+#[allow(clippy::too_many_arguments)]
+pub fn lowest_bin(
+    scores: &[f64],
+    deviations: &[f64],
+    allowed: &[bool],
+    start: usize,
+    end: usize,
+    sign: f64,
+    z: f64,
+    towards_outcome: bool,
+) -> LowestBin {
+    let mut bin_of_lowest = start;
+    let mut lowest = 0.0;
+    let mut found = false;
+    let mut largest = 0.0;
+    let mut bin = start;
+    while bin < end {
+        let robust = robust_score(sign, z, towards_outcome, scores[bin], deviations[bin]);
+        largest = widen(widen(largest, z * deviations[bin]), robust);
+        if allowed[bin] && (!found || robust < lowest) {
+            bin_of_lowest = bin;
+            lowest = robust;
+            found = true;
+        }
+        bin += 1;
+    }
+    LowestBin { bin: bin_of_lowest - start, score: lowest, largest }
+}
+
+/// The value of each feature, its lowest bin, the sum that the threshold adds, and the largest size of a value.
+pub struct FeatureValues {
+    /// The drop (K3) or the gain (K4) of each feature.
+    pub values: Vec<f64>,
+    /// The lowest bin of each feature, counted from its first bin.
+    pub bins: Vec<usize>,
+    /// The sum, from the first feature to the last, of `sign * score` at the instance (K3) or of the lowest robust
+    /// score (K4).
+    pub total: f64,
+    /// The largest size of a value that the run computes.
+    pub largest: f64,
+}
+
+/// Computes the value and the lowest bin of each of the first `feature_count` features. Feature `i` has the bins
+/// `starts[i]` to `starts[i + 1] - 1`, and the instance is in its bin `instance_bins[i]`, counted from `starts[i]`.
+#[allow(clippy::too_many_arguments)]
+pub fn feature_values(
+    scores: &[f64],
+    deviations: &[f64],
+    allowed: &[bool],
+    starts: &[usize],
+    instance_bins: &[usize],
+    feature_count: usize,
+    sign: f64,
+    z: f64,
+    towards_outcome: bool,
+) -> FeatureValues {
+    let mut values = Vec::new();
+    let mut bins = Vec::new();
+    let mut total = 0.0;
+    let mut largest = 0.0;
+    let mut feature = 0;
+    while feature < feature_count {
+        let lowest = lowest_bin(
+            scores,
+            deviations,
+            allowed,
+            starts[feature],
+            starts[feature + 1],
+            sign,
+            z,
+            towards_outcome,
+        );
+        let instance_bin = starts[feature] + instance_bins[feature];
+        let anchor = if towards_outcome {
+            robust_score(sign, z, true, scores[instance_bin], deviations[instance_bin])
+        } else {
+            sign * scores[instance_bin]
+        };
+        let value = anchor - lowest.score;
+        let summand = if towards_outcome { lowest.score } else { anchor };
+        total += summand;
+        largest = widen(widen(widen(widen(largest, lowest.largest), anchor), value), total);
+        values.push(value);
+        bins.push(lowest.bin);
+        feature += 1;
+    }
+    FeatureValues { values, bins, total, largest }
+}
+
+/// The sums of the values in an order, and the largest size of a sum.
+pub struct PrefixSums {
+    /// The sum of the first `j` values of the order, for `j` from `0` to the length of the order.
+    pub sums: Vec<f64>,
+    /// The largest size of a sum.
+    pub largest: f64,
+}
+
+/// Adds the values in the order `order`, from the first to the last, and keeps each partial sum.
+pub fn prefix_sums(values: &[f64], order: &[usize]) -> PrefixSums {
+    let mut sums = Vec::new();
+    let mut sum = 0.0;
+    let mut largest = 0.0;
+    sums.push(sum);
+    let mut position = 0;
+    while position < order.len() {
+        sum += values[order[position]];
+        largest = widen(largest, sum);
+        sums.push(sum);
+        position += 1;
+    }
+    PrefixSums { sums, largest }
+}
+
+/// The first position `j`, from `first` on, whose sum is above the threshold.
+pub struct Passing {
+    /// Whether some sum from position `first` on is above the threshold.
+    pub found: bool,
+    /// The first such position, or `0` if none exists.
+    pub count: usize,
+}
+
+/// Finds the first position `j` at least `first` with `sums[j] > threshold`.
+pub fn first_passing(sums: &[f64], threshold: f64, first: usize) -> Passing {
+    let mut passing = Passing { found: false, count: 0 };
+    let mut position = sums.len();
+    while position > first {
+        position -= 1;
+        if threshold < sums[position] {
+            passing = Passing { found: true, count: position };
+        }
+    }
+    passing
+}
+
+/// Tests that each sum before the answer is more than `tolerance` below the threshold, and that the sum of the answer
+/// is more than `tolerance` above it. Without an answer, every sum must be more than `tolerance` below the threshold.
+pub fn clear_of_threshold(sums: &[f64], threshold: f64, passing: &Passing, tolerance: f64) -> bool {
+    let mut clear = true;
+    let mut position = 0;
+    while position < sums.len() {
+        if !passing.found || position < passing.count {
+            clear = clear && tolerance < threshold - sums[position];
+        } else if position == passing.count {
+            clear = clear && tolerance < sums[position] - threshold;
+        }
+        position += 1;
+    }
+    clear
+}
+
+/// The answer of kernel K3 or K4.
+pub struct ThresholdSearch {
+    /// The features from the largest value to the smallest. Features of equal value keep their order.
+    pub order: Vec<usize>,
+    /// The lowest bin of each feature, counted from its first bin.
+    pub bins: Vec<usize>,
+    /// Whether some prefix of the order passes the threshold.
+    pub found: bool,
+    /// The length of the shortest such prefix, or `0` if none exists.
+    pub count: usize,
+    /// The base plus the sum of the first `count` values: the guaranteed margin of the sufficient reason of K4.
+    pub total: f64,
+    /// Whether every tested sum is clear of the threshold by the tolerance, so that the answer is the answer of the
+    /// exact arithmetic.
+    pub certified: bool,
+}
+
+/// Kernels K3 and K4. With `towards_outcome`, it is K4, the minimum sufficient reason: the values are the gains, the
+/// base is the worst case `sign * offset + sum of the lowest guaranteed scores`, the threshold is `0 - base`, and the
+/// search starts at `first = 0`. Without it, it is K3, the minimum change: the values are the drops, the base is the
+/// margin `sign * offset + sum of sign * score`, the threshold is the margin, and the search starts at `first = 1`.
+/// The tolerance is `slack * largest + floor`, where `largest` is the largest size of a value of the run.
+#[allow(clippy::too_many_arguments)]
+pub fn threshold_search(
+    scores: &[f64],
+    deviations: &[f64],
+    allowed: &[bool],
+    starts: &[usize],
+    instance_bins: &[usize],
+    feature_count: usize,
+    sign: f64,
+    z: f64,
+    offset: f64,
+    towards_outcome: bool,
+    first: usize,
+    slack: f64,
+    floor: f64,
+) -> ThresholdSearch {
+    let features = feature_values(
+        scores,
+        deviations,
+        allowed,
+        starts,
+        instance_bins,
+        feature_count,
+        sign,
+        z,
+        towards_outcome,
+    );
+    let signed_offset = sign * offset;
+    let base = signed_offset + features.total;
+    let threshold = if towards_outcome { 0.0 - base } else { base };
+    let order = sort_descending(&features.values, feature_count);
+    let prefix = prefix_sums(&features.values, &order);
+    let largest = widen(widen(widen(features.largest, prefix.largest), signed_offset), base);
+    let passing = first_passing(&prefix.sums, threshold, first);
+    let tolerance = slack * largest + floor;
+    let certified = clear_of_threshold(&prefix.sums, threshold, &passing, tolerance);
+    let total = base + prefix.sums[passing.count];
+    ThresholdSearch {
+        order,
+        bins: features.bins,
+        found: passing.found,
+        count: passing.count,
+        total,
+        certified,
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{group_starts, robust_scores, sort_descending};
+    use super::{group_starts, robust_scores, sort_descending, threshold_search};
 
     #[test]
     fn the_sort_puts_the_largest_key_first_and_keeps_the_order_of_ties() {
@@ -166,5 +424,119 @@ mod tests {
     #[test]
     fn no_bins_give_no_groups() {
         assert_eq!(group_starts(&[], 0, 2, 1.0), Vec::<usize>::new());
+    }
+    #[test]
+    fn the_minimum_change_takes_the_largest_drops_until_the_margin_fails() {
+        // two features of two bins each, no deviations: the drops are 3 and 1, the margin is 0.5 + 2 + 1 = 3.5
+        let scores = [2.0, -1.0, 1.0, 0.0];
+        let search = threshold_search(
+            &scores,
+            &[0.0; 4],
+            &[true; 4],
+            &[0, 2, 4],
+            &[0, 0],
+            2,
+            1.0,
+            1.0,
+            0.5,
+            false,
+            1,
+            0.0,
+            0.0,
+        );
+        assert_eq!(search.order, vec![0, 1]);
+        assert_eq!(search.bins, vec![1, 1]);
+        assert!(search.found);
+        assert_eq!(search.count, 2);
+        assert!(search.certified);
+    }
+
+    #[test]
+    fn the_sufficient_reason_fixes_the_largest_gains_until_the_worst_case_is_positive() {
+        // the gains are 3 and 1, the worst case is 0.5 - 1 + 0 = -0.5, so the first feature is enough
+        let scores = [2.0, -1.0, 1.0, 0.0];
+        let search = threshold_search(
+            &scores,
+            &[0.0; 4],
+            &[true; 4],
+            &[0, 2, 4],
+            &[0, 0],
+            2,
+            1.0,
+            1.0,
+            0.5,
+            true,
+            0,
+            0.0,
+            0.0,
+        );
+        assert!(search.found);
+        assert_eq!(search.count, 1);
+        assert_eq!(search.total, 2.5);
+        assert!(search.certified);
+    }
+
+    #[test]
+    fn a_sum_within_the_tolerance_of_the_threshold_is_not_certified() {
+        let scores = [2.0, -1.0, 1.0, 0.0];
+        let search = threshold_search(
+            &scores,
+            &[0.0; 4],
+            &[true; 4],
+            &[0, 2, 4],
+            &[0, 0],
+            2,
+            1.0,
+            1.0,
+            0.5,
+            true,
+            0,
+            0.0,
+            0.5,
+        );
+        assert_eq!(search.count, 1);
+        assert!(!search.certified);
+    }
+
+    #[test]
+    fn the_lowest_bin_skips_the_bins_that_are_not_allowed() {
+        let search = threshold_search(
+            &[2.0, -1.0, -5.0],
+            &[0.0; 3],
+            &[true, true, false],
+            &[0, 3],
+            &[0],
+            1,
+            1.0,
+            1.0,
+            0.0,
+            false,
+            1,
+            0.0,
+            0.0,
+        );
+        assert_eq!(search.bins, vec![1]);
+    }
+
+    #[test]
+    fn no_prefix_passes_a_threshold_above_every_sum() {
+        let search = threshold_search(
+            &[2.0, 1.0],
+            &[0.0; 2],
+            &[true; 2],
+            &[0, 2],
+            &[0],
+            1,
+            1.0,
+            1.0,
+            5.0,
+            false,
+            1,
+            0.0,
+            0.0,
+        );
+        assert!(!search.found);
+        assert_eq!(search.count, 0);
+        assert!(search.certified);
     }
 }
