@@ -1547,6 +1547,11 @@ The proof does not cover the following points.
   larger than $2^(900)$ in size. Each number of the run is then at most about $(4 n + 4) 2^(900)$ in size, so $L <=
   2^(1000)$ holds for fewer than about $2^(97)$ features. The values of $lambda$ and $phi$ that `kernels.py` computes satisfy the hypotheses of
   Lemma 25 and $lambda, phi <= 1$ by arithmetic on exact binary64 numbers, which Lean does not check either.
+- *The rounded inputs of a margin.* The Python code passes the offset of a margin and the scores of a view of a
+  margin as `Float` values that it has already rounded: $"rd"(b - t)$ for a regressor, $"rd"(b_w - b_j)$ and
+  $"rd"(s_w - s_j)$ for a multiclass classifier. Corollary 8 is about the model with these rounded numbers. For a
+  classifier with one output the offset is the intercept and the scores are the scores of the graphs, so the model is
+  exact. For the other models, a rounding error of the inputs can move a margin that is nearly zero.
 - *An answer that is not certified.* Corollary 8 says nothing about such an answer. The code reports it with the status
   `FLOAT_NEAR_TIE`. When the rounded run finds no answer and is not certified, the code reports no answer, although an
   exact answer can exist.

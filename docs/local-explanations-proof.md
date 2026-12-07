@@ -80,6 +80,9 @@ the *gains*.
   zero.
 - An answer of the threshold search that is not certified (`FLOAT_NEAR_TIE`). If the search finds no answer and does
   not certify it, the code reports no answer, although an exact answer can exist.
+- The rounded inputs of a margin of a regressor or a multiclass classifier. The code rounds the offset `b - t` and
+  the differences of the scores of two classes before the threshold search, and the proof covers the model with
+  these rounded numbers. For a classifier with one output the inputs are exact.
 - The size of the numbers of the threshold search. The proof assumes that no number of the run is larger than
   `2^1000`. The code rejects inputs larger than `2^900`, which keeps the run below `2^1000` for any realistic number
   of features, but Lean does not check this step.
