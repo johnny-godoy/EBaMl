@@ -59,13 +59,19 @@ def test_the_wheel_build_targets_only_the_architecture_of_each_runner() -> None:
 
 def test_the_windows_wheel_test_changes_to_the_drive_of_the_project() -> None:
     # On the Windows runner, cmd runs the test command from a folder on drive C:, and the project is on drive D:. A cd
-    # without /d keeps the folder on C:, where pytest does not find tests/unit.
+    # without /d keeps the folder on C:, where pytest does not find the tests.
     cibuildwheel = PYPROJECT["tool"]["cibuildwheel"]
     windows_command = cibuildwheel["windows"]["test-command"]
     assert windows_command.startswith("cd /d {project} && ")
-    assert windows_command.removeprefix("cd /d {project} && ") == cibuildwheel["test-command"].removeprefix(
-        "cd {project} && ",
+    package_tests = (
+        cibuildwheel["test-command"]
+        .replace("cd {project}", "cd /d {project}")
+        .replace(
+            "tests/unit ",
+            "tests/unit/ebaml ",
+        )
     )
+    assert windows_command == package_tests
 
 
 def test_the_wheel_ships_the_compiled_kernels_for_the_limited_api_of_the_oldest_python() -> None:
