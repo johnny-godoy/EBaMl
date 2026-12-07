@@ -17,8 +17,8 @@ import numpy.typing as npt
 from ebaml.core import _kernels
 from ebaml.core.exceptions import OptionRangeError, UnsupportedModelError
 
-# The tolerance of the certificate of kernels K3 and K4 covers 9 n + 2 error units of the run (n features). The
-# factors below are 4 u (9 n + 2) and 2 eta (9 n + 2) of the theorem `certified_some`, with u = 2^-53 and eta = 2^-1074.
+# The tolerance of the certificate of kernels K3 and K4 covers 9 n + 3 error units of the run (n features). The
+# factors below are 4 u (9 n + 3) and 2 eta (9 n + 3) of the theorem `certified_some`, with u = 2^-53 and eta = 2^-1074.
 _SLACK_EXPONENT = -51
 _FLOOR_EXPONENT = -1073
 # A bound on the size of each input of K3 and K4. With it, no value, sum or threshold of the search reaches 2^1000 for
@@ -198,7 +198,7 @@ def threshold_search(problem: ThresholdProblem) -> ThresholdAnswer:
     _check_threshold_problem(problem)
     widths = [len(feature.scores) for feature in problem.features]
     starts = np.concatenate(([0], np.cumsum(widths, dtype=np.uintp))).astype(np.uintp)
-    unit_count = 9 * len(problem.features) + 2
+    unit_count = 9 * len(problem.features) + 3
     order, bins, found, count, total, certified = _kernels.threshold_search(
         np.concatenate([np.asarray(feature.scores, dtype=np.float64) for feature in problem.features] or [np.empty(0)]),
         np.concatenate(

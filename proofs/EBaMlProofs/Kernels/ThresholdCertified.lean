@@ -27,7 +27,7 @@ open ebaml_kernels
 
 variable (scores deviations : Slice Float) (allowed : Slice Bool) (starts instance_bins : Slice Usize)
   (feature_count : Usize) (sign z offset : Float) (towards_outcome : Bool) (first : Usize) (slack floor : Float)
-  {input : Inputs} {roundedSlack roundedFloor : Rounded}
+  {input : Inputs} {roundedSlack roundedFloor : Rounded} {exactOffset : ℝ}
 
 /-- The inputs at `Rounded` have the bins, the flags and the counts of the call. -/
 structure SameShape (input : Inputs) : Prop where
@@ -59,7 +59,7 @@ theorem rust_follows_rounded
 variable (hbounds : Bounds scores deviations allowed starts instance_bins feature_count)
   (hshape : SameShape allowed starts instance_bins feature_count towards_outcome input) (hvalid : input.Valid)
   (hmatch : Matches ⟨scores.val, deviations.val, sign, z, offset, slack, floor⟩ input roundedSlack roundedFloor)
-  (hdescribes : Describes input) (hsign : input.sign.val = (model hvalid hdescribes).eps)
+  (hdescribes : Describes input exactOffset) (hsign : input.sign.val = (model hvalid hdescribes).eps)
   (hslack : 4 * unitCount input * binary64.unitRoundoff ≤ roundedSlack.val)
   (hfloor : 2 * unitCount input * binary64.minSubnormal ≤ roundedFloor.val)
 

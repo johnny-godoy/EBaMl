@@ -9,7 +9,8 @@ bounds its errors in units of `errorUnit` of the largest size of the run (`Input
 
 * `value_error`: each value of a feature is within five units of the exact value with the exact lowest score, and
   within five units of the exact value with the robust score of the bin that the search chose.
-* `threshold_error`: the threshold is within `3 n + 1` units of the exact threshold.
+* `threshold_error`: the threshold is within `3 n + 2` units of the exact threshold, if the offset is within one unit
+  of the exact offset (`offset_close_of_round`).
 -/
 
 noncomputable section
@@ -101,9 +102,10 @@ def exactAt (bin : Nat) : ℝ :=
 def exactSummand (lowestScore : Nat → ℝ) (feature : Nat) : ℝ :=
   if input.towardsOutcome then lowestScore feature else input.exactAnchor feature
 
-/-- The exact threshold: the margin of K3, or `0 - worst` of K4. -/
-def exactThreshold (lowestScore : Nat → ℝ) : ℝ :=
-  let base := input.sign.val * input.offset.val +
+/-- The exact threshold for the exact offset `exactOffset`: the margin of K3, or `0 - worst` of K4. The offset of the
+inputs is a rounded value near `exactOffset`, for example the rounded difference of an intercept and a threshold. -/
+def exactThreshold (exactOffset : ℝ) (lowestScore : Nat → ℝ) : ℝ :=
+  let base := input.sign.val * exactOffset +
     ((List.range input.featureCount).map (input.exactSummand lowestScore)).sum
   if input.towardsOutcome then -base else base
 
@@ -266,9 +268,21 @@ theorem total_eq :
   (values_eq input.sign input.z input.towardsOutcome input.scores input.deviations input.allowed input.starts
     input.instanceBins (List.range input.featureCount) ⟨[], [], zero, zero⟩).2.2
 
-/-- The threshold is within `3 n + 1` units of the exact threshold. -/
-theorem threshold_error (hvalid : input.Valid) {lowestScore : Nat → ℝ} (hlowest : input.ExactLowest lowestScore) :
-    |input.threshold.val - input.exactThreshold lowestScore| ≤ (3 * input.featureCount + 1) * input.unit := by
+/-- The offset of the inputs is within one unit of the exact offset that it rounds. -/
+theorem offset_close_of_round (hvalid : input.Valid) {exactOffset : ℝ}
+    (hround : input.offset.val = RoundedRun.round exactOffset) : |input.offset.val - exactOffset| ≤ input.unit := by
+  have hle : |RoundedRun.round exactOffset| ≤ input.largest.val := by
+    have hsigned := input.signedOffset_le hvalid
+    rw [input.signedOffset_val hvalid, abs_mul, hround] at hsigned
+    rcases hvalid.sign with hsign | hsign <;> simpa [hsign] using hsigned
+  rw [hround]
+  exact round_error_of_le hle
+
+/-- The threshold is within `3 n + 2` units of the exact threshold, if the offset is within one unit of the exact
+offset. -/
+theorem threshold_error (hvalid : input.Valid) {exactOffset : ℝ} (hoffset : |input.offset.val - exactOffset| ≤ input.unit)
+    {lowestScore : Nat → ℝ} (hlowest : input.ExactLowest lowestScore) :
+    |input.threshold.val - input.exactThreshold exactOffset lowestScore| ≤ (3 * input.featureCount + 2) * input.unit := by
   set summands := (List.range input.featureCount).map (summandOf input.sign input.z input.towardsOutcome
     input.scores input.deviations input.allowed input.starts input.instanceBins) with hsummands
   have hlength : summands.length = input.featureCount := by simp [hsummands]
@@ -294,12 +308,15 @@ theorem threshold_error (hvalid : input.Valid) {lowestScore : Nat → ℝ} (hlow
   rw [hthreshold]
   unfold exactThreshold
   simp only [Function.comp_def, val_mk, zero_add] at hsum
-  have hgoal : |input.base.val - (input.sign.val * input.offset.val +
+  have hsigned : |input.sign.val * input.offset.val - input.sign.val * exactOffset| ≤ input.unit := by
+    rw [← mul_sub, abs_mul]
+    rcases hvalid.sign with hsign | hsign <;> simpa [hsign] using hoffset
+  have hgoal : |input.base.val - (input.sign.val * exactOffset +
       ((List.range input.featureCount).map (input.exactSummand lowestScore)).sum)| ≤
-      (3 * input.featureCount + 1) * input.unit := by
-    rw [abs_le] at hsum hterms hround ⊢
+      (3 * input.featureCount + 2) * input.unit := by
+    rw [abs_le] at hsum hterms hround hsigned ⊢
     unfold Inputs.unit errorUnit at *
-    constructor <;> nlinarith [hsum.1, hsum.2, hterms.1, hterms.2, hround.1, hround.2]
+    constructor <;> nlinarith [hsum.1, hsum.2, hterms.1, hterms.2, hround.1, hround.2, hsigned.1, hsigned.2]
   split
   · rw [← abs_neg]
     convert hgoal using 2

@@ -38,14 +38,17 @@ abbrev entryOf (feature : Fin input.featureCount) (bin : Fin (width input featur
 def allowedBins (feature : Fin input.featureCount) : Finset (Fin (width input feature)) :=
   Finset.univ.filter fun bin => input.allowed[entryOf input feature bin]! = true
 
-/-- The inputs describe a model: `z` and each deviation are not negative, and the bin of each instance is allowed. -/
-structure Describes : Prop where
+/-- The inputs describe a model with the exact offset `exactOffset`: `z` and each deviation are not negative, the bin
+of each instance is allowed, and the offset of the inputs is within one unit of `exactOffset`
+(`RoundedSearch.Inputs.offset_close_of_round` gives this for a rounded offset). -/
+structure Describes (exactOffset : ℝ) : Prop where
   z_nonneg : 0 ≤ input.z.val
   deviations_nonneg : ∀ feature bin, 0 ≤ input.deviations[entryOf input feature bin]!.val
   instance_allowed : ∀ feature : Fin input.featureCount,
     input.allowed[instanceOf input.starts input.instanceBins feature.val]! = true
+  offset_close : |input.offset.val - exactOffset| ≤ input.unit
 
-variable {input}
+variable {input} {exactOffset : ℝ}
 
 theorem instance_lt_width (hvalid : input.Valid) (feature : Fin input.featureCount) :
     input.instanceBins[feature.val]! < width input feature := by
@@ -60,9 +63,9 @@ theorem starts_le (hvalid : input.Valid) (feature : Fin input.featureCount) :
   omega
 
 /-- The model that the inputs describe. -/
-def model (hvalid : input.Valid) (hdescribes : Describes input) :
+def model (hvalid : input.Valid) (hdescribes : Describes input exactOffset) :
     Model (Fin input.featureCount) (fun feature => Fin (width input feature)) where
-  b := input.offset.val
+  b := exactOffset
   z := input.z.val
   s feature bin := input.scores[entryOf input feature bin]!.val
   sd feature bin := input.deviations[entryOf input feature bin]!.val
@@ -74,7 +77,7 @@ def model (hvalid : input.Valid) (hdescribes : Describes input) :
     simp only [allowedBins, Finset.mem_filter, Finset.mem_univ, true_and]
     exact hdescribes.instance_allowed feature
 
-variable (hvalid : input.Valid) (hdescribes : Describes input)
+variable (hvalid : input.Valid) (hdescribes : Describes input exactOffset)
 
 /-- The score that the search minimizes: the guaranteed score `g` of K4, or the pessimistic score `p` of K3. -/
 def robustOf (feature : Fin input.featureCount) (bin : Fin (width input feature)) : ℝ :=
@@ -157,7 +160,7 @@ theorem list_sum_eq (summand : Nat → ℝ) :
 
 /-- The exact threshold is the margin (K3) or `-W(∅)` (K4). -/
 theorem exact_threshold_eq (hsign : input.sign.val = (model hvalid hdescribes).eps) :
-    input.exactThreshold (lowestScore hvalid hdescribes) =
+    input.exactThreshold exactOffset (lowestScore hvalid hdescribes) =
       if input.towardsOutcome then -(model hvalid hdescribes).worst ∅ else (model hvalid hdescribes).margin := by
   unfold Inputs.exactThreshold
   rw [list_sum_eq]
@@ -194,8 +197,8 @@ theorem values_close (feature : Fin input.featureCount) :
 
 include hsign in
 theorem threshold_close :
-    |input.threshold.val - modelThreshold hvalid hdescribes| ≤ (3 * input.featureCount + 1) * input.unit := by
-  have herror := input.threshold_error hvalid (exactLowest hvalid hdescribes hsign)
+    |input.threshold.val - modelThreshold hvalid hdescribes| ≤ (3 * input.featureCount + 2) * input.unit := by
+  have herror := input.threshold_error hvalid hdescribes.offset_close (exactLowest hvalid hdescribes hsign)
   rw [exact_threshold_eq hvalid hdescribes hsign] at herror
   exact herror
 
