@@ -10,6 +10,7 @@ import pytest
 from hypothesis import assume, given, settings
 from hypothesis import strategies as st
 
+from ebaml.core import kernels
 from ebaml.core.custom_types import FeatureValue
 from ebaml.core.ebm_classes import ExplainableBoostingClassifier
 from ebaml.core.exceptions import OptionRangeError
@@ -22,7 +23,7 @@ from ebaml.local.audience import DataScientist
 from ebaml.local.costs import UserCost
 from ebaml.local.covering_backend import Stop
 from ebaml.local.covering_solvers import CoveringSolver, GreedyCover, LocalSearchCover, MipCover
-from ebaml.local.decisions import Threshold
+from ebaml.local.decisions import Interval, Threshold
 from ebaml.local.fact_text import facts_to_texts
 from ebaml.local.fact_types import Counterfactual
 from ebaml.local.local_kinds import BinaryLocal, MulticlassLocal
@@ -39,8 +40,10 @@ from tests.unit.ebaml.conftest import (
 )
 from tests.unit.ebaml.local.conftest import (
     AT_BOUND,
+    CATEGORIES,
     FEATURES,
     INTERCEPT,
+    NAMES,
     SORTING,
     TOLERANCE,
     UNPROVED,
@@ -52,6 +55,7 @@ from tests.unit.ebaml.local.conftest import (
     build_ebm,
     hand,
     multiclass_model,
+    one_margin_counterfactual,
     probability_after,
     scored_feature,
     sig,
@@ -75,7 +79,7 @@ def test_counterfactual_really_flips(categorical_ebm: FittedClassifier) -> None:
 def test_counterfactual_is_none_when_no_change_flips() -> None:
     features = [scored_feature([1.0, 0.9], 0), scored_feature([1.0, 0.8], 0)]
     assert (
-        counterfactuals_module._counterfactual(
+        one_margin_counterfactual(
             features,
             intercept=0.0,
             sign=1,
@@ -88,7 +92,7 @@ def test_counterfactual_is_none_when_no_change_flips() -> None:
 
 def test_counterfactual_skips_unplausible_bins() -> None:
     features = [scored_feature([1.0, -5.0], 0, plausible=[True, False]), scored_feature([1.0, -5.0], 0)]
-    counterfactual = counterfactuals_module._counterfactual(
+    counterfactual = one_margin_counterfactual(
         features,
         intercept=0.0,
         sign=1,
@@ -361,7 +365,7 @@ def test_a_binary_classifier_rejects_a_target_class(fit_ebm: Callable[..., Expla
 def test_counterfactual_changes_the_biggest_drop_first() -> None:
     features = [hand("f1", [1.0, -2.0]), hand("f2", [0.5, -0.25])]
     # the margin is 0.5 + 1 + 0.5 = 2; f1 can drop by 3, f2 by 0.75
-    counterfactual = counterfactuals_module._counterfactual(
+    counterfactual = one_margin_counterfactual(
         features,
         intercept=0.5,
         sign=1,
@@ -376,7 +380,7 @@ def test_counterfactual_changes_the_biggest_drop_first() -> None:
 
 def test_counterfactual_of_the_negative_class() -> None:
     features = [hand("f1", [-1.0, 2.0]), hand("f2", [-0.5, 0.25])]
-    counterfactual = counterfactuals_module._counterfactual(
+    counterfactual = one_margin_counterfactual(
         features,
         intercept=-0.5,
         sign=-1,
@@ -391,7 +395,7 @@ def test_counterfactual_of_the_negative_class() -> None:
 def test_counterfactual_uses_as_many_changes_as_it_takes() -> None:
     features = [hand("f1", [1.0, 0.0]), hand("f2", [1.0, 0.0]), hand("f3", [0.5, -1.0])]
     # the margin is 2.5 and the drops are 1, 1 and 1.5: the margin is 1 and then 0 (a tie, not a flip) and then -1
-    counterfactual = counterfactuals_module._counterfactual(
+    counterfactual = one_margin_counterfactual(
         features,
         intercept=0.0,
         sign=1,
@@ -406,7 +410,7 @@ def test_counterfactual_with_two_changes() -> None:
     features = [hand("f1", [1.0, 0.0]), hand("f2", [1.0, -0.5]), hand("f3", [1.0, 0.5])]
     # the margin is 3 and the drops are 1, 1.5 and 0.5: after the two largest drops it is 0.5, so it is not yet flipped
     assert (
-        counterfactuals_module._counterfactual(
+        one_margin_counterfactual(
             features,
             intercept=0.0,
             sign=1,
@@ -417,7 +421,7 @@ def test_counterfactual_with_two_changes() -> None:
     )
     features[0] = hand("f1", [1.0, -3.0])
     # the drops are now 4, 1.5 and 0.5, and the margin 3 flips after the first; with a margin of 4.5 it takes two
-    counterfactual = counterfactuals_module._counterfactual(
+    counterfactual = one_margin_counterfactual(
         features,
         intercept=1.5,
         sign=1,
@@ -430,7 +434,7 @@ def test_counterfactual_with_two_changes() -> None:
 
 def test_counterfactual_probability_of_the_new_class() -> None:
     # the margin is 2.5 and the drop is 4, so the new logit is -1.5 and the new (negative) class has sigmoid(1.5)
-    counterfactual = counterfactuals_module._counterfactual(
+    counterfactual = one_margin_counterfactual(
         [hand("f", [1.0, -3.0])],
         intercept=1.5,
         sign=1,
@@ -443,7 +447,7 @@ def test_counterfactual_probability_of_the_new_class() -> None:
 
 def test_counterfactual_is_none_for_a_tie() -> None:
     assert (
-        counterfactuals_module._counterfactual(
+        one_margin_counterfactual(
             [hand("f", [1.0, 0.0])],
             intercept=0.0,
             sign=1,
@@ -454,7 +458,7 @@ def test_counterfactual_is_none_for_a_tie() -> None:
     )
     # the margin counts the score of the feature itself, not just its sign
     assert (
-        counterfactuals_module._counterfactual(
+        one_margin_counterfactual(
             [hand("f", [2.0, 0.0])],
             intercept=0.0,
             sign=1,
@@ -469,7 +473,7 @@ def test_counterfactual_asks_for_the_worst_case_of_the_other_class() -> None:
     feature = hand("f", [1.0, -2.0], stds=[0.5, 0.5])
     # with z = 1 the scores are raised by 0.5, so the drop is 1 + 1.5 = 2.5, and the margin 2.8 is not enough
     assert (
-        counterfactuals_module._counterfactual(
+        one_margin_counterfactual(
             [feature],
             intercept=1.8,
             sign=1,
@@ -488,7 +492,7 @@ def test_the_changes_of_a_counterfactual_flip_the_prediction(
 ) -> None:
     features = build(parts)
     sign = sign_of(features, intercept)
-    counterfactual = counterfactuals_module._counterfactual(
+    counterfactual = one_margin_counterfactual(
         features,
         intercept,
         sign,
@@ -663,3 +667,37 @@ def test_diverse_plans_stop_when_no_further_plan_exists() -> None:
 def test_the_number_of_plans_is_at_least_one() -> None:
     with pytest.raises(ValueError, match="plans"):
         RecourseOptions(plans=0)
+
+
+def test_a_counterfactual_of_an_interval_has_no_proof_when_the_answer_of_one_margin_has_none(
+    categorical_regressor: FittedRegressor,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    ebm, _ = categorical_regressor
+    interval = Interval(-1.5, 1.5)
+    options = fact_types_module.LocalOptions(confidence_level=0, min_support=0, decision=interval)
+    inside = [
+        dict(zip(NAMES, row, strict=True))
+        for row in itertools.product(CATEGORIES, repeat=len(NAMES))
+        if interval.low < float(ebm.predict(frame_of_rows([dict(zip(NAMES, row, strict=True))]))[0]) <= interval.high
+    ]
+    instance = next(row for row in inside if facts_module.compute_local_facts(ebm, row, options).counterfactuals)
+    proved = facts_module.compute_local_facts(ebm, instance, options).counterfactuals[0]
+    assert proved.minimality is MinimalityStatus.SORTING_PROOF
+    search = kernels.threshold_search
+    margins: list[kernels.ThresholdProblem] = []
+
+    def high_end_uncertified(problem: kernels.ThresholdProblem) -> kernels.ThresholdAnswer:
+        answer = search(problem)
+        if problem.towards_outcome:
+            return answer
+        margins.append(problem)
+        # the margin of the high end is the second margin of "inside"
+        return attrs.evolve(answer, certified=len(margins) % 2 == 1)
+
+    monkeypatch.setattr(kernels, "threshold_search", high_end_uncertified)
+    counterfactual = facts_module.compute_local_facts(ebm, instance, options).counterfactuals[0]
+    # a change of fewer features could flip the margin that has no proof, so the choice proves no bound
+    assert counterfactual.minimality is MinimalityStatus.FLOAT_NEAR_TIE
+    assert not counterfactual.cost_lower_bound
+    assert counterfactual.changes == proved.changes

@@ -327,3 +327,43 @@ def test_a_certified_answer_of_the_threshold_search_is_the_exact_answer(problem:
     answer = kernels.threshold_search(problem)
     if answer.certified:
         assert answer.count == _exact_count(problem)
+
+
+def _answer(count: int | None, *, certified: bool = True) -> kernels.ThresholdAnswer:
+    return kernels.ThresholdAnswer(order=[0], bins=[0], count=count, total=0.0, certified=certified)
+
+
+def test_the_choice_of_the_margin_takes_the_fewest_changes_and_the_first_margin_on_a_tie() -> None:
+    answers = [_answer(3), _answer(None), _answer(2), _answer(2)]
+    assert kernels.smallest_margin(answers) == kernels.MarginChoice(margin=2, certified=True)
+
+
+def test_the_choice_of_the_margin_is_certified_only_if_every_margin_is_certified() -> None:
+    # the answer of the second margin is not certified, so a change of fewer features could flip it
+    answers = [_answer(1), _answer(None, certified=False)]
+    assert kernels.smallest_margin(answers) == kernels.MarginChoice(margin=0, certified=False)
+
+
+def test_the_choice_of_the_margin_has_no_margin_when_no_margin_has_an_answer() -> None:
+    assert kernels.smallest_margin([_answer(None), _answer(None)]) == kernels.MarginChoice(margin=None, certified=True)
+    assert kernels.smallest_margin([]) == kernels.MarginChoice(margin=None, certified=True)
+
+
+def test_the_kernel_of_the_choice_of_the_margin_rejects_lists_of_two_lengths() -> None:
+    with pytest.raises(ValueError, match="one count and one flag for each margin"):
+        kernels._kernels.smallest_margin([True, False], [1], [True, True])
+
+
+@given(
+    answers=st.lists(
+        st.builds(_answer, st.none() | st.integers(0, 5), certified=st.booleans()),
+        max_size=6,
+    ),
+)
+def test_the_choice_of_the_margin_is_the_first_margin_with_the_fewest_changes(
+    answers: list[kernels.ThresholdAnswer],
+) -> None:
+    counts = [answer.count for answer in answers if answer.count is not None]
+    choice = kernels.smallest_margin(answers)
+    expected = None if not counts else [answer.count for answer in answers].index(min(counts))
+    assert choice == kernels.MarginChoice(expected, all(answer.certified for answer in answers))

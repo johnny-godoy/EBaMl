@@ -15,40 +15,27 @@ from ebaml.local.local_kinds import LocalKind, Outcome, PredictionFrame
 from ebaml.local.minimality import MinimalityStatus
 
 
-def _counterfactual(
-    features: Sequence[Feature],
-    intercept: float,
-    sign: int,
-    z: float,
-    *,
-    after: Callable[[float, Sequence[tuple[Feature, int]]], Outcome],
-) -> Counterfactual | None:
-    """Minimum change required: the features with the largest possible drop in favour of the outcome, until it flips.
+def _change_search(features: Sequence[Feature], intercept: float, sign: int, z: float) -> kernels.ThresholdAnswer:
+    """Run kernel K3 for one margin: the features with the largest possible drop in favour of the outcome.
 
     Parameters
     ----------
     features : Sequence[Feature]
-        The features.
+        The features, as the margin sees them.
     intercept : float
         The intercept of the model minus the threshold of the decision.
     sign : int
         ``1`` if the decision says that the score is high, ``-1`` otherwise.
     z : float
         Standard deviations to move the scores by.
-    after : Callable[[float, Sequence[tuple[Feature, int]]], Outcome]
-        The decision and the output of the model after the changes, from the margin after the changes and from each
-        changed feature with the bin that it takes.
 
     Returns
     -------
-    Counterfactual | None
-        The changes, or None if no changes flip the prediction.
-
-    Kernel K3 runs the search (``ebaml.core.kernels.threshold_search``). If a tested sum is too close to the threshold
-    to decide its side, the counterfactual has the status ``FLOAT_NEAR_TIE`` and the cost lower bound zero.
+    kernels.ThresholdAnswer
+        The order of the features, the bin of each, the number of changes and the flag of the certificate.
 
     """
-    answer = kernels.threshold_search(
+    return kernels.threshold_search(
         kernels.ThresholdProblem(
             features=[kernels.ThresholdFeature(f.scores, f.stds, f.reachable, f.bin_index) for f in features],
             sign=sign,
@@ -58,13 +45,49 @@ def _counterfactual(
             first=1,
         ),
     )
+
+
+def _counterfactual(
+    features: Sequence[Feature],
+    answer: kernels.ThresholdAnswer,
+    intercept: float,
+    sign: int,
+    *,
+    after: Callable[[float, Sequence[tuple[Feature, int]]], Outcome],
+) -> Counterfactual | None:
+    """Build the counterfactual of one margin from the answer of kernel K3.
+
+    Parameters
+    ----------
+    features : Sequence[Feature]
+        The features, as the margin sees them.
+    answer : kernels.ThresholdAnswer
+        The answer of kernel K3 for the margin (``_change_search``). For a decision with several margins, its flag is
+        the flag of kernel K5: the answer of every margin is certified.
+    intercept : float
+        The intercept of the model minus the threshold of the decision.
+    sign : int
+        ``1`` if the decision says that the score is high, ``-1`` otherwise.
+    after : Callable[[float, Sequence[tuple[Feature, int]]], Outcome]
+        The decision and the output of the model after the changes, from the margin after the changes and from each
+        changed feature with the bin that it takes.
+
+    Returns
+    -------
+    Counterfactual | None
+        The changes, or None if the answer has none. A certified answer has the status ``SORTING_PROOF``. Else a tested
+        sum was too close to its threshold to decide its side, and the counterfactual has the status
+        ``FLOAT_NEAR_TIE`` and the cost lower bound zero.
+
+    """
     if answer.count is None:
         return None
     changes = [(features[index], answer.bins[index]) for index in answer.order[: answer.count]]
     margin = sign * intercept + sum(sign * f.current for f in features)
     new_margin = margin + sign * sum(float(f.scores[best]) - f.current for f, best in changes)
     outcome = after(new_margin, changes)
-    # a certified answer is the minimum, as rust_change proves; a near tie proves no bound but the trivial one
+    # a certified answer is the minimum, as rust_minimum and smallest_inside or smallest_class prove; a near tie proves
+    # no bound but the trivial one
     return Counterfactual(
         changes=[
             Change(f.name, f.label, bin_label(f.graph.x_vals[best]), float(f.scores[best]) - f.current, best)
@@ -87,8 +110,9 @@ def _smallest_counterfactual(
 ) -> Counterfactual | None:
     """Find the fewest changes after which one margin of the decision fails.
 
-    The decision fails when one margin fails, so the answer is the smallest of the answers for each margin. Each is a
-    problem with one margin, which sorting solves exactly.
+    The decision fails when one margin fails, so the answer is the smallest of the answers for each margin, the first
+    one on a tie. Kernel K3 finds the answer of each margin, and kernel K5 (``ebaml.core.kernels.smallest_margin``)
+    chooses the margin.
 
     Parameters
     ----------
@@ -106,32 +130,33 @@ def _smallest_counterfactual(
     Returns
     -------
     Counterfactual | None
-        The counterfactual with the fewest changes, the first one on a tie, or None if no margin can fail.
+        The counterfactual with the fewest changes, or None if no margin can fail.
 
     """
-    found = []
-    for margin in frame.side.margins:
+    margins = frame.side.margins
+    views = [[feature.against(margin.columns) for feature in features] for margin in margins]
+    answers = [
+        _change_search(view, margin.offset(intercepts), margin.sign, z)
+        for view, margin in zip(views, margins, strict=True)
+    ]
+    choice = kernels.smallest_margin(answers)
+    if choice.margin is None:
+        return None
+    margin = margins[choice.margin]
 
-        def after(
-            _new_margin: float,
-            replaced: Sequence[tuple[Feature, int]],
-            margin: Margin = margin,
-        ) -> Outcome:
-            new_scores = np.array(scores, dtype=float)
-            for feature, bin_index in replaced:
-                new_scores += feature.outputs(bin_index) - feature.outputs(feature.bin_index)
-            return frame.after(margin, new_scores.tolist())
+    def after(_new_margin: float, replaced: Sequence[tuple[Feature, int]]) -> Outcome:
+        new_scores = np.array(scores, dtype=float)
+        for feature, bin_index in replaced:
+            new_scores += feature.outputs(bin_index) - feature.outputs(feature.bin_index)
+        return frame.after(margin, new_scores.tolist())
 
-        counterfactual = _counterfactual(
-            [feature.against(margin.columns) for feature in features],
-            margin.offset(intercepts),
-            margin.sign,
-            z,
-            after=after,
-        )
-        if counterfactual is not None:
-            found.append(counterfactual)
-    return min(found, key=lambda counterfactual: len(counterfactual.changes), default=None)
+    return _counterfactual(
+        views[choice.margin],
+        attrs.evolve(answers[choice.margin], certified=choice.certified),
+        margin.offset(intercepts),
+        margin.sign,
+        after=after,
+    )
 
 
 @attrs.frozen

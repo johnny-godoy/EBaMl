@@ -218,3 +218,50 @@ def threshold_search(problem: ThresholdProblem) -> ThresholdAnswer:
         math.ldexp(unit_count, _FLOOR_EXPONENT),
     )
     return ThresholdAnswer(order, bins, count if found else None, total, certified)
+
+
+@attrs.frozen
+class MarginChoice:
+    """The answer of kernel K5: the margin with the fewest changes, and whether that choice is certified.
+
+    ``margin`` is the position of the first margin whose answer has the fewest changes, or ``None`` if no margin has
+    an answer. ``certified`` says that the answer of every margin is certified, so that the choice is the minimum over
+    the margins of the exact arithmetic.
+    """
+
+    margin: int | None
+    certified: bool
+
+
+def smallest_margin(answers: Sequence[ThresholdAnswer]) -> MarginChoice:
+    """Choose the margin of a decision whose answer of kernel K3 has the fewest changes, with kernel K5.
+
+    A decision with several margins fails when one margin fails, so its minimum change is the smallest of the minimum
+    changes of its margins. The first margin wins on a tie. If the answer of every margin is certified, the choice is
+    the minimum change of the decision: ``rust_minimum``, ``smallest_margin_spec`` and ``smallest_inside`` or
+    ``smallest_class`` of ``proofs/papers/local-explanations/paper.typ`` prove it.
+
+    Parameters
+    ----------
+    answers: Sequence[ThresholdAnswer]
+        The answer of kernel K3 for each margin, in the order of the margins.
+
+    Returns
+    -------
+    MarginChoice
+        The chosen margin and the flag of the certificate.
+
+    Examples
+    --------
+    >>> answer = ThresholdAnswer(order=[0], bins=[1], count=1, total=-0.5, certified=True)
+    >>> none = ThresholdAnswer(order=[0], bins=[1], count=None, total=1.0, certified=True)
+    >>> smallest_margin([none, answer])
+    MarginChoice(margin=1, certified=True)
+
+    """
+    found, margin, certified = _kernels.smallest_margin(
+        [answer.count is not None for answer in answers],
+        [answer.count or 0 for answer in answers],
+        [answer.certified for answer in answers],
+    )
+    return MarginChoice(margin if found else None, certified)

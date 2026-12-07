@@ -147,9 +147,29 @@ fn threshold_search(
     Ok((answer.order, answer.bins, answer.found, answer.count, answer.total, answer.certified))
 }
 
+/// Kernel K5: the first margin whose answer has the fewest changes, among the margins with an answer, and whether
+/// the answer of every margin is certified. The three lists hold one entry for each margin, which is the precondition
+/// of the refinement theorem `smallest_margin_spec`.
+#[pyfunction]
+fn smallest_margin(found: Vec<bool>, counts: Vec<usize>, certified: Vec<bool>) -> PyResult<(bool, usize, bool)> {
+    let margin_count = found.len();
+    if counts.len() != margin_count || certified.len() != margin_count {
+        return Err(pyo3::exceptions::PyValueError::new_err(format!(
+            "The kernel of the choice of the margin needs one count and one flag for each margin, but it got {} \
+             margins, {} counts and {} flags.",
+            margin_count,
+            counts.len(),
+            certified.len()
+        )));
+    }
+    let choice = ebaml_kernels::smallest_margin(&found, &counts, &certified, margin_count);
+    Ok((choice.found, choice.margin, choice.certified))
+}
+
 #[pymodule]
 fn _kernels(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(group_starts, module)?)?;
     module.add_function(wrap_pyfunction!(robust_scores, module)?)?;
-    module.add_function(wrap_pyfunction!(threshold_search, module)?)
+    module.add_function(wrap_pyfunction!(threshold_search, module)?)?;
+    module.add_function(wrap_pyfunction!(smallest_margin, module)?)
 }
