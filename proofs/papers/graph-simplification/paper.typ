@@ -339,7 +339,8 @@ The proof does not cover the following points.
   proof states the bound with $q$, and does not prove this relative form.
 - *The translation.* Theorem 9 is about the Lean translation of the Rust code. The proof trusts that Charon and Aeneas
   @aeneas translate the Rust code faithfully. The authors of Aeneas argue the soundness of its core, but the tool
-  itself has no machine-checked proof. The model of `f64` comes from a fork of Aeneas that is not merged upstream.
+  itself has no machine-checked proof. The model of `f64` comes from a fork of Aeneas that is not merged upstream. Its Lean
+  library is vendored in `proofs/vendor/aeneas`.
 - *The compiled code.* The proofs are about the logical model of `Float` in core Lean. The compiled Rust code uses the
   `f64` operations of the platform. The proof trusts that they follow IEEE 754 with rounding to nearest, that rustc and
   LLVM do not contract or reorder them (Rust does neither without an explicit `mul_add`), and that the binding
@@ -381,11 +382,11 @@ a table from each statement to its Lean name.
   inset: 5pt,
   [*Item*], [*Value*],
   [Repository], [`https://github.com/johnny-godoy/EBaMl`],
-  [Lean sources checked at commit], [`76e8c57e1551f5a32662652e886e0f5134203a1b`],
+  [Lean sources checked at commit], [`f76b6a9d8acb36c4f2be825d8a63de55f57cfe2a`],
   [Lean], [`leanprover/lean4:v4.35.0` (commit `eb6cafb7290e`)],
   [Mathlib], [tag `v4.35.0` (commit `56a005855ea17e0b0958f73ec801ae140b0a1679`)],
   [lean-ieee754], [commit `529ed78d9b8cda5592e3cad3849ecfff52c7ece3`, 15 files vendored],
-  [Aeneas], [fork `michaeljancsy/aeneas`, commit `5433b0974205f917f8393ea8c03d9683d9e464e3`],
+  [Aeneas], [fork `michaeljancsy/aeneas`, commit `5433b0974205f917f8393ea8c03d9683d9e464e3`, Lean library vendored],
   [Charon], [commit `de8736f7c995ac54dc490345cef9ea5143c06c62`, with Rust `nightly-2026-09-17`],
   [Typst], [`0.15.0`],
 )
@@ -403,7 +404,7 @@ commit of this paper.
 # install elan, then restart the shell
 curl https://elan.lean-lang.org/elan-init.sh -sSf | sh
 git clone https://github.com/johnny-godoy/EBaMl && cd EBaMl
-git checkout 76e8c57e1551f5a32662652e886e0f5134203a1b
+git checkout f76b6a9d8acb36c4f2be825d8a63de55f57cfe2a
 cd proofs
 lake exe cache get        # download the compiled Mathlib
 lake build                # check every proof

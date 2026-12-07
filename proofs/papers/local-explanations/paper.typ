@@ -1713,8 +1713,9 @@ The proof does not cover the following points.
   exact answer can exist.
 - *The translation of the Rust code.* @sec-float trusts Charon and the fork `michaeljancsy/aeneas` of Aeneas to
   translate the Rust code faithfully, rustc to compile it without a fused multiply-add or a change of the order of the
-  operations, and PyO3 to pass the arrays. The vendored part of lean-ieee754 is not reviewed by its authors as a
-  release.
+  operations, and PyO3 to pass the arrays. The Lean library of the fork is vendored in `proofs/vendor/aeneas`, and CI
+  checks that its files are those of the fork at the commit in the appendix. The vendored parts of lean-ieee754 and
+  of the fork are not reviewed by their authors as a release.
 - *Ties of the lowest bin.* When two allowed bins reach the lowest robust score, the kernel returns the first
   (Definition 5). Theorems 2 and 3 allow any bin $beta_i$ at the minimum, and the value $d_i$ does not depend on the
   choice. Theorem 21 (a) proves that the bins of the kernel flip the prediction.
@@ -1828,9 +1829,10 @@ the versions, the expected output and a table from each statement to its Lean na
   inset: 5pt,
   [*Item*], [*Value*],
   [Repository], [`https://github.com/johnny-godoy/EBaMl`],
-  [Lean sources checked at commit], [`c0240c2c2879f1e91a48549c54e9501fb18cb3e5`],
+  [Lean sources checked at commit], [`f76b6a9d8acb36c4f2be825d8a63de55f57cfe2a`],
   [Lean], [`leanprover/lean4:v4.35.0` (commit `eb6cafb7290e`)],
   [Mathlib], [tag `v4.35.0` (commit `56a005855ea17e0b0958f73ec801ae140b0a1679`)],
+  [Aeneas], [fork `michaeljancsy/aeneas`, commit `5433b0974205f917f8393ea8c03d9683d9e464e3`, Lean library vendored],
   [Typst], [`0.15.1`],
 )
 
@@ -1854,7 +1856,7 @@ the Rust statements. The Rust kernels are in `rust/kernels/src/lib.rs`. The func
 # install elan, then restart the shell
 curl https://elan.lean-lang.org/elan-init.sh -sSf | sh
 git clone https://github.com/johnny-godoy/EBaMl && cd EBaMl
-git checkout c0240c2c2879f1e91a48549c54e9501fb18cb3e5
+git checkout f76b6a9d8acb36c4f2be825d8a63de55f57cfe2a
 cd proofs
 lake exe cache get        # download the compiled Mathlib
 lake build                # check every proof
