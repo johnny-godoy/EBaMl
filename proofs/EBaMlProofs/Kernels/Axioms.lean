@@ -4,6 +4,7 @@ import EBaMlProofs.Kernels.StableSort
 import EBaMlProofs.Kernels.FeatureValues
 import EBaMlProofs.Kernels.ThresholdSearch
 import EBaMlProofs.Kernels.ThresholdCertified
+import EBaMlProofs.Kernels.SmallestMargin
 
 /-!
 # Axiom check
@@ -24,3 +25,7 @@ for each is only `propext`, `Classical.choice` and `Quot.sound`.
 #print axioms EBaMlProofs.Kernels.ThresholdCertified.rust_no_change
 #print axioms EBaMlProofs.Kernels.ThresholdCertified.rust_sufficient
 #print axioms EBaMlProofs.Kernels.ThresholdCertified.rust_no_sufficient
+#print axioms EBaMlProofs.Kernels.ThresholdCertified.rust_minimum
+#print axioms EBaMlProofs.LocalExplanations.SeveralMargins.smallest_inside
+#print axioms EBaMlProofs.LocalExplanations.SeveralMargins.smallest_class
+#print axioms EBaMlProofs.Kernels.SmallestMargin.smallest_margin_spec

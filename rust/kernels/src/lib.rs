@@ -392,9 +392,36 @@ pub fn threshold_search(
     }
 }
 
+/// The choice of kernel K5 among the answers of K3 for the margins of a decision.
+pub struct MarginChoice {
+    /// Whether some margin has an answer.
+    pub found: bool,
+    /// The first margin with the fewest changes, or `0` if no margin has an answer.
+    pub margin: usize,
+    /// Whether the answer of every margin is certified.
+    pub certified: bool,
+}
+
+/// Kernel K5: chooses the first margin whose answer has the fewest changes, among the `found` margins, and tests that
+/// the answer of every margin is certified. The loop runs from the last margin to the first, and a margin replaces the
+/// choice when its count is at most the count of the choice, so the first margin wins on a tie.
+pub fn smallest_margin(found: &[bool], counts: &[usize], certified: &[bool], margin_count: usize) -> MarginChoice {
+    let mut choice = MarginChoice { found: false, margin: 0, certified: true };
+    let mut margin = margin_count;
+    while margin > 0 {
+        margin -= 1;
+        if found[margin] && (!choice.found || counts[margin] <= counts[choice.margin]) {
+            choice.found = true;
+            choice.margin = margin;
+        }
+        choice.certified = choice.certified && certified[margin];
+    }
+    choice
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{group_starts, robust_scores, sort_descending, threshold_search};
+    use super::{group_starts, robust_scores, smallest_margin, sort_descending, threshold_search};
 
     #[test]
     fn the_sort_puts_the_largest_key_first_and_keeps_the_order_of_ties() {
@@ -548,5 +575,20 @@ mod tests {
         assert!(!search.found);
         assert_eq!(search.count, 0);
         assert!(search.certified);
+    }
+
+    #[test]
+    fn the_choice_of_the_margin_takes_the_fewest_changes_and_the_first_margin_on_a_tie() {
+        let choice = smallest_margin(&[true, false, true, true], &[3, 1, 2, 2], &[true, true, true, true], 4);
+        assert!(choice.found && choice.certified);
+        assert_eq!(choice.margin, 2);
+    }
+
+    #[test]
+    fn the_choice_of_the_margin_is_certified_only_if_every_margin_is_certified() {
+        let choice = smallest_margin(&[true, false], &[1, 0], &[true, false], 2);
+        assert!(choice.found && !choice.certified);
+        let none = smallest_margin(&[false, false], &[0, 0], &[true, true], 2);
+        assert!(!none.found && none.certified);
     }
 }

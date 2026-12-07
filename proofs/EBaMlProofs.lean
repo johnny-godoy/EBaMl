@@ -17,6 +17,7 @@ import EBaMlProofs.LocalExplanations.FloatValues
 import EBaMlProofs.LocalExplanations.FloatSearch
 import EBaMlProofs.LocalExplanations.ThresholdModel
 import EBaMlProofs.LocalExplanations.ThresholdGap
+import EBaMlProofs.LocalExplanations.SeveralMargins
 import EBaMlProofs.LocalExplanations.Axioms
 import EBaMlProofs.Recourse.Plans
 import EBaMlProofs.Recourse.Counterfactual
@@ -40,3 +41,4 @@ import EBaMlProofs.Kernels.FeatureValues
 import EBaMlProofs.Kernels.ThresholdSearch
 import EBaMlProofs.Kernels.ThresholdCertified
 import EBaMlProofs.Kernels.Axioms
+import EBaMlProofs.Kernels.SmallestMargin
