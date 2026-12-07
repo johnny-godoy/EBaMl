@@ -58,6 +58,11 @@ term per feature.
   half a unit in the last place of the result. The proof needs finite inputs, and the explanation rejects a model
   with a NaN or an infinite score.
 
+- **The stable sort of the kernels.** The Rust kernels sort features from the largest key to the smallest with the
+  Rust function `sort_descending`, because Aeneas does not translate the sorts of the standard library. A Lean proof
+  shows that it never fails and that, for finite keys, it gives the stable merge sort of Lean: the order of
+  `sorted(..., reverse=True)`, with equal keys in their order. No Python function calls it yet.
+
 Both claims of the first two items come from one abstract result. Sort numbers from the largest to the smallest, and add them until the sum
 passes a threshold. The number of terms that this takes is the smallest number of terms of any set that passes the
 threshold. For the counterfactual, the numbers are the *drops* of the features. For the sufficient reason, they are
@@ -65,7 +70,7 @@ the *gains*.
 
 ## What is not proved
 
-- Floating point, except the robust scores. The other claims work over the real numbers. A rounding error can
+- Floating point, except the robust scores and the sort. The other claims work over the real numbers. A rounding error can
   change the order of two nearly equal values, or the sign of a margin that is nearly zero.
 - The translation of the Rust code. Charon and a fork of Aeneas translate it to Lean, and the proof trusts them,
   rustc and the binding of PyO3.
