@@ -26,12 +26,16 @@ class MinimalityStatus(enum.StrEnum):
     UNPROVED
         A covering problem. The search found a set, but it did not prove that the set is the smallest. A smaller set may
         exist.
+    FLOAT_NEAR_TIE
+        A decision with one margin. A sum that the search tested is too close to the threshold for the floating-point
+        arithmetic to decide its side, so the set is the answer of the code, but no proof shows that it is the smallest.
     """
 
     SORTING_PROOF = "sorting_proof"
     SOLVER_PROOF = "solver_proof"
     AT_LOWER_BOUND = "at_lower_bound"
     UNPROVED = "unproved"
+    FLOAT_NEAR_TIE = "float_near_tie"
 
     @property
     def is_optimal(self) -> bool:
@@ -40,7 +44,7 @@ class MinimalityStatus(enum.StrEnum):
         Returns
         -------
         bool
-            False only for ``UNPROVED``.
+            False for ``UNPROVED`` and ``FLOAT_NEAR_TIE``.
 
         """
-        return self is not MinimalityStatus.UNPROVED
+        return self not in {MinimalityStatus.UNPROVED, MinimalityStatus.FLOAT_NEAR_TIE}

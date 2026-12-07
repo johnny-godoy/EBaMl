@@ -61,7 +61,12 @@ term per feature.
 - **The stable sort of the kernels.** The Rust kernels sort features from the largest key to the smallest with the
   Rust function `sort_descending`, because Aeneas does not translate the sorts of the standard library. A Lean proof
   shows that it never fails and that, for finite keys, it gives the stable merge sort of Lean: the order of
-  `sorted(..., reverse=True)`, with equal keys in their order. No Python function calls it yet.
+  `sorted(..., reverse=True)`, with equal keys in their order.
+- **The threshold search in floating point.** `_counterfactual` and `_sufficient_reason` run as compiled Rust code
+  (kernels K3 and K4). The kernel checks that each sum that it tests is clear of the threshold by a tolerance that
+  covers the rounding errors of the run. A Lean proof shows that a certified answer is the exact minimum change or the
+  exact minimum sufficient reason of the model. Such an answer has the status `SORTING_PROOF`. An answer that is not
+  certified has the status `FLOAT_NEAR_TIE`, and no proof covers it.
 
 Both claims of the first two items come from one abstract result. Sort numbers from the largest to the smallest, and add them until the sum
 passes a threshold. The number of terms that this takes is the smallest number of terms of any set that passes the
@@ -70,8 +75,17 @@ the *gains*.
 
 ## What is not proved
 
-- Floating point, except the robust scores and the sort. The other claims work over the real numbers. A rounding error can
-  change the order of two nearly equal values, or the sign of a margin that is nearly zero.
+- Floating point, except the robust scores, the sort and the threshold search. The other claims work over the real
+  numbers. A rounding error can change the order of two nearly equal values, or the sign of a margin that is nearly
+  zero.
+- An answer of the threshold search that is not certified (`FLOAT_NEAR_TIE`). If the search finds no answer and does
+  not certify it, the code reports no answer, although an exact answer can exist.
+- The rounded inputs of a margin of a regressor or a multiclass classifier. The code rounds the offset `b - t` and
+  the differences of the scores of two classes before the threshold search, and the proof covers the model with
+  these rounded numbers. For a classifier with one output the inputs are exact.
+- The size of the numbers of the threshold search. The proof assumes that no number of the run is larger than
+  `2^1000`. The code rejects inputs larger than `2^900`, which keeps the run below `2^1000` for any realistic number
+  of features, but Lean does not check this step.
 - The translation of the Rust code. Charon and a fork of Aeneas translate it to Lean, and the proof trusts them,
   rustc and the binding of PyO3.
 - Ties between bins. The proof allows any bin at the minimum, and the code takes the first.
@@ -180,7 +194,7 @@ this bound.
 | `Counterfactual.new_decision` | The other class. | The other decision. | The new predicted class. |
 | `Counterfactual.new_output` | The probability of the new class. | The new predicted value. | The probability of the new class. |
 | `SufficientReason.guaranteed_margin` | The worst case of the margin. | The worst case of the margin. | The smallest worst case over the margins. |
-| `SufficientReason.minimality` | Always `SORTING_PROOF`. | `SORTING_PROOF` for one margin. | See the solver. |
+| `SufficientReason.minimality` | `SORTING_PROOF`, or `FLOAT_NEAR_TIE` at a near tie. | `SORTING_PROOF` or `FLOAT_NEAR_TIE` for one margin. | See the solver. |
 | `SufficientReason.lower_bound`, `Counterfactual.cost_lower_bound` (with equal costs of 1) | The size of the set. | The size of the set for one margin, else the bound of the LP. | The bound of the LP for a covering problem. |
 
 ## How the proof is checked
