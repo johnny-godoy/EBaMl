@@ -19,9 +19,9 @@ TRANSLATION = PROOFS / "Rust.lean"
 STUB = ROOT / "src" / "ebaml" / "core" / "_kernels.pyi"
 BINDING = ROOT / "src" / "ebaml" / "core" / "kernels.py"
 # The kernels that Python calls. A new kernel needs a row here, so that a reviewer sees each new crossing.
-CALLED = frozenset({"group_starts"})
+CALLED = frozenset({"group_starts", "robust_scores"})
 _PUBLIC_FUNCTION = re.compile(r"^pub fn (\w+)\(", re.MULTILINE)
-_PYFUNCTION = re.compile(r"#\[pyfunction\]\s*fn (\w+)\(")
+_PYFUNCTION = re.compile(r"#\[pyfunction\]\s*fn (\w+)(?:<[^>]*>)?\(")
 _KERNEL_CALL = re.compile(r"ebaml_kernels::(\w+)\(")
 
 

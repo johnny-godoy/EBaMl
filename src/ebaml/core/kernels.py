@@ -33,3 +33,45 @@ def group_starts(score_rows: npt.NDArray[np.float64], threshold: float) -> list[
 
     """
     return _kernels.group_starts(np.asarray(score_rows, dtype=np.float64), threshold)
+
+
+def robust_scores(
+    scores: npt.NDArray[np.float64],
+    deviations: npt.NDArray[np.float64],
+    sign: int,
+    z: float,
+    *,
+    towards_outcome: bool,
+) -> npt.NDArray[np.float64]:
+    """Run kernel K2: the score of each bin in the direction of the outcome, moved by ``z`` standard deviations.
+
+    The score of a bin is ``sign * score - z * deviation`` with ``towards_outcome``, and ``sign * score + z *
+    deviation`` without it. The refinement theorem ``robust_scores_spec`` covers every pair of arrays of one length,
+    and ``robustScore_float_error`` bounds the error of each score by two roundings.
+
+    Parameters
+    ----------
+    scores: npt.NDArray[np.float64]
+        The score of each bin.
+    deviations: npt.NDArray[np.float64]
+        The standard deviation of the score of each bin.
+    sign: int
+        ``1`` if the outcome is the positive class, ``-1`` otherwise.
+    z: float
+        The number of standard deviations.
+    towards_outcome: bool
+        Lower the scores (what is guaranteed) instead of raising them.
+
+    Returns
+    -------
+    npt.NDArray[np.float64]
+        The robust score of each bin.
+
+    """
+    return _kernels.robust_scores(
+        np.asarray(scores, dtype=np.float64),
+        np.asarray(deviations, dtype=np.float64),
+        float(sign),
+        z,
+        towards_outcome,
+    )

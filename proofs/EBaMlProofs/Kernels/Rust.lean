@@ -21,7 +21,7 @@ set_option maxRecDepth 2048
 namespace ebaml_kernels
 
 /-- [ebaml_kernels::rows_close]: loop 0:
-    Source: 'rust/kernels/src/lib.rs', lines 23:4-32:5
+    Source: 'rust/kernels/src/lib.rs', lines 27:4-36:5
     Visibility: public -/
 @[rust_loop]
 def rows_close_loop
@@ -50,7 +50,7 @@ def rows_close_loop
 partial_fixpoint
 
 /-- [ebaml_kernels::rows_close]:
-    Source: 'rust/kernels/src/lib.rs', lines 18:0-34:1
+    Source: 'rust/kernels/src/lib.rs', lines 22:0-38:1
     Visibility: public -/
 def rows_close
   (scores : Slice Float) (width : Std.Usize) (anchor : Std.Usize)
@@ -62,7 +62,7 @@ def rows_close
   rows_close_loop scores width threshold anchor_start row_start true 0#usize
 
 /-- [ebaml_kernels::group_starts]: loop 0:
-    Source: 'rust/kernels/src/lib.rs', lines 45:4-51:5
+    Source: 'rust/kernels/src/lib.rs', lines 49:4-55:5
     Visibility: public -/
 @[rust_loop]
 def group_starts_loop
@@ -86,7 +86,7 @@ def group_starts_loop
 partial_fixpoint
 
 /-- [ebaml_kernels::group_starts]:
-    Source: 'rust/kernels/src/lib.rs', lines 37:0-53:1
+    Source: 'rust/kernels/src/lib.rs', lines 41:0-57:1
     Visibility: public -/
 def group_starts
   (scores : Slice Float) (bin_count : Std.Usize) (width : Std.Usize)
@@ -98,5 +98,51 @@ def group_starts
   else
     let starts ← alloc.vec.Vec.push (alloc.vec.Vec.new Std.Usize) 0#usize
     group_starts_loop scores bin_count width threshold starts 0#usize 1#usize
+
+/-- [ebaml_kernels::robust_score]:
+    Source: 'rust/kernels/src/lib.rs', lines 61:0-69:1
+    Visibility: public -/
+def robust_score
+  (sign : Float) (z : Float) (towards_outcome : Bool) (score : Float)
+  (deviation : Float) :
+  Result Float
+  := do
+  if towards_outcome
+  then ok (Float.sub (Float.mul sign score) (Float.mul z deviation))
+  else ok (Float.add (Float.mul sign score) (Float.mul z deviation))
+
+/-- [ebaml_kernels::robust_scores]: loop 0:
+    Source: 'rust/kernels/src/lib.rs', lines 82:4-85:5
+    Visibility: public -/
+@[rust_loop]
+def robust_scores_loop
+  (scores : Slice Float) (deviations : Slice Float) (bin_count : Std.Usize)
+  (sign : Float) (z : Float) (towards_outcome : Bool)
+  (robust : alloc.vec.Vec Float) (bin : Std.Usize) :
+  Result (alloc.vec.Vec Float)
+  := do
+  if bin < bin_count
+  then
+    let fl ← Slice.index_usize scores bin
+    let fl1 ← Slice.index_usize deviations bin
+    let fl2 ← robust_score sign z towards_outcome fl fl1
+    let robust1 ← alloc.vec.Vec.push robust fl2
+    let bin1 ← bin + 1#usize
+    robust_scores_loop scores deviations bin_count sign z towards_outcome
+      robust1 bin1
+  else ok robust
+partial_fixpoint
+
+/-- [ebaml_kernels::robust_scores]:
+    Source: 'rust/kernels/src/lib.rs', lines 72:0-87:1
+    Visibility: public -/
+def robust_scores
+  (scores : Slice Float) (deviations : Slice Float) (bin_count : Std.Usize)
+  (sign : Float) (z : Float) (towards_outcome : Bool) :
+  Result (alloc.vec.Vec Float)
+  := do
+  let robust := alloc.vec.Vec.with_capacity Float bin_count
+  robust_scores_loop scores deviations bin_count sign z towards_outcome robust
+    0#usize
 
 end ebaml_kernels
