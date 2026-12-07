@@ -1119,12 +1119,135 @@ brute-force oracle of the tests does, visits at most $2^n$ sets. The code does n
   not empty, and $|G| >= 1 >= |R|$.
 ]
 
+= Floating-point refinement <sec-float>
+
+The results of the other sections work over the real numbers. This section covers one function of the code in
+floating point: the robust scores of `robust_scores` in `fact_features.py`, which move the score of each bin by $z$
+standard deviations. The code that runs is kernel K2, the Rust function `robust_scores` of `rust/kernels`. Charon and
+a fork of Aeneas @aeneas translate it to Lean. The proof links three levels: the Rust code, a Lean kernel at `Float`, and the
+same Lean kernel at $RR$, which is the model of @sec-model.
+
+#definition("the robust score", [
+  For numbers $epsilon$, $z$, $s$, $d$ of one type and a flag $T$, the robust score is $epsilon s - z d$ if $T$ holds and
+  $epsilon s + z d$ otherwise. The two products come first, then the difference or the sum. The robust scores of two
+  lists are the robust scores of their pairs, in order.
+], lean: ("proofs/kernels/EBaMlKernels/RobustScores.lean", "EBaMlKernels.RobustScores.robustScore", "EBaMlKernels.RobustScores.robustScores"))
+
+#lemma("the scores at R", [
+  At $RR$, with the sign $epsilon$ of the logit, $s = s_i (v)$ and $d = sigma_i (v)$, the robust score with $T$ is the guaranteed
+  score $g_i (v)$, and without $T$ it is the pessimistic score $p_i (v)$. The sign $epsilon$ is $1$ or $-1$.
+], lean: ("EBaMlProofs/LocalExplanations/RobustScores.lean", "RobustScores.robustScore_real_g", "RobustScores.robustScore_real_p", "RobustScores.eps_cases"))
+
+#proof[
+  #qed[the definitions of $t_i$, $p_i$ and $g_i$ in @sec-model, and the definition of $epsilon$]
+]
+
+In the rest of this section, $v(a) = x$ says that the `Float` value $a$ is finite with the real value $x$, $"rd"$ is
+the rounding to the nearest binary64 number with ties to even, and $q(x)$ is the unit in the last place of binary64 at
+$x$. The library lean-ieee754 @leanieee754 proves that the sum, the difference and the product of two finite `Float`
+values round the exact result with $"rd"$ when it is below the overflow threshold of binary64
+(`FP.Native.float_add_equiv`, `float_sub_equiv`, `float_mul_equiv`).
+
+#lemma("finite values", [
+  If $v(a) = x$, then $|x|$ is below the overflow threshold, and $"rd"(x) = x$.
+], lean: ("EBaMlProofs/GraphSimplification/FloatOrder.lean", "FloatOrder.abs_lt_overflow_of_representable", "FloatOrder.representable_of_floatValue"))
+
+#proof[
+  #step(1, "1", [$x = m 2^e$ with $|m| < 2^53$ and $e <= 1023 - 52$, so $|x| <= (2^53 - 1) 2^(971)$, which is below
+    $(2^53 - 1/2) 2^(971)$.])
+  #step(1, "2", qed[$chevron.l 1 chevron.r 1$, and the exactness of $"rd"$ on binary64 numbers])
+]
+
+#theorem("the value at Float", [
+  Let $v(epsilon') = epsilon in {1, -1}$, $v(z') = z$, $v(s') = s$ and $v(d') = d$. Let $|z d|$ and
+  $|epsilon s plus.minus "rd"(z d)|$ be below the overflow threshold, with $-$ if $T$ holds and $+$ otherwise. Then
+  the robust score of $epsilon'$, $z'$, $s'$, $d'$ at `Float` has the value $"rd"(epsilon s plus.minus "rd"(z d))$.
+], lean: ("EBaMlProofs/LocalExplanations/RobustScores.lean", "RobustScores.sign_mul_value", "RobustScores.robustScore_float_value"))
+
+#proof[
+  #step(1, "1", [$epsilon s$ is $s$ or $-s$, which is a binary64 number, so $v(epsilon' s') = epsilon s$ by Lemma 21.])
+  #step(1, "2", [$v(z' d') = "rd"(z d)$ by the product theorem of lean-ieee754.])
+  #step(1, "3", qed[$chevron.l 1 chevron.r 1$, $chevron.l 1 chevron.r 2$ and the sum or difference theorem of lean-ieee754])
+]
+
+#theorem("the error bound", [
+  Under the hypotheses of Theorem 13, let $r$ be the value of the robust score at `Float`, let $R$ be the robust score
+  of $epsilon$, $z$, $s$, $d$ at $RR$, and let $c = epsilon s plus.minus "rd"(z d)$. Then
+  (a) $|r - R| <= q(z d) \/ 2 + q(c) \/ 2$, and
+  (b) $|r - R| <= u (|z d| + |c|) + eta$, with $u = 2^(-53)$ and the smallest subnormal $eta = 2^(-1074)$.
+], lean: ("EBaMlProofs/LocalExplanations/RobustScores.lean", "RobustScores.robustScore_float_error", "RobustScores.robustScore_float_mixed_error"))
+
+#proof[
+  #step(1, "1", [$r - R = ("rd"(c) - c) plus.minus ("rd"(z d) - z d)$ by Theorem 13.])
+  #step(1, "2", [(a) holds: each rounding error is at most half a unit in the last place
+    (lean-ieee754, `roundFinite_abs_error`).])
+  #step(1, "3", [(b) holds: each rounding error is at most $u |x| + eta \/ 2$ (lean-ieee754,
+    `roundFinite_mixed_error`).])
+  #step(1, "4", qed[$chevron.l 1 chevron.r 1$ to $chevron.l 1 chevron.r 3$])
+]
+
+The Rust function `robust_scores` reads two slices of `f64` and returns a `Vec<f64>`. Aeneas translates it to a Lean
+function in the monad `Result`, in which each overflow of a `usize`, each index out of bounds and each failed
+`Vec.push` is a failure, and it maps `f64` to `Float`. A triple $f space {x => P(x)}$ says that $f$ does not fail and
+that its value $x$ satisfies $P$.
+
+#theorem("the Rust code", [
+  Let the slices $S$ and $D$ hold at least $n$ values. Then the translation of `robust_scores` $(S, D, n, epsilon', z',
+  T)$ does not fail, and its value is the list of the robust scores of $S_k$ and $D_k$ at `Float`, for $k = 0, ...,
+  n - 1$. If $S$ and $D$ hold exactly $n$ values, the value is the list of the robust scores of $S$ and $D$.
+], lean: ("EBaMlProofs/Kernels/RobustScores.lean", "Kernels.RobustScores.robust_scores_spec", "Kernels.RobustScores.robust_scores_eq"))
+
+#proof[
+  #step(1, "1", [`robust_score` returns the robust score of Definition 3: the translation computes the same `Float`
+    products, then the same difference or sum. (`robust_score_spec`)])
+  #step(1, "2", [The loop, from bin $b$ on, appends the robust scores of the bins $b$ to $n - 1$ to the vector, and it
+    does not fail. The proof is by induction on $n - b$. Each index is below $n$, and the invariant "the vector has $b$
+    values" keeps each `Vec.push` below the largest `usize`. (`robust_scores_loop_spec`)])
+  #step(1, "3", qed[$chevron.l 1 chevron.r 2$ with $b = 0$ and an empty vector, and the definition of the robust
+    scores of two lists])
+]
+
+#corollary("the error bound of the Rust code", [
+  Under the hypotheses of Theorems 13 and 15 for each bin, the value of the translation of `robust_scores` has $n$
+  values, and each satisfies the bound (a) of Theorem 14.
+], lean: ("EBaMlProofs/Kernels/RobustScores.lean", "Kernels.RobustScores.rust_robust_scores_error"))
+
+#proof[
+  #qed[Theorem 15, which makes each value the robust score at `Float`, and Theorem 14]
+]
+
+The table links each symbol of this section to the code.
+
+#table(
+  columns: (auto, 1fr, 1fr),
+  stroke: 0.4pt + luma(160),
+  inset: 5pt,
+  [*Symbol*], [*Lean*], [*Code*],
+  [$epsilon'$, $epsilon$], [`sign`, `signValue`], [`sign` of `robust_scores` (Rust and Python)],
+  [$z'$, $z$], [`z`, `zValue`], [`z`],
+  [$s'$, $d'$], [`score`, `deviation`], [`Feature.scores`, `Feature.stds` of one bin],
+  [$T$], [`towardsOutcome`], [`towards_outcome`],
+  [$n$], [`bin_count`], [the length of the arrays (`rust/binding`)],
+  [robust scores], [`robustScores`], [`ebaml_kernels::robust_scores`, `ebaml.core.kernels.robust_scores`],
+)
+
+The kernel does not read the masks of the bins, which stay Booleans in Python. After the kernel returns, the Python
+function puts $infinity$ at each bin outside its mask (`Feature.plausible` or `Feature.reachable`), so the masks take no
+part in the arithmetic. The function `read_features` rejects a graph with a value that is not finite, so the
+hypotheses $v(s') = s$ and $v(d') = d$ hold for every call. The overflow hypotheses hold when $|s|$ and $|z d|$ are
+below $8 dot 10^(307)$.
+
 = Limits <sec-limits>
 
 The proof does not cover the following points.
 
-- *Floating point.* The proof works over the real numbers. The code uses 64-bit floating point. A rounding error
-  can change the order of two nearly equal values, or the sign of a margin that is nearly zero.
+- *Floating point.* The proof works over the real numbers, except the robust scores of @sec-float. The code uses
+  64-bit floating point. A rounding error can change the order of two nearly equal values, or the sign of a margin
+  that is nearly zero.
+- *The translation of the Rust code.* @sec-float trusts Charon and the fork `michaeljancsy/aeneas` of Aeneas to
+  translate the Rust code faithfully, rustc to compile it without a fused multiply-add or a change of the order of the
+  operations, and PyO3 to pass the arrays. The vendored part of lean-ieee754 is not reviewed by its authors as a
+  release.
 - *Ties in `np.argmin`.* When two bins reach the minimum of $p_i$, `np.argmin` returns the first. The proof allows
   any bin $beta_i$ at the minimum, and the value $d_i$ does not depend on the choice. The size of the answer is the
   same, but the named bin may differ. The proof does not model which one.
@@ -1201,7 +1324,9 @@ The Lean 4 library in `proofs/` states each lemma, theorem and corollary of @sec
 holds the model and the two theorems, the file `EBaMlProofs/LocalExplanations/Covering.lean` holds the problem of several
 margins, the file `EBaMlProofs/LocalExplanations/Regressor.lean` holds the shift and the answer "inside", and the file
 `EBaMlProofs/LocalExplanations/Multiclass.lean` holds the models of the rivals, and the file
-`EBaMlProofs/LocalExplanations/Hardness.lean` holds the reduction from Set Cover. The file `EBaMlProofs/LocalExplanations/Axioms.lean` prints the
+`EBaMlProofs/LocalExplanations/Hardness.lean` holds the reduction from Set Cover. The file
+`EBaMlProofs/LocalExplanations/RobustScores.lean` holds the robust scores at $RR$ and at `Float`, and the file
+`EBaMlProofs/Kernels/RobustScores.lean` holds the refinement of the Rust code of @sec-float. The file `EBaMlProofs/LocalExplanations/Axioms.lean` prints the
 axioms of the main theorems. The proof has no `sorry`, no `admit` and no new `axiom`. The files
 `EBaMlProofs/Recourse/Reduction.lean` and `EBaMlProofs/Recourse/Bounds.lean` hold the statements of @sec-solvers,
 and `EBaMlProofs/Recourse/Axioms.lean` prints their axioms.
@@ -1228,7 +1353,7 @@ the versions, the expected output and a table from each statement to its Lean na
   inset: 5pt,
   [*Item*], [*Value*],
   [Repository], [`https://github.com/johnny-godoy/EBaMl`],
-  [Lean sources checked at commit], [`e805966b02871b1d90d1e7557d1c91cd67dd5640`],
+  [Lean sources checked at commit], [`71b4065a71b3d6ea299842077bf443f702ab739d`],
   [Lean], [`leanprover/lean4:v4.35.0` (commit `eb6cafb7290e`)],
   [Mathlib], [tag `v4.35.0` (commit `56a005855ea17e0b0958f73ec801ae140b0a1679`)],
   [Typst], [`0.15.1`],
@@ -1237,7 +1362,10 @@ the versions, the expected output and a table from each statement to its Lean na
 The files in `proofs/EBaMlProofs/LocalExplanations/`, `proofs/lakefile.toml`, `proofs/lean-toolchain` and `proofs/lake-manifest.json`
 are the same at the commit above and at the commit of this paper. The Lean files of Lemmas 15 to 17 and Corollary 5,
 `proofs/EBaMlProofs/Recourse/Reduction.lean` and `Bounds.lean`, were checked at the commit
-`19f6851f899812027abbe1fb3aa2186bfa8b5fd9`, and the recourse paper prints their axioms. The functions of @sec-model are in
+`19f6851f899812027abbe1fb3aa2186bfa8b5fd9`, and the recourse paper prints their axioms. The Lean files of @sec-float are `proofs/kernels/EBaMlKernels/RobustScores.lean`,
+`proofs/EBaMlProofs/LocalExplanations/RobustScores.lean`, `proofs/EBaMlProofs/Kernels/RobustScores.lean` and the
+translation `proofs/EBaMlProofs/Kernels/Rust.lean`, and `proofs/EBaMlProofs/Kernels/Axioms.lean` prints the axioms of
+the Rust statements. The Rust kernel is in `rust/kernels/src/lib.rs`. The functions of @sec-model are in
 `src/ebaml/local/facts.py`, `fact_features.py`, `counterfactuals.py`, `sufficient_reasons.py`,
 `completions.py` and `recourse.py`. Read the paper together with the version of those files at the commit of this paper.
 
@@ -1247,7 +1375,7 @@ are the same at the commit above and at the commit of this paper. The Lean files
 # install elan, then restart the shell
 curl https://elan.lean-lang.org/elan-init.sh -sSf | sh
 git clone https://github.com/johnny-godoy/EBaMl && cd EBaMl
-git checkout e805966b02871b1d90d1e7557d1c91cd67dd5640
+git checkout 71b4065a71b3d6ea299842077bf443f702ab739d
 cd proofs
 lake exe cache get        # download the compiled Mathlib
 lake build                # check every proof
@@ -1261,59 +1389,74 @@ This takes tens of minutes, and the result is the same.
 with `error`. The file `Axioms.lean` prints these lines, in this order:
 
 ```text
-info: EBaMlProofs/LocalExplanations/Axioms.lean:13:0: 'EBaMlProofs.LocalExplanations.Greedy.threshold_minimal' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:14:0: 'EBaMlProofs.LocalExplanations.Model.min_change' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:15:0: 'EBaMlProofs.LocalExplanations.Model.min_change_none' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:16:0: 'EBaMlProofs.LocalExplanations.Model.chosen_bin_differs' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:17:0: 'EBaMlProofs.LocalExplanations.Model.min_sufficient_reason' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:18:0: 'EBaMlProofs.LocalExplanations.Model.min_sufficient_reason_none' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:19:0: 'EBaMlProofs.LocalExplanations.Model.shift_eps' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:20:0: 'EBaMlProofs.LocalExplanations.Model.shift_margin_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:21:0: 'EBaMlProofs.LocalExplanations.Model.shift_robustMargin_neg_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:22:0: 'EBaMlProofs.LocalExplanations.Model.canFlipInside_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:23:0: 'EBaMlProofs.LocalExplanations.Model.min_change_inside' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:24:0: 'EBaMlProofs.LocalExplanations.Model.min_change_inside_none' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:25:0: 'EBaMlProofs.LocalExplanations.problemOfModels_sufficient' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:26:0: 'EBaMlProofs.LocalExplanations.Covering.Problem.sufficient_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:27:0: 'EBaMlProofs.LocalExplanations.Covering.Problem.prune_minimal' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:28:0: 'EBaMlProofs.LocalExplanations.Covering.Problem.exact_minimum' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:29:0: 'EBaMlProofs.LocalExplanations.Covering.Problem.card_search_space' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:30:0: 'EBaMlProofs.LocalExplanations.Covering.Problem.minimum_of_card_le_one' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:31:0: 'EBaMlProofs.LocalExplanations.Multiclass.logit_marginModel' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:32:0: 'EBaMlProofs.LocalExplanations.Multiclass.winner_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:33:0: 'EBaMlProofs.LocalExplanations.Multiclass.marginModel_eps' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:34:0: 'EBaMlProofs.LocalExplanations.Multiclass.canFlipClass_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:35:0: 'EBaMlProofs.LocalExplanations.Multiclass.min_change_class' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:36:0: 'EBaMlProofs.LocalExplanations.Multiclass.min_change_class_none' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:37:0: 'EBaMlProofs.LocalExplanations.Multiclass.sufficient_class_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:38:0: 'EBaMlProofs.LocalExplanations.sd_sum_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:39:0: 'EBaMlProofs.LocalExplanations.Hardness.SetCover.half_lt_sum_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:40:0: 'EBaMlProofs.LocalExplanations.Hardness.SetCover.sufficient_iff_cover' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:41:0: 'EBaMlProofs.LocalExplanations.Hardness.SetCover.min_size_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:42:0: 'EBaMlProofs.LocalExplanations.Hardness.sufficient_of_shape' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:43:0: 'EBaMlProofs.LocalExplanations.Hardness.sufficient_reason_iff_cover' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:44:0: 'EBaMlProofs.LocalExplanations.Hardness.SetCover.isOptimum_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:45:0: 'EBaMlProofs.LocalExplanations.Hardness.SetCover.isApprox_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:46:0: 'EBaMlProofs.LocalExplanations.Hardness.multiclass_isOptimum_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:47:0: 'EBaMlProofs.LocalExplanations.Hardness.multiclass_isApprox_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:48:0: 'EBaMlProofs.LocalExplanations.Model.canFlipOn_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:49:0: 'EBaMlProofs.LocalExplanations.Model.min_changeOn' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:50:0: 'EBaMlProofs.LocalExplanations.Model.min_changeOn_none' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:51:0: 'EBaMlProofs.LocalExplanations.Model.chosen_bin_differsOn' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:52:0: 'EBaMlProofs.LocalExplanations.Model.dropOn_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:53:0: 'EBaMlProofs.LocalExplanations.Model.canFlipOn_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:54:0: 'EBaMlProofs.LocalExplanations.Model.dropOn_P' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:55:0: 'EBaMlProofs.LocalExplanations.Model.canFlipOn_P' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:56:0: 'EBaMlProofs.LocalExplanations.Model.isLowest_beta' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:57:0: 'EBaMlProofs.LocalExplanations.Model.canFlip_of_canFlipOn' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:58:0: 'EBaMlProofs.LocalExplanations.Model.canFlipInsideOn_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:59:0: 'EBaMlProofs.LocalExplanations.Model.min_change_insideOn' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:60:0: 'EBaMlProofs.LocalExplanations.Model.min_change_insideOn_none' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:61:0: 'EBaMlProofs.LocalExplanations.Model.canFlipInsideOn_P' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:62:0: 'EBaMlProofs.LocalExplanations.Multiclass.canFlipClassOn_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:63:0: 'EBaMlProofs.LocalExplanations.Multiclass.min_change_classOn' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:64:0: 'EBaMlProofs.LocalExplanations.Multiclass.min_change_classOn_none' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:65:0: 'EBaMlProofs.LocalExplanations.Multiclass.canFlipClassOn_P' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:15:0: 'EBaMlProofs.LocalExplanations.Greedy.threshold_minimal' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:16:0: 'EBaMlProofs.LocalExplanations.Model.min_change' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:17:0: 'EBaMlProofs.LocalExplanations.Model.min_change_none' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:18:0: 'EBaMlProofs.LocalExplanations.Model.chosen_bin_differs' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:19:0: 'EBaMlProofs.LocalExplanations.Model.min_sufficient_reason' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:20:0: 'EBaMlProofs.LocalExplanations.Model.min_sufficient_reason_none' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:21:0: 'EBaMlProofs.LocalExplanations.Model.shift_eps' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:22:0: 'EBaMlProofs.LocalExplanations.Model.shift_margin_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:23:0: 'EBaMlProofs.LocalExplanations.Model.shift_robustMargin_neg_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:24:0: 'EBaMlProofs.LocalExplanations.Model.canFlipInside_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:25:0: 'EBaMlProofs.LocalExplanations.Model.min_change_inside' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:26:0: 'EBaMlProofs.LocalExplanations.Model.min_change_inside_none' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:27:0: 'EBaMlProofs.LocalExplanations.problemOfModels_sufficient' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:28:0: 'EBaMlProofs.LocalExplanations.Covering.Problem.sufficient_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:29:0: 'EBaMlProofs.LocalExplanations.Covering.Problem.prune_minimal' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:30:0: 'EBaMlProofs.LocalExplanations.Covering.Problem.exact_minimum' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:31:0: 'EBaMlProofs.LocalExplanations.Covering.Problem.card_search_space' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:32:0: 'EBaMlProofs.LocalExplanations.Covering.Problem.minimum_of_card_le_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:33:0: 'EBaMlProofs.LocalExplanations.Multiclass.logit_marginModel' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:34:0: 'EBaMlProofs.LocalExplanations.Multiclass.winner_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:35:0: 'EBaMlProofs.LocalExplanations.Multiclass.marginModel_eps' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:36:0: 'EBaMlProofs.LocalExplanations.Multiclass.canFlipClass_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:37:0: 'EBaMlProofs.LocalExplanations.Multiclass.min_change_class' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:38:0: 'EBaMlProofs.LocalExplanations.Multiclass.min_change_class_none' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:39:0: 'EBaMlProofs.LocalExplanations.Multiclass.sufficient_class_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:40:0: 'EBaMlProofs.LocalExplanations.sd_sum_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:41:0: 'EBaMlProofs.LocalExplanations.Hardness.SetCover.half_lt_sum_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:42:0: 'EBaMlProofs.LocalExplanations.Hardness.SetCover.sufficient_iff_cover' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:43:0: 'EBaMlProofs.LocalExplanations.Hardness.SetCover.min_size_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:44:0: 'EBaMlProofs.LocalExplanations.Hardness.sufficient_of_shape' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:45:0: 'EBaMlProofs.LocalExplanations.Hardness.sufficient_reason_iff_cover' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:46:0: 'EBaMlProofs.LocalExplanations.Hardness.SetCover.isOptimum_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:47:0: 'EBaMlProofs.LocalExplanations.Hardness.SetCover.isApprox_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:48:0: 'EBaMlProofs.LocalExplanations.Hardness.multiclass_isOptimum_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:49:0: 'EBaMlProofs.LocalExplanations.Hardness.multiclass_isApprox_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:50:0: 'EBaMlProofs.LocalExplanations.Model.canFlipOn_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:51:0: 'EBaMlProofs.LocalExplanations.Model.min_changeOn' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:52:0: 'EBaMlProofs.LocalExplanations.Model.min_changeOn_none' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:53:0: 'EBaMlProofs.LocalExplanations.Model.chosen_bin_differsOn' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:54:0: 'EBaMlProofs.LocalExplanations.Model.dropOn_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:55:0: 'EBaMlProofs.LocalExplanations.Model.canFlipOn_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:56:0: 'EBaMlProofs.LocalExplanations.Model.dropOn_P' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:57:0: 'EBaMlProofs.LocalExplanations.Model.canFlipOn_P' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:58:0: 'EBaMlProofs.LocalExplanations.Model.isLowest_beta' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:59:0: 'EBaMlProofs.LocalExplanations.Model.canFlip_of_canFlipOn' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:60:0: 'EBaMlProofs.LocalExplanations.Model.canFlipInsideOn_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:61:0: 'EBaMlProofs.LocalExplanations.Model.min_change_insideOn' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:62:0: 'EBaMlProofs.LocalExplanations.Model.min_change_insideOn_none' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:63:0: 'EBaMlProofs.LocalExplanations.Model.canFlipInsideOn_P' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:64:0: 'EBaMlProofs.LocalExplanations.Multiclass.canFlipClassOn_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:65:0: 'EBaMlProofs.LocalExplanations.Multiclass.min_change_classOn' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:66:0: 'EBaMlProofs.LocalExplanations.Multiclass.min_change_classOn_none' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:67:0: 'EBaMlProofs.LocalExplanations.Multiclass.canFlipClassOn_P' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:68:0: 'FP.Native.float_add_equiv' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:69:0: 'FP.Native.float_mul_equiv' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:70:0: 'EBaMlProofs.GraphSimplification.FloatOrder.abs_lt_overflow_of_representable' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:71:0: 'EBaMlProofs.LocalExplanations.RobustScores.robustScore_real_g' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:72:0: 'EBaMlProofs.LocalExplanations.RobustScores.robustScore_real_p' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:73:0: 'EBaMlProofs.LocalExplanations.RobustScores.robustScore_float_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:74:0: 'EBaMlProofs.LocalExplanations.RobustScores.robustScore_float_error' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:75:0: 'EBaMlProofs.LocalExplanations.RobustScores.robustScore_float_mixed_error' depends on axioms: [propext, Classical.choice, Quot.sound]
+```
+
+The file `Kernels/Axioms.lean` prints these lines for the Rust statements of @sec-float:
+
+```text
+info: EBaMlProofs/Kernels/Axioms.lean:13:0: 'EBaMlProofs.Kernels.RobustScores.robust_scores_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:14:0: 'EBaMlProofs.Kernels.RobustScores.rust_robust_scores_error' depends on axioms: [propext, Classical.choice, Quot.sound]
 ```
 
 The build may print warnings that Mathlib modules are "designed for use with the module system". These warnings
@@ -1332,6 +1475,10 @@ stands for a Lean namespace:
 - `LE.` stands for `EBaMlProofs.LocalExplanations.`
 - `HD.` stands for `EBaMlProofs.LocalExplanations.Hardness.`
 - `RP.` stands for `EBaMlProofs.Recourse.Problem.`, in `proofs/EBaMlProofs/Recourse/`
+- `RS.` stands for `EBaMlProofs.LocalExplanations.RobustScores.`
+- `KRS.` stands for `EBaMlProofs.Kernels.RobustScores.`, in `proofs/EBaMlProofs/Kernels/`
+- `EK.` stands for `EBaMlKernels.RobustScores.`, in `proofs/kernels/EBaMlKernels/`
+- `FO.` stands for `EBaMlProofs.GraphSimplification.FloatOrder.`
 
 #table(
   columns: (auto, 1fr, auto),
@@ -1396,4 +1543,15 @@ stands for a Lean namespace:
     [`Model.lean`],
   [Theorem 12 (exact search)], [`Covering.exact_minimum`, `Covering.card_search_space`], [`Covering.lean`],
   [Corollary 6 (at most one feature)], [`Covering.minimum_of_card_le_one`], [`Covering.lean`],
+  [Definition 3 (the robust score)], [`EK.robustScore`, `EK.robustScores`], [`RobustScores.lean`],
+  [Lemma 20 (the scores at R)], [`RS.robustScore_real_g`, `RS.robustScore_real_p`, `RS.eps_cases`],
+    [`RobustScores.lean`],
+  [Lemma 21 (finite values)], [`FO.abs_lt_overflow_of_representable`, `FO.representable_of_floatValue`],
+    [`FloatOrder.lean`],
+  [Theorem 13 (the value at Float)], [`RS.sign_mul_value`, `RS.robustScore_float_value`], [`RobustScores.lean`],
+  [Theorem 14 (the error bound)], [`RS.robustScore_float_error`, `RS.robustScore_float_mixed_error`],
+    [`RobustScores.lean`],
+  [Theorem 15 (the Rust code)], [`KRS.robust_score_spec`, `KRS.robust_scores_loop_spec`, `KRS.robust_scores_spec`,
+    `KRS.robust_scores_eq`], [`Kernels/RobustScores.lean`],
+  [Corollary 7 (the error bound of the Rust code)], [`KRS.rust_robust_scores_error`], [`Kernels/RobustScores.lean`],
 )
