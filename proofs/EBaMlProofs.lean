@@ -4,6 +4,7 @@ import EBaMlProofs.LocalExplanations.Covering
 import EBaMlProofs.LocalExplanations.Regressor
 import EBaMlProofs.LocalExplanations.Multiclass
 import EBaMlProofs.LocalExplanations.Hardness
+import EBaMlProofs.LocalExplanations.RobustScores
 import EBaMlProofs.LocalExplanations.Axioms
 import EBaMlProofs.Recourse.Plans
 import EBaMlProofs.Recourse.Counterfactual
@@ -21,4 +22,5 @@ import EBaMlProofs.GraphSimplification.Model
 import EBaMlProofs.GraphSimplification.Axioms
 import EBaMlProofs.Kernels.Rust
 import EBaMlProofs.Kernels.GroupStarts
+import EBaMlProofs.Kernels.RobustScores
 import EBaMlProofs.Kernels.Axioms
