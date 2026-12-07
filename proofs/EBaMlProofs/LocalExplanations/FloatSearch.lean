@@ -163,7 +163,7 @@ variable {floats input slack floor}
 
 theorem agrees_features (hvalid : input.Valid) (hmatch : Matches floats input slack floor) :
     ValuesAgree (floatFeatures floats input) input.features := by
-  have hbounds := input.feature_bounds hvalid
+  have hbounds := input.feature_bounds (input.covers_largest hvalid)
   exact agrees_values_fold input.towardsOutcome input.allowed input.starts input.instanceBins hmatch.inputs_agree
     (List.range input.featureCount) ⟨⟨rfl, by simp⟩, rfl, agrees_zero, agrees_zero⟩
     (fun feature hfeature => hmatch.ranges feature (List.mem_range.1 hfeature))
