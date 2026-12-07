@@ -1,6 +1,8 @@
 import EBaMlProofs.Kernels.GroupStarts
 import EBaMlProofs.Kernels.RobustScores
 import EBaMlProofs.Kernels.StableSort
+import EBaMlProofs.Kernels.FeatureValues
+import EBaMlProofs.Kernels.ThresholdSearch
 
 /-!
 # Axiom check
@@ -15,3 +17,5 @@ for each is only `propext`, `Classical.choice` and `Quot.sound`.
 #print axioms EBaMlProofs.Kernels.RobustScores.rust_robust_scores_error
 #print axioms EBaMlProofs.Kernels.StableSort.sort_descending_spec
 #print axioms EBaMlProofs.Kernels.StableSort.sort_descending_eq
+#print axioms EBaMlProofs.Kernels.FeatureValues.feature_values_spec
+#print axioms EBaMlProofs.Kernels.ThresholdSearch.threshold_search_spec

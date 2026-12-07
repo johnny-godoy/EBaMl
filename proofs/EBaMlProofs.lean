@@ -24,4 +24,6 @@ import EBaMlProofs.Kernels.Rust
 import EBaMlProofs.Kernels.GroupStarts
 import EBaMlProofs.Kernels.RobustScores
 import EBaMlProofs.Kernels.StableSort
+import EBaMlProofs.Kernels.FeatureValues
+import EBaMlProofs.Kernels.ThresholdSearch
 import EBaMlProofs.Kernels.Axioms
