@@ -1121,9 +1121,10 @@ brute-force oracle of the tests does, visits at most $2^n$ sets. The code does n
 
 = Floating-point refinement <sec-float>
 
-The results of the other sections work over the real numbers. This section covers one function of the code in
-floating point: the robust scores of `robust_scores` in `fact_features.py`, which move the score of each bin by $z$
-standard deviations. The code that runs is kernel K2, the Rust function `robust_scores` of `rust/kernels`. Charon and
+The results of the other sections work over the real numbers. This section covers three steps of the code in
+floating point. The first is the robust scores of `robust_scores` in `fact_features.py`, which move the score of each
+bin by $z$ standard deviations. The code that runs is kernel K2, the Rust function `robust_scores` of `rust/kernels`.
+The second is the stable sort of @sec-sort, and the third is the threshold search of @sec-threshold. Charon and
 a fork of Aeneas @aeneas translate it to Lean. The proof links three levels: the Rust code, a Lean kernel at `Float`, and the
 same Lean kernel at $RR$, which is the model of @sec-model.
 
@@ -1312,24 +1313,250 @@ The table links each symbol of this part to the code.
   [the sort], [`sortDescending`], [`ebaml_kernels::sort_descending`; `sorted(..., reverse=True)` in Python],
 )
 
-No Python function calls `sort_descending` yet. Theorem 16 is the step that the Rust kernels of the counterfactual and
-of the sufficient reason use for their sort.
+Theorem 16 is the sort step of kernels K3 and K4, the Rust function `threshold_search` of the next part.
+
+== The threshold search <sec-threshold>
+
+Theorems 2 and 3 find the minimum change and the minimum sufficient reason of one margin with the greedy threshold
+rule of Theorem 1. The code that runs is the Rust function `threshold_search` of `rust/kernels` (kernels K3 and K4).
+`_counterfactual` in `counterfactuals.py` and `_sufficient_reason` in `sufficient_reasons.py` call it through
+`ebaml.core.kernels.threshold_search`. The kernel computes in binary64, so its values are not the exact values $d_i$
+and gains of Theorems 2 and 3. This part proves that a certified answer of the kernel is the exact answer of the model.
+
+#definition("the threshold search", [
+  For a number type with a zero, the threshold search reads the scores, the deviations and the allowed bins of
+  $n$ features as flat lists, the start of each feature, the bin of the instance in each feature, a sign $epsilon$, a
+  number $z$, an offset $o$, a flag $T$, a first length $f$, a slack $lambda$ and a floor $phi$. It runs five steps.
+  (1) For each feature, it finds the first allowed bin $beta_i$ of lowest robust score $ell_i$ (Definition 3 with
+  $T$).
+  (2) It computes the value $a_i = c_i - ell_i$ of each feature. The anchor $c_i$ is the robust score of the bin of
+  the instance if $T$ holds, and $epsilon s$ of that bin otherwise.
+  (3) It sorts the features by value with the insertion sort of Theorem 16.
+  (4) It adds the values in that order. The partial sum $A_k$ holds the first $k$ values. The threshold $t$ is
+  $epsilon o + sum_i c_i$ without $T$ and $0 - (epsilon o + sum_i ell_i)$ with $T$. The answer is the first $k >= f$
+  with $A_k > t$, or no answer.
+  (5) The flag "certified" holds if each $A_j$ with $j$ below the answer, or each $A_j$ if there is no answer, is below
+  $t - (lambda L + phi)$, and $A_k$ is above $t + (lambda L + phi)$ for the answer $k$. Here $L$ is the largest size of
+  a number of the run.
+  Each sum adds its terms from the first to the last, as the code does.
+], lean: ("proofs/kernels/EBaMlKernels/ThresholdSearch.lean", "EBaMlKernels.ThresholdSearch.thresholdSearch", "EBaMlKernels.ThresholdSearch.clearOfThreshold"))
+
+At $RR$, without $T$, the values are the drops $d_i$ of Theorem 2 and the threshold is the margin $M$. With $T$, the
+values are the gains of Theorem 3 and the threshold is $-W(emptyset)$. K3 starts at $f = 1$ and K4 at $f = 0$.
+
+#theorem("the Rust search", [
+  Let the starts of the features be in order, let each feature end inside the three lists, and let the bin of the
+  instance be a bin of its feature (`Bounds`). Then the translation of `threshold_search` does not fail, and it
+  returns the order, the bins $beta_i$, the answer, the flag and the total of Definition 5 at `Float`.
+], lean: ("EBaMlProofs/Kernels/ThresholdSearch.lean", "Kernels.ThresholdSearch.threshold_search_spec", "Kernels.FeatureValues.feature_values_spec"))
+
+#proof[
+  #step(1, "1", [`lowest_bin` and `feature_values` follow steps 1 and 2. Each loop keeps an invariant that names the
+    state of the Lean fold after the bins or the features read so far. (`lowest_bin_loop_spec`,
+    `feature_values_loop_spec`)])
+  #step(1, "2", [The sort is `sort_descending` of Theorem 16 (a), which is the insertion of step 3.
+    (`insertionSort_eq_sortByValue`)])
+  #step(1, "3", [The loops of the partial sums, of the first passing length and of the tolerance test follow steps 4 and
+    5 in the same way. `Bounds` keeps each index in its list. (`prefix_sums_loop_spec`, `first_passing_loop_spec`,
+    `clear_of_threshold_loop_spec`)])
+  #step(1, "4", qed[$chevron.l 1 chevron.r 1$ to $chevron.l 1 chevron.r 3$])
+]
+
+The run at `Float` is hard to compare with the exact run, because a `Float` value can be infinite. The proof puts a
+third run between them.
+
+#definition("the rounded numbers", [
+  A rounded number is a real number. The sum, the difference and the product of two rounded numbers are $"rd"(x + y)$,
+  $"rd"(x - y)$ and $"rd"(x y)$, and $x <= y$ is the order of $RR$. The rounded run is Definition 5 on rounded numbers.
+  A `Float` value $a$ agrees with a rounded number $x$ if $v(a) = x$. The error unit at a size $L$ is $u_L = 2 u L +
+  eta$, with $u = 2^(-53)$ and $eta = 2^(-1074)$.
+], lean: ("EBaMlProofs/LocalExplanations/RoundedRun.lean", "RoundedRun.Rounded", "RoundedRun.Agrees", "RoundedRun.errorUnit"))
+
+#lemma("one step", [
+  Let $a$ agree with $x$ and $b$ agree with $y$. (a) If $|"rd"(x + y)|$ is below the overflow threshold, $a + b$
+  agrees with $x + y$ in the rounded numbers. The same holds for the difference and the product. (b) $a <= b$ at
+  `Float` exactly if $x <= y$. (c) If $|"rd"(w)| <= L$, then $|"rd"(w) - w| <= u_L$.
+], lean: ("EBaMlProofs/LocalExplanations/RoundedRun.lean", "RoundedRun.agrees_add", "RoundedRun.agrees_mul", "RoundedRun.agrees_le", "RoundedRun.round_error_of_le"))
+
+#proof[
+  #step(1, "1", [(a) is the sum, difference and product theorem of lean-ieee754.])
+  #step(1, "2", [(b) is `FO.float_le_iff`.])
+  #step(1, "3", qed[(c) follows from the mixed error bound of lean-ieee754, $|"rd"(w) - w| <= u |w| + eta \/ 2$, and
+    $|w| <= 2 L$ for $L$ above the smallest normal size])
+]
+
+The next lemma is abstract. It is the greedy rule of Theorem 1 with values that are known only up to an error
+$delta$.
+
+#lemma("the greedy rule with approximate values", [
+  Let $e$ order the $n$ elements so that the approximate values $tilde(a)_(e(1)), ..., tilde(a)_(e(n))$ decrease. Let
+  $|tilde(a)_i - a_i| <= delta$ for each element, and let $tilde(A)_k$ be the sum of the first $k$ approximate values.
+  (a) If $tilde(A)_k > tau + k delta$ and $tilde(A)_j + j delta <= tau$ for each $j < k$, the first $k$ elements have
+  an exact sum above $tau$, and each set with an exact sum above $tau$ has at least $k$ elements.
+  (b) If $tilde(A)_j + j delta <= tau$ for each $j <= n$, no set has an exact sum above $tau$.
+], lean: ("EBaMlProofs/LocalExplanations/ThresholdGap.lean", "ThresholdGap.gap_threshold_minimal", "ThresholdGap.gap_no_answer"))
+
+#proof[
+  #step(1, "1", [The exact sum of a set $S$ is within $|S| delta$ of its approximate sum.])
+  #step(1, "2", [The approximate sum of a set $S$ is at most $tilde(A)_(|S|)$ by Lemma 1 for the approximate values.])
+  #step(1, "3", qed[$chevron.l 1 chevron.r 1$ gives the first claim of (a). $chevron.l 1 chevron.r 1$ and $chevron.l 1
+    chevron.r 2$ give $sum_(i in S) a_i <= tilde(A)_(|S|) + |S| delta <= tau$ for each set with fewer than $k$ elements,
+    and for each set in (b)])
+]
+
+The rounded run needs valid inputs: the sign is $1$ or $-1$, the scores and the offset are binary64 numbers, the bin
+of the instance is a bin of its feature, and the largest size $L$ of the run is at most $2^(1000)$ (`Inputs.Valid`).
+
+#theorem("the errors of the rounded run", [
+  Let the inputs be valid, and let $u_L$ be the error unit at the largest size $L$ of the rounded run. Then
+  (a) each value of the run is within $5 u_L$ of the exact value $c_i - ell_i$, with the exact anchor and the exact
+  lowest robust score, and within $5 u_L$ of the exact value with the robust score of the bin $beta_i$ of the run, and
+  (b) the threshold of the run is within $(3 n + 1) u_L$ of the exact threshold.
+], lean: ("EBaMlProofs/LocalExplanations/RoundedSearch.lean", "RoundedSearch.Inputs.value_error", "RoundedSearch.Inputs.threshold_error"))
+
+#proof[
+  #step(1, "1", [Each robust score has two roundings, so it is within $2 u_L$ of its exact value. The lowest score of
+    the run is within $2 u_L$ of the exact lowest score, because both minima are taken over the same allowed bins.
+    (`robust_error`, `lowest_error`)])
+  #step(1, "2", [The anchor has at most two roundings, and the value has one more rounding. This gives (a). (`value_error`)])
+  #step(1, "3", [A sum of $m$ terms that rounds after each term adds at most $m u_L$ to the errors of its terms. The
+    threshold adds $n$ terms of at most two units each, and $epsilon o$ last. This gives (b). (`sum_error`,
+    `threshold_error`)])
+  #step(1, "4", qed[$chevron.l 1 chevron.r 2$ and $chevron.l 1 chevron.r 3$])
+]
+
+#lemma("the tolerance", [
+  Let $N >= 2$, $L >= 0$, $4 N u <= lambda$ and $2 N eta <= phi$. Then $N u_L <= "rd"("rd"(lambda L) + phi)$, the
+  tolerance of the rounded run.
+], lean: ("EBaMlProofs/LocalExplanations/RoundedOrder.lean", "RoundedOrder.tolerance_ge"))
+
+#proof[
+  #qed[Lemma 23 (c) for the two roundings, and $u <= 1 \/ 4$]
+]
+
+The code passes $lambda = (9 n + 2) 2^(-51)$ and $phi = (9 n + 2) 2^(-1073)$, so Lemma 25 holds with $N = 9 n + 2$.
+Both numbers are exact in binary64.
+
+#theorem("a certified rounded answer is exact", [
+  Let the inputs be valid, let each exact value $a_i$ be within $5 u_L$ of the value of the rounded run, let $tau$ be
+  within $(3 n + 1) u_L$ of the threshold of the run, and let $4 (9 n + 2) u <= lambda$ and $2 (9 n + 2) eta <= phi$.
+  If the rounded run is certified, then
+  (a) if its answer is $k$, the first $k$ features of its order have an exact sum above $tau$, and each set with an
+  exact sum above $tau$ has at least $k$ features, and
+  (b) if it has no answer, no set of features has an exact sum above $tau$.
+], lean: ("EBaMlProofs/LocalExplanations/RoundedCertified.lean", "RoundedCertified.certified_some", "RoundedCertified.certified_none"))
+
+#proof[
+  #step(1, "1", [The order of the rounded run decreases in its values, and it holds each feature once.
+    (`sortByValue_perm`, `sortByValue_pairwise`)])
+  #step(1, "2", [Each partial sum $A_k$ of the run is within $k u_L$ of the sum of its values, so within $6 k u_L$
+    of the exact sum. (`sum_close`)])
+  #step(1, "3", [$6 k + 3 n + 1 <= 9 n + 2$, so the certificate and Lemma 25 give $A_k$ with the margins of
+    Lemma 24 for $delta = 5 u_L$, after the error $k u_L$ of each partial sum and the error of the threshold.
+    (`below_of_clear`, `above_of_clear`)])
+  #step(1, "4", qed[Lemma 24 (a) for the answer $k$ and Lemma 24 (b) for no answer])
+]
+
+#theorem("Float follows the rounded run", [
+  Let the inputs at `Float` agree with valid inputs of the rounded run: the sign, $z$, the offset, $lambda$, $phi$ and
+  each score and deviation agree, $0 <= lambda, phi <= 1$, and each feature ends inside the lists (`Matches`). Then the
+  search at `Float` returns the order, the bins, the answer and the flag of the rounded run, and its total agrees with
+  the total of the rounded run.
+], lean: ("EBaMlProofs/LocalExplanations/FloatSearch.lean", "FloatSearch.agrees_thresholdSearch"))
+
+#proof[
+  #step(1, "1", [Every number of the rounded run is at most $L <= 2^(1000)$ in size, so each operation is below the
+    overflow threshold, and Lemma 23 (a) applies at each step.])
+  #step(1, "2", [Each comparison has the same result at `Float` and in the rounded run by Lemma 23 (b), so each `if`
+    takes the same branch. The search of the lowest bin, the values, the sort, the sums, the first passing length and
+    the tolerance test follow. (`agrees_lowestBin`, `agrees_values_fold`, `sortByValue_agree`, `agrees_sums`,
+    `agrees_passing`, `agrees_certified`)])
+  #step(1, "3", qed[$chevron.l 1 chevron.r 2$])
+]
+
+An EBM of @sec-model is described by the inputs if the bins of the feature $i$ are its bins in the lists, the
+plausible bins $P_i$ are the allowed bins, $z >= 0$, each deviation is at least $0$, and the bin of the instance is
+allowed (`Describes`). The model then has the drops and the gains of Theorems 2 and 3, and Theorem 18 bounds the
+errors of the run against them.
+
+#theorem("the answer of the model", [
+  Let the inputs be valid and describe a model whose sign is the sign of the inputs, and let $4 (9 n + 2) u <=
+  lambda$ and $2 (9 n + 2) eta <= phi$. Let the rounded run be certified.
+  (a) Without $T$, if the answer is $k$, the first $k$ features of the order, moved to the bins $beta_i$ of the run,
+  flip the prediction, and each change that flips it moves at least $k$ features. If there is no answer, no change
+  flips the prediction.
+  (b) With $T$, if the answer is $k$, the first $k$ features of the order are a sufficient reason, and each sufficient
+  reason has at least $k$ features. If there is no answer, no set is a sufficient reason.
+], lean: ("EBaMlProofs/LocalExplanations/ThresholdModel.lean", "ThresholdModel.certified_change", "ThresholdModel.certified_no_change", "ThresholdModel.certified_sufficient", "ThresholdModel.certified_no_sufficient"))
+
+#proof[
+  #step(1, "1", [The exact values with the exact lowest scores are the drops $d_i$ or the gains, and the exact
+    threshold is $M$ or $-W(emptyset)$. (`exact_value_eq`, `exact_threshold_eq`)])
+  #step(1, "2", [Theorem 19 with these exact values gives the answer of the greedy rule at $RR$.])
+  #step(1, "3", [For (a), the robust margin of the change to the bins $beta_i$ is $M$ minus the exact values with the
+    robust scores of $beta_i$. Theorem 18 (a) bounds them too, so Theorem 19 applies to them, and the change flips
+    the prediction. (`values_close`, `chosenBin_mem`)])
+  #step(1, "4", qed[$chevron.l 1 chevron.r 2$, $chevron.l 1 chevron.r 3$, Lemma 4 and Lemma 5])
+]
+
+#corollary("a certified answer of the Rust code", [
+  Under the hypotheses of Theorems 17, 20 and 21, if the translation of `threshold_search` returns the flag
+  "certified", its answer is the answer of Theorem 21 (a) without $T$ and of Theorem 21 (b) with $T$.
+], lean: ("EBaMlProofs/Kernels/ThresholdCertified.lean", "Kernels.ThresholdCertified.rust_change", "Kernels.ThresholdCertified.rust_no_change", "Kernels.ThresholdCertified.rust_sufficient", "Kernels.ThresholdCertified.rust_no_sufficient"))
+
+#proof[
+  #qed[Theorem 17 gives the run at `Float`, Theorem 20 gives the rounded run, and Theorem 21 gives the model]
+]
+
+The table links each symbol of this part to the code.
+
+#table(
+  columns: (auto, 1fr, 1fr),
+  stroke: 0.4pt + luma(160),
+  inset: 5pt,
+  [*Symbol*], [*Lean*], [*Code*],
+  [$beta_i$, $ell_i$], [`lowestBin`, `Lowest.bin`, `Lowest.score`], [`lowest_bin` (Rust); `ThresholdAnswer.bins`],
+  [$c_i$], [`anchorOf`], [the anchor in `feature_values`],
+  [$a_i$], [`featureValues`, `Values.values`], [`feature_values` (Rust)],
+  [$A_k$], [`prefixSums`], [`prefix_sums` (Rust)],
+  [$t$], [`Inputs.threshold`], [`threshold` of `threshold_search` (Rust)],
+  [$f$], [`first`], [`ThresholdProblem.first`],
+  [$T$], [`towardsOutcome`], [`ThresholdProblem.towards_outcome`],
+  [$lambda$, $phi$], [`slack`, `floor`], [`math.ldexp(9 n + 2, -51)` and `math.ldexp(9 n + 2, -1073)` in `kernels.py`],
+  [the answer $k$], [`firstPassing`], [`ThresholdAnswer.count`],
+  [certified], [`clearOfThreshold`], [`ThresholdAnswer.certified`],
+  [$u_L$], [`errorUnit`], [none: a tool of the proof],
+)
+
+The Python functions read the answer as follows. A certified answer has the status `SORTING_PROOF`, as Corollary 8
+proves. An answer that is not certified has the status `FLOAT_NEAR_TIE`: it is the answer of the code, but no proof
+shows that it is the smallest, and its lower bound is $0$. The wrapper `ebaml.core.kernels.threshold_search` rejects
+inputs that are not finite or larger than $2^(900)$ in size, a negative $z$ or deviation, and a bin of the instance
+that is not allowed, so the hypotheses of Theorem 17 and of `Describes` hold for every call.
 
 = Limits <sec-limits>
 
 The proof does not cover the following points.
 
-- *Floating point.* The proof works over the real numbers, except the robust scores of @sec-float and the sort of
-  @sec-sort. Theorem 16 (b) needs finite keys. For a key that is infinite or a NaN, the proof states only (a). The code uses
-  64-bit floating point. A rounding error can change the order of two nearly equal values, or the sign of a margin
-  that is nearly zero.
+- *Floating point.* The proof works over the real numbers, except the robust scores of @sec-float, the sort of
+  @sec-sort and the threshold search of @sec-threshold. Theorem 16 (b) needs finite keys. For a key that is infinite or
+  a NaN, the proof states only (a). The other searches of the code use 64-bit floating point with no proof. A rounding
+  error can change the order of two nearly equal values, or the sign of a margin that is nearly zero.
+- *The hypotheses of the threshold search.* Corollary 8 assumes that the largest size $L$ of the rounded run is at most
+  $2^(1000)$. Lean does not derive it from the inputs. The wrapper rejects a score, a product $z d$ and an offset
+  larger than $2^(900)$ in size. Each number of the run is then at most about $(4 n + 4) 2^(900)$ in size, so $L <=
+  2^(1000)$ holds for fewer than about $2^(97)$ features. The values of $lambda$ and $phi$ that `kernels.py` computes satisfy the hypotheses of
+  Lemma 25 and $lambda, phi <= 1$ by arithmetic on exact binary64 numbers, which Lean does not check either.
+- *An answer that is not certified.* Corollary 8 says nothing about such an answer. The code reports it with the status
+  `FLOAT_NEAR_TIE`. When the rounded run finds no answer and is not certified, the code reports no answer, although an
+  exact answer can exist.
 - *The translation of the Rust code.* @sec-float trusts Charon and the fork `michaeljancsy/aeneas` of Aeneas to
   translate the Rust code faithfully, rustc to compile it without a fused multiply-add or a change of the order of the
   operations, and PyO3 to pass the arrays. The vendored part of lean-ieee754 is not reviewed by its authors as a
   release.
-- *Ties in `np.argmin`.* When two bins reach the minimum of $p_i$, `np.argmin` returns the first. The proof allows
-  any bin $beta_i$ at the minimum, and the value $d_i$ does not depend on the choice. The size of the answer is the
-  same, but the named bin may differ. The proof does not model which one.
+- *Ties of the lowest bin.* When two allowed bins reach the lowest robust score, the kernel returns the first
+  (Definition 5). Theorems 2 and 3 allow any bin $beta_i$ at the minimum, and the value $d_i$ does not depend on the
+  choice. Theorem 21 (a) proves that the bins of the kernel flip the prediction.
 - *Completions.* `sample_completions` samples the unknown features from the training weights. The result is an estimate,
   so there is nothing exact to prove.
 - *`new_output`.* The counterfactual reports the probability of the new class from the mean scores, with no
@@ -1406,7 +1633,10 @@ margins, the file `EBaMlProofs/LocalExplanations/Regressor.lean` holds the shift
 `EBaMlProofs/LocalExplanations/Hardness.lean` holds the reduction from Set Cover. The file
 `EBaMlProofs/LocalExplanations/RobustScores.lean` holds the robust scores at $RR$ and at `Float`, and the file
 `EBaMlProofs/Kernels/RobustScores.lean` holds the refinement of the Rust code of @sec-float, and the file
-`EBaMlProofs/Kernels/StableSort.lean` holds the stable sort of @sec-sort. The file `EBaMlProofs/LocalExplanations/Axioms.lean` prints the
+`EBaMlProofs/Kernels/StableSort.lean` holds the stable sort of @sec-sort. The files `ThresholdGap.lean`, `RoundedRun.lean`
+to `RoundedCertified.lean`, `FloatLowest.lean`, `FloatValues.lean`, `FloatSearch.lean` and `ThresholdModel.lean` in
+`EBaMlProofs/LocalExplanations/`, and `FeatureValues.lean`, `ThresholdSearch.lean` and `ThresholdCertified.lean` in
+`EBaMlProofs/Kernels/`, hold the threshold search of @sec-threshold. The file `EBaMlProofs/LocalExplanations/Axioms.lean` prints the
 axioms of the main theorems. The proof has no `sorry`, no `admit` and no new `axiom`. The files
 `EBaMlProofs/Recourse/Reduction.lean` and `EBaMlProofs/Recourse/Bounds.lean` hold the statements of @sec-solvers,
 and `EBaMlProofs/Recourse/Axioms.lean` prints their axioms.
@@ -1433,7 +1663,7 @@ the versions, the expected output and a table from each statement to its Lean na
   inset: 5pt,
   [*Item*], [*Value*],
   [Repository], [`https://github.com/johnny-godoy/EBaMl`],
-  [Lean sources checked at commit], [`2ccdee0ffb7aabaa959fb375fa81c34bcc61c9fe`],
+  [Lean sources checked at commit], [`dc363656f4873f436a94ab32ce43ab008bf242d7`],
   [Lean], [`leanprover/lean4:v4.35.0` (commit `eb6cafb7290e`)],
   [Mathlib], [tag `v4.35.0` (commit `56a005855ea17e0b0958f73ec801ae140b0a1679`)],
   [Typst], [`0.15.1`],
@@ -1444,7 +1674,8 @@ are the same at the commit above and at the commit of this paper. The Lean files
 `proofs/EBaMlProofs/Recourse/Reduction.lean` and `Bounds.lean`, were checked at the commit
 `19f6851f899812027abbe1fb3aa2186bfa8b5fd9`, and the recourse paper prints their axioms. The Lean files of @sec-float are `proofs/kernels/EBaMlKernels/RobustScores.lean`,
 `proofs/kernels/EBaMlKernels/StableSort.lean`, `proofs/EBaMlProofs/LocalExplanations/RobustScores.lean`,
-`proofs/EBaMlProofs/Kernels/RobustScores.lean`, `proofs/EBaMlProofs/Kernels/StableSort.lean` and the
+`proofs/kernels/EBaMlKernels/ThresholdSearch.lean`, `proofs/EBaMlProofs/Kernels/RobustScores.lean`,
+`proofs/EBaMlProofs/Kernels/StableSort.lean`, the files of the threshold search that @sec-computer names, and the
 translation `proofs/EBaMlProofs/Kernels/Rust.lean`, and `proofs/EBaMlProofs/Kernels/Axioms.lean` prints the axioms of
 the Rust statements. The Rust kernels are in `rust/kernels/src/lib.rs`. The functions of @sec-model are in
 `src/ebaml/local/facts.py`, `fact_features.py`, `counterfactuals.py`, `sufficient_reasons.py`,
@@ -1456,7 +1687,7 @@ the Rust statements. The Rust kernels are in `rust/kernels/src/lib.rs`. The func
 # install elan, then restart the shell
 curl https://elan.lean-lang.org/elan-init.sh -sSf | sh
 git clone https://github.com/johnny-godoy/EBaMl && cd EBaMl
-git checkout 2ccdee0ffb7aabaa959fb375fa81c34bcc61c9fe
+git checkout dc363656f4873f436a94ab32ce43ab008bf242d7
 cd proofs
 lake exe cache get        # download the compiled Mathlib
 lake build                # check every proof
@@ -1533,13 +1764,20 @@ info: EBaMlProofs/LocalExplanations/Axioms.lean:74:0: 'EBaMlProofs.LocalExplanat
 info: EBaMlProofs/LocalExplanations/Axioms.lean:75:0: 'EBaMlProofs.LocalExplanations.RobustScores.robustScore_float_mixed_error' depends on axioms: [propext, Classical.choice, Quot.sound]
 ```
 
-The file `Kernels/Axioms.lean` prints these lines for the Rust statements of @sec-float:
+The file `Kernels/Axioms.lean` prints these lines for the Rust statements of @sec-float, after two lines for the graph
+simplification paper:
 
 ```text
-info: EBaMlProofs/Kernels/Axioms.lean:14:0: 'EBaMlProofs.Kernels.RobustScores.robust_scores_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:15:0: 'EBaMlProofs.Kernels.RobustScores.rust_robust_scores_error' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:16:0: 'EBaMlProofs.Kernels.StableSort.sort_descending_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:17:0: 'EBaMlProofs.Kernels.StableSort.sort_descending_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:17:0: 'EBaMlProofs.Kernels.RobustScores.robust_scores_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:18:0: 'EBaMlProofs.Kernels.RobustScores.rust_robust_scores_error' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:19:0: 'EBaMlProofs.Kernels.StableSort.sort_descending_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:20:0: 'EBaMlProofs.Kernels.StableSort.sort_descending_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:21:0: 'EBaMlProofs.Kernels.FeatureValues.feature_values_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:22:0: 'EBaMlProofs.Kernels.ThresholdSearch.threshold_search_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:23:0: 'EBaMlProofs.Kernels.ThresholdCertified.rust_change' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:24:0: 'EBaMlProofs.Kernels.ThresholdCertified.rust_no_change' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:25:0: 'EBaMlProofs.Kernels.ThresholdCertified.rust_sufficient' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:26:0: 'EBaMlProofs.Kernels.ThresholdCertified.rust_no_sufficient' depends on axioms: [propext, Classical.choice, Quot.sound]
 ```
 
 The build may print warnings that Mathlib modules are "designed for use with the module system". These warnings
@@ -1564,9 +1802,13 @@ stands for a Lean namespace:
 - `ESS.` stands for `EBaMlKernels.StableSort.`, in `proofs/kernels/EBaMlKernels/`
 - `KSS.` stands for `EBaMlProofs.Kernels.StableSort.`, in `proofs/EBaMlProofs/Kernels/`
 - `FO.` stands for `EBaMlProofs.GraphSimplification.FloatOrder.`
+- `ETS.` stands for `EBaMlKernels.ThresholdSearch.`, in `proofs/kernels/EBaMlKernels/`
+- `KFV.` stands for `EBaMlProofs.Kernels.FeatureValues.`, in `proofs/EBaMlProofs/Kernels/`
+- `KTS.` stands for `EBaMlProofs.Kernels.ThresholdSearch.`, in `proofs/EBaMlProofs/Kernels/`
+- `KTC.` stands for `EBaMlProofs.Kernels.ThresholdCertified.`, in `proofs/EBaMlProofs/Kernels/`
 
 #table(
-  columns: (auto, 1fr, auto),
+  columns: (8em, 1fr, auto),
   stroke: 0.4pt + luma(160),
   inset: 5pt,
   [*Statement*], [*Lean name*], [*File*],
@@ -1646,4 +1888,33 @@ stands for a Lean namespace:
     `KSS.sort_descending_spec`], [`Kernels/StableSort.lean`],
   [Theorem 16 (b)], [`KSS.insertionSort_congr`, `KSS.insertionSort_keyLE_eq`, `KSS.sort_descending_eq`],
     [`Kernels/StableSort.lean`],
+  [Definition 5 (the threshold search)], [`ETS.lowestBin`, `ETS.featureValues`, `ETS.sortByValue`, `ETS.prefixSums`,
+    `ETS.firstPassing`, `ETS.clearOfThreshold`, `ETS.thresholdSearch`], [`ThresholdSearch.lean`],
+  [Theorem 17 (the Rust search)], [`KFV.lowest_bin_loop_spec`, `KFV.feature_values_loop_spec`,
+    `KFV.feature_values_spec`, `KTS.prefix_sums_loop_spec`, `KTS.first_passing_loop_spec`,
+    `KTS.clear_of_threshold_loop_spec`, `KTS.insertionSort_eq_sortByValue`, `KTS.threshold_search_spec`],
+    [`Kernels/FeatureValues.lean` \ `Kernels/ThresholdSearch.lean`],
+  [Definition 6 (the rounded numbers)], [`LE.RoundedRun.Rounded`, `LE.RoundedRun.Agrees`, `LE.RoundedRun.errorUnit`],
+    [`RoundedRun.lean`],
+  [Lemma 23 (one step)], [`LE.RoundedRun.agrees_add`, `LE.RoundedRun.agrees_sub`, `LE.RoundedRun.agrees_mul`,
+    `LE.RoundedRun.agrees_le`, `LE.RoundedRun.round_error_of_le`], [`RoundedRun.lean`],
+  [Lemma 24 (approximate values)], [`LE.ThresholdGap.gap_threshold_minimal`, `LE.ThresholdGap.gap_no_answer`],
+    [`ThresholdGap.lean`],
+  [Theorem 18 (a)], [`LE.RoundedErrors.robust_error`, `LE.RoundedErrors.lowest_error`,
+    `LE.RoundedSearch.Inputs.value_error`], [`RoundedErrors.lean` \ `RoundedSearch.lean`],
+  [Theorem 18 (b)], [`LE.RoundedValues.sum_error`, `LE.RoundedSearch.Inputs.threshold_error`],
+    [`RoundedValues.lean` \ `RoundedSearch.lean`],
+  [Lemma 25 (the tolerance)], [`LE.RoundedOrder.tolerance_ge`, `LE.RoundedCertified.tolerance_ge`],
+    [`RoundedOrder.lean` \ `RoundedCertified.lean`],
+  [Theorem 19 (a)], [`LE.RoundedOrder.sortByValue_perm`, `LE.RoundedOrder.sortByValue_pairwise`,
+    `LE.RoundedCertified.certified_some`], [`RoundedOrder.lean` \ `RoundedCertified.lean`],
+  [Theorem 19 (b)], [`LE.RoundedCertified.certified_none`], [`RoundedCertified.lean`],
+  [Theorem 20 (Float follows)], [`LE.FloatLowest.agrees_lowestBin`, `LE.FloatValues.agrees_values_fold`,
+    `LE.FloatSearch.agrees_thresholdSearch`], [`FloatLowest.lean` \ `FloatValues.lean` \ `FloatSearch.lean`],
+  [Theorem 21 (a)], [`LE.ThresholdModel.certified_change`, `LE.ThresholdModel.certified_no_change`],
+    [`ThresholdModel.lean`],
+  [Theorem 21 (b)], [`LE.ThresholdModel.certified_sufficient`, `LE.ThresholdModel.certified_no_sufficient`],
+    [`ThresholdModel.lean`],
+  [Corollary 8 (the Rust code)], [`KTC.rust_follows_rounded`, `KTC.rust_change`, `KTC.rust_no_change`,
+    `KTC.rust_sufficient`, `KTC.rust_no_sufficient`], [`Kernels/ThresholdCertified.lean`],
 )
