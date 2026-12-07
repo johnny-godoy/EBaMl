@@ -103,7 +103,8 @@ def test_sufficient_reason_needs_no_feature_when_the_outcome_is_certain() -> Non
 
 
 def test_sufficient_reason_needs_a_margin_above_zero() -> None:
-    # the worst case is exactly 0: knowing the value gains 1, and the margin is 0 before and 1 after
+    # the worst case is exactly 0: knowing the value gains 1, and the margin is 0 before and 1 after; the margin 0 sits
+    # on the threshold, so the floating-point search cannot certify that no smaller set exists
     assert sufficient_reasons_module._sufficient_reason(
         [hand("f", [0.0, 1.0], 1)],
         0.0,
@@ -112,8 +113,8 @@ def test_sufficient_reason_needs_a_margin_above_zero() -> None:
     ) == fact_types_module.SufficientReason(
         ["f"],
         1.0,
-        minimality=MinimalityStatus.SORTING_PROOF,
-        lower_bound=1,
+        minimality=MinimalityStatus.FLOAT_NEAR_TIE,
+        lower_bound=0,
     )
     # when the margin stays at 0, the outcome is not certain
     assert sufficient_reasons_module._sufficient_reason([hand("f", [0.0, 0.0])], 0.0, 1, 0.0) is None

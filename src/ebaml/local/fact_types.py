@@ -167,7 +167,8 @@ class Counterfactual:
         The output of the model for the new decision: the probability of the new class, or the predicted value.
     minimality: MinimalityStatus
         Why the set is, or is not, known to be the smallest. Sorting proves it for the default counterfactual
-        (``SORTING_PROOF``). For a chosen target class, the search proves it (``SOLVER_PROOF``), or the size equals
+        (``SORTING_PROOF``), unless a tested sum is too close to the threshold for the floating-point arithmetic
+        (``FLOAT_NEAR_TIE``). For a chosen target class, the search proves it (``SOLVER_PROOF``), or the size equals
         ``lower_bound`` (``AT_LOWER_BOUND``), or the search proves nothing (``UNPROVED``).
     cost: float
         The sum of the costs of the changes under ``RecourseOptions.costs``. With equal costs of 1 it is the number
@@ -199,11 +200,12 @@ class SufficientReason:
         The worst case of the margin of the decision when these inputs keep their values.
     minimality: MinimalityStatus
         Why the set is, or is not, known to be the smallest. Sorting proves it for a decision with one margin
-        (``SORTING_PROOF``). For several margins, the search proves it (``SOLVER_PROOF``), or the size equals
+        (``SORTING_PROOF``), unless a tested sum is too close to the threshold for the floating-point arithmetic
+        (``FLOAT_NEAR_TIE``). For several margins, the search proves it (``SOLVER_PROOF``), or the size equals
         ``lower_bound`` (``AT_LOWER_BOUND``), or the search proves nothing (``UNPROVED``).
     lower_bound: int
         No set of fewer inputs fixes the decision. It is the LP bound of the search for several margins, and the size of
-        the set for one margin.
+        the set for one margin. It is zero for ``FLOAT_NEAR_TIE``.
 
     """
 

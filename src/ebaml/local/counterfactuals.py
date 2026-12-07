@@ -1,11 +1,11 @@
 """The counterfactual of a prediction: the fewest changes that flip the decision, or reach a target class."""
 
-import operator
 from collections.abc import Callable, Sequence
 
 import attrs
 import numpy as np
 
+from ebaml.core import kernels
 from ebaml.local.costs import check_costs
 from ebaml.local.covering_problem import Cover, CoveringProblem
 from ebaml.local.decisions import Margin
@@ -44,31 +44,37 @@ def _counterfactual(
     Counterfactual | None
         The changes, or None if no changes flip the prediction.
 
+    Kernel K3 runs the search (``ebaml.core.kernels.threshold_search``). If a tested sum is too close to the threshold
+    to decide its side, the counterfactual has the status ``FLOAT_NEAR_TIE`` and the cost lower bound zero.
+
     """
-    margin = sign * intercept + sum(sign * f.current for f in features)
-    drops = []
-    for feature in features:
-        pessimistic = robust_scores(feature, sign, z, towards_outcome=False)
-        best = int(np.argmin(pessimistic))
-        drops.append((sign * feature.current - float(pessimistic[best]), best, feature))
-    ranked = sorted(drops, key=operator.itemgetter(0), reverse=True)
-    # the margin left after the first 1, 2, ... changes; the prediction flips at the first one below zero
-    flips = np.flatnonzero(margin - np.cumsum([drop for drop, _, _ in ranked]) < 0)
-    if not flips.size:
+    answer = kernels.threshold_search(
+        kernels.ThresholdProblem(
+            features=[kernels.ThresholdFeature(f.scores, f.stds, f.reachable, f.bin_index) for f in features],
+            sign=sign,
+            z=z,
+            offset=intercept,
+            towards_outcome=False,
+            first=1,
+        ),
+    )
+    if answer.count is None:
         return None
-    changes = ranked[: flips[0] + 1]
-    new_margin = margin + sign * sum(float(f.scores[best]) - f.current for _, best, f in changes)
-    outcome = after(new_margin, [(f, best) for _, best, f in changes])
+    changes = [(features[index], answer.bins[index]) for index in answer.order[: answer.count]]
+    margin = sign * intercept + sum(sign * f.current for f in features)
+    new_margin = margin + sign * sum(float(f.scores[best]) - f.current for f, best in changes)
+    outcome = after(new_margin, changes)
+    # a certified answer is the minimum, as rust_change proves; a near tie proves no bound but the trivial one
     return Counterfactual(
         changes=[
             Change(f.name, f.label, bin_label(f.graph.x_vals[best]), float(f.scores[best]) - f.current, best)
-            for _, best, f in changes
+            for f, best in changes
         ],
         new_decision=outcome.decision,
         new_output=outcome.output,
-        minimality=MinimalityStatus.SORTING_PROOF,  # sorting finds the smallest set of one margin, as the paper proves
+        minimality=MinimalityStatus.SORTING_PROOF if answer.certified else MinimalityStatus.FLOAT_NEAR_TIE,
         cost=float(len(changes)),
-        cost_lower_bound=float(len(changes)),
+        cost_lower_bound=float(len(changes)) if answer.certified else 0.0,
     )
 
 

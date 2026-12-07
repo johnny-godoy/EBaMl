@@ -1044,7 +1044,8 @@
       "SORTING_PROOF",
       "SOLVER_PROOF",
       "AT_LOWER_BOUND",
-      "UNPROVED"
+      "UNPROVED",
+      "FLOAT_NEAR_TIE"
     ],
     "signature": "(*values)"
   },
