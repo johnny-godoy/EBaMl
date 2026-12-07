@@ -1,0 +1,4 @@
+### Changed
+
+- The counterfactual of a decision with several margins (the answer "inside" of an interval, the class of a multiclass classifier) takes the margin with the fewest changes in a compiled Rust kernel. A Lean proof shows that the choice is the exact minimum change of the decision when the answer of every margin is certified. If one margin has an answer that is not certified, the counterfactual has the status `FLOAT_NEAR_TIE`, because a change of fewer features can exist for that margin.
+- The proof of the threshold search covers the rounding of the offset of a margin, `b - t` of a regressor and `b_w - b_j` of a multiclass classifier, so the minimum change and the minimum sufficient reason are proved for the exact offset. The tolerance of the certificate grows by one error unit for this.

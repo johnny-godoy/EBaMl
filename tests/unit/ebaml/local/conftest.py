@@ -31,9 +31,11 @@ from hypothesis import strategies as st
 from ebaml.core.custom_types import FeatureValue
 from ebaml.core.ebm_classes import ExplainableBoostingClassifier, ExplainableBoostingRegressor
 from ebaml.graphs.ebm_graph import EBMGraph
+from ebaml.local import counterfactuals as counterfactuals_module
 from ebaml.local import fact_features as fact_features_module
 from ebaml.local.covering_backend import CoveringModel, ModelResult, ModelStatus, SolveSettings
 from ebaml.local.covering_problem import Choice, Cover, CoveringProblem
+from ebaml.local.fact_types import Counterfactual
 from ebaml.local.local_kinds import Outcome
 from ebaml.local.minimality import MinimalityStatus
 from ebaml.local.ortools_backend import OrToolsBackend
@@ -999,6 +1001,26 @@ def probability_after(margin: float, _replaced: Sequence[tuple[fact_features_mod
 
     """
     return Outcome("other", 1 / (1 + math.exp(margin)))
+
+
+def one_margin_counterfactual(
+    features: Sequence[fact_features_module.Feature],
+    intercept: float,
+    sign: int,
+    z: float,
+    *,
+    after: Callable[[float, Sequence[tuple[fact_features_module.Feature, int]]], Outcome],
+) -> Counterfactual | None:
+    """Find the counterfactual of a decision with one margin: kernel K3, then the counterfactual of its answer.
+
+    Returns
+    -------
+    Counterfactual | None
+        The counterfactual, certified as the answer of K3 is, or None if no change flips the margin.
+
+    """
+    answer = counterfactuals_module._change_search(features, intercept, sign, z)
+    return counterfactuals_module._counterfactual(features, answer, intercept, sign, after=after)
 
 
 @functools.cache

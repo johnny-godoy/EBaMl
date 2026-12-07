@@ -32,3 +32,12 @@ def threshold_search(
     float,
     bool,
 ]: ...
+def smallest_margin(
+    found: list[bool],
+    counts: list[int],
+    certified: list[bool],
+) -> tuple[  # nosemgrep: ebaml-return-attrs-not-container -- PyO3 returns a tuple; MarginChoice wraps it
+    bool,
+    int,
+    bool,
+]: ...
