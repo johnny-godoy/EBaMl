@@ -3,6 +3,7 @@
 import ast
 import asyncio
 import base64
+import shutil
 import socket
 import sys
 from pathlib import Path
@@ -561,15 +562,17 @@ async def test_a_tool_argument_with_a_path_loads_no_file(
 def _command() -> str:
     """Find the ``ebaml-mcp`` script that the project installs next to the Python of the tests.
 
+    ``shutil.which`` adds the extension of an executable file of the platform, which is ``.exe`` on Windows.
+
     Returns
     -------
     str
         The path of the script.
 
     """
-    command = Path(sys.executable).parent / "ebaml-mcp"
-    assert command.exists(), "install the package with `uv sync --extra mcp`"
-    return str(command)
+    command = shutil.which("ebaml-mcp", path=str(Path(sys.executable).parent))
+    assert command is not None, "install the package with `uv sync --extra mcp`"
+    return command
 
 
 @pytest.fixture
