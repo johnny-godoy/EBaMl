@@ -86,11 +86,26 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: cachix/install-nix-action@2126ae7fc54c9df00dd18f7f18754393182c73cd # v31.9.1
-      - name: Build Charon and Aeneas
-        # The rev is the Aeneas of proofs/lakefile.toml. Its package links the Charon of its charon-pin into bin/.
+      - name: Check that the vendored Lean library is the one of its commit
+        # proofs/vendor/aeneas holds the Lean files of the fork at the commit in COMMIT (its README.md).
         run: |
-          rev="$(grep -A3 'name = "aeneas"' proofs/lakefile.toml | sed -n 's/^rev = "\(.*\)"$/\1/p')"
-          test -n "$rev" || { echo "::error::proofs/lakefile.toml names no rev of aeneas"; exit 1; }
+          rev="$(cat proofs/vendor/aeneas/COMMIT)"
+          git init -q "$RUNNER_TEMP/aeneas-source"
+          git -C "$RUNNER_TEMP/aeneas-source" fetch -q --depth 1 https://github.com/michaeljancsy/aeneas "$rev"
+          git -C "$RUNNER_TEMP/aeneas-source" checkout -q FETCH_HEAD
+          status=0
+          while IFS= read -r file; do
+            relative="${file#proofs/vendor/aeneas/}"
+            if ! cmp -s "$file" "$RUNNER_TEMP/aeneas-source/backends/lean/$relative"; then
+              echo "::error file=$file::differs from backends/lean/$relative of michaeljancsy/aeneas at $rev"
+              status=1
+            fi
+          done < <(find proofs/vendor/aeneas -name '*.lean')
+          exit "$status"
+      - name: Build Charon and Aeneas
+        # The rev is the commit of proofs/vendor/aeneas. Its package links the Charon of its charon-pin into bin/.
+        run: |
+          rev="$(cat proofs/vendor/aeneas/COMMIT)"
           nix build "github:michaeljancsy/aeneas/$rev#aeneas" --out-link "$RUNNER_TEMP/aeneas"
       - name: Translate the kernels
         run: CHARON="$RUNNER_TEMP/aeneas/bin/charon" AENEAS="$RUNNER_TEMP/aeneas/bin/aeneas" proofs/translate.sh
