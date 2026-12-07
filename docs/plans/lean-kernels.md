@@ -46,9 +46,10 @@ These facts were true when the plan was written. Check each one again before you
   | Contract test of the crossings (`CALLED`) | `tests/contract/test_kernel_translation.py` |
   | Paper: Theorem 9 and Corollary 1 | `proofs/papers/graph-simplification/paper.typ` |
 
-- `proofs/` is one Lake project with Lean and Mathlib pinned to `v4.35.0`. It requires the Aeneas Lean library from
-  the fork `michaeljancsy/aeneas` at one commit (`proofs/lakefile.toml`). Upstream Aeneas has no float model. The fork
-  maps Rust `f64` to Lean `Float` and pins the same Lean and Mathlib as `proofs/`.
+- `proofs/` is one Lake project with Lean and Mathlib pinned to `v4.35.0`. It vendors the Aeneas Lean library of
+  the fork `michaeljancsy/aeneas` at the commit in `proofs/vendor/aeneas/COMMIT` (`proofs/vendor/aeneas/README.md`).
+  Upstream Aeneas has no float model. The fork maps Rust `f64` to Lean `Float` and pins the same Lean and Mathlib as
+  `proofs/`. The job `rust translation` checks that the vendored files are the files of the fork at that commit.
 - `proofs/translate.sh` runs Charon on `rust/kernels` and Aeneas with `-loops-to-rec` on the result. The job
   `rust translation` of `.github/workflows/proofs.yml` builds both with Nix, runs the script, and fails if `Rust.lean`
   differs from the committed file. To run it locally, build Charon at the commit of the fork's `charon-pin`, and the
@@ -105,10 +106,9 @@ The user fixed these points. Ask the user before you change one.
 </decisions>
 
 <risks>
-1. **The fork of Aeneas.** The float model lives in an unmerged fork, pinned to one commit. If upstream Aeneas takes
-   a different float design, the translation and the refinement proofs must follow it. Before the last kernel, ask
-   upstream about the status of the float work. If it stays unmerged, vendor the Lean files of the fork in
-   `proofs/vendor/`, as the float bridge is, and tell the user.
+1. **The fork of Aeneas.** The float model lives in an unmerged fork. `proofs/vendor/aeneas` holds its Lean files at
+   one commit, so the proofs build without the fork. The translation still needs the Aeneas program of that commit.
+   If upstream Aeneas takes a different float design, the translation and the refinement proofs must follow it.
 2. **The sorts.** K3 and K4 sort features by a key. Aeneas does not translate `sort_by`, so write a stable sort in
    the subset (an insertion sort or a merge sort over indices) and prove that it returns `List.mergeSort` of the
    specification. Two stable sorts by the same key give the same list, so prove that your sort is stable and sorted,
@@ -142,10 +142,11 @@ template.
 | K12 diverse plans | `counterfactuals._exclude` (the reachable masks after each plan) | Recourse Thm 3(b) (`valid_excludeUsed_new`, `cost_mono_excludeUsed`), `valid_of_limits_le` | Exact: masks are Booleans. `cost_mono_excludeUsed` keeps the optimality of the solver as a hypothesis. |
 | K13 centring of multiclass graphs | The centring in `graphs.ebm_graph` (`scores - scores.mean(axis=1, keepdims=True)`) | MulticlassScores Thm 4(b) (`graph_mean`, `graph_sub`) | A bound on each difference of two classes. It needs division in the bridge. |
 
-Do the kernels in this order: K2–K5, then K6–K10, then K11–K13. Two questions are open with the user. Ask them again
-before the pull request of the kernel, and do not start K11, K12 or K13 without an answer:
+Do the kernels in this order: K2–K5, then K6–K10, then K11–K13. Write K12. The theorem of K12 holds for the masks,
+but only the Aeneas translation links the code that builds the masks to that theorem, so the user keeps the kernel.
+One question is open with the user. Ask it again before the pull request of the kernel, and do not start K11 or K13
+without an answer:
 
-- Drop K12? It replaces a few lines of mask code, and its theorem holds for the masks as they are.
 - Keep K11 and K13 at `ℝ`? K11 builds the matrix of a solver whose answer K7 checks anyway, and K13 needs division
   in the float bridge. The proposal is to name both in the limits of the papers, and to write no kernel for them.
 
