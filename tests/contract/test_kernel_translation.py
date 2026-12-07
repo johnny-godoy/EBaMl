@@ -20,9 +20,12 @@ STUB = ROOT / "src" / "ebaml" / "core" / "_kernels.pyi"
 BINDING = ROOT / "src" / "ebaml" / "core" / "kernels.py"
 # The kernels that Python calls. A new kernel needs a row here, so that a reviewer sees each new crossing.
 CALLED = frozenset({"group_starts", "robust_scores", "smallest_margin", "threshold_search"})
+# the classes of the binding that the Python wrapper builds; they hold inputs and do no arithmetic
+CONSTRUCTED = frozenset({"Features"})
 _PUBLIC_FUNCTION = re.compile(r"^pub fn (\w+)\(", re.MULTILINE)
 _PYFUNCTION = re.compile(r"#\[pyfunction\]\s*fn (\w+)(?:<[^>]*>)?\(")
 _KERNEL_CALL = re.compile(r"ebaml_kernels::(\w+)\(")
+_PYCLASS = re.compile(r"#\[pyclass(?:\([^)]*\))?\]\s*struct (\w+)")
 
 
 def _lean_definitions() -> set[str]:
@@ -86,12 +89,14 @@ def test_each_kernel_that_the_binding_calls_has_a_refinement_theorem_with_checke
 def test_the_binding_exposes_the_kernels_that_it_calls_and_nothing_else() -> None:
     binding = BINDING_CRATE.read_text(encoding="utf-8")
     assert set(_PYFUNCTION.findall(binding)) == set(_KERNEL_CALL.findall(binding)) == CALLED
+    assert set(_PYCLASS.findall(binding)) == CONSTRUCTED
 
 
 def test_the_stub_types_each_function_of_the_binding() -> None:
     stub = ast.parse(STUB.read_text(encoding="utf-8"))
     assert {node.name for node in stub.body if isinstance(node, ast.FunctionDef)} == CALLED
+    assert {node.name for node in stub.body if isinstance(node, ast.ClassDef)} == CONSTRUCTED
 
 
 def test_the_python_binding_calls_only_the_functions_of_the_compiled_module() -> None:
-    assert _attribute_calls(BINDING, "_kernels") == CALLED
+    assert _attribute_calls(BINDING, "_kernels") == CALLED | CONSTRUCTED

@@ -139,7 +139,7 @@ class ThresholdAnswer:
     certified: bool
 
 
-def _check_threshold_problem(problem: ThresholdProblem) -> None:
+def _check_features(features: Sequence[ThresholdFeature], z: float, offset: float) -> None:
     """Check the inputs that the theorems of kernels K3 and K4 assume.
 
     Raises
@@ -151,19 +151,19 @@ def _check_threshold_problem(problem: ThresholdProblem) -> None:
         offset is not finite or too large, a deviation is negative, or the bin of the instance is not allowed.
 
     """
-    if not (math.isfinite(problem.z) and problem.z >= 0):
-        msg = f"The number of standard deviations must be finite and not negative, but it is {problem.z}."
+    if not (math.isfinite(z) and z >= 0):
+        msg = f"The number of standard deviations must be finite and not negative, but it is {z}."
         raise OptionRangeError(msg)
-    if not (math.isfinite(problem.offset) and abs(problem.offset) <= _LARGEST_INPUT):
-        msg = f"The offset of the decision must be finite and at most 2^900 in size, but it is {problem.offset}."
+    if not (math.isfinite(offset) and abs(offset) <= _LARGEST_INPUT):
+        msg = f"The offset of the decision must be finite and at most 2^900 in size, but it is {offset}."
         raise UnsupportedModelError(msg)
-    for position, feature in enumerate(problem.features):
+    for position, feature in enumerate(features):
         if not (len(feature.scores) == len(feature.deviations) == len(feature.allowed) > feature.instance_bin >= 0):
             msg = (
                 f"Feature {position} must have one deviation and one flag for each score, and the bin of its instance."
             )
             raise UnsupportedModelError(msg)
-        numbers = np.concatenate((feature.scores, problem.z * feature.deviations))
+        numbers = np.concatenate((feature.scores, z * feature.deviations))
         if not (np.all(np.isfinite(numbers)) and np.all(np.abs(numbers) <= _LARGEST_INPUT)):
             msg = f"The scores and deviations of feature {position} must be finite and at most 2^900 in size."
             raise UnsupportedModelError(msg)
@@ -173,6 +173,25 @@ def _check_threshold_problem(problem: ThresholdProblem) -> None:
         if not feature.allowed[feature.instance_bin]:
             msg = f"The bin of the instance of feature {position} must be an allowed bin."
             raise UnsupportedModelError(msg)
+
+
+def _flat_features(features: Sequence[ThresholdFeature]) -> _kernels.Features:
+    """Put the arrays of the features end to end, with the first bin of each feature and the end.
+
+    Returns
+    -------
+    _kernels.Features
+        The arrays, whose bounds the binding checks.
+
+    """
+    widths = [len(feature.scores) for feature in features]
+    return _kernels.Features(
+        np.concatenate([np.asarray(feature.scores, dtype=np.float64) for feature in features] or [np.empty(0)]),
+        np.concatenate([np.asarray(feature.deviations, dtype=np.float64) for feature in features] or [np.empty(0)]),
+        np.concatenate([np.asarray(feature.allowed, dtype=np.bool_) for feature in features] or [np.empty(0, bool)]),
+        np.concatenate(([0], np.cumsum(widths, dtype=np.uintp))).astype(np.uintp),
+        np.array([feature.instance_bin for feature in features], dtype=np.uintp),
+    )
 
 
 def threshold_search(problem: ThresholdProblem) -> ThresholdAnswer:
@@ -195,20 +214,10 @@ def threshold_search(problem: ThresholdProblem) -> ThresholdAnswer:
         The order, the lowest bins, the length of the prefix, the total and the flag of the certificate.
 
     """
-    _check_threshold_problem(problem)
-    widths = [len(feature.scores) for feature in problem.features]
-    starts = np.concatenate(([0], np.cumsum(widths, dtype=np.uintp))).astype(np.uintp)
+    _check_features(problem.features, problem.z, problem.offset)
     unit_count = 9 * len(problem.features) + 3
     order, bins, found, count, total, certified = _kernels.threshold_search(
-        np.concatenate([np.asarray(feature.scores, dtype=np.float64) for feature in problem.features] or [np.empty(0)]),
-        np.concatenate(
-            [np.asarray(feature.deviations, dtype=np.float64) for feature in problem.features] or [np.empty(0)],
-        ),
-        np.concatenate(
-            [np.asarray(feature.allowed, dtype=np.bool_) for feature in problem.features] or [np.empty(0, bool)],
-        ),
-        starts,
-        np.array([feature.instance_bin for feature in problem.features], dtype=np.uintp),
+        _flat_features(problem.features),
         float(problem.sign),
         problem.z,
         problem.offset,
