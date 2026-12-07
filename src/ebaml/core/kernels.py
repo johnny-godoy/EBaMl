@@ -7,10 +7,23 @@ This module has one function for each kernel. Each function passes NumPy arrays 
 and returns Python values.
 """
 
+import math
+from collections.abc import Sequence
+
+import attrs
 import numpy as np
 import numpy.typing as npt
 
 from ebaml.core import _kernels
+from ebaml.core.exceptions import OptionRangeError, UnsupportedModelError
+
+# The tolerance of the certificate of kernels K3 and K4 covers 9 n + 2 error units of the run (n features). The
+# factors below are 4 u (9 n + 2) and 2 eta (9 n + 2) of the theorem `certified_some`, with u = 2^-53 and eta = 2^-1074.
+_SLACK_EXPONENT = -51
+_FLOOR_EXPONENT = -1073
+# A bound on the size of each input of K3 and K4. With it, no value, sum or threshold of the search reaches 2^1000 for
+# fewer than 2^90 features, which the no-overflow hypothesis of the paper needs.
+_LARGEST_INPUT = 2.0**900
 
 
 def group_starts(score_rows: npt.NDArray[np.float64], threshold: float) -> list[int]:
@@ -75,3 +88,133 @@ def robust_scores(
         z,
         towards_outcome,
     )
+
+
+@attrs.frozen
+class ThresholdFeature:
+    """One feature of the threshold search.
+
+    It holds the score and the deviation of each bin, the allowed bins and the bin of the instance.
+    """
+
+    scores: npt.NDArray[np.float64]
+    deviations: npt.NDArray[np.float64]
+    allowed: npt.NDArray[np.bool_]
+    instance_bin: int
+
+
+@attrs.frozen(kw_only=True)
+class ThresholdProblem:
+    """The inputs of kernels K3 and K4.
+
+    K3 (``towards_outcome=False``) finds the minimum change: the threshold is the margin ``sign * offset + Σ sign *
+    score``, and the value of a feature is its drop. K4 (``towards_outcome=True``) finds the minimum sufficient reason:
+    the threshold is ``-worst``, and the value of a feature is its gain. The search tests the prefixes of the order from
+    the length ``first`` on.
+    """
+
+    features: Sequence[ThresholdFeature]
+    sign: int
+    z: float
+    offset: float
+    towards_outcome: bool
+    first: int
+
+
+@attrs.frozen
+class ThresholdAnswer:
+    """The answer of kernels K3 and K4.
+
+    ``order`` lists the features from the largest value to the smallest, and ``bins`` the lowest allowed bin of each
+    feature. ``count`` is the length of the shortest prefix of the order whose sum passes the threshold, or ``None`` if
+    no prefix passes it. ``total`` is the threshold base plus the sum of the first ``count`` values. ``certified`` says
+    that every tested sum is clear of the threshold by the tolerance, so that the answer is the answer of the exact
+    arithmetic.
+    """
+
+    order: list[int]
+    bins: list[int]
+    count: int | None
+    total: float
+    certified: bool
+
+
+def _check_threshold_problem(problem: ThresholdProblem) -> None:
+    """Check the inputs that the theorems of kernels K3 and K4 assume.
+
+    Raises
+    ------
+    OptionRangeError
+        If ``z`` is negative or not finite.
+    UnsupportedModelError
+        If the arrays of a feature have two lengths or do not hold the bin of the instance, a score, a deviation or the
+        offset is not finite or too large, a deviation is negative, or the bin of the instance is not allowed.
+
+    """
+    if not (math.isfinite(problem.z) and problem.z >= 0):
+        msg = f"The number of standard deviations must be finite and not negative, but it is {problem.z}."
+        raise OptionRangeError(msg)
+    if not (math.isfinite(problem.offset) and abs(problem.offset) <= _LARGEST_INPUT):
+        msg = f"The offset of the decision must be finite and at most 2^900 in size, but it is {problem.offset}."
+        raise UnsupportedModelError(msg)
+    for position, feature in enumerate(problem.features):
+        if not (len(feature.scores) == len(feature.deviations) == len(feature.allowed) > feature.instance_bin >= 0):
+            msg = (
+                f"Feature {position} must have one deviation and one flag for each score, and the bin of its instance."
+            )
+            raise UnsupportedModelError(msg)
+        numbers = np.concatenate((feature.scores, problem.z * feature.deviations))
+        if not (np.all(np.isfinite(numbers)) and np.all(np.abs(numbers) <= _LARGEST_INPUT)):
+            msg = f"The scores and deviations of feature {position} must be finite and at most 2^900 in size."
+            raise UnsupportedModelError(msg)
+        if np.any(feature.deviations < 0):
+            msg = f"The deviations of feature {position} must not be negative."
+            raise UnsupportedModelError(msg)
+        if not feature.allowed[feature.instance_bin]:
+            msg = f"The bin of the instance of feature {position} must be an allowed bin."
+            raise UnsupportedModelError(msg)
+
+
+def threshold_search(problem: ThresholdProblem) -> ThresholdAnswer:
+    """Run kernels K3 and K4: the threshold search of the minimum change and of the minimum sufficient reason.
+
+    For each feature, the kernel finds the first allowed bin of lowest robust score and the value of the feature. It
+    sorts the features by value, from the largest to the smallest, keeps the order of equal values, and finds the
+    shortest prefix from the length ``first`` on whose sum passes the threshold. The theorems ``rust_change`` and
+    ``rust_sufficient`` of the paper of the local explanations prove that a certified answer is the minimum change or
+    the minimum sufficient reason of the model.
+
+    Parameters
+    ----------
+    problem: ThresholdProblem
+        The features, the sign, ``z``, the offset, the kernel and the first length to test.
+
+    Returns
+    -------
+    ThresholdAnswer
+        The order, the lowest bins, the length of the prefix, the total and the flag of the certificate.
+
+    """
+    _check_threshold_problem(problem)
+    widths = [len(feature.scores) for feature in problem.features]
+    starts = np.concatenate(([0], np.cumsum(widths, dtype=np.uintp))).astype(np.uintp)
+    unit_count = 9 * len(problem.features) + 2
+    order, bins, found, count, total, certified = _kernels.threshold_search(
+        np.concatenate([np.asarray(feature.scores, dtype=np.float64) for feature in problem.features] or [np.empty(0)]),
+        np.concatenate(
+            [np.asarray(feature.deviations, dtype=np.float64) for feature in problem.features] or [np.empty(0)],
+        ),
+        np.concatenate(
+            [np.asarray(feature.allowed, dtype=np.bool_) for feature in problem.features] or [np.empty(0, bool)],
+        ),
+        starts,
+        np.array([feature.instance_bin for feature in problem.features], dtype=np.uintp),
+        float(problem.sign),
+        problem.z,
+        problem.offset,
+        problem.towards_outcome,
+        problem.first,
+        math.ldexp(unit_count, _SLACK_EXPONENT),
+        math.ldexp(unit_count, _FLOOR_EXPONENT),
+    )
+    return ThresholdAnswer(order, bins, count if found else None, total, certified)

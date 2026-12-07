@@ -11,3 +11,24 @@ def robust_scores(
     z: float,
     towards_outcome: bool,
 ) -> npt.NDArray[np.float64]: ...
+def threshold_search(
+    scores: npt.NDArray[np.float64],
+    deviations: npt.NDArray[np.float64],
+    allowed: npt.NDArray[np.bool_],
+    starts: npt.NDArray[np.uintp],
+    instance_bins: npt.NDArray[np.uintp],
+    sign: float,
+    z: float,
+    offset: float,
+    towards_outcome: bool,
+    first: int,
+    slack: float,
+    floor: float,
+) -> tuple[  # nosemgrep: ebaml-return-attrs-not-container -- PyO3 returns a tuple; ThresholdAnswer wraps it
+    list[int],
+    list[int],
+    bool,
+    int,
+    float,
+    bool,
+]: ...
