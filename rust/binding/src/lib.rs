@@ -62,7 +62,7 @@ fn bound_error(message: String) -> PyErr {
     pyo3::exceptions::PyValueError::new_err(format!("The kernel {message}"))
 }
 
-/// Check the bounds that the refinement theorems of K3 and K4 assume (`Bounds` of
+/// Check the bounds that the refinement theorems of K3, K4 and K6 assume (`Bounds` of
 /// `EBaMlProofs.Kernels.FeatureValues`), so that a kernel reads no entry out of bounds and does not fail.
 fn check_bounds(
     bin_count: usize,
@@ -98,7 +98,7 @@ fn check_bounds(
     Ok(())
 }
 
-/// The flat arrays of the features of kernels K3 and K4, in the standard layout. Feature `i` has the bins
+/// The flat arrays of the features of kernels K3, K4 and K6, in the standard layout. Feature `i` has the bins
 /// `starts[i]` to `starts[i + 1] - 1`, so `starts` has one entry more than `instance_bins`. The constructor checks the
 /// bounds that the refinement theorems assume, so a kernel that reads the arrays reads no entry out of bounds.
 #[pyclass(frozen)]
@@ -171,6 +171,24 @@ fn threshold_search(
     Ok((answer.order, answer.bins, answer.found, answer.count, answer.total, answer.certified))
 }
 
+/// Kernel K6: the worst case, the gains and the largest size of one margin of the covering problem of a sufficient
+/// reason. `Features` holds the bounds of the refinement theorem `gain_table_spec`.
+#[pyfunction]
+fn gain_table(features: PyRef<'_, Features>, sign: f64, z: f64, offset: f64) -> PyResult<(f64, Vec<f64>, f64)> {
+    let table = ebaml_kernels::gain_table(
+        &features.scores,
+        &features.deviations,
+        &features.allowed,
+        &features.starts,
+        &features.instance_bins,
+        features.instance_bins.len(),
+        sign,
+        z,
+        offset,
+    );
+    Ok((table.worst, table.gains, table.largest))
+}
+
 /// Kernel K5: the first margin whose answer has the fewest changes, among the margins with an answer, and whether
 /// the answer of every margin is certified. The three lists hold one entry for each margin, which is the precondition
 /// of the refinement theorem `smallest_margin_spec`.
@@ -196,5 +214,6 @@ fn _kernels(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(group_starts, module)?)?;
     module.add_function(wrap_pyfunction!(robust_scores, module)?)?;
     module.add_function(wrap_pyfunction!(threshold_search, module)?)?;
+    module.add_function(wrap_pyfunction!(gain_table, module)?)?;
     module.add_function(wrap_pyfunction!(smallest_margin, module)?)
 }
