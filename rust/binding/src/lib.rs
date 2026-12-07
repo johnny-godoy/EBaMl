@@ -53,8 +53,103 @@ fn robust_scores<'py>(
     Ok(PyArray1::from_vec(python, robust))
 }
 
+/// The answer of kernels K3 and K4: the order, the lowest bins, whether a prefix passes, its length, the total and the
+/// flag of the certificate.
+type ThresholdAnswer = (Vec<usize>, Vec<usize>, bool, usize, f64, bool);
+
+/// Fail with a `ValueError` that names the broken bound of the inputs.
+fn bound_error(message: String) -> PyErr {
+    pyo3::exceptions::PyValueError::new_err(format!("The kernel of the threshold search {message}"))
+}
+
+/// Check the bounds that the refinement theorem `threshold_search_spec` assumes (`Bounds` of
+/// `EBaMlProofs.Kernels.FeatureValues`), so that the kernel reads no entry out of bounds and does not fail.
+fn check_bounds(
+    bin_count: usize,
+    deviation_count: usize,
+    allowed_count: usize,
+    starts: &[usize],
+    instance_bins: &[usize],
+) -> PyResult<()> {
+    let Some((&last, _)) = starts.split_last() else {
+        return Err(bound_error("needs the first bin of each feature and the end, but it got no start.".to_string()));
+    };
+    let feature_count = starts.len() - 1;
+    if instance_bins.len() != feature_count {
+        return Err(bound_error(format!(
+            "needs one bin of the instance for each of the {feature_count} features, but it got {}.",
+            instance_bins.len()
+        )));
+    }
+    if last > bin_count || last > deviation_count || last > allowed_count {
+        return Err(bound_error(format!(
+            "reads {last} bins, but it got {bin_count} scores, {deviation_count} deviations and {allowed_count} flags."
+        )));
+    }
+    for (feature, (window, &instance_bin)) in starts.windows(2).zip(instance_bins).enumerate() {
+        if window[0] > window[1] || instance_bin >= window[1] - window[0] {
+            return Err(bound_error(format!(
+                "needs the bin of the instance inside each feature, but feature {feature} starts at {} and ends at {} \
+                 and the bin of the instance is {instance_bin}.",
+                window[0], window[1]
+            )));
+        }
+    }
+    Ok(())
+}
+
+/// Kernels K3 and K4: the threshold search of the minimum change (K3) and of the minimum sufficient reason (K4). The
+/// features of the flat arrays run from `starts[i]` to `starts[i + 1]`, so `starts` has one entry more than
+/// `instance_bins`. The binding checks the bounds of the refinement theorem `threshold_search_spec` first.
+#[allow(clippy::too_many_arguments)] // reason: one argument for each input of the kernel, as the theorem names them
+#[pyfunction]
+fn threshold_search(
+    scores: PyReadonlyArray1<'_, f64>,
+    deviations: PyReadonlyArray1<'_, f64>,
+    allowed: PyReadonlyArray1<'_, bool>,
+    starts: PyReadonlyArray1<'_, usize>,
+    instance_bins: PyReadonlyArray1<'_, usize>,
+    sign: f64,
+    z: f64,
+    offset: f64,
+    towards_outcome: bool,
+    first: usize,
+    slack: f64,
+    floor: f64,
+) -> PyResult<ThresholdAnswer> {
+    let score_values = scores.as_array().as_standard_layout().to_vec();
+    let deviation_values = deviations.as_array().as_standard_layout().to_vec();
+    let allowed_values = allowed.as_array().as_standard_layout().to_vec();
+    let start_values = starts.as_array().as_standard_layout().to_vec();
+    let instance_values = instance_bins.as_array().as_standard_layout().to_vec();
+    check_bounds(
+        score_values.len(),
+        deviation_values.len(),
+        allowed_values.len(),
+        &start_values,
+        &instance_values,
+    )?;
+    let answer = ebaml_kernels::threshold_search(
+        &score_values,
+        &deviation_values,
+        &allowed_values,
+        &start_values,
+        &instance_values,
+        instance_values.len(),
+        sign,
+        z,
+        offset,
+        towards_outcome,
+        first,
+        slack,
+        floor,
+    );
+    Ok((answer.order, answer.bins, answer.found, answer.count, answer.total, answer.certified))
+}
+
 #[pymodule]
 fn _kernels(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(group_starts, module)?)?;
-    module.add_function(wrap_pyfunction!(robust_scores, module)?)
+    module.add_function(wrap_pyfunction!(robust_scores, module)?)?;
+    module.add_function(wrap_pyfunction!(threshold_search, module)?)
 }

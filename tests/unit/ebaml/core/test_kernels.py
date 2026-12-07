@@ -10,6 +10,7 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from ebaml.core import kernels
+from ebaml.core.exceptions import OptionRangeError, UnsupportedModelError
 
 
 def _starts_from_threads(rows: np.ndarray, call_count: int) -> list[list[int]]:
@@ -132,3 +133,197 @@ def test_each_robust_score_is_within_two_roundings_of_the_exact_score(
     combined = signed - rounded_product if towards_outcome else signed + rounded_product
     exact = signed - product if towards_outcome else signed + product
     assert abs(Fraction(float(robust)) - exact) <= _half_quantum(product) + _half_quantum(combined)
+
+
+def _feature(scores: list[float], instance_bin: int, deviations: list[float] | None = None) -> kernels.ThresholdFeature:
+    """Build a feature of the threshold search with every bin allowed.
+
+    Returns
+    -------
+    kernels.ThresholdFeature
+        The feature.
+
+    """
+    return kernels.ThresholdFeature(
+        np.array(scores),
+        np.array(deviations or [0.0] * len(scores)),
+        np.ones(len(scores), dtype=np.bool_),
+        instance_bin,
+    )
+
+
+def _problem(
+    features: list[kernels.ThresholdFeature],
+    offset: float,
+    *,
+    towards_outcome: bool,
+    z: float = 0.0,
+) -> kernels.ThresholdProblem:
+    """Build a problem of the threshold search with the sign 1.
+
+    Returns
+    -------
+    kernels.ThresholdProblem
+        The problem. K3 (``towards_outcome=False``) tests from one feature on, and K4 from none.
+
+    """
+    return kernels.ThresholdProblem(
+        features=features,
+        sign=1,
+        z=z,
+        offset=offset,
+        towards_outcome=towards_outcome,
+        first=0 if towards_outcome else 1,
+    )
+
+
+def test_the_threshold_search_finds_the_fewest_changes_that_flip_the_margin() -> None:
+    # the margin is 1 + 2 + 0.5 = 3.5; the drops are 2 - (-1) = 3 and 0.5 - (-1.5) = 2, so one change leaves 0.5
+    features = [_feature([2.0, 0.0, -1.0], 0), _feature([0.0, -1.5, 0.5], 2)]
+    answer = kernels.threshold_search(_problem(features, 1.0, towards_outcome=False))
+    assert answer == kernels.ThresholdAnswer(order=[0, 1], bins=[2, 1], count=2, total=answer.total, certified=True)
+
+
+def test_the_threshold_search_finds_the_fewest_known_features_that_fix_the_margin() -> None:
+    # the worst case is -1 - 1 = -2 below the offset 0.5; the gains are 3 and 1, so one known feature gives 1.5
+    features = [_feature([0.0, -1.0], 0), _feature([2.0, -1.0], 0)]
+    answer = kernels.threshold_search(_problem(features, 0.5, towards_outcome=True))
+    assert answer == kernels.ThresholdAnswer(order=[1, 0], bins=[1, 1], count=1, total=1.5, certified=True)
+
+
+def test_the_threshold_search_does_not_certify_a_sum_on_the_threshold() -> None:
+    # the worst case is exactly 0, so the empty set fails by no margin that the arithmetic can trust
+    answer = kernels.threshold_search(_problem([_feature([0.0, 1.0], 1)], 0.0, towards_outcome=True))
+    assert (answer.count, answer.certified) == (1, False)
+
+
+def test_the_threshold_search_certifies_that_no_set_passes_a_clear_threshold() -> None:
+    answer = kernels.threshold_search(_problem([_feature([0.0, -1.0], 0)], -5.0, towards_outcome=True))
+    assert (answer.count, answer.certified) == (None, True)
+
+
+def test_the_threshold_search_of_no_feature_tests_only_the_offset() -> None:
+    assert kernels.threshold_search(_problem([], 1.0, towards_outcome=True)).count == 0
+    assert kernels.threshold_search(_problem([], 1.0, towards_outcome=False)).count is None
+
+
+def test_the_threshold_search_reads_arrays_that_are_not_contiguous() -> None:
+    table = np.array([[2.0, 0.0], [0.0, 0.0], [-1.0, 0.0]])
+    feature = kernels.ThresholdFeature(table[:, 0], table[:, 1], np.ones(3, dtype=np.bool_), 0)
+    assert kernels.threshold_search(_problem([feature], 0.5, towards_outcome=False)).count == 1
+
+
+def test_the_threshold_search_skips_a_bin_that_is_not_allowed() -> None:
+    feature = kernels.ThresholdFeature(np.array([2.0, -9.0, -1.0]), np.zeros(3), np.array([True, False, True]), 0)
+    assert kernels.threshold_search(_problem([feature], 0.0, towards_outcome=False)).bins == [2]
+
+
+def test_the_threshold_search_gives_the_same_answer_from_many_threads() -> None:
+    random_generator = np.random.default_rng(0)
+    features = [_feature(random_generator.normal(size=5).tolist(), 2) for _ in range(16)]
+    problem = _problem(features, 0.3, towards_outcome=False)
+    expected = kernels.threshold_search(problem)
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        futures = [pool.submit(kernels.threshold_search, problem) for _ in range(200)]
+        assert all(future.result() == expected for future in futures)
+
+
+@pytest.mark.parametrize("z", [-1.0, math.inf, math.nan])
+def test_the_threshold_search_rejects_a_number_of_deviations_out_of_range(z: float) -> None:
+    with pytest.raises(OptionRangeError, match="standard deviations"):
+        kernels.threshold_search(_problem([_feature([0.0], 0)], 0.0, towards_outcome=True, z=z))
+
+
+@pytest.mark.parametrize("offset", [math.inf, 2.0**901])
+def test_the_threshold_search_rejects_an_offset_out_of_range(offset: float) -> None:
+    with pytest.raises(UnsupportedModelError, match="offset"):
+        kernels.threshold_search(_problem([_feature([0.0], 0)], offset, towards_outcome=True))
+
+
+@pytest.mark.parametrize(
+    ("feature", "message"),
+    [
+        (kernels.ThresholdFeature(np.zeros(2), np.zeros(3), np.ones(2, dtype=np.bool_), 0), "one deviation"),
+        (kernels.ThresholdFeature(np.zeros(2), np.zeros(2), np.ones(2, dtype=np.bool_), 2), "one deviation"),
+        (_feature([math.nan, 0.0], 0), "finite"),
+        (_feature([2.0**901, 0.0], 0), "finite"),
+        (_feature([0.0, 0.0], 0, [-1.0, 0.0]), "not be negative"),
+        (kernels.ThresholdFeature(np.zeros(2), np.zeros(2), np.array([False, True]), 0), "allowed bin"),
+    ],
+)
+def test_the_threshold_search_rejects_a_feature_that_the_proof_does_not_cover(
+    feature: kernels.ThresholdFeature,
+    message: str,
+) -> None:
+    with pytest.raises(UnsupportedModelError, match=message):
+        kernels.threshold_search(_problem([feature], 0.0, towards_outcome=True))
+
+
+def _exact_count(problem: kernels.ThresholdProblem) -> int | None:
+    """Find the answer of the threshold search in exact arithmetic, from the definition and with no sort of floats.
+
+    Returns
+    -------
+    int | None
+        The fewest features whose values pass the threshold, from ``problem.first`` on, or None.
+
+    """
+    direction = -1 if problem.towards_outcome else 1
+    z = Fraction(problem.z)
+    values = []
+    base = Fraction(problem.offset) * problem.sign
+    for feature in problem.features:
+        robust = [
+            problem.sign * Fraction(score) + direction * z * Fraction(deviation)
+            for score, deviation, allowed in zip(feature.scores, feature.deviations, feature.allowed, strict=True)
+            if allowed
+        ]
+        lowest = min(robust)
+        instance = problem.sign * Fraction(feature.scores[feature.instance_bin])
+        anchor = (
+            instance - z * Fraction(feature.deviations[feature.instance_bin]) if problem.towards_outcome else instance
+        )
+        values.append(anchor - lowest)
+        base += lowest if problem.towards_outcome else instance
+    values.sort(reverse=True)
+    for count in range(problem.first, len(values) + 1):
+        total = sum(values[:count], Fraction(0))
+        if (base + total > 0) if problem.towards_outcome else (base - total < 0):
+            return count
+    return None
+
+
+_SMALL = st.floats(allow_nan=False, allow_infinity=False, min_value=-100.0, max_value=100.0)
+
+
+@st.composite
+def _threshold_problems(draw: st.DrawFn) -> kernels.ThresholdProblem:
+    feature_count = draw(st.integers(min_value=0, max_value=4))
+    features = []
+    for _ in range(feature_count):
+        width = draw(st.integers(min_value=1, max_value=4))
+        scores = draw(st.lists(_SMALL, min_size=width, max_size=width))
+        deviations = draw(st.lists(_SMALL.map(abs), min_size=width, max_size=width))
+        instance_bin = draw(st.integers(min_value=0, max_value=width - 1))
+        allowed = draw(st.lists(st.booleans(), min_size=width, max_size=width))
+        allowed[instance_bin] = True
+        features.append(
+            kernels.ThresholdFeature(np.array(scores), np.array(deviations), np.array(allowed), instance_bin),
+        )
+    towards_outcome = draw(st.booleans())
+    return kernels.ThresholdProblem(
+        features=features,
+        sign=draw(st.sampled_from([1, -1])),
+        z=draw(st.floats(min_value=0.0, max_value=3.0)),
+        offset=draw(_SMALL),
+        towards_outcome=towards_outcome,
+        first=0 if towards_outcome else 1,
+    )
+
+
+@given(problem=_threshold_problems())
+def test_a_certified_answer_of_the_threshold_search_is_the_exact_answer(problem: kernels.ThresholdProblem) -> None:
+    # rust_change and rust_sufficient: a certified answer is the answer of the exact arithmetic
+    answer = kernels.threshold_search(problem)
+    if answer.certified:
+        assert answer.count == _exact_count(problem)
