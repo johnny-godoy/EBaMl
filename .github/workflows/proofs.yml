@@ -1,7 +1,9 @@
 name: Proofs
 
-# The Lean proofs do not import the Python code, so only a change to the proofs or their pins can break them.
-# The drift between facts.py and the model of the proof is guarded by the unit tests, not by this workflow.
+# The Lean proofs do not import the Python code, so only a change to the proofs, their pins or the Rust kernels can
+# break them. The drift between facts.py and the model of the proof is guarded by the unit tests, not by this workflow.
+#   lake build:        check every proof and its axioms.
+#   rust translation:  translate rust/kernels to Lean again, and fail if the result differs from the committed file.
 on:
   push:
     branches: [main]
@@ -11,6 +13,10 @@ on:
       - "proofs/lakefile.toml"
       - "proofs/lean-toolchain"
       - "proofs/lake-manifest.json"
+      - "proofs/kernels/**"
+      - "proofs/vendor/**"
+      - "proofs/translate.sh"
+      - "rust/kernels/**"
       - ".github/workflows/proofs.yml"
   pull_request:
     paths:
@@ -19,6 +25,10 @@ on:
       - "proofs/lakefile.toml"
       - "proofs/lean-toolchain"
       - "proofs/lake-manifest.json"
+      - "proofs/kernels/**"
+      - "proofs/vendor/**"
+      - "proofs/translate.sh"
+      - "rust/kernels/**"
       - ".github/workflows/proofs.yml"
   workflow_dispatch:
 
@@ -66,5 +76,27 @@ jobs:
           if [ -n "$(printf '%s\n' "$axioms" | grep -vxF "$expected" || true)" ]; then
             echo "::error::a theorem depends on an axiom other than propext, Classical.choice and Quot.sound"
             printf '%s\n' "$axioms"
+            exit 1
+          fi
+
+  rust-translation:
+    name: rust translation
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: cachix/install-nix-action@2126ae7fc54c9df00dd18f7f18754393182c73cd # v31.9.1
+      - name: Build Charon and Aeneas
+        # The rev is the Aeneas of proofs/lakefile.toml. Its package links the Charon of its charon-pin into bin/.
+        run: |
+          rev="$(grep -A3 'name = "aeneas"' proofs/lakefile.toml | sed -n 's/^rev = "\(.*\)"$/\1/p')"
+          test -n "$rev" || { echo "::error::proofs/lakefile.toml names no rev of aeneas"; exit 1; }
+          nix build "github:michaeljancsy/aeneas/$rev#aeneas" --out-link "$RUNNER_TEMP/aeneas"
+      - name: Translate the kernels
+        run: CHARON="$RUNNER_TEMP/aeneas/bin/charon" AENEAS="$RUNNER_TEMP/aeneas/bin/aeneas" proofs/translate.sh
+      - name: Check that the committed translation is the current one
+        run: |
+          if ! git diff --exit-code proofs/EBaMlProofs/Kernels/Rust.lean; then
+            echo "::error::Rust.lean differs from the translation of rust/kernels. Run proofs/translate.sh and commit it."
             exit 1
           fi

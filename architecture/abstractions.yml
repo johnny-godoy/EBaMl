@@ -26,6 +26,14 @@ capabilities:
     keywords: [graph, extract, simplify, ebm, feature]
     status: active
 
+  - id: kernel-binding
+    responsibility: Call a compiled kernel, a Rust function whose Lean translation refines a Lean kernel
+    owner: ebaml.core
+    symbol: ebaml.core.kernels:group_starts
+    consumers: [ebaml.graphs]
+    keywords: [lean, kernel, rust, aeneas, native, compiled, proof, float]
+    status: active
+
   - id: model-kind
     responsibility: Tell what an EBM predicts and how its scores map to the outcome
     owner: ebaml.graphs

@@ -13,9 +13,9 @@ feature raises the worst case of each margin by a gain that is not negative.
 
 * `Problem` holds the worst cases and the gains. `Problem.Sufficient` is the condition of the code.
 * `sufficient_mono` is Lemma 6.
-* `prune` is the removal pass of `Minimal`, and `prune_minimal` is Theorem 4.
-* `exact_minimum` is Theorem 5, and `card_search_space` states the cost of `ExactOrMinimal`.
-* `minimum_of_card_le_one` is the proof of the flag `minimum` of `Minimal` for a set of at most one feature.
+* `prune` is the removal pass of `greedy_cover`, and `prune_minimal` is Theorem 4.
+* `exact_minimum` and `card_search_space` are Theorem 12, and `minimum_of_card_le_one` is Corollary 6. The paper
+  puts them in the section "Results with no code": they describe the covering problem, not a function of the code.
 -/
 
 open Finset
@@ -45,7 +45,7 @@ theorem sufficient_mono {F G : Finset ι} (h : F ⊆ G) (hF : P.Sufficient F) : 
   linarith [hF k]
 
 open scoped Classical in
-/-- The removal pass of `Minimal`. It visits the features of the list in order, and it removes a feature
+/-- The removal pass of `greedy_cover`. It visits the features of the list in order, and it removes a feature
 when the set stays sufficient without it. -/
 noncomputable def prune [DecidableEq ι] : List ι → Finset ι → Finset ι
   | [], cur => cur
@@ -97,8 +97,7 @@ theorem prune_minimal [DecidableEq ι] {l : List ι} {cur : Finset ι} (hs : P.S
       ∀ f ∈ P.prune l cur, ¬ P.Sufficient ((P.prune l cur).erase f) :=
   P.prune_invariant l cur hs fun f hf => Or.inl (hall f hf)
 
-/-- Theorem 5 (the exact search). `ExactOrMinimal` tries the sets by size and returns the first sufficient
-set. If `F` is sufficient and no set with fewer features than `F` is sufficient, then `F` is a minimum: no
+/-- Theorem 12 (the exact search). It describes no function of the code. If `F` is sufficient and no set with fewer features than `F` is sufficient, then `F` is a minimum: no
 sufficient set has fewer features. -/
 theorem exact_minimum {F : Finset ι} (hF : P.Sufficient F)
     (hnone : ∀ G : Finset ι, G.card < F.card → ¬ P.Sufficient G) :
@@ -107,13 +106,13 @@ theorem exact_minimum {F : Finset ι} (hF : P.Sufficient F)
   by_contra hlt
   exact hnone G (not_le.1 hlt) hG
 
-/-- The cost of the exact search. The search visits the subsets of the features, so for `n` features it
+/-- The cost of a search by size, as the oracle of the tests does it. The search visits the subsets of the features, so for `n` features it
 visits at most `2 ^ n` sets. -/
 theorem card_search_space [Fintype ι] [DecidableEq ι] :
     (Finset.univ : Finset ι).powerset.card = 2 ^ Fintype.card ι := by
   simp
 
-/-- The flag `minimum` of `Minimal`. A set `R` of at most one feature is the minimum when the empty set is not
+/-- Corollary 6 (a set of at most one feature). It describes no function of the code. A set `R` of at most one feature is the minimum when the empty set is not
 sufficient, or when `R` is empty. -/
 theorem minimum_of_card_le_one {R : Finset ι} (hR : P.Sufficient R) (hcard : R.card ≤ 1)
     (hempty : R.Nonempty → ¬ P.Sufficient ∅) :

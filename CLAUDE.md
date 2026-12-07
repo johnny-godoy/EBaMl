@@ -9,7 +9,7 @@ OpenRouter's `openrouter/free`, which needs `OPENROUTER_API_KEY`.
 </project>
 
 <commands>
-Requirements: Python 3.12 or later (CI tests 3.12, 3.13, 3.14 and 3.15; the development environment uses `.python-version`), `uv`, and the BAML toolchain 0.26 or later. `baml.toml` pins the toolchain to the `baml-bridge` version that `pyproject.toml` requires, because the wheel ships a generated `baml_sdk` (`scripts/release/toolchain_pin.py`). Put `~/.baml/bin` first on `PATH`,
+Requirements: Python 3.12 or later (CI tests 3.12, 3.13, 3.14 and 3.15; the development environment uses `.python-version`), `uv`, the BAML toolchain 0.26 or later, and a Rust toolchain (`cargo`). `uv sync` builds the package with maturin: it compiles the Rust kernels of `rust/kernels` through the PyO3 crate `rust/binding` into the module `ebaml.core._kernels`, which only `ebaml.core.kernels` imports. elan is needed only for the proofs. `baml.toml` pins the toolchain to the `baml-bridge` version that `pyproject.toml` requires, because the wheel ships a generated `baml_sdk` (`scripts/release/toolchain_pin.py`). Put `~/.baml/bin` first on `PATH`,
 because older `baml` versions lack `describe`.
 
 ```bash
@@ -29,6 +29,7 @@ uv run --only-group dist python -m scripts.release.smoke_install dist/ebaml-X.Y.
 uv run python -m scripts.release.api_breaks --base origin/main   # a break of ebaml.__all__ needs a **BREAKING:** fragment
 uv run python scripts/mutation/run.py [--base origin/main | --module src/ebaml/<package>/x.py]  # cosmic-ray; mutates only the changed lines or the named modules; CI requires zero survivors
 (cd proofs && lake build)          # check the Lean proofs; needs elan, CI runs it when proofs/ changes, see .claude/rules/proofs.md
+CHARON=… AENEAS=… proofs/translate.sh   # after a change of rust/kernels: write proofs/EBaMlProofs/Kernels/Rust.lean; CI checks it
 uv run python scripts/llm/openrouter.py   # optional live test; sends real requests
 uv run python benchmark/run.py accuracy --task monotonicity --limit 10 --output results.json   # sends real requests
 uv run python benchmark/run.py performance --output perf.json   # time the work around the LLM; a local fake LLM, no real request
@@ -64,6 +65,9 @@ The boundary between the two languages is the generated `baml_sdk` package.
   runs them: the sync driver (a thread pool for `describe_ebm`) and the async driver (a task group). The public
   functions of `llm/descriptors.py` and their `_async` twins in `llm/async_descriptors.py` share each pipeline, so a
   fix in one form reaches the other. `llm/ebm_description.py` holds `EBMDescription` and the partial results.
+- `rust/kernels` holds the kernels: Rust functions whose Lean translation (Charon, Aeneas) a theorem of
+  `proofs/EBaMlProofs/Kernels/` proves equal to the Lean kernel of `proofs/kernels`. `docs/plans/lean-kernels.md` has
+  the steps for a new kernel.
 - `src/ebaml/benchmark.py` and `benchmark/` follow the TalkToEBM benchmark. `is_correct` parses and compares
   values.
 - `baml_src/tests/` holds the BAML tests: one `<source>_test.baml` for each source file, `support.baml` for the fakes that

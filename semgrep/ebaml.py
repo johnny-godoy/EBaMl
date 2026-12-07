@@ -594,3 +594,17 @@ def takes_long_path(path: str | os.PathLike[str]) -> str:
 # ok: ebaml-use-pathlike-alias
 def takes_path_alias(path: PathLike) -> str:
     return str(path)
+
+
+def calls_a_kernel_directly():
+    # ruleid: ebaml-kernels-only-through-the-binding
+    from ebaml.core import _kernels
+
+    return _kernels
+
+
+def calls_a_kernel_through_the_binding():
+    # ok: ebaml-kernels-only-through-the-binding
+    from ebaml.core import kernels
+
+    return kernels

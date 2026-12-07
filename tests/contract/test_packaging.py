@@ -1,6 +1,7 @@
 """What the package promises to an installer: the files it ships, its extras and the imports that it avoids."""
 
 import importlib.metadata
+import importlib.util
 import sys
 import tomllib
 from pathlib import Path
@@ -29,8 +30,61 @@ def test_the_package_is_typed() -> None:
 
 
 def test_the_wheel_ships_the_generated_sdk_and_the_bundled_token_weights() -> None:
-    assert PYPROJECT["tool"]["uv"]["build-backend"]["module-name"] == ["ebaml", "baml_sdk"]
+    assert PYPROJECT["tool"]["maturin"]["python-source"] == "src"
+    assert PYPROJECT["tool"]["maturin"]["python-packages"] == ["baml_sdk"]
     assert (Path(ebaml.__file__).parent / "llm" / "token_weights.json").is_file()
+
+
+def test_a_wheel_built_from_the_source_tree_includes_every_file_of_the_gitignored_sdk() -> None:
+    # maturin skips the files that .gitignore names, and baml_sdk is gitignored. cibuildwheel builds the wheel from
+    # the source tree, so the include list of the wheel must match every file of the sdk: the stubs and py.typed too.
+    source = ROOT / "src"
+    maturin = PYPROJECT["tool"]["maturin"]
+    wheel_globs = [entry["path"] for entry in maturin["include"] if entry["format"] == "wheel"]
+    included = {path for pattern in wheel_globs for path in source.glob(pattern) if path.is_file()}
+    sdk_files = {
+        path
+        for path in (source / "baml_sdk").rglob("*")
+        if path.is_file() and path.name != ".gitignore" and "__pycache__" not in path.parts
+    }
+    assert sdk_files
+    assert sdk_files <= included
+    assert {"**/.gitignore", "**/__pycache__/**"} <= set(maturin["exclude"])
+
+
+def test_the_wheel_build_targets_only_the_architecture_of_each_runner() -> None:
+    # The dependencies have no wheels for 32-bit Windows, so a win32 wheel cannot install its test extras.
+    assert PYPROJECT["tool"]["cibuildwheel"]["archs"] == ["native"]
+
+
+def test_the_windows_wheel_test_changes_to_the_drive_of_the_project() -> None:
+    # On the Windows runner, cmd runs the test command from a folder on drive C:, and the project is on drive D:. A cd
+    # without /d keeps the folder on C:, where pytest does not find the tests.
+    cibuildwheel = PYPROJECT["tool"]["cibuildwheel"]
+    windows_command = cibuildwheel["windows"]["test-command"]
+    assert windows_command.startswith("cd /d {project} && ")
+    package_tests = (
+        cibuildwheel["test-command"]
+        .replace("cd {project}", "cd /d {project}")
+        .replace(
+            "tests/unit ",
+            "tests/unit/ebaml ",
+        )
+    )
+    assert windows_command == package_tests
+
+
+def test_the_wheel_ships_the_compiled_kernels_for_the_limited_api_of_the_oldest_python() -> None:
+    oldest = PYPROJECT["project"]["requires-python"].removeprefix(">=").replace(".", "")
+    binding = tomllib.loads((ROOT / "rust" / "binding" / "Cargo.toml").read_text())
+    assert f"abi3-py{oldest}" in binding["dependencies"]["pyo3"]["features"]
+    assert PYPROJECT["tool"]["maturin"]["module-name"] == "ebaml.core._kernels"
+    spec = importlib.util.find_spec("ebaml.core._kernels")
+    assert spec is not None
+    assert spec.origin is not None
+    # maturin names the module _kernels.abi3.so on Linux and macOS, and _kernels.pyd on Windows
+    name = Path(spec.origin).name
+    assert ".abi3." in name or name.endswith(".pyd")
 
 
 def test_the_extra_for_the_server_names_the_packages_that_only_the_server_imports() -> None:
