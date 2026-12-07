@@ -21,7 +21,7 @@ set_option maxRecDepth 2048
 namespace ebaml_kernels
 
 /-- [ebaml_kernels::rows_close]: loop 0:
-    Source: 'rust/kernels/src/lib.rs', lines 27:4-36:5
+    Source: 'rust/kernels/src/lib.rs', lines 32:4-41:5
     Visibility: public -/
 @[rust_loop]
 def rows_close_loop
@@ -50,7 +50,7 @@ def rows_close_loop
 partial_fixpoint
 
 /-- [ebaml_kernels::rows_close]:
-    Source: 'rust/kernels/src/lib.rs', lines 22:0-38:1
+    Source: 'rust/kernels/src/lib.rs', lines 27:0-43:1
     Visibility: public -/
 def rows_close
   (scores : Slice Float) (width : Std.Usize) (anchor : Std.Usize)
@@ -62,7 +62,7 @@ def rows_close
   rows_close_loop scores width threshold anchor_start row_start true 0#usize
 
 /-- [ebaml_kernels::group_starts]: loop 0:
-    Source: 'rust/kernels/src/lib.rs', lines 49:4-55:5
+    Source: 'rust/kernels/src/lib.rs', lines 54:4-60:5
     Visibility: public -/
 @[rust_loop]
 def group_starts_loop
@@ -86,7 +86,7 @@ def group_starts_loop
 partial_fixpoint
 
 /-- [ebaml_kernels::group_starts]:
-    Source: 'rust/kernels/src/lib.rs', lines 41:0-57:1
+    Source: 'rust/kernels/src/lib.rs', lines 46:0-62:1
     Visibility: public -/
 def group_starts
   (scores : Slice Float) (bin_count : Std.Usize) (width : Std.Usize)
@@ -100,7 +100,7 @@ def group_starts
     group_starts_loop scores bin_count width threshold starts 0#usize 1#usize
 
 /-- [ebaml_kernels::robust_score]:
-    Source: 'rust/kernels/src/lib.rs', lines 61:0-69:1
+    Source: 'rust/kernels/src/lib.rs', lines 66:0-74:1
     Visibility: public -/
 def robust_score
   (sign : Float) (z : Float) (towards_outcome : Bool) (score : Float)
@@ -112,7 +112,7 @@ def robust_score
   else ok (Float.add (Float.mul sign score) (Float.mul z deviation))
 
 /-- [ebaml_kernels::robust_scores]: loop 0:
-    Source: 'rust/kernels/src/lib.rs', lines 82:4-85:5
+    Source: 'rust/kernels/src/lib.rs', lines 87:4-90:5
     Visibility: public -/
 @[rust_loop]
 def robust_scores_loop
@@ -134,7 +134,7 @@ def robust_scores_loop
 partial_fixpoint
 
 /-- [ebaml_kernels::robust_scores]:
-    Source: 'rust/kernels/src/lib.rs', lines 72:0-87:1
+    Source: 'rust/kernels/src/lib.rs', lines 77:0-92:1
     Visibility: public -/
 def robust_scores
   (scores : Slice Float) (deviations : Slice Float) (bin_count : Std.Usize)
@@ -144,5 +144,78 @@ def robust_scores
   let robust := alloc.vec.Vec.with_capacity Float bin_count
   robust_scores_loop scores deviations bin_count sign z towards_outcome robust
     0#usize
+
+/-- [ebaml_kernels::ordered_insert]: loop 0:
+    Source: 'rust/kernels/src/lib.rs', lines 1:0-109:5
+    Visibility: public -/
+@[rust_loop]
+def ordered_insert_loop
+  (keys : Slice Float) (sorted : Slice Std.Usize) (index : Std.Usize)
+  (key : Float) (inserted : alloc.vec.Vec Std.Usize) (placed : Bool)
+  (position : Std.Usize) :
+  Result ((alloc.vec.Vec Std.Usize) × Bool)
+  := do
+  let i := Slice.len sorted
+  if position < i
+  then
+    let other ← Slice.index_usize sorted position
+    let (inserted1, placed1) ←
+      if placed
+      then ok (inserted, placed)
+      else
+        do
+        let fl ← Slice.index_usize keys other
+        if fl <= key
+        then
+          let inserted2 ← alloc.vec.Vec.push inserted index
+          ok (inserted2, true)
+        else ok (inserted, placed)
+    let inserted2 ← alloc.vec.Vec.push inserted1 other
+    let position1 ← position + 1#usize
+    ordered_insert_loop keys sorted index key inserted2 placed1 position1
+  else ok (inserted, placed)
+partial_fixpoint
+
+/-- [ebaml_kernels::ordered_insert]:
+    Source: 'rust/kernels/src/lib.rs', lines 96:0-114:1
+    Visibility: public -/
+def ordered_insert
+  (keys : Slice Float) (sorted : Slice Std.Usize) (index : Std.Usize) :
+  Result (alloc.vec.Vec Std.Usize)
+  := do
+  let key ← Slice.index_usize keys index
+  let (inserted, placed) ←
+    ordered_insert_loop keys sorted index key (alloc.vec.Vec.new Std.Usize)
+      false 0#usize
+  if placed
+  then ok inserted
+  else alloc.vec.Vec.push inserted index
+
+/-- [ebaml_kernels::sort_descending]: loop 0:
+    Source: 'rust/kernels/src/lib.rs', lines 120:4-123:5
+    Visibility: public -/
+@[rust_loop]
+def sort_descending_loop
+  (keys : Slice Float) (sorted : alloc.vec.Vec Std.Usize) (index : Std.Usize) :
+  Result (alloc.vec.Vec Std.Usize)
+  := do
+  if index > 0#usize
+  then
+    let index1 ← index - 1#usize
+    let s := alloc.vec.Vec.deref sorted
+    let sorted1 ← ordered_insert keys s index1
+    sort_descending_loop keys sorted1 index1
+  else ok sorted
+partial_fixpoint
+
+/-- [ebaml_kernels::sort_descending]:
+    Source: 'rust/kernels/src/lib.rs', lines 117:0-125:1
+    Visibility: public -/
+@[reducible]
+def sort_descending
+  (keys : Slice Float) (count : Std.Usize) :
+  Result (alloc.vec.Vec Std.Usize)
+  := do
+  sort_descending_loop keys (alloc.vec.Vec.new Std.Usize) count
 
 end ebaml_kernels
