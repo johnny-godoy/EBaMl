@@ -73,6 +73,11 @@ term per feature.
   shows that the choice is the minimum change of the decision when the answer of every margin is certified. The
   counterfactual then has the status `SORTING_PROOF`. If one answer is not certified, it has the status
   `FLOAT_NEAR_TIE`.
+- **The gain table in floating point.** A sufficient reason of a decision with several margins is a covering problem.
+  The Rust function `gain_table` (kernel K6) computes the worst case and the gain of each feature for each margin. A
+  Lean proof shows that each gain is within five units of the exact gain, and that the worst case is within `3 n + 2`
+  units of the exact worst case. A unit is `2 u L + η`, where `L` is the largest size of a number of the run, which
+  the kernel returns.
 
 Both claims of the first two items come from one abstract result. Sort numbers from the largest to the smallest, and add them until the sum
 passes a threshold. The number of terms that this takes is the smallest number of terms of any set that passes the
@@ -81,8 +86,8 @@ the *gains*.
 
 ## What is not proved
 
-- Floating point, except the robust scores, the sort and the threshold search. The other claims work over the real
-  numbers. A rounding error can change the order of two nearly equal values, or the sign of a margin that is nearly
+- Floating point, except the robust scores, the sort, the threshold search and the gain table. The other claims work
+  over the real numbers. The covering solvers read the gains as floating-point numbers, with no proof. A rounding error can change the order of two nearly equal values, or the sign of a margin that is nearly
   zero.
 - An answer of the threshold search that is not certified (`FLOAT_NEAR_TIE`). If the search finds no answer and does
   not certify it, the code reports no answer, although an exact answer can exist.

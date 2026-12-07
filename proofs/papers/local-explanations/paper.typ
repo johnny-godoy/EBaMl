@@ -1404,16 +1404,21 @@ $delta$.
     and for each set in (b)])
 ]
 
-The rounded run needs valid inputs: the sign is $1$ or $-1$, the scores and the offset are binary64 numbers, the bin
-of the instance is a bin of its feature, and the largest size $L$ of the run is at most $2^(1000)$ (`Inputs.Valid`).
+The rounded run needs proper inputs: the sign is $1$ or $-1$, the scores and the offset are binary64 numbers, and the
+bin of the instance is a bin of its feature (`Inputs.Proper`). A bound $L$ _covers_ the run if the values of the
+features, $|epsilon o|$ and the size of the base $b$ are at most $L$, and $L <= 2^(1000)$ (`Inputs.Covers`). The base
+is $epsilon o + sum_i ell_i$ with $T$ and $epsilon o + sum_i c_i$ without $T$, so the threshold of Definition 5 is
+$-b$ with $T$ and $b$ without $T$. The inputs are valid if they are proper and the largest size of the run covers it
+(`Inputs.Valid`, `covers_largest`).
 
 #theorem("the errors of the rounded run", [
-  Let the inputs be valid, and let $u_L$ be the error unit at the largest size $L$ of the rounded run. Then
+  Let the inputs be proper, let $L$ cover the run, and let $u_L$ be the error unit at $L$. Then
   (a) each value of the run is within $5 u_L$ of the exact value $c_i - ell_i$, with the exact anchor and the exact
   lowest robust score, and within $5 u_L$ of the exact value with the robust score of the bin $beta_i$ of the run, and
-  (b) if the offset $o$ of the inputs is within $u_L$ of a real number $o^*$, the threshold of the run is within
-  $(3 n + 2) u_L$ of the exact threshold with the offset $o^*$. If $o = "rd"(o^*)$, then $o$ is within $u_L$ of $o^*$.
-], lean: ("EBaMlProofs/LocalExplanations/RoundedSearch.lean", "RoundedSearch.Inputs.value_error", "RoundedSearch.Inputs.threshold_error", "RoundedSearch.Inputs.offset_close_of_round"))
+  (b) if the offset $o$ of the inputs is within $u_L$ of a real number $o^*$, the base of the run is within
+  $(3 n + 2) u_L$ of the exact base with the offset $o^*$, and the threshold of the run is within $(3 n + 2)
+  u_L$ of the exact threshold with the offset $o^*$. If $o = "rd"(o^*)$, then $o$ is within $u_L$ of $o^*$.
+], lean: ("EBaMlProofs/LocalExplanations/RoundedSearch.lean", "RoundedSearch.Inputs.value_error", "RoundedSearch.Inputs.base_error", "RoundedSearch.Inputs.threshold_error", "RoundedSearch.Inputs.offset_close_of_round"))
 
 #proof[
   #step(1, "1", [Each robust score has two roundings, so it is within $2 u_L$ of its exact value. The lowest score of
@@ -1421,9 +1426,9 @@ of the instance is a bin of its feature, and the largest size $L$ of the run is 
     (`robust_error`, `lowest_error`)])
   #step(1, "2", [The anchor has at most two roundings, and the value has one more rounding. This gives (a). (`value_error`)])
   #step(1, "3", [A sum of $m$ terms that rounds after each term adds at most $m u_L$ to the errors of its terms. The
-    threshold adds $n$ terms of at most two units each, and $epsilon o$ last. The offset adds one unit more. This
-    gives (b). For $o = "rd"(o^*)$, Lemma 23 (c) applies, because $|o| <= L$. (`sum_error`, `threshold_error`,
-    `offset_close_of_round`)])
+    base adds $n$ terms of at most two units each, and $epsilon o$ last. The offset adds one unit more. The threshold
+    is the base or its negation, with no rounding. This gives (b). For $o = "rd"(o^*)$, Lemma 23 (c) applies, because
+    $|o| <= L$. (`sum_error`, `base_error`, `threshold_error`, `offset_close_of_round`)])
   #step(1, "4", qed[$chevron.l 1 chevron.r 2$ and $chevron.l 1 chevron.r 3$])
 ]
 
@@ -1624,12 +1629,71 @@ can exist for that margin, so the counterfactual has the status `FLOAT_NEAR_TIE`
   [$Q_j$], [`(model ...).CanFlip`], [the model of the view of the margin `j`],
 )
 
+== The gain table <sec-gain-table>
+
+A decision with several margins has a sufficient reason that is a covering problem (@sec-covering). For each margin,
+the function `gain_table` of `sufficient_reasons.py` reads the worst case $W(emptyset)$ and the gain of each feature
+of Theorem 3. The code that computes them is kernel K6, the Rust function `gain_table` of `rust/kernels`, through
+`ebaml.core.kernels.gain_table`. This part bounds the error of each number.
+
+#definition("the gain table", [
+  The gain table reads the inputs of the threshold search with $T$, except $f$, $lambda$ and $phi$. It runs the steps
+  (1) and (2) of Definition 5, and returns three numbers: the worst case $epsilon o + sum_i ell_i$, the list of the
+  values $a_i = c_i - ell_i$, and the largest size $L = max(L_F, |epsilon o|, |epsilon o + sum_i ell_i|)$, where $L_F$
+  is the largest size of the steps (1) and (2). The sum adds its terms from the first to the last.
+], lean: ("proofs/kernels/EBaMlKernels/GainTable.lean", "EBaMlKernels.GainTable.gainTable"))
+
+At $RR$, with $T$, the values are the gains of Theorem 3 and the worst case is $W(emptyset)$.
+
+#lemma("the table and the run", [
+  In the rounded numbers, with $T$, the worst case of the gain table is the base $b$ of the threshold search, its values
+  are the values of the search, and its largest size $L$ covers the run if $L <= 2^(1000)$.
+], lean: ("EBaMlProofs/Kernels/GainTable.lean", "Kernels.GainTable.AtRounded.rounded_table", "Kernels.GainTable.AtRounded.covers_table"))
+
+#proof[
+  #qed[the definitions: the gain table runs the same steps as the search, and $L$ is at least each size of
+    `Inputs.Covers`]
+]
+
+#theorem("the Rust gain table", [
+  (a) If the bins of the features are in bounds, the translation of `gain_table` does not fail, and it returns the
+  gain table at `Float`. (b) Let the inputs at `Float` agree with proper inputs of the rounded run with $T$, let the
+  largest size $L$ of the rounded gain table be at most $2^(1000)$, let $o = "rd"(o^*)$, and let $ell_i^*$ be the
+  exact lowest robust score of each feature. Then the translation returns the size $L$, each gain is within $5 u_L$
+  of $c_i^* - ell_i^*$, with the exact anchor $c_i^*$, and the worst case is within $(3 n + 2) u_L$ of
+  $epsilon o^* + sum_i ell_i^*$.
+], lean: ("EBaMlProofs/Kernels/GainTable.lean", "Kernels.GainTable.gain_table_spec", "Kernels.GainTable.rust_gain_table_error"))
+
+#proof[
+  #step(1, "1", [The translation calls the steps (1) and (2) of K4, which do not fail for bins in bounds and return
+    the values of the Lean kernel (`feature_values_spec`). The rest is one product, two sums and two maxima of sizes.
+    This gives (a). (`gain_table_spec`)])
+  #step(1, "2", [The values, the base and $L$ at `Float` agree with those of the rounded run by Theorem 20, because
+    $L$ covers the run by Lemma 27. (`agrees_features_of`, `agrees_base_of`)])
+  #step(1, "3", qed[$chevron.l 1 chevron.r 1$, $chevron.l 1 chevron.r 2$, Lemma 27 and Theorem 18 with the bound $L$])
+]
+
+The kernel returns $L$, so the caller can compute the bound $u_L$ of each number. The covering solvers of
+@sec-covering read the gains and the worst cases as binary64 numbers, and the proof does not cover their arithmetic.
+
+#table(
+  columns: (auto, 1fr, 1fr),
+  stroke: 0.4pt + luma(160),
+  inset: 5pt,
+  [*Symbol*], [*Lean*], [*Code*],
+  [the gain table], [`gainTable`], [`gain_table` (Rust); `ebaml.core.kernels.gain_table`],
+  [$epsilon o + sum_i ell_i$], [`Table.worst`], [`MarginGains.worst`, `GainTable.worst`],
+  [$a_i$], [`Table.gains`], [`MarginGains.gains`, `GainTable.gains`],
+  [$L$], [`Table.largest`, `tableLargest`], [`MarginGains.largest`],
+  [$o$], [`offset`], [`Bound.intercept` of the margin],
+)
+
 = Limits <sec-limits>
 
 The proof does not cover the following points.
 
 - *Floating point.* The proof works over the real numbers, except the robust scores of @sec-float, the sort of
-  @sec-sort and the threshold search of @sec-threshold. Theorem 16 (b) needs finite keys. For a key that is infinite or
+  @sec-sort, the threshold search of @sec-threshold and the gain table of @sec-gain-table. Theorem 16 (b) needs finite keys. For a key that is infinite or
   a NaN, the proof states only (a). The other searches of the code use 64-bit floating point with no proof. A rounding
   error can change the order of two nearly equal values, or the sign of a margin that is nearly zero.
 - *The hypotheses of the threshold search.* Corollary 8 assumes that the largest size $L$ of the rounded run is at most
@@ -1735,7 +1799,9 @@ to `RoundedCertified.lean`, `FloatLowest.lean`, `FloatValues.lean`, `FloatSearch
 `EBaMlProofs/LocalExplanations/`, and `FeatureValues.lean`, `ThresholdSearch.lean` and `ThresholdCertified.lean` in
 `EBaMlProofs/Kernels/`, hold the threshold search of @sec-threshold. The files
 `EBaMlProofs/LocalExplanations/SeveralMargins.lean` and `EBaMlProofs/Kernels/SmallestMargin.lean` hold the choice of the
-margin of @sec-margin-choice. The file `EBaMlProofs/LocalExplanations/Axioms.lean` prints the
+margin of @sec-margin-choice. The files `EBaMlKernels/GainTable.lean`, in `proofs/kernels/`, and
+`EBaMlProofs/Kernels/GainTable.lean` hold the gain table of @sec-gain-table. The file
+`EBaMlProofs/LocalExplanations/Axioms.lean` prints the
 axioms of the main theorems. The proof has no `sorry`, no `admit` and no new `axiom`. The files
 `EBaMlProofs/Recourse/Reduction.lean` and `EBaMlProofs/Recourse/Bounds.lean` hold the statements of @sec-solvers,
 and `EBaMlProofs/Recourse/Axioms.lean` prints their axioms.
@@ -1762,7 +1828,7 @@ the versions, the expected output and a table from each statement to its Lean na
   inset: 5pt,
   [*Item*], [*Value*],
   [Repository], [`https://github.com/johnny-godoy/EBaMl`],
-  [Lean sources checked at commit], [`4329e16ce5efddc04d681c43dafa2b4b136bffb5`],
+  [Lean sources checked at commit], [`c0240c2c2879f1e91a48549c54e9501fb18cb3e5`],
   [Lean], [`leanprover/lean4:v4.35.0` (commit `eb6cafb7290e`)],
   [Mathlib], [tag `v4.35.0` (commit `56a005855ea17e0b0958f73ec801ae140b0a1679`)],
   [Typst], [`0.15.1`],
@@ -1774,6 +1840,7 @@ are the same at the commit above and at the commit of this paper. The Lean files
 `19f6851f899812027abbe1fb3aa2186bfa8b5fd9`, and the recourse paper prints their axioms. The Lean files of @sec-float are `proofs/kernels/EBaMlKernels/RobustScores.lean`,
 `proofs/kernels/EBaMlKernels/StableSort.lean`, `proofs/EBaMlProofs/LocalExplanations/RobustScores.lean`,
 `proofs/kernels/EBaMlKernels/ThresholdSearch.lean`, `proofs/kernels/EBaMlKernels/SmallestMargin.lean`,
+`proofs/kernels/EBaMlKernels/GainTable.lean`, `proofs/EBaMlProofs/Kernels/GainTable.lean`,
 `proofs/EBaMlProofs/Kernels/RobustScores.lean`,
 `proofs/EBaMlProofs/Kernels/StableSort.lean`, the files of the threshold search and of the choice of the margin that @sec-computer names, and the
 translation `proofs/EBaMlProofs/Kernels/Rust.lean`, and `proofs/EBaMlProofs/Kernels/Axioms.lean` prints the axioms of
@@ -1787,7 +1854,7 @@ the Rust statements. The Rust kernels are in `rust/kernels/src/lib.rs`. The func
 # install elan, then restart the shell
 curl https://elan.lean-lang.org/elan-init.sh -sSf | sh
 git clone https://github.com/johnny-godoy/EBaMl && cd EBaMl
-git checkout 4329e16ce5efddc04d681c43dafa2b4b136bffb5
+git checkout c0240c2c2879f1e91a48549c54e9501fb18cb3e5
 cd proofs
 lake exe cache get        # download the compiled Mathlib
 lake build                # check every proof
@@ -1864,24 +1931,26 @@ info: EBaMlProofs/LocalExplanations/Axioms.lean:74:0: 'EBaMlProofs.LocalExplanat
 info: EBaMlProofs/LocalExplanations/Axioms.lean:75:0: 'EBaMlProofs.LocalExplanations.RobustScores.robustScore_float_mixed_error' depends on axioms: [propext, Classical.choice, Quot.sound]
 ```
 
-The file `Kernels/Axioms.lean` prints these lines for the Rust statements of @sec-float and @sec-margin-choice, after
+The file `Kernels/Axioms.lean` prints these lines for the Rust statements of @sec-float, @sec-margin-choice and @sec-gain-table, after
 two lines for the graph simplification paper:
 
 ```text
-info: EBaMlProofs/Kernels/Axioms.lean:18:0: 'EBaMlProofs.Kernels.RobustScores.robust_scores_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:19:0: 'EBaMlProofs.Kernels.RobustScores.rust_robust_scores_error' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:20:0: 'EBaMlProofs.Kernels.StableSort.sort_descending_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:21:0: 'EBaMlProofs.Kernels.StableSort.sort_descending_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:22:0: 'EBaMlProofs.Kernels.FeatureValues.feature_values_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:23:0: 'EBaMlProofs.Kernels.ThresholdSearch.threshold_search_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:24:0: 'EBaMlProofs.Kernels.ThresholdCertified.rust_change' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:25:0: 'EBaMlProofs.Kernels.ThresholdCertified.rust_no_change' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:26:0: 'EBaMlProofs.Kernels.ThresholdCertified.rust_sufficient' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:27:0: 'EBaMlProofs.Kernels.ThresholdCertified.rust_no_sufficient' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:28:0: 'EBaMlProofs.Kernels.ThresholdCertified.rust_minimum' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:29:0: 'EBaMlProofs.LocalExplanations.SeveralMargins.smallest_inside' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:30:0: 'EBaMlProofs.LocalExplanations.SeveralMargins.smallest_class' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:31:0: 'EBaMlProofs.Kernels.SmallestMargin.smallest_margin_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:19:0: 'EBaMlProofs.Kernels.RobustScores.robust_scores_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:20:0: 'EBaMlProofs.Kernels.RobustScores.rust_robust_scores_error' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:21:0: 'EBaMlProofs.Kernels.StableSort.sort_descending_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:22:0: 'EBaMlProofs.Kernels.StableSort.sort_descending_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:23:0: 'EBaMlProofs.Kernels.FeatureValues.feature_values_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:24:0: 'EBaMlProofs.Kernels.ThresholdSearch.threshold_search_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:25:0: 'EBaMlProofs.Kernels.ThresholdCertified.rust_change' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:26:0: 'EBaMlProofs.Kernels.ThresholdCertified.rust_no_change' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:27:0: 'EBaMlProofs.Kernels.ThresholdCertified.rust_sufficient' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:28:0: 'EBaMlProofs.Kernels.ThresholdCertified.rust_no_sufficient' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:29:0: 'EBaMlProofs.Kernels.ThresholdCertified.rust_minimum' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:30:0: 'EBaMlProofs.LocalExplanations.SeveralMargins.smallest_inside' depends on axioms: [propext,
+info: EBaMlProofs/Kernels/Axioms.lean:31:0: 'EBaMlProofs.LocalExplanations.SeveralMargins.smallest_class' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:32:0: 'EBaMlProofs.Kernels.SmallestMargin.smallest_margin_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:33:0: 'EBaMlProofs.Kernels.GainTable.gain_table_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:34:0: 'EBaMlProofs.Kernels.GainTable.rust_gain_table_error' depends on axioms: [propext, Classical.choice, Quot.sound]
 ```
 
 The build may print warnings that Mathlib modules are "designed for use with the module system". These warnings
@@ -1912,6 +1981,8 @@ stands for a Lean namespace:
 - `KTC.` stands for `EBaMlProofs.Kernels.ThresholdCertified.`, in `proofs/EBaMlProofs/Kernels/`
 - `KSM.` stands for `EBaMlProofs.Kernels.SmallestMargin.`, in `proofs/EBaMlProofs/Kernels/`
 - `ESM.` stands for `EBaMlKernels.SmallestMargin.`, in `proofs/kernels/EBaMlKernels/`
+- `KGT.` stands for `EBaMlProofs.Kernels.GainTable.`, in `proofs/EBaMlProofs/Kernels/`
+- `EGT.` stands for `EBaMlKernels.GainTable.`, in `proofs/kernels/EBaMlKernels/`
 
 #table(
   columns: (8em, 1fr, auto),
@@ -2006,9 +2077,11 @@ stands for a Lean namespace:
     `LE.RoundedRun.agrees_le`, `LE.RoundedRun.round_error_of_le`], [`RoundedRun.lean`],
   [Lemma 24 (approximate values)], [`LE.ThresholdGap.gap_threshold_minimal`, `LE.ThresholdGap.gap_no_answer`],
     [`ThresholdGap.lean`],
-  [Theorem 18 (a)], [`LE.RoundedErrors.robust_error`, `LE.RoundedErrors.lowest_error`,
+  [Theorem 18 (a)], [`LE.RoundedSearch.Inputs.Covers`, `LE.RoundedSearch.Inputs.covers_largest`,
+    `LE.RoundedErrors.robust_error`, `LE.RoundedErrors.lowest_error`,
     `LE.RoundedSearch.Inputs.value_error`], [`RoundedErrors.lean` \ `RoundedSearch.lean`],
-  [Theorem 18 (b)], [`LE.RoundedValues.sum_error`, `LE.RoundedSearch.Inputs.threshold_error`,
+  [Theorem 18 (b)], [`LE.RoundedValues.sum_error`, `LE.RoundedSearch.Inputs.base_error`,
+    `LE.RoundedSearch.Inputs.threshold_error`,
     `LE.RoundedSearch.Inputs.offset_close_of_round`],
     [`RoundedValues.lean` \ `RoundedSearch.lean`],
   [Lemma 25 (the tolerance)], [`LE.RoundedOrder.tolerance_ge`, `LE.RoundedCertified.tolerance_ge`],
@@ -2035,4 +2108,10 @@ stands for a Lean namespace:
   [Theorem 23 (the Rust choice)], [`KSM.smallest_margin_loop_spec`, `KSM.smallest_margin_spec`],
     [`Kernels/SmallestMargin.lean`],
   [Corollary 10 (the certified choice)], [`KTC.rust_minimum`], [`Kernels/ThresholdCertified.lean`],
+  [Definition 8 (the gain table)], [`EGT.Table`, `EGT.gainTable`], [`GainTable.lean`],
+  [Lemma 27 (the table and the run)], [`KGT.AtRounded.rounded_table`, `KGT.AtRounded.covers_table`],
+    [`Kernels/GainTable.lean`],
+  [Theorem 24 (a)], [`KGT.gain_table_spec`], [`Kernels/GainTable.lean`],
+  [Theorem 24 (b)], [`LE.FloatSearch.agrees_features_of`, `LE.FloatSearch.agrees_base_of`,
+    `KGT.rust_gain_table_error`], [`FloatSearch.lean` \ `Kernels/GainTable.lean`],
 )
