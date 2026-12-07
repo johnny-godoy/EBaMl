@@ -143,6 +143,30 @@ def test_features_name_the_features_without_a_main_effect_term(
         fact_features_module.read_features(model, {}, 0.01)
 
 
+@pytest.mark.parametrize(
+    ("scores", "stds"),
+    [([0.0, np.nan], [0.0, 0.0]), ([0.0, 0.0], [np.inf, 0.0]), ([-np.inf, 0.0], [0.0, 0.0])],
+    ids=["NaN score", "infinite deviation", "infinite score"],
+)
+def test_features_reject_a_graph_with_a_value_that_is_not_finite(
+    monkeypatch: pytest.MonkeyPatch,
+    scores: list[float],
+    stds: list[float],
+) -> None:
+    # the error bound of kernel K2 holds for finite inputs only
+    graph = EBMGraph("a", "nominal", ["p", "q"], scores, stds)
+    monkeypatch.setattr(EBMGraph, "from_ebm", staticmethod(returning(graph)))
+    ebm = fake_model(
+        feature_names_in_=["a"],
+        term_features_=[(0,)],
+        classes_=np.array(["n", "y"]),
+        link_="logit",
+        bin_weights_=[np.array([0.0, 1.0, 1.0, 0.0])],
+    )
+    with pytest.raises(UnsupportedModelError, match=r"finite scores and standard deviations\. The graph of 'a'"):
+        fact_features_module.read_features(ebm, {"a": "p"}, 0.01)
+
+
 def test_features_read_the_bin_weights_of_the_term_of_each_feature(monkeypatch: pytest.MonkeyPatch) -> None:
     # the terms are in another order than the features, so the weights of feature "a" are those of the second term
     graph = EBMGraph("a", "nominal", ["p", "q"], [0.0, 0.0], [0.0, 0.0])
