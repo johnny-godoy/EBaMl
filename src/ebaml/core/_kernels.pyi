@@ -38,6 +38,16 @@ def threshold_search(
     float,
     bool,
 ]: ...
+def gain_table(
+    features: Features,
+    sign: float,
+    z: float,
+    offset: float,
+) -> tuple[  # nosemgrep: ebaml-return-attrs-not-container -- PyO3 returns a tuple; MarginGains wraps it
+    float,
+    list[float],
+    float,
+]: ...
 def smallest_margin(
     found: list[bool],
     counts: list[int],

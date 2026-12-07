@@ -140,7 +140,7 @@ class ThresholdAnswer:
 
 
 def _check_features(features: Sequence[ThresholdFeature], z: float, offset: float) -> None:
-    """Check the inputs that the theorems of kernels K3 and K4 assume.
+    """Check the inputs that the theorems of kernels K3, K4 and K6 assume.
 
     Raises
     ------
@@ -227,6 +227,65 @@ def threshold_search(problem: ThresholdProblem) -> ThresholdAnswer:
         math.ldexp(unit_count, _FLOOR_EXPONENT),
     )
     return ThresholdAnswer(order, bins, count if found else None, total, certified)
+
+
+@attrs.frozen(kw_only=True)
+class GainProblem:
+    """The inputs of kernel K6: the features of one margin, its sign, ``z`` and its offset."""
+
+    features: Sequence[ThresholdFeature]
+    sign: int
+    z: float
+    offset: float
+
+
+@attrs.frozen
+class MarginGains:
+    """The answer of kernel K6 for one margin of the covering problem of a sufficient reason.
+
+    ``worst`` is the guaranteed margin when no feature keeps its value: ``sign * offset`` plus the lowest guaranteed
+    score of each feature. ``gains`` holds how much each feature raises the margin when it keeps its value. ``largest``
+    is the largest size of a value of the run, which gives the size of an error unit.
+    """
+
+    worst: float
+    gains: list[float]
+    largest: float
+
+
+def gain_table(problem: GainProblem) -> MarginGains:
+    """Run kernel K6: the worst case and the gain of each feature of one margin of a sufficient reason.
+
+    The gain of a feature is its guaranteed score at the bin of the instance minus its lowest guaranteed score over the
+    allowed bins. The theorem ``rust_gain_table_error`` of the paper of the local explanations bounds the error of each
+    gain by five units and the error of the worst case by ``3 n + 2`` units, where ``n`` is the number of features and
+    a unit is ``2 u largest + η``.
+
+    Parameters
+    ----------
+    problem: GainProblem
+        The features, the sign, ``z`` and the offset of the margin.
+
+    Returns
+    -------
+    MarginGains
+        The worst case, the gains and the largest size of the run.
+
+    Examples
+    --------
+    >>> feature = ThresholdFeature(np.array([1.0, 3.0]), np.zeros(2), np.array([True, True]), 1)
+    >>> gain_table(GainProblem(features=[feature], sign=1, z=0.0, offset=-0.5))
+    MarginGains(worst=0.5, gains=[2.0], largest=3.0)
+
+    """
+    _check_features(problem.features, problem.z, problem.offset)
+    worst, gains, largest = _kernels.gain_table(
+        _flat_features(problem.features),
+        float(problem.sign),
+        problem.z,
+        problem.offset,
+    )
+    return MarginGains(worst, gains, largest)
 
 
 @attrs.frozen
