@@ -1237,11 +1237,90 @@ part in the arithmetic. The function `read_features` rejects a graph with a valu
 hypotheses $v(s') = s$ and $v(d') = d$ hold for every call. The overflow hypotheses hold when $|s|$ and $|z d|$ are
 below $8 dot 10^(307)$.
 
+== The stable sort <sec-sort>
+
+Theorems 2 and 3 sort the features by their drops $d_i$ or by their gains, from the largest to the smallest. The
+code sorts with `sorted(..., reverse=True)`, which keeps the order of equal values. The Rust kernels of the next steps
+use the Rust function `sort_descending` of `rust/kernels`, because Aeneas does not translate the sort methods of the
+standard library of Rust. This part proves that `sort_descending` is the stable merge sort of the Lean core library.
+
+#definition("the sort", [
+  For a key $kappa : NN -> alpha$ with values in an ordered type and a number $n$, the sort of $n$ indices is the merge
+  sort `List.mergeSort` of the list $0, ..., n - 1$, in which $i$ may come before $j$ if $kappa(j) <= kappa(i)$. The
+  merge sort is stable: two indices of equal keys keep their order. The order of insertion $<=_kappa$ is this relation
+  on indices.
+], lean: ("proofs/kernels/EBaMlKernels/StableSort.lean", "EBaMlKernels.StableSort.sortDescending"))
+
+Mathlib proves that a merge sort and an insertion sort by a total and transitive relation give the same list, but only
+for an antisymmetric relation (`List.mergeSort_eq_insertionSort`). Equal keys make $<=_kappa$ not antisymmetric. The
+next lemma breaks the ties by the index, as `List.zipIdxLE` of the Lean core library does.
+
+#lemma("the tie break", [
+  Let $v : NN -> RR$, and let $i lt.tri.eq_v j$ hold if $v(j) <= v(i)$, and $i <= j$ in the case $v(i) <= v(j)$ too.
+  Then
+  (a) $lt.tri.eq_v$ is total, transitive and antisymmetric,
+  (b) the insertion sort by $<=_v$ of a strictly increasing list is its insertion sort by $lt.tri.eq_v$, and
+  (c) the merge sort by $<=_v$ of $0, ..., n - 1$ is its merge sort by $lt.tri.eq_v$.
+], lean: ("EBaMlProofs/Kernels/StableSort.lean", "Kernels.StableSort.insertionSort_valueLE_eq", "Kernels.StableSort.mergeSort_valueLE_eq"))
+
+#proof[
+  #step(1, "1", [Two indices of equal values compare by the index, and two indices of different values compare by the
+    value. Each property follows by cases.])
+  #step(1, "2", [The insertion sort inserts each index into the sort of the indices after it, which are larger. For a
+    larger index $j$, $i lt.tri.eq_v j$ holds exactly if $v(j) <= v(i)$. The two insertions agree, and the claim follows
+    by induction on the list.])
+  #step(1, "3", qed[`List.mergeSort_zipIdx` of the Lean core library: the merge sort of a list is the merge sort of the
+    pairs (item, index) by `List.zipIdxLE`, without the indices. For the list $0, ..., n - 1$ each pair is $(i, i)$,
+    and `List.zipIdxLE` of $(i, i)$ and $(j, j)$ is $i lt.tri.eq_v j$])
+]
+
+#theorem("the Rust sort", [
+  Let the slice $K$ hold at least $n$ keys. Then
+  (a) the translation of `sort_descending` $(K, n)$ does not fail, and its value is the insertion sort
+  `List.insertionSort` of Mathlib of $0, ..., n - 1$ by $<=_kappa$, with $kappa(i) = K_i$ at `Float`, and
+  (b) if each of the first $n$ keys is finite, with $v(K_i) = w_i$, the value is the sort of Definition 4 at $RR$ with
+  the key $w$.
+], lean: ("EBaMlProofs/Kernels/StableSort.lean", "Kernels.StableSort.sort_descending_spec", "Kernels.StableSort.sort_descending_eq"))
+
+#proof[
+  #step(1, "1", [`ordered_insert` inserts an index before the first index of the list whose key is at most its key, or
+    at the end. The loop holds the indices read so far, with the new index if it is placed, and the flag "placed". The
+    invariant is that the vector is the insertion into the indices read so far if one of them takes the new index
+    before it, and those indices otherwise. (`ordered_insert_loop_spec`, `ordered_insert_spec`)])
+  #step(1, "2", [The outer loop inserts the indices from $n - 1$ to $0$, so after it reaches the index $b$ the vector is
+    the insertion sort of $b, ..., n - 1$, which is how `List.insertionSort` folds from the right. Each index and each
+    index in the vector is below $n$, and the vector has at most $n - 1$ entries before each insertion, so no index is
+    out of bounds and no `Vec.push` fails. (`sort_descending_loop_spec`)])
+  #step(1, "3", [$chevron.l 1 chevron.r 2$ with $b = 0$ gives (a).])
+  #step(1, "4", [For finite keys, $K_j <= K_i$ at `Float` exactly if $w_j <= w_i$ (`FO.float_le_iff`),
+    so the insertion sorts by the two relations agree on $0, ..., n - 1$.])
+  #step(1, "5", qed[$chevron.l 1 chevron.r 4$, Lemma 22 (b) and (c), and `List.mergeSort_eq_insertionSort` for the
+    antisymmetric relation $lt.tri.eq_w$ give (b)])
+]
+
+The table links each symbol of this part to the code.
+
+#table(
+  columns: (auto, 1fr, 1fr),
+  stroke: 0.4pt + luma(160),
+  inset: 5pt,
+  [*Symbol*], [*Lean*], [*Code*],
+  [$kappa$, $K$], [`key`, `keys`], [`keys` of `sort_descending`],
+  [$n$], [`count`], [`count`],
+  [$<=_kappa$], [`keyLE`, `valueLE`], [`keys[other] <= key` in `ordered_insert`],
+  [$lt.tri.eq_v$], [`indexedLE`], [none: a tool of the proof],
+  [the sort], [`sortDescending`], [`ebaml_kernels::sort_descending`; `sorted(..., reverse=True)` in Python],
+)
+
+No Python function calls `sort_descending` yet. Theorem 16 is the step that the Rust kernels of the counterfactual and
+of the sufficient reason use for their sort.
+
 = Limits <sec-limits>
 
 The proof does not cover the following points.
 
-- *Floating point.* The proof works over the real numbers, except the robust scores of @sec-float. The code uses
+- *Floating point.* The proof works over the real numbers, except the robust scores of @sec-float and the sort of
+  @sec-sort. Theorem 16 (b) needs finite keys. For a key that is infinite or a NaN, the proof states only (a). The code uses
   64-bit floating point. A rounding error can change the order of two nearly equal values, or the sign of a margin
   that is nearly zero.
 - *The translation of the Rust code.* @sec-float trusts Charon and the fork `michaeljancsy/aeneas` of Aeneas to
@@ -1326,7 +1405,8 @@ margins, the file `EBaMlProofs/LocalExplanations/Regressor.lean` holds the shift
 `EBaMlProofs/LocalExplanations/Multiclass.lean` holds the models of the rivals, and the file
 `EBaMlProofs/LocalExplanations/Hardness.lean` holds the reduction from Set Cover. The file
 `EBaMlProofs/LocalExplanations/RobustScores.lean` holds the robust scores at $RR$ and at `Float`, and the file
-`EBaMlProofs/Kernels/RobustScores.lean` holds the refinement of the Rust code of @sec-float. The file `EBaMlProofs/LocalExplanations/Axioms.lean` prints the
+`EBaMlProofs/Kernels/RobustScores.lean` holds the refinement of the Rust code of @sec-float, and the file
+`EBaMlProofs/Kernels/StableSort.lean` holds the stable sort of @sec-sort. The file `EBaMlProofs/LocalExplanations/Axioms.lean` prints the
 axioms of the main theorems. The proof has no `sorry`, no `admit` and no new `axiom`. The files
 `EBaMlProofs/Recourse/Reduction.lean` and `EBaMlProofs/Recourse/Bounds.lean` hold the statements of @sec-solvers,
 and `EBaMlProofs/Recourse/Axioms.lean` prints their axioms.
@@ -1353,7 +1433,7 @@ the versions, the expected output and a table from each statement to its Lean na
   inset: 5pt,
   [*Item*], [*Value*],
   [Repository], [`https://github.com/johnny-godoy/EBaMl`],
-  [Lean sources checked at commit], [`71b4065a71b3d6ea299842077bf443f702ab739d`],
+  [Lean sources checked at commit], [`2ccdee0ffb7aabaa959fb375fa81c34bcc61c9fe`],
   [Lean], [`leanprover/lean4:v4.35.0` (commit `eb6cafb7290e`)],
   [Mathlib], [tag `v4.35.0` (commit `56a005855ea17e0b0958f73ec801ae140b0a1679`)],
   [Typst], [`0.15.1`],
@@ -1363,9 +1443,10 @@ The files in `proofs/EBaMlProofs/LocalExplanations/`, `proofs/lakefile.toml`, `p
 are the same at the commit above and at the commit of this paper. The Lean files of Lemmas 15 to 17 and Corollary 5,
 `proofs/EBaMlProofs/Recourse/Reduction.lean` and `Bounds.lean`, were checked at the commit
 `19f6851f899812027abbe1fb3aa2186bfa8b5fd9`, and the recourse paper prints their axioms. The Lean files of @sec-float are `proofs/kernels/EBaMlKernels/RobustScores.lean`,
-`proofs/EBaMlProofs/LocalExplanations/RobustScores.lean`, `proofs/EBaMlProofs/Kernels/RobustScores.lean` and the
+`proofs/kernels/EBaMlKernels/StableSort.lean`, `proofs/EBaMlProofs/LocalExplanations/RobustScores.lean`,
+`proofs/EBaMlProofs/Kernels/RobustScores.lean`, `proofs/EBaMlProofs/Kernels/StableSort.lean` and the
 translation `proofs/EBaMlProofs/Kernels/Rust.lean`, and `proofs/EBaMlProofs/Kernels/Axioms.lean` prints the axioms of
-the Rust statements. The Rust kernel is in `rust/kernels/src/lib.rs`. The functions of @sec-model are in
+the Rust statements. The Rust kernels are in `rust/kernels/src/lib.rs`. The functions of @sec-model are in
 `src/ebaml/local/facts.py`, `fact_features.py`, `counterfactuals.py`, `sufficient_reasons.py`,
 `completions.py` and `recourse.py`. Read the paper together with the version of those files at the commit of this paper.
 
@@ -1375,7 +1456,7 @@ the Rust statements. The Rust kernel is in `rust/kernels/src/lib.rs`. The functi
 # install elan, then restart the shell
 curl https://elan.lean-lang.org/elan-init.sh -sSf | sh
 git clone https://github.com/johnny-godoy/EBaMl && cd EBaMl
-git checkout 71b4065a71b3d6ea299842077bf443f702ab739d
+git checkout 2ccdee0ffb7aabaa959fb375fa81c34bcc61c9fe
 cd proofs
 lake exe cache get        # download the compiled Mathlib
 lake build                # check every proof
@@ -1455,8 +1536,10 @@ info: EBaMlProofs/LocalExplanations/Axioms.lean:75:0: 'EBaMlProofs.LocalExplanat
 The file `Kernels/Axioms.lean` prints these lines for the Rust statements of @sec-float:
 
 ```text
-info: EBaMlProofs/Kernels/Axioms.lean:13:0: 'EBaMlProofs.Kernels.RobustScores.robust_scores_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:14:0: 'EBaMlProofs.Kernels.RobustScores.rust_robust_scores_error' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:14:0: 'EBaMlProofs.Kernels.RobustScores.robust_scores_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:15:0: 'EBaMlProofs.Kernels.RobustScores.rust_robust_scores_error' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:16:0: 'EBaMlProofs.Kernels.StableSort.sort_descending_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:17:0: 'EBaMlProofs.Kernels.StableSort.sort_descending_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
 ```
 
 The build may print warnings that Mathlib modules are "designed for use with the module system". These warnings
@@ -1478,6 +1561,8 @@ stands for a Lean namespace:
 - `RS.` stands for `EBaMlProofs.LocalExplanations.RobustScores.`
 - `KRS.` stands for `EBaMlProofs.Kernels.RobustScores.`, in `proofs/EBaMlProofs/Kernels/`
 - `EK.` stands for `EBaMlKernels.RobustScores.`, in `proofs/kernels/EBaMlKernels/`
+- `ESS.` stands for `EBaMlKernels.StableSort.`, in `proofs/kernels/EBaMlKernels/`
+- `KSS.` stands for `EBaMlProofs.Kernels.StableSort.`, in `proofs/EBaMlProofs/Kernels/`
 - `FO.` stands for `EBaMlProofs.GraphSimplification.FloatOrder.`
 
 #table(
@@ -1554,4 +1639,11 @@ stands for a Lean namespace:
   [Theorem 15 (the Rust code)], [`KRS.robust_score_spec`, `KRS.robust_scores_loop_spec`, `KRS.robust_scores_spec`,
     `KRS.robust_scores_eq`], [`Kernels/RobustScores.lean`],
   [Corollary 7 (the error bound of the Rust code)], [`KRS.rust_robust_scores_error`], [`Kernels/RobustScores.lean`],
+  [Definition 4 (the sort)], [`ESS.sortDescending`], [`StableSort.lean`],
+  [Lemma 22 (the tie break)], [`KSS.indexedLE` and its instances, `KSS.insertionSort_valueLE_eq`,
+    `KSS.mergeSort_valueLE_eq`], [`Kernels/StableSort.lean`],
+  [Theorem 16 (a)], [`KSS.ordered_insert_loop_spec`, `KSS.ordered_insert_spec`, `KSS.sort_descending_loop_spec`,
+    `KSS.sort_descending_spec`], [`Kernels/StableSort.lean`],
+  [Theorem 16 (b)], [`KSS.insertionSort_congr`, `KSS.insertionSort_keyLE_eq`, `KSS.sort_descending_eq`],
+    [`Kernels/StableSort.lean`],
 )
