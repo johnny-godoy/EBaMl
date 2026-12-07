@@ -4,8 +4,8 @@ import operator
 from collections.abc import Sequence
 
 import attrs
-import numpy as np
 
+from ebaml.core import kernels
 from ebaml.local.covering_problem import CoveringProblem
 from ebaml.local.covering_solvers import CoveringSolver
 from ebaml.local.fact_features import Feature, robust_scores
@@ -65,20 +65,29 @@ def _sufficient_reason(features: Sequence[Feature], intercept: float, sign: int,
     SufficientReason | None
         The features to fix, or None if even all of them do not guarantee the outcome.
 
+    Kernel K4 runs the search (``ebaml.core.kernels.threshold_search``). If a tested sum is too close to the threshold
+    to decide its side, the reason has the status ``FLOAT_NEAR_TIE`` and the lower bound zero.
+
     """
-    worst = sign * intercept + sum(float(robust_scores(f, sign, z, towards_outcome=True).min()) for f in features)
-    order = fixing_order(features, sign, z)
-    # the guaranteed margin after fixing the first 0, 1, 2, ... features; the outcome is certain at the first above zero
-    margins = worst + np.concatenate(([0.0], np.cumsum([step.gain for step in order])))
-    enough = np.flatnonzero(margins > 0)
-    if not enough.size:
+    answer = kernels.threshold_search(
+        kernels.ThresholdProblem(
+            features=[kernels.ThresholdFeature(f.scores, f.stds, f.plausible, f.bin_index) for f in features],
+            sign=sign,
+            z=z,
+            offset=intercept,
+            towards_outcome=True,
+            first=0,
+        ),
+    )
+    if answer.count is None:
         return None
-    count = int(enough[0])
+    count = answer.count
+    # a certified answer is the minimum, as rust_sufficient proves; a near tie proves no bound but the trivial one
     return SufficientReason(
-        features=[step.feature.name for step in order[:count]],
-        guaranteed_margin=float(margins[count]),
-        minimality=MinimalityStatus.SORTING_PROOF,  # sorting finds the smallest set of one margin, as the paper proves
-        lower_bound=count,
+        features=[features[index].name for index in answer.order[:count]],
+        guaranteed_margin=answer.total,
+        minimality=MinimalityStatus.SORTING_PROOF if answer.certified else MinimalityStatus.FLOAT_NEAR_TIE,
+        lower_bound=count if answer.certified else 0,
     )
 
 

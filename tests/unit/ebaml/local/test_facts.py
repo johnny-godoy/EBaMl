@@ -724,8 +724,10 @@ def test_the_facts_match_the_oracle_of_the_paper(
     for counterfactual in facts.counterfactuals:
         # a tie can give another set of the same size, so the oracle checks the set and not its members
         assert problem.flips([names.index(change.feature) for change in counterfactual.changes])
-        assert counterfactual.minimality is MinimalityStatus.SORTING_PROOF
-        assert counterfactual.cost_lower_bound == pytest.approx(len(counterfactual.changes))
+        # the dyadic scores of the oracle give exact ties at the threshold, which the kernel does not certify
+        assert counterfactual.minimality in {MinimalityStatus.SORTING_PROOF, MinimalityStatus.FLOAT_NEAR_TIE}
+        certified = counterfactual.minimality is MinimalityStatus.SORTING_PROOF
+        assert counterfactual.cost_lower_bound == pytest.approx(len(counterfactual.changes) if certified else 0)
 
     reason = facts.sufficient_reason
     assert (None if reason is None else len(reason.features)) == problem.smallest_sufficient()
@@ -733,7 +735,10 @@ def test_the_facts_match_the_oracle_of_the_paper(
         guaranteed = problem.worst_case_margin([names.index(name) for name in reason.features])
         assert guaranteed > 0
         assert reason.guaranteed_margin == pytest.approx(guaranteed)
-        assert reason.minimality.is_optimal
+        near_tie = reason.minimality is MinimalityStatus.FLOAT_NEAR_TIE
+        assert reason.minimality.is_optimal or near_tie
+        if near_tie:
+            assert reason.lower_bound == 0
 
 
 def _bin_text(model: SmallModel, feature_index: int, bin_index: int) -> str:
@@ -800,7 +805,7 @@ def test_the_facts_with_recourse_options_match_the_oracle_of_the_paper(
     for counterfactual in facts.counterfactuals:
         changed = [names.index(change.feature) for change in counterfactual.changes]
         assert problem.flips(changed)
-        assert counterfactual.minimality is MinimalityStatus.SORTING_PROOF
+        assert counterfactual.minimality in {MinimalityStatus.SORTING_PROOF, MinimalityStatus.FLOAT_NEAR_TIE}
         # contract 5: no immutable feature changes, and each new value is an end bin of its feature
         for change, feature_index in zip(counterfactual.changes, changed, strict=True):
             assert change.feature not in recourse.immutable
@@ -898,7 +903,9 @@ def test_each_plan_matches_the_oracle(
             if any(bin_index != instance_bin for bin_index in ends)
         ]
         equal = len(set(movable)) <= 1
-        assert counterfactual.minimality is (MinimalityStatus.SORTING_PROOF if equal else MinimalityStatus.SOLVER_PROOF)
+        # a sort that meets an exact tie at the threshold does not certify its answer
+        sorted_statuses = {MinimalityStatus.SORTING_PROOF, MinimalityStatus.FLOAT_NEAR_TIE}
+        assert counterfactual.minimality in (sorted_statuses if equal else {MinimalityStatus.SOLVER_PROOF})
 
 
 @settings(max_examples=150, deadline=None)
@@ -1026,8 +1033,10 @@ def test_more_confidence_never_makes_a_claim_easier(
         assert len(low.counterfactuals[0].changes) <= len(high.counterfactuals[0].changes)
     if high.sufficient_reason is not None:
         assert low.sufficient_reason is not None
-        assert low.sufficient_reason.minimality.is_optimal
-        assert high.sufficient_reason.minimality.is_optimal
+        # the dyadic scores give exact ties at the threshold, which the kernel does not certify
+        proved = {status for status in MinimalityStatus if status.is_optimal} | {MinimalityStatus.FLOAT_NEAR_TIE}
+        assert low.sufficient_reason.minimality in proved
+        assert high.sufficient_reason.minimality in proved
         assert len(low.sufficient_reason.features) <= len(high.sufficient_reason.features)
         # sorting gives the set with the largest guaranteed margin of its size, so two sets of one size compare
         if case[0].kind == "binary" and len(low.sufficient_reason.features) == len(high.sufficient_reason.features):

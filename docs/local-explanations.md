@@ -83,8 +83,9 @@ multiclass classifier, the answer "inside" of an interval) and the counterfactua
 | `SOLVER_PROOF` | The MIP solver proved that no smaller set is sufficient. The proof rests on the certificate of the solver. |
 | `AT_LOWER_BOUND` | The set has as many members as the lower bound, so no smaller set exists. The bound rests on the LP solver. |
 | `UNPROVED` | The search found a set, but it did not prove that the set is the smallest. A smaller set can exist. |
+| `FLOAT_NEAR_TIE` | One margin. A sum that the sort tested is too close to the threshold for the floating-point arithmetic to decide its side. The set is the answer of the code, but no proof shows that it is the smallest. |
 
-`MinimalityStatus.is_optimal` is false only for `UNPROVED`. It means the smallest set, or the cheapest plan when the changes have costs. The prompts read this boolean as `is_optimal`.
+`MinimalityStatus.is_optimal` is false for `UNPROVED` and `FLOAT_NEAR_TIE`. It means the smallest set, or the cheapest plan when the changes have costs. The prompts read this boolean as `is_optimal`.
 
 ### Counterfactual
 
@@ -158,7 +159,7 @@ no score, so no claim covers the uncertainty of the model.
 | `plan.new_decision`, `new_output` | The class after the changes, and its probability. | The opposite answer, and the predicted value after the changes. |
 | `sufficient_reason.features` | The features that fix the prediction. | The features that fix the answer. |
 | `sufficient_reason.guaranteed_margin` | The worst case of the log-odds of the predicted class with these features fixed. | The worst case of the distance from the threshold, with these features fixed. |
-| `plan.minimality`, `sufficient_reason.minimality` | A `MinimalityStatus`: `SORTING_PROOF`, `SOLVER_PROOF`, `AT_LOWER_BOUND` or `UNPROVED`. It is always `SORTING_PROOF` for one margin. | The same. It can be `UNPROVED` for the answer "inside" of an interval. |
+| `plan.minimality`, `sufficient_reason.minimality` | A `MinimalityStatus`: `SORTING_PROOF`, `SOLVER_PROOF`, `AT_LOWER_BOUND`, `UNPROVED` or `FLOAT_NEAR_TIE`. It is `SORTING_PROOF` for one margin, or `FLOAT_NEAR_TIE` at a near tie. | The same. It can be `UNPROVED` for the answer "inside" of an interval. |
 | `plan.cost`, `plan.cost_lower_bound` | The cost of the plan, and a cost that no plan beats. With the default costs, the cost is the number of changes. | The same. |
 | `sufficient_reason.lower_bound` | No set has fewer members than this number. | The same. |
 | `completions` | One `CompletionStep(fixed, share)` for each step. | The same. |
