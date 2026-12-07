@@ -2,11 +2,13 @@ import EBaMlProofs.LocalExplanations.Model
 import EBaMlProofs.LocalExplanations.Regressor
 import EBaMlProofs.LocalExplanations.Multiclass
 import EBaMlProofs.LocalExplanations.Hardness
+import EBaMlProofs.LocalExplanations.RobustScores
 
 /-!
 # Axiom check
 
-`lake build` prints the axioms of the main theorems.
+`lake build` prints the axioms of the main theorems, and of the theorems of the vendored lean-ieee754 bridge that
+the floating-point refinement uses.
 The expected output for each is only `propext`, `Classical.choice` and `Quot.sound`.
 -/
 
@@ -63,3 +65,11 @@ The expected output for each is only `propext`, `Classical.choice` and `Quot.sou
 #print axioms EBaMlProofs.LocalExplanations.Multiclass.min_change_classOn
 #print axioms EBaMlProofs.LocalExplanations.Multiclass.min_change_classOn_none
 #print axioms EBaMlProofs.LocalExplanations.Multiclass.canFlipClassOn_P
+#print axioms FP.Native.float_add_equiv
+#print axioms FP.Native.float_mul_equiv
+#print axioms EBaMlProofs.GraphSimplification.FloatOrder.abs_lt_overflow_of_representable
+#print axioms EBaMlProofs.LocalExplanations.RobustScores.robustScore_real_g
+#print axioms EBaMlProofs.LocalExplanations.RobustScores.robustScore_real_p
+#print axioms EBaMlProofs.LocalExplanations.RobustScores.robustScore_float_value
+#print axioms EBaMlProofs.LocalExplanations.RobustScores.robustScore_float_error
+#print axioms EBaMlProofs.LocalExplanations.RobustScores.robustScore_float_mixed_error

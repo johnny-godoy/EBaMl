@@ -1,4 +1,6 @@
 import FP.Native.Subtraction
+import FP.Native.Bridge
+import FP.IEEE.Representation
 import FP.IEEE.Encoding
 
 /-!
@@ -7,7 +9,8 @@ import FP.IEEE.Encoding
 Core Lean defines `Float.le` through the comparison `UnpackedFloat.compare` of the logical model: lexicographic on
 the exponent, then on the mantissa, with the sign first. This file proves that on finite values the comparison is the
 order of the real numbers, so that a `Float` test `a ≤ b` decides `x ≤ y` for the values `x` and `y` of `a` and `b`.
-It also proves that the value of a finite `Float` is representable in binary64.
+It also proves that the value of a finite `Float` is representable in binary64 and below the overflow threshold, and
+gives the value of a rounded sum, difference and product of two finite `Float` values.
 -/
 
 noncomputable section
@@ -135,5 +138,55 @@ theorem representable_of_floatValue {a : Float} {x : ℝ} (ha : floatValue a = s
   split_ifs at ha with hfinite
   cases ha
   exact FP.IEEE.Interchange.value_representable _ _ hfinite
+
+/-- A value of binary64 is below the overflow threshold. -/
+theorem abs_lt_overflow_of_representable {x : ℝ} (hx : FP.IEEE.binary64.Representable x) :
+    |x| < FP.IEEE.binary64.overflowThreshold := by
+  obtain ⟨mantissa, exponent, _, hexponent, hmantissa, rfl⟩ := hx
+  have hmantissa' : |(mantissa : ℝ)| < 9007199254740992 := by
+    have hsize := hmantissa
+    simp only [FP.IEEE.Format.precision, FP.IEEE.binary64] at hsize
+    norm_num at hsize
+    exact hsize
+  have hle : |(mantissa : ℝ)| ≤ 9007199254740991 := by
+    have hcast : ((|mantissa| : ℤ) : ℝ) < ((9007199254740992 : ℤ) : ℝ) := by push_cast; exact hmantissa'
+    have hint : |mantissa| ≤ 9007199254740991 := by
+      have := Int.cast_lt.mp hcast
+      omega
+    have hreal : ((|mantissa| : ℤ) : ℝ) ≤ ((9007199254740991 : ℤ) : ℝ) := Int.cast_le.mpr hint
+    push_cast at hreal
+    exact hreal
+  have hpow : (2 : ℝ) ^ exponent ≤ (2 : ℝ) ^ ((1023 : ℤ) - 52) :=
+    zpow_le_zpow_right₀ (by norm_num) (by simpa [FP.IEEE.binary64] using hexponent)
+  have hpos : (0 : ℝ) < (2 : ℝ) ^ exponent := by positivity
+  rw [abs_mul, abs_of_pos hpos]
+  unfold FP.IEEE.Format.overflowThreshold
+  simp only [FP.IEEE.binary64]
+  calc |(mantissa : ℝ)| * (2 : ℝ) ^ exponent ≤ 9007199254740991 * (2 : ℝ) ^ ((1023 : ℤ) - 52) :=
+        mul_le_mul hle hpow hpos.le (by norm_num)
+    _ < ((2 : ℝ) ^ (52 + 1) - 1 / 2) * (2 : ℝ) ^ ((1023 : ℤ) - 52) := by
+        apply mul_lt_mul_of_pos_right _ (by positivity)
+        norm_num
+
+/-- The value of a rounded product of two finite `Float` values, when the exact product does not overflow. -/
+theorem mul_value {first second : Float} {x y : ℝ} (hfirst : floatValue first = some x)
+    (hsecond : floatValue second = some y) (hover : |x * y| < FP.IEEE.binary64.overflowThreshold) :
+    floatValue (first * second) = some (FP.IEEE.binary64.roundFinite (x * y)) := by
+  rw [float_mul_equiv first second x y hfirst hsecond hover]
+  simp only [FP.IEEE.Format.round?, hover, ite_true]
+
+/-- The value of a rounded sum of two finite `Float` values, when the exact sum does not overflow. -/
+theorem add_value {first second : Float} {x y : ℝ} (hfirst : floatValue first = some x)
+    (hsecond : floatValue second = some y) (hover : |x + y| < FP.IEEE.binary64.overflowThreshold) :
+    floatValue (first + second) = some (FP.IEEE.binary64.roundFinite (x + y)) := by
+  rw [float_add_equiv first second x y hfirst hsecond hover]
+  simp only [FP.IEEE.Format.round?, hover, ite_true]
+
+/-- The value of a rounded difference of two finite `Float` values, when the exact difference does not overflow. -/
+theorem sub_value {first second : Float} {x y : ℝ} (hfirst : floatValue first = some x)
+    (hsecond : floatValue second = some y) (hover : |x - y| < FP.IEEE.binary64.overflowThreshold) :
+    floatValue (first - second) = some (FP.IEEE.binary64.roundFinite (x - y)) := by
+  rw [float_sub_equiv first second x y hfirst hsecond hover]
+  simp only [FP.IEEE.Format.round?, hover, ite_true]
 
 end EBaMlProofs.GraphSimplification.FloatOrder

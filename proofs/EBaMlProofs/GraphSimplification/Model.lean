@@ -67,13 +67,6 @@ theorem roundFinite_le_of_le {bound value : ℝ} (hbound : binary64.Representabl
     abs_of_nonneg (by linarith : 0 ≤ bound - value)] at hnearest
   linarith
 
-/-- The value of a rounded difference of two finite `Float` values, when the exact difference does not overflow. -/
-theorem sub_value {first second : Float} {x y : ℝ} (hfirst : floatValue first = some x)
-    (hsecond : floatValue second = some y) (hover : |x - y| < binary64.overflowThreshold) :
-    floatValue (first - second) = some (binary64.roundFinite (x - y)) := by
-  rw [float_sub_equiv first second x y hfirst hsecond hover]
-  simp [FP.IEEE.Format.round?, hover]
-
 /-- The two differences of one column have the same unit in the last place. -/
 theorem quantum_sub_comm (x y : ℝ) : binary64.quantum (y - x) = binary64.quantum (x - y) := by
   simp [FP.IEEE.Format.quantum, FP.IEEE.Format.quantumExponent, abs_sub_comm]
