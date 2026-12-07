@@ -557,8 +557,37 @@ def threshold_search
       certified
     }
 
-/-- [ebaml_kernels::MarginChoice]
+/-- [ebaml_kernels::GainTable]
     Source: 'rust/kernels/src/lib.rs', lines 396:0-403:1
+    Visibility: public -/
+structure GainTable where
+  worst : Float
+  gains : alloc.vec.Vec Float
+  largest : Float
+
+/-- [ebaml_kernels::gain_table]:
+    Source: 'rust/kernels/src/lib.rs', lines 409:0-425:1
+    Visibility: public -/
+def gain_table
+  (scores : Slice Float) (deviations : Slice Float) (allowed : Slice Bool)
+  (starts : Slice Std.Usize) (instance_bins : Slice Std.Usize)
+  (feature_count : Std.Usize) (sign : Float) (z : Float) (offset : Float) :
+  Result GainTable
+  := do
+  let features ←
+    feature_values scores deviations allowed starts instance_bins feature_count
+      sign z true
+  let fl ← widen features.largest (Float.mul sign offset)
+  let largest ← widen fl (Float.add (Float.mul sign offset) features.total)
+  ok
+    {
+      worst := (Float.add (Float.mul sign offset) features.total),
+      gains := features.values,
+      largest
+    }
+
+/-- [ebaml_kernels::MarginChoice]
+    Source: 'rust/kernels/src/lib.rs', lines 428:0-435:1
     Visibility: public -/
 structure MarginChoice where
   found : Bool
@@ -566,7 +595,7 @@ structure MarginChoice where
   certified : Bool
 
 /-- [ebaml_kernels::smallest_margin]: loop 0:
-    Source: 'rust/kernels/src/lib.rs', lines 1:0-418:5
+    Source: 'rust/kernels/src/lib.rs', lines 1:0-450:5
     Visibility: public -/
 @[rust_loop]
 def smallest_margin_loop
@@ -600,7 +629,7 @@ def smallest_margin_loop
 partial_fixpoint
 
 /-- [ebaml_kernels::smallest_margin]:
-    Source: 'rust/kernels/src/lib.rs', lines 408:0-420:1
+    Source: 'rust/kernels/src/lib.rs', lines 440:0-452:1
     Visibility: public -/
 def smallest_margin
   (found : Slice Bool) (counts : Slice Std.Usize) (certified : Slice Bool)

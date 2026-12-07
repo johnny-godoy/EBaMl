@@ -392,6 +392,38 @@ pub fn threshold_search(
     }
 }
 
+/// The numbers of one margin of the covering problem of kernel K6.
+pub struct GainTable {
+    /// The worst case of the margin: `sign * offset` plus the sum of the lowest guaranteed scores.
+    pub worst: f64,
+    /// How much each feature raises the margin when it keeps its value.
+    pub gains: Vec<f64>,
+    /// The largest size of a value that the run computes.
+    pub largest: f64,
+}
+
+/// Kernel K6: the worst case and the gains of one margin, from the first steps of K4. The gain of a feature is its
+/// guaranteed score at the bin of the instance minus its lowest guaranteed score over the allowed bins.
+// A kernel reads plain slices and numbers, because Aeneas translates no struct of slices.
+#[allow(clippy::too_many_arguments)]
+pub fn gain_table(
+    scores: &[f64],
+    deviations: &[f64],
+    allowed: &[bool],
+    starts: &[usize],
+    instance_bins: &[usize],
+    feature_count: usize,
+    sign: f64,
+    z: f64,
+    offset: f64,
+) -> GainTable {
+    let features = feature_values(scores, deviations, allowed, starts, instance_bins, feature_count, sign, z, true);
+    let signed_offset = sign * offset;
+    let worst = signed_offset + features.total;
+    let largest = widen(widen(features.largest, signed_offset), worst);
+    GainTable { worst, gains: features.values, largest }
+}
+
 /// The choice of kernel K5 among the answers of K3 for the margins of a decision.
 pub struct MarginChoice {
     /// Whether some margin has an answer.
@@ -421,7 +453,7 @@ pub fn smallest_margin(found: &[bool], counts: &[usize], certified: &[bool], mar
 
 #[cfg(test)]
 mod tests {
-    use super::{group_starts, robust_scores, smallest_margin, sort_descending, threshold_search};
+    use super::{gain_table, group_starts, robust_scores, smallest_margin, sort_descending, threshold_search};
 
     #[test]
     fn the_sort_puts_the_largest_key_first_and_keeps_the_order_of_ties() {
@@ -590,5 +622,21 @@ mod tests {
         assert!(choice.found && !choice.certified);
         let none = smallest_margin(&[false, false], &[0, 0], &[true, true], 2);
         assert!(!none.found && none.certified);
+    }
+
+    #[test]
+    fn the_gain_table_has_the_worst_case_and_the_gain_of_each_feature() {
+        // two features of two bins; z = 0, so the guaranteed score is the signed score
+        let table = gain_table(&[1.0, 3.0, -2.0, 0.5], &[0.0; 4], &[true; 4], &[0, 2, 4], &[1, 1], 2, 1.0, 0.0, 0.25);
+        assert_eq!(table.worst, 0.25 + 1.0 - 2.0);
+        assert_eq!(table.gains, vec![2.0, 2.5]);
+        assert_eq!(table.largest, 3.0);
+    }
+
+    #[test]
+    fn the_gain_table_skips_the_bins_that_are_not_allowed() {
+        let table = gain_table(&[-5.0, 1.0, 3.0], &[0.0; 3], &[false, true, true], &[0, 3], &[2], 1, 1.0, 0.0, 0.0);
+        assert_eq!(table.worst, 1.0);
+        assert_eq!(table.gains, vec![2.0]);
     }
 }
