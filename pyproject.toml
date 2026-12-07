@@ -289,7 +289,9 @@ test-command = "cd {project} && python -m pytest tests/unit --no-cov -q -p no:ca
 [tool.cibuildwheel.windows]
 # cibuildwheel runs the test command in cmd from a folder on drive C:, and the project is on drive D: on the runner.
 # cmd changes the drive only with cd /d, so a plain cd leaves pytest in the folder on C:.
-test-command = "cd /d {project} && python -m pytest tests/unit --no-cov -q -p no:cacheprovider"
+# reason: the Windows wheel runs the tests of the package only. tests/unit/scripts tests the tools of the repository,
+# which run on the Linux runners of CI only (os.killpg, the BAML installer, POSIX paths), and the pytest gate runs it.
+test-command = "cd /d {project} && python -m pytest tests/unit/ebaml --no-cov -q -p no:cacheprovider"
 
 [tool.cibuildwheel.linux]
 # The build runs in a manylinux container, so the Rust toolchain is installed there. macOS and Windows runners have it.
