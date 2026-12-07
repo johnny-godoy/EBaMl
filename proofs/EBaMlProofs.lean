@@ -10,6 +10,7 @@ import EBaMlProofs.LocalExplanations.RoundedLowest
 import EBaMlProofs.LocalExplanations.RoundedValues
 import EBaMlProofs.LocalExplanations.RoundedErrors
 import EBaMlProofs.LocalExplanations.RoundedOrder
+import EBaMlProofs.LocalExplanations.RoundedSearch
 import EBaMlProofs.LocalExplanations.ThresholdGap
 import EBaMlProofs.LocalExplanations.Axioms
 import EBaMlProofs.Recourse.Plans
