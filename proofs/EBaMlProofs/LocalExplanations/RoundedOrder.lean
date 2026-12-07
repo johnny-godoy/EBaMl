@@ -39,7 +39,7 @@ theorem insertByValue_eq (values : List Rounded) (index : Nat) (sorted : List Na
   | nil => rfl
   | cons other rest ih =>
     simp only [insertByValue, List.orderedInsert_cons, valueLE, ih]
-    by_cases hle : values[other]! ≤ values[index]! <;> simp [hle]
+    by_cases hle : values[other]! ≤ values[index]! <;> simp
 
 theorem sortByValue_eq (values : List Rounded) (count : Nat) :
     sortByValue values count = (List.range count).insertionSort (valueLE values) := by
