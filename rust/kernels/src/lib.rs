@@ -132,22 +132,23 @@ pub fn sort_descending(keys: &[f64], count: usize) -> Vec<usize> {
     sorted
 }
 
-/// The size of a value: `0 - value` for a negative value, and the value otherwise.
+/// The size of a value: `0 - value` for a negative value, and the value otherwise. The float comparisons of the
+/// threshold search use `<=` only, because the float bridge of the proofs decides `<=` (`float_le_iff`).
 pub fn magnitude(value: f64) -> f64 {
-    if value < 0.0 {
-        0.0 - value
-    } else {
+    if 0.0 <= value {
         value
+    } else {
+        0.0 - value
     }
 }
 
 /// The larger of `largest` and the size of `value`.
 pub fn widen(largest: f64, value: f64) -> f64 {
     let size = magnitude(value);
-    if largest < size {
-        size
-    } else {
+    if size <= largest {
         largest
+    } else {
+        size
     }
 }
 
@@ -163,7 +164,10 @@ pub struct LowestBin {
 }
 
 /// Finds the first allowed bin with the lowest robust score among the bins `start` to `end - 1`.
+// A kernel reads plain slices and numbers, because Aeneas translates no struct of slices.
 #[allow(clippy::too_many_arguments)]
+// The negated test `!(a <= b)` is the order of the proofs, which decide `<=` only.
+#[allow(clippy::neg_cmp_op_on_partial_ord)]
 pub fn lowest_bin(
     scores: &[f64],
     deviations: &[f64],
@@ -182,7 +186,7 @@ pub fn lowest_bin(
     while bin < end {
         let robust = robust_score(sign, z, towards_outcome, scores[bin], deviations[bin]);
         largest = widen(widen(largest, z * deviations[bin]), robust);
-        if allowed[bin] && (!found || robust < lowest) {
+        if allowed[bin] && (!found || !(lowest <= robust)) {
             bin_of_lowest = bin;
             lowest = robust;
             found = true;
@@ -207,6 +211,7 @@ pub struct FeatureValues {
 
 /// Computes the value and the lowest bin of each of the first `feature_count` features. Feature `i` has the bins
 /// `starts[i]` to `starts[i + 1] - 1`, and the instance is in its bin `instance_bins[i]`, counted from `starts[i]`.
+// A kernel reads plain slices and numbers, because Aeneas translates no struct of slices.
 #[allow(clippy::too_many_arguments)]
 pub fn feature_values(
     scores: &[f64],
@@ -285,12 +290,14 @@ pub struct Passing {
 }
 
 /// Finds the first position `j` at least `first` with `sums[j] > threshold`.
+// The negated test `!(a <= b)` is the order of the proofs, which decide `<=` only.
+#[allow(clippy::neg_cmp_op_on_partial_ord)]
 pub fn first_passing(sums: &[f64], threshold: f64, first: usize) -> Passing {
     let mut passing = Passing { found: false, count: 0 };
     let mut position = sums.len();
     while position > first {
         position -= 1;
-        if threshold < sums[position] {
+        if !(sums[position] <= threshold) {
             passing = Passing { found: true, count: position };
         }
     }
@@ -299,14 +306,16 @@ pub fn first_passing(sums: &[f64], threshold: f64, first: usize) -> Passing {
 
 /// Tests that each sum before the answer is more than `tolerance` below the threshold, and that the sum of the answer
 /// is more than `tolerance` above it. Without an answer, every sum must be more than `tolerance` below the threshold.
+// The negated test `!(a <= b)` is the order of the proofs, which decide `<=` only.
+#[allow(clippy::neg_cmp_op_on_partial_ord)]
 pub fn clear_of_threshold(sums: &[f64], threshold: f64, passing: &Passing, tolerance: f64) -> bool {
     let mut clear = true;
     let mut position = 0;
     while position < sums.len() {
         if !passing.found || position < passing.count {
-            clear = clear && tolerance < threshold - sums[position];
+            clear = clear && !(threshold - sums[position] <= tolerance);
         } else if position == passing.count {
-            clear = clear && tolerance < sums[position] - threshold;
+            clear = clear && !(sums[position] - threshold <= tolerance);
         }
         position += 1;
     }
@@ -335,6 +344,7 @@ pub struct ThresholdSearch {
 /// search starts at `first = 0`. Without it, it is K3, the minimum change: the values are the drops, the base is the
 /// margin `sign * offset + sum of sign * score`, the threshold is the margin, and the search starts at `first = 1`.
 /// The tolerance is `slack * largest + floor`, where `largest` is the largest size of a value of the run.
+// A kernel reads plain slices and numbers, because Aeneas translates no struct of slices.
 #[allow(clippy::too_many_arguments)]
 pub fn threshold_search(
     scores: &[f64],
