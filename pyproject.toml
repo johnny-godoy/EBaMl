@@ -286,6 +286,11 @@ test-groups = ["dev"]
 test-extras = ["mcp", "vision"]
 test-command = "cd {project} && python -m pytest tests/unit --no-cov -q -p no:cacheprovider"
 
+[tool.cibuildwheel.windows]
+# cibuildwheel runs the test command in cmd from a folder on drive C:, and the project is on drive D: on the runner.
+# cmd changes the drive only with cd /d, so a plain cd leaves pytest in the folder on C:.
+test-command = "cd /d {project} && python -m pytest tests/unit --no-cov -q -p no:cacheprovider"
+
 [tool.cibuildwheel.linux]
 # The build runs in a manylinux container, so the Rust toolchain is installed there. macOS and Windows runners have it.
 before-all = "curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal"

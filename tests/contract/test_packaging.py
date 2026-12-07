@@ -57,6 +57,17 @@ def test_the_wheel_build_targets_only_the_architecture_of_each_runner() -> None:
     assert PYPROJECT["tool"]["cibuildwheel"]["archs"] == ["native"]
 
 
+def test_the_windows_wheel_test_changes_to_the_drive_of_the_project() -> None:
+    # On the Windows runner, cmd runs the test command from a folder on drive C:, and the project is on drive D:. A cd
+    # without /d keeps the folder on C:, where pytest does not find tests/unit.
+    cibuildwheel = PYPROJECT["tool"]["cibuildwheel"]
+    windows_command = cibuildwheel["windows"]["test-command"]
+    assert windows_command.startswith("cd /d {project} && ")
+    assert windows_command.removeprefix("cd /d {project} && ") == cibuildwheel["test-command"].removeprefix(
+        "cd {project} && ",
+    )
+
+
 def test_the_wheel_ships_the_compiled_kernels_for_the_limited_api_of_the_oldest_python() -> None:
     oldest = PYPROJECT["project"]["requires-python"].removeprefix(">=").replace(".", "")
     binding = tomllib.loads((ROOT / "rust" / "binding" / "Cargo.toml").read_text())
