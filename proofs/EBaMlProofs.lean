@@ -44,3 +44,4 @@ import EBaMlProofs.Kernels.Axioms
 import EBaMlProofs.Kernels.SmallestMargin
 import EBaMlProofs.Kernels.GainTable
 import EBaMlProofs.Kernels.Alternatives
+import EBaMlProofs.Kernels.AlternativesError
