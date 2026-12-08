@@ -68,3 +68,12 @@ def smallest_margin(
     int,
     bool,
 ]: ...
+def margin_view(
+    winner_scores: npt.NDArray[np.float64],
+    rival_scores: npt.NDArray[np.float64],
+    winner_deviations: npt.NDArray[np.float64],
+    rival_deviations: npt.NDArray[np.float64],
+) -> tuple[  # nosemgrep: ebaml-return-attrs-not-container -- PyO3 returns a tuple; MarginView wraps it
+    npt.NDArray[np.float64],
+    npt.NDArray[np.float64],
+]: ...
