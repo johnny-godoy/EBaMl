@@ -524,6 +524,35 @@ pub fn alternative_gains(
     AlternativeGains { worst, gains, largest }
 }
 
+/// The scores and the deviations of one margin of a model with several classes, as kernel K6 reads them.
+pub struct MarginView {
+    /// The score of the winner minus the score of the rival, for each bin.
+    pub scores: Vec<f64>,
+    /// The deviation of the winner plus the deviation of the rival, for each bin.
+    pub deviations: Vec<f64>,
+}
+
+/// Kernel K6 of a margin of a model with several classes: for each of the first `bin_count` bins, the score of the
+/// winner minus the score of the rival, and the sum of their two deviations. An EBM stores no covariance between two
+/// classes, and the sum of the two deviations bounds the deviation of the difference for every correlation.
+pub fn margin_view(
+    winner_scores: &[f64],
+    rival_scores: &[f64],
+    winner_deviations: &[f64],
+    rival_deviations: &[f64],
+    bin_count: usize,
+) -> MarginView {
+    let mut scores = Vec::with_capacity(bin_count);
+    let mut deviations = Vec::with_capacity(bin_count);
+    let mut bin = 0;
+    while bin < bin_count {
+        scores.push(winner_scores[bin] - rival_scores[bin]);
+        deviations.push(winner_deviations[bin] + rival_deviations[bin]);
+        bin += 1;
+    }
+    MarginView { scores, deviations }
+}
+
 /// The choice of kernel K5 among the answers of K3 for the margins of a decision.
 pub struct MarginChoice {
     /// Whether some margin has an answer.
@@ -553,7 +582,10 @@ pub fn smallest_margin(found: &[bool], counts: &[usize], certified: &[bool], mar
 
 #[cfg(test)]
 mod tests {
-    use super::{alternative_gains, gain_table, group_starts, robust_scores, smallest_margin, sort_descending, threshold_search};
+    use super::{
+        alternative_gains, gain_table, group_starts, margin_view, robust_scores, smallest_margin, sort_descending,
+        threshold_search,
+    };
 
     #[test]
     fn the_sort_puts_the_largest_key_first_and_keeps_the_order_of_ties() {
@@ -777,5 +809,18 @@ mod tests {
         );
         assert_eq!(table.worst, 0.0 - (-0.5 + -1.0));
         assert_eq!(table.gains, vec![-1.0 - (-3.0 + 0.5)]);
+    }
+
+    #[test]
+    fn the_margin_view_subtracts_the_scores_and_adds_the_deviations() {
+        let view = margin_view(&[3.0, 1.0], &[1.0, 2.0], &[0.5, 0.25], &[0.25, 0.25], 2);
+        assert_eq!(view.scores, vec![2.0, -1.0]);
+        assert_eq!(view.deviations, vec![0.75, 0.5]);
+    }
+
+    #[test]
+    fn no_bins_give_an_empty_margin_view() {
+        let view = margin_view(&[], &[], &[], &[], 0);
+        assert!(view.scores.is_empty() && view.deviations.is_empty());
     }
 }
