@@ -142,13 +142,10 @@ template.
 | K12 diverse plans | `counterfactuals._exclude` (the reachable masks after each plan) | Recourse Thm 3(b) (`valid_excludeUsed_new`, `cost_mono_excludeUsed`), `valid_of_limits_le` | Exact: masks are Booleans. `cost_mono_excludeUsed` keeps the optimality of the solver as a hypothesis. |
 | K13 centring of multiclass graphs | The centring in `graphs.ebm_graph` (`scores - scores.mean(axis=1, keepdims=True)`) | MulticlassScores Thm 4(b) (`graph_mean`, `graph_sub`) | A bound on each difference of two classes. It needs division in the bridge. |
 
-Do the kernels in this order: K2–K5, then K6–K10, then K11–K13. Write K12. The theorem of K12 holds for the masks,
-but only the Aeneas translation links the code that builds the masks to that theorem, so the user keeps the kernel.
-One question is open with the user. Ask it again before the pull request of the kernel, and do not start K11 or K13
-without an answer:
-
-- Keep K11 and K13 at `ℝ`? K11 builds the matrix of a solver whose answer K7 checks anyway, and K13 needs division
-  in the float bridge. The proposal is to name both in the limits of the papers, and to write no kernel for them.
+Do the kernels in this order: K2–K5, then K6–K10, then K11–K13. Write every kernel of the table, K11, K12 and K13
+included. A theorem at `ℝ` does not cover the code: only the Aeneas translation links the function that runs to the
+proved model, so the user keeps each kernel. K11 needs this link although K7 checks the decoded plan, and K13 needs
+division in the float bridge first.
 
 These parts stay out of scope. Name each one in the limits of the papers and in the docs page:
 
