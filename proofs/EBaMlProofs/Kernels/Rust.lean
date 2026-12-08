@@ -586,8 +586,133 @@ def gain_table
       largest
     }
 
+/-- [ebaml_kernels::BinGains]
+    Source: 'rust/kernels/src/lib.rs', lines 428:0-433:1
+    Visibility: public -/
+structure BinGains where
+  gains : alloc.vec.Vec Float
+  largest : Float
+
+/-- [ebaml_kernels::bin_gains]: loop 0:
+    Source: 'rust/kernels/src/lib.rs', lines 1:0-464:5
+    Visibility: public -/
+@[rust_loop]
+def bin_gains_loop
+  (scores : Slice Float) (deviations : Slice Float) (allowed : Slice Bool)
+  («end» : Std.Usize) (instance_bin : Std.Usize) (anchor : Float)
+  (sign : Float) (z : Float) (towards_outcome : Bool)
+  (gains : alloc.vec.Vec Float) (largest : Float) (bin : Std.Usize) :
+  Result ((alloc.vec.Vec Float) × Float)
+  := do
+  if bin < «end»
+  then
+    let b ← Slice.index_usize allowed bin
+    let (gains1, largest1) ←
+      if b
+      then
+        if bin != instance_bin
+        then
+          do
+          let fl ← Slice.index_usize scores bin
+          let fl1 ← Slice.index_usize deviations bin
+          let robust ← robust_score sign z towards_outcome fl fl1
+          let gain ←
+            if towards_outcome
+            then ok (Float.sub robust anchor)
+            else ok (Float.sub anchor robust)
+          let fl2 ← widen largest (Float.mul z fl1)
+          let fl3 ← widen fl2 robust
+          let largest2 ← widen fl3 gain
+          let gains2 ← alloc.vec.Vec.push gains gain
+          ok (gains2, largest2)
+        else ok (gains, largest)
+      else ok (gains, largest)
+    let bin1 ← bin + 1#usize
+    bin_gains_loop scores deviations allowed «end» instance_bin anchor sign z
+      towards_outcome gains1 largest1 bin1
+  else ok (gains, largest)
+partial_fixpoint
+
+/-- [ebaml_kernels::bin_gains]:
+    Source: 'rust/kernels/src/lib.rs', lines 439:0-466:1
+    Visibility: public -/
+def bin_gains
+  (scores : Slice Float) (deviations : Slice Float) (allowed : Slice Bool)
+  (start : Std.Usize) («end» : Std.Usize) (instance_bin : Std.Usize)
+  (anchor : Float) (sign : Float) (z : Float) (towards_outcome : Bool)
+  (gains : alloc.vec.Vec Float) (largest : Float) :
+  Result BinGains
+  := do
+  let (gains1, largest1) ←
+    bin_gains_loop scores deviations allowed «end» instance_bin anchor sign z
+      towards_outcome gains largest start
+  ok { gains := gains1, largest := largest1 }
+
+/-- [ebaml_kernels::AlternativeGains]
+    Source: 'rust/kernels/src/lib.rs', lines 469:0-477:1
+    Visibility: public -/
+structure AlternativeGains where
+  worst : Float
+  gains : alloc.vec.Vec Float
+  largest : Float
+
+/-- [ebaml_kernels::alternative_gains]: loop 0:
+    Source: 'rust/kernels/src/lib.rs', lines 503:4-523:5
+    Visibility: public -/
+@[rust_loop]
+def alternative_gains_loop
+  (scores : Slice Float) (deviations : Slice Float) (allowed : Slice Bool)
+  (starts : Slice Std.Usize) (instance_bins : Slice Std.Usize)
+  (feature_count : Std.Usize) (sign : Float) (z : Float)
+  (towards_outcome : Bool) (gains : alloc.vec.Vec Float) (largest : Float)
+  (feature : Std.Usize) :
+  Result ((alloc.vec.Vec Float) × Float)
+  := do
+  if feature < feature_count
+  then
+    let i ← Slice.index_usize starts feature
+    let i1 ← Slice.index_usize instance_bins feature
+    let instance_bin ← i + i1
+    let fl ← Slice.index_usize scores instance_bin
+    let i2 ← feature + 1#usize
+    let i3 ← Slice.index_usize starts i2
+    let step ←
+      bin_gains scores deviations allowed i i3 instance_bin (Float.mul sign fl)
+        sign z towards_outcome gains largest
+    alternative_gains_loop scores deviations allowed starts instance_bins
+      feature_count sign z towards_outcome step.gains step.largest i2
+  else ok (gains, largest)
+partial_fixpoint
+
+/-- [ebaml_kernels::alternative_gains]:
+    Source: 'rust/kernels/src/lib.rs', lines 484:0-525:1
+    Visibility: public -/
+def alternative_gains
+  (scores : Slice Float) (deviations : Slice Float) (allowed : Slice Bool)
+  (starts : Slice Std.Usize) (instance_bins : Slice Std.Usize)
+  (feature_count : Std.Usize) (sign : Float) (z : Float) (offset : Float)
+  (towards_outcome : Bool) :
+  Result AlternativeGains
+  := do
+  let features ←
+    feature_values scores deviations allowed starts instance_bins feature_count
+      sign z false
+  let worst ←
+    if towards_outcome
+    then ok (Float.add (Float.mul sign offset) features.total)
+    else
+      ok (Float.sub (Float.ofBits 0) (Float.add (Float.mul sign offset)
+        features.total))
+  let fl ← widen features.largest (Float.mul sign offset)
+  let largest ← widen fl (Float.add (Float.mul sign offset) features.total)
+  let (gains, largest1) ←
+    alternative_gains_loop scores deviations allowed starts instance_bins
+      feature_count sign z towards_outcome (alloc.vec.Vec.new Float) largest
+      0#usize
+  ok { worst, gains, largest := largest1 }
+
 /-- [ebaml_kernels::MarginChoice]
-    Source: 'rust/kernels/src/lib.rs', lines 428:0-435:1
+    Source: 'rust/kernels/src/lib.rs', lines 528:0-535:1
     Visibility: public -/
 structure MarginChoice where
   found : Bool
@@ -595,7 +720,7 @@ structure MarginChoice where
   certified : Bool
 
 /-- [ebaml_kernels::smallest_margin]: loop 0:
-    Source: 'rust/kernels/src/lib.rs', lines 1:0-450:5
+    Source: 'rust/kernels/src/lib.rs', lines 1:0-550:5
     Visibility: public -/
 @[rust_loop]
 def smallest_margin_loop
@@ -629,7 +754,7 @@ def smallest_margin_loop
 partial_fixpoint
 
 /-- [ebaml_kernels::smallest_margin]:
-    Source: 'rust/kernels/src/lib.rs', lines 440:0-452:1
+    Source: 'rust/kernels/src/lib.rs', lines 540:0-552:1
     Visibility: public -/
 def smallest_margin
   (found : Slice Bool) (counts : Slice Std.Usize) (certified : Slice Bool)
