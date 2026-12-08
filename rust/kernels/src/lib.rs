@@ -424,6 +424,106 @@ pub fn gain_table(
     GainTable { worst, gains: features.values, largest }
 }
 
+/// The gains of the bins of one feature, appended to the gains so far, and the largest size of a value.
+pub struct BinGains {
+    /// The gains so far, then the gain of each allowed bin of the feature other than the bin of the instance.
+    pub gains: Vec<f64>,
+    /// The largest size of a value that the run computes.
+    pub largest: f64,
+}
+
+/// Appends the gain of each allowed bin among the bins `start` to `end - 1`, other than `instance_bin`, in order. The
+/// gain of a bin is its robust score minus `anchor` with `towards_outcome`, and `anchor` minus its robust score without.
+// A kernel reads plain slices and numbers, because Aeneas translates no struct of slices.
+#[allow(clippy::too_many_arguments)]
+pub fn bin_gains(
+    scores: &[f64],
+    deviations: &[f64],
+    allowed: &[bool],
+    start: usize,
+    end: usize,
+    instance_bin: usize,
+    anchor: f64,
+    sign: f64,
+    z: f64,
+    towards_outcome: bool,
+    gains: Vec<f64>,
+    largest: f64,
+) -> BinGains {
+    let mut gains = gains;
+    let mut largest = largest;
+    let mut bin = start;
+    while bin < end {
+        if allowed[bin] && bin != instance_bin {
+            let robust = robust_score(sign, z, towards_outcome, scores[bin], deviations[bin]);
+            let gain = if towards_outcome { robust - anchor } else { anchor - robust };
+            largest = widen(widen(widen(largest, z * deviations[bin]), robust), gain);
+            gains.push(gain);
+        }
+        bin += 1;
+    }
+    BinGains { gains, largest }
+}
+
+/// The numbers of the alternatives of the covering problem of a counterfactual, from kernel K6.
+pub struct AlternativeGains {
+    /// The worst case of the margin: `sign * offset` plus the sum of `sign * score` at the instance with
+    /// `towards_outcome`, and its negation without.
+    pub worst: f64,
+    /// The gain of each allowed bin other than the bin of the instance, feature by feature, in order.
+    pub gains: Vec<f64>,
+    /// The largest size of a value that the run computes.
+    pub largest: f64,
+}
+
+/// Kernel K6: the worst case and the gain of each alternative bin of one margin. With `towards_outcome`, a gain is the
+/// guaranteed score of the bin minus the signed score of the instance (a target class). Without it, a gain is the
+/// signed score of the instance minus the pessimistic score of the bin (a flip).
+// A kernel reads plain slices and numbers, because Aeneas translates no struct of slices.
+#[allow(clippy::too_many_arguments)]
+pub fn alternative_gains(
+    scores: &[f64],
+    deviations: &[f64],
+    allowed: &[bool],
+    starts: &[usize],
+    instance_bins: &[usize],
+    feature_count: usize,
+    sign: f64,
+    z: f64,
+    offset: f64,
+    towards_outcome: bool,
+) -> AlternativeGains {
+    let features = feature_values(scores, deviations, allowed, starts, instance_bins, feature_count, sign, z, false);
+    let signed_offset = sign * offset;
+    let base = signed_offset + features.total;
+    let worst = if towards_outcome { base } else { 0.0 - base };
+    let mut gains = Vec::new();
+    let mut largest = widen(widen(features.largest, signed_offset), base);
+    let mut feature = 0;
+    while feature < feature_count {
+        let instance_bin = starts[feature] + instance_bins[feature];
+        let anchor = sign * scores[instance_bin];
+        let step = bin_gains(
+            scores,
+            deviations,
+            allowed,
+            starts[feature],
+            starts[feature + 1],
+            instance_bin,
+            anchor,
+            sign,
+            z,
+            towards_outcome,
+            gains,
+            largest,
+        );
+        gains = step.gains;
+        largest = step.largest;
+        feature += 1;
+    }
+    AlternativeGains { worst, gains, largest }
+}
+
 /// The choice of kernel K5 among the answers of K3 for the margins of a decision.
 pub struct MarginChoice {
     /// Whether some margin has an answer.
@@ -453,7 +553,7 @@ pub fn smallest_margin(found: &[bool], counts: &[usize], certified: &[bool], mar
 
 #[cfg(test)]
 mod tests {
-    use super::{gain_table, group_starts, robust_scores, smallest_margin, sort_descending, threshold_search};
+    use super::{alternative_gains, gain_table, group_starts, robust_scores, smallest_margin, sort_descending, threshold_search};
 
     #[test]
     fn the_sort_puts_the_largest_key_first_and_keeps_the_order_of_ties() {
@@ -638,5 +738,44 @@ mod tests {
         let table = gain_table(&[-5.0, 1.0, 3.0], &[0.0; 3], &[false, true, true], &[0, 3], &[2], 1, 1.0, 0.0, 0.0);
         assert_eq!(table.worst, 1.0);
         assert_eq!(table.gains, vec![2.0]);
+    }
+
+    #[test]
+    fn the_alternatives_of_a_target_class_gain_the_guaranteed_score_minus_the_instance() {
+        // two features of two bins, the instance in bin 1 of each; z = 1 moves each score down by its deviation
+        let table = alternative_gains(
+            &[1.0, 3.0, -2.0, 0.5],
+            &[0.5, 0.0, 0.25, 0.0],
+            &[true; 4],
+            &[0, 2, 4],
+            &[1, 1],
+            2,
+            1.0,
+            1.0,
+            0.25,
+            true,
+        );
+        assert_eq!(table.worst, 0.25 + 3.0 + 0.5);
+        assert_eq!(table.gains, vec![(1.0 - 0.5) - 3.0, (-2.0 - 0.25) - 0.5]);
+        assert_eq!(table.largest, 3.75);
+    }
+
+    #[test]
+    fn the_alternatives_of_a_flip_gain_the_instance_minus_the_pessimistic_score() {
+        // the bin 0 is not reachable, so the one alternative is the bin 2
+        let table = alternative_gains(
+            &[-5.0, 1.0, 3.0],
+            &[0.0, 0.0, 0.5],
+            &[false, true, true],
+            &[0, 3],
+            &[1],
+            1,
+            -1.0,
+            1.0,
+            0.5,
+            false,
+        );
+        assert_eq!(table.worst, 0.0 - (-0.5 + -1.0));
+        assert_eq!(table.gains, vec![-1.0 - (-3.0 + 0.5)]);
     }
 }
