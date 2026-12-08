@@ -1748,13 +1748,63 @@ the Rust code computes the Lean kernel, and it bounds the error of each number.
   [$c_i$], [the anchor of `featureGains`], [`view.current` times the sign],
 )
 
+== The view of a margin <sec-margin-view>
+
+A multiclass classifier decides by the margins of @sec-multiclass. The searches read one margin of the predicted class
+$w$ against a rival $j$ as a model with one output, whose score is $s_w - s_j$ and whose deviation is
+$sigma_w + sigma_j$ (Lemma 12). The properties `Feature.scores` and `Feature.stds` of `fact_features.py` compute this
+view with kernel K6 of a margin, the Rust function `margin_view` of `rust/kernels`, through
+`ebaml.core.kernels.margin_view`. This part proves that the Rust code computes the Lean kernel, and it bounds the error
+of each value.
+
+#definition("the view of a margin", [
+  The view reads four lists of one length: the scores $s_w$ and $s_j$ and the deviations $sigma_w$ and $sigma_j$ of
+  the bins of a feature. For each bin $v$, the view has the score $s_w (v) - s_j (v)$ and the deviation
+  $sigma_w (v) + sigma_j (v)$.
+], lean: ("proofs/kernels/EBaMlKernels/MarginView.lean", "EBaMlKernels.MarginView.marginView"))
+
+#theorem("the Rust view of a margin", [
+  (a) If the four slices hold at least $m$ values, the translation of `margin_view` with the count $m$ does not fail,
+  and it returns the difference and the sum of each of the first $m$ bins. If each slice holds $m$ values, it returns
+  the view of Definition 10 at `Float`. (b) Let the four slices hold $m$ finite values, let the deviations be at least
+  $0$, and let no exact difference or sum reach the overflow threshold. Then each difference is within
+  $u abs(s_w (v) - s_j (v)) + eta / 2$ of the exact difference. Each sum $r$ is within
+  $e = u (sigma_w (v) + sigma_j (v)) + eta / 2$ of the exact sum, and
+  $sigma_w (v)^2 + sigma_j (v)^2 - 2 rho sigma_w (v) sigma_j (v) <= (r + e)^2$ for every $rho >= -1$.
+], lean: ("EBaMlProofs/Kernels/MarginView.lean", "Kernels.MarginView.margin_view_eq", "Kernels.MarginView.rust_margin_view_error"))
+
+#proof[
+  #step(1, "1", [The loop of the translation pushes one difference and one sum for each bin. An induction on the loop
+    shows that it returns the differences and the sums of the bins from the current bin to $m - 1$. With four lists of
+    $m$ values, these are the pairwise lists of Definition 10. This gives (a). (`margin_view_loop_spec`,
+    `margin_view_spec`, `margin_view_eq`)])
+  #step(1, "2", [A difference or a sum at `Float` of two finite values is the rounding of the exact value, if the
+    exact value is below the overflow threshold. The error of one rounding is at most $u$ times the size of the exact
+    value plus $eta / 2$. (`difference_error`, `sum_error`)])
+  #step(1, "3", [The exact sum $sigma_w (v) + sigma_j (v)$ is at most $r + e$ by $chevron.l 1 chevron.r 2$, and it is
+    at least $0$. So its square is at most $(r + e)^2$, and Lemma 12 bounds the variance by its square.
+    (`sd_sum_bound_of_le`)])
+  #step(1, "4", qed[$chevron.l 1 chevron.r 1$ to $chevron.l 1 chevron.r 3$ (`rust_margin_view_error`)])
+]
+
+#block(breakable: false, table(
+  columns: (auto, 1fr, 1fr),
+  stroke: 0.4pt + luma(160),
+  inset: 5pt,
+  [*Symbol*], [*Lean*], [*Code*],
+  [the view], [`marginView`], [`margin_view` (Rust); `ebaml.core.kernels.margin_view`],
+  [$s_w - s_j$], [`View.scores`], [`MarginView.scores`, `Feature.scores`],
+  [$sigma_w + sigma_j$], [`View.deviations`], [`MarginView.deviations`, `Feature.stds`],
+  [$w$, $j$], [the first and the second list], [`Feature.columns`],
+))
+
 = Limits <sec-limits>
 
 The proof does not cover the following points.
 
 - *Floating point.* The proof works over the real numbers, except the robust scores of @sec-float, the sort of
-  @sec-sort, the threshold search of @sec-threshold, the gain table of @sec-gain-table and the alternatives of
-  @sec-alternatives. Theorem 16 (b) needs finite keys. For a key that is infinite or
+  @sec-sort, the threshold search of @sec-threshold, the gain table of @sec-gain-table, the alternatives of
+  @sec-alternatives and the view of a margin of @sec-margin-view. Theorem 16 (b) needs finite keys. For a key that is infinite or
   a NaN, the proof states only (a). The other searches of the code use 64-bit floating point with no proof. A rounding
   error can change the order of two nearly equal values, or the sign of a margin that is nearly zero.
 - *The hypotheses of the threshold search.* Corollary 8 assumes that the largest size $L$ of the rounded run is at most
@@ -1765,9 +1815,10 @@ The proof does not cover the following points.
 - *The rounded inputs of a margin.* The Python code rounds the offset of a margin to $o = "rd"(b - t)$ or $o =
   "rd"(b_w - b_j)$. Corollary 8 holds for the exact offset, because Theorem 18 (b) covers this rounding, but Lean
   does not check that the Python subtraction rounds to the nearest binary64 number. A multiclass classifier also
-  passes the scores of a view as $"rd"(s_w - s_j)$ and the deviations as $"rd"(sigma_w + sigma_j)$. Corollaries 8
-  and 10 are about the model with these rounded scores and deviations, so a rounding error of the scores can move a
-  margin that is nearly zero. For a classifier with one output and for a regressor, the scores are the scores of the
+  passes the scores of a view as $"rd"(s_w - s_j)$ and the deviations as $"rd"(sigma_w + sigma_j)$. Theorem 26 bounds
+  each of these roundings by one unit, but Corollaries 8 and 10 are about the model with the rounded scores and
+  deviations. So a rounding error of the scores can move a margin that is nearly zero, and the rounded deviation can
+  be smaller than the bound of Lemma 12 by the error $e$ of Theorem 26. For a classifier with one output and for a regressor, the scores are the scores of the
   graphs.
 - *An answer that is not certified.* Corollary 8 says nothing about such an answer. The code reports it with the status
   `FLOAT_NEAR_TIE`. When the rounded run finds no answer and is not certified, the code reports no answer, although an
@@ -1863,7 +1914,9 @@ to `RoundedCertified.lean`, `FloatLowest.lean`, `FloatValues.lean`, `FloatSearch
 `EBaMlProofs/LocalExplanations/SeveralMargins.lean` and `EBaMlProofs/Kernels/SmallestMargin.lean` hold the choice of the
 margin of @sec-margin-choice. The files `EBaMlKernels/GainTable.lean`, in `proofs/kernels/`, and
 `EBaMlProofs/Kernels/GainTable.lean` hold the gain table of @sec-gain-table. The files `EBaMlKernels/Alternatives.lean`
-and `EBaMlProofs/Kernels/Alternatives.lean` and `AlternativesError.lean` hold the alternatives of @sec-alternatives. The file
+and `EBaMlProofs/Kernels/Alternatives.lean` and `AlternativesError.lean` hold the alternatives of @sec-alternatives. The
+files `EBaMlKernels/MarginView.lean` and `EBaMlProofs/Kernels/MarginView.lean` hold the view of a margin of
+@sec-margin-view. The file
 `EBaMlProofs/LocalExplanations/Axioms.lean` prints the
 axioms of the main theorems. The proof has no `sorry`, no `admit` and no new `axiom`. The files
 `EBaMlProofs/Recourse/Reduction.lean` and `EBaMlProofs/Recourse/Bounds.lean` hold the statements of @sec-solvers,
@@ -1891,7 +1944,7 @@ the versions, the expected output and a table from each statement to its Lean na
   inset: 5pt,
   [*Item*], [*Value*],
   [Repository], [`https://github.com/johnny-godoy/EBaMl`],
-  [Lean sources checked at commit], [`8c707b6c359ae03bf7323b379b65fbcd6cfd556e`],
+  [Lean sources checked at commit], [`23c8d79dc434f1f6f9bade2adcf18218fbf91633`],
   [Lean], [`leanprover/lean4:v4.35.0` (commit `eb6cafb7290e`)],
   [Mathlib], [tag `v4.35.0` (commit `56a005855ea17e0b0958f73ec801ae140b0a1679`)],
   [Aeneas], [fork `michaeljancsy/aeneas`, commit `5433b0974205f917f8393ea8c03d9683d9e464e3`, Lean library vendored],
@@ -1918,7 +1971,7 @@ the Rust statements. The Rust kernels are in `rust/kernels/src/lib.rs`. The func
 # install elan, then restart the shell
 curl https://elan.lean-lang.org/elan-init.sh -sSf | sh
 git clone https://github.com/johnny-godoy/EBaMl && cd EBaMl
-git checkout 8c707b6c359ae03bf7323b379b65fbcd6cfd556e
+git checkout 23c8d79dc434f1f6f9bade2adcf18218fbf91633
 cd proofs
 lake exe cache get        # download the compiled Mathlib
 lake build                # check every proof
@@ -1995,29 +2048,32 @@ info: EBaMlProofs/LocalExplanations/Axioms.lean:74:0: 'EBaMlProofs.LocalExplanat
 info: EBaMlProofs/LocalExplanations/Axioms.lean:75:0: 'EBaMlProofs.LocalExplanations.RobustScores.robustScore_float_mixed_error' depends on axioms: [propext, Classical.choice, Quot.sound]
 ```
 
-The file `Kernels/Axioms.lean` prints these lines for the Rust statements of @sec-float to @sec-alternatives, after
+The file `Kernels/Axioms.lean` prints these lines for the Rust statements of @sec-float to @sec-margin-view, after
 two lines for the graph simplification paper:
 
 ```text
-info: EBaMlProofs/Kernels/Axioms.lean:21:0: 'EBaMlProofs.Kernels.RobustScores.robust_scores_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:22:0: 'EBaMlProofs.Kernels.RobustScores.rust_robust_scores_error' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:23:0: 'EBaMlProofs.Kernels.StableSort.sort_descending_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:24:0: 'EBaMlProofs.Kernels.StableSort.sort_descending_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:25:0: 'EBaMlProofs.Kernels.FeatureValues.feature_values_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:26:0: 'EBaMlProofs.Kernels.ThresholdSearch.threshold_search_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:27:0: 'EBaMlProofs.Kernels.ThresholdCertified.rust_change' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:28:0: 'EBaMlProofs.Kernels.ThresholdCertified.rust_no_change' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:29:0: 'EBaMlProofs.Kernels.ThresholdCertified.rust_sufficient' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:30:0: 'EBaMlProofs.Kernels.ThresholdCertified.rust_no_sufficient' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:31:0: 'EBaMlProofs.Kernels.ThresholdCertified.rust_minimum' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:32:0: 'EBaMlProofs.LocalExplanations.SeveralMargins.smallest_inside' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:33:0: 'EBaMlProofs.LocalExplanations.SeveralMargins.smallest_class' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:34:0: 'EBaMlProofs.Kernels.SmallestMargin.smallest_margin_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:35:0: 'EBaMlProofs.Kernels.GainTable.gain_table_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:36:0: 'EBaMlProofs.Kernels.GainTable.rust_gain_table_error' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:37:0: 'EBaMlProofs.Kernels.Alternatives.alternative_gains_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:38:0: 'EBaMlProofs.Kernels.AlternativesError.table_match' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:39:0: 'EBaMlProofs.Kernels.AlternativesError.rust_alternatives_error' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:22:0: 'EBaMlProofs.Kernels.RobustScores.robust_scores_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:23:0: 'EBaMlProofs.Kernels.RobustScores.rust_robust_scores_error' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:24:0: 'EBaMlProofs.Kernels.StableSort.sort_descending_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:25:0: 'EBaMlProofs.Kernels.StableSort.sort_descending_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:26:0: 'EBaMlProofs.Kernels.FeatureValues.feature_values_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:27:0: 'EBaMlProofs.Kernels.ThresholdSearch.threshold_search_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:28:0: 'EBaMlProofs.Kernels.ThresholdCertified.rust_change' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:29:0: 'EBaMlProofs.Kernels.ThresholdCertified.rust_no_change' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:30:0: 'EBaMlProofs.Kernels.ThresholdCertified.rust_sufficient' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:31:0: 'EBaMlProofs.Kernels.ThresholdCertified.rust_no_sufficient' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:32:0: 'EBaMlProofs.Kernels.ThresholdCertified.rust_minimum' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:33:0: 'EBaMlProofs.LocalExplanations.SeveralMargins.smallest_inside' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:34:0: 'EBaMlProofs.LocalExplanations.SeveralMargins.smallest_class' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:35:0: 'EBaMlProofs.Kernels.SmallestMargin.smallest_margin_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:36:0: 'EBaMlProofs.Kernels.GainTable.gain_table_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:37:0: 'EBaMlProofs.Kernels.GainTable.rust_gain_table_error' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:38:0: 'EBaMlProofs.Kernels.Alternatives.alternative_gains_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:39:0: 'EBaMlProofs.Kernels.AlternativesError.table_match' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:40:0: 'EBaMlProofs.Kernels.AlternativesError.rust_alternatives_error' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:41:0: 'EBaMlProofs.Kernels.MarginView.margin_view_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:42:0: 'EBaMlProofs.Kernels.MarginView.margin_view_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:43:0: 'EBaMlProofs.Kernels.MarginView.rust_margin_view_error' depends on axioms: [propext, Classical.choice, Quot.sound]
 ```
 
 The build may print warnings that Mathlib modules are "designed for use with the module system". These warnings
@@ -2053,12 +2109,14 @@ stands for a Lean namespace:
 - `KAL.` stands for `EBaMlProofs.Kernels.Alternatives.`, in `proofs/EBaMlProofs/Kernels/`
 - `EAL.` stands for `EBaMlKernels.Alternatives.`, in `proofs/kernels/EBaMlKernels/`
 - `KAE.` stands for `EBaMlProofs.Kernels.AlternativesError.`, in `proofs/EBaMlProofs/Kernels/`
+- `EMV.` stands for `EBaMlKernels.MarginView.`, in `proofs/kernels/EBaMlKernels/`
+- `KMV.` stands for `EBaMlProofs.Kernels.MarginView.`, in `proofs/EBaMlProofs/Kernels/`
 
 #table(
   columns: (8em, 1fr, auto),
   stroke: 0.4pt + luma(160),
   inset: 5pt,
-  [*Statement*], [*Lean name*], [*File*],
+  table.header([*Statement*], [*Lean name*], [*File*]),
   [Definition 1 (top set)], [`Greedy.IsTopSet`], [`Greedy.lean`],
   [Lemma 1 (top-set bound)], [`Greedy.topSet_sum_le`], [`Greedy.lean`],
   [Lemma 2 (prefixes)], [`Greedy.isTopSet_prefixSet`, `Greedy.card_prefixSet`, `Greedy.sum_prefixSet`], [`Greedy.lean`],
@@ -2191,4 +2249,9 @@ stands for a Lean namespace:
     `LE.RoundedSearch.Inputs.summand_error_of_anchor`, `KAE.match_step`, `KAE.match_bins`, `KAE.match_feature`,
     `KAE.match_features`, `KAE.table_match`, `KAE.rust_alternatives_error`],
     [`RoundedSearch.lean` \ `Kernels/AlternativesError.lean`],
+  [Definition 10 (the view of a margin)], [`EMV.View`, `EMV.marginView`], [`MarginView.lean`],
+  [Theorem 26 (a)], [`KMV.margin_view_loop_spec`, `KMV.margin_view_spec`, `KMV.margin_view_eq`],
+    [`Kernels/MarginView.lean`],
+  [Theorem 26 (b)], [`KMV.difference_error`, `KMV.sum_error`, `KMV.sd_sum_bound_of_le`,
+    `KMV.rust_margin_view_error`], [`Kernels/MarginView.lean`],
 )

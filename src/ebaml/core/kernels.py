@@ -362,6 +362,63 @@ def alternative_gains(problem: AlternativeProblem) -> MarginAlternatives:
 
 
 @attrs.frozen
+class MarginView:
+    """The scores and the deviations of one margin of a model with several classes, one value for each bin.
+
+    ``scores`` holds the score of the winner minus the score of the rival. ``deviations`` holds the deviation of the
+    winner plus the deviation of the rival.
+    """
+
+    scores: npt.NDArray[np.float64]
+    deviations: npt.NDArray[np.float64]
+
+
+def margin_view(
+    scores: npt.NDArray[np.floating],
+    deviations: npt.NDArray[np.floating],
+    columns: tuple[int, int],
+) -> MarginView:
+    """Run kernel K6 of a margin: the difference of the scores and the sum of the deviations of two classes.
+
+    An EBM stores no covariance between two classes. The sum of the two deviations bounds the deviation of the
+    difference for every correlation (Lemma 12 of the paper of the local explanations). The theorem
+    ``rust_margin_view_error`` bounds each difference and each sum by one rounding, and it shows that the rounded sum
+    plus that rounding still bounds the deviation of the difference.
+
+    Parameters
+    ----------
+    scores: npt.NDArray[np.floating]
+        The scores, one row for each bin and one column for each class.
+    deviations: npt.NDArray[np.floating]
+        The standard deviations of the scores, in the shape of ``scores``.
+    columns: tuple[int, int]
+        The winner and the rival that the margin compares.
+
+    Returns
+    -------
+    MarginView
+        The difference of the scores and the sum of the deviations of each bin.
+
+    Examples
+    --------
+    >>> view = margin_view(np.array([[3.0, 1.0], [1.0, 2.0]]), np.array([[0.5, 0.25], [0.25, 0.25]]), (0, 1))
+    >>> view.scores.tolist(), view.deviations.tolist()
+    ([2.0, -1.0], [0.75, 0.5])
+
+    """
+    winner, rival = columns
+    score_columns = np.asarray(scores, dtype=np.float64)
+    deviation_columns = np.asarray(deviations, dtype=np.float64)
+    differences, sums = _kernels.margin_view(
+        score_columns[:, winner],
+        score_columns[:, rival],
+        deviation_columns[:, winner],
+        deviation_columns[:, rival],
+    )
+    return MarginView(differences, sums)
+
+
+@attrs.frozen
 class MarginChoice:
     """The answer of kernel K5: the margin with the fewest changes, and whether that choice is certified.
 
