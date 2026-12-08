@@ -322,9 +322,10 @@ def alternative_gains(problem: AlternativeProblem) -> MarginAlternatives:
     """Run kernel K6 of a counterfactual: the worst case of one margin and the gain of each alternative bin.
 
     For a target class, the gain of a bin is its guaranteed score minus ``sign * score`` at the bin of the instance. For
-    a flip, it is ``sign * score`` at the bin of the instance minus the pessimistic score of the bin. The refinement
-    theorem ``alternative_gains_spec`` proves that the Rust kernel computes the Lean kernel ``alternativeGains``. The
-    bin of the instance is never an alternative, so the kernel reads it as allowed.
+    a flip, it is ``sign * score`` at the bin of the instance minus the pessimistic score of the bin. The theorem
+    ``rust_alternatives_error`` of the paper of the local explanations bounds the error of each gain by three units and
+    the error of the worst case by ``3 n + 2`` units, where ``n`` is the number of features and a unit is ``2 u largest
+    + η``. The bin of the instance is never an alternative, so the kernel reads it as allowed.
 
     Parameters
     ----------
