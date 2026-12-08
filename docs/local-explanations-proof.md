@@ -82,6 +82,10 @@ term per feature.
   problem whose alternatives are bins. The Rust function `alternative_gains` (kernel K6) computes the worst case of
   each margin and the gain of each reachable bin. A Lean proof shows that each gain is within three units of the
   exact gain, and that the worst case is within `3 n + 2` units of the exact worst case.
+- **The view of a margin.** A multiclass classifier reads each margin as a model with one output. The Rust function
+  `margin_view` (kernel K6) computes the score of the winner minus the score of the rival, and the sum of their
+  deviations, for each bin. A Lean proof shows that each value is within one rounding of the exact value. The rounded
+  sum plus that rounding still bounds the deviation of the difference, for every correlation between the two classes.
 
 Both claims of the first two items come from one abstract result. Sort numbers from the largest to the smallest, and add them until the sum
 passes a threshold. The number of terms that this takes is the smallest number of terms of any set that passes the
@@ -90,13 +94,16 @@ the *gains*.
 
 ## What is not proved
 
-- Floating point, except the robust scores, the sort, the threshold search, the gain table and the alternatives. The other claims work
+- Floating point, except the robust scores, the sort, the threshold search, the gain table, the alternatives and the
+  view of a margin. The other claims work
   over the real numbers. The covering solvers read the gains as floating-point numbers, with no proof. A rounding error can change the order of two nearly equal values, or the sign of a margin that is nearly
   zero.
 - An answer of the threshold search that is not certified (`FLOAT_NEAR_TIE`). If the search finds no answer and does
   not certify it, the code reports no answer, although an exact answer can exist.
 - The rounded scores of a multiclass classifier. The code rounds the differences of the scores of two classes and the
-  sums of their deviations before the threshold search, and the proof covers the model with these rounded numbers.
+  sums of their deviations before the threshold search. The proof bounds each rounding, but the claims of the search
+  are about the model with these rounded numbers. The rounded deviation can be smaller than the exact sum by one
+  rounding.
   The proof covers the rounding of the offset `b - t` of a margin, but it assumes that the Python subtraction rounds
   to the nearest number.
 - The size of the numbers of the threshold search. The proof assumes that no number of the run is larger than
