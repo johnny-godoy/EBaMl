@@ -1694,7 +1694,7 @@ The counterfactual of a target class, and the cheapest flip of @sec-covering, ar
 are bins. For each margin, the function `_margin_alternatives` of `counterfactuals.py` reads the worst case and the
 gain of each reachable bin other than the bin of the instance. The code that computes them is kernel K6, the Rust
 function `alternative_gains` of `rust/kernels`, through `ebaml.core.kernels.alternative_gains`. This part proves that
-the Rust code computes the Lean kernel. It does not bound the error of the numbers.
+the Rust code computes the Lean kernel, and it bounds the error of each number.
 
 #definition("the alternatives", [
   The alternatives read the inputs of the threshold search, except $f$, $lambda$ and $phi$, and a flag $T$ (a target
@@ -1706,17 +1706,34 @@ the Rust code computes the Lean kernel. It does not bound the error of the numbe
 ], lean: ("proofs/kernels/EBaMlKernels/Alternatives.lean", "EBaMlKernels.Alternatives.alternativeGains"))
 
 #theorem("the Rust alternatives", [
-  If the bins of the features are in bounds, the translation of `alternative_gains` does not fail, and it returns the
-  alternatives at `Float`.
-], lean: ("EBaMlProofs/Kernels/Alternatives.lean", "Kernels.Alternatives.alternative_gains_spec"))
+  (a) If the bins of the features are in bounds, the translation of `alternative_gains` does not fail, and it returns
+  the alternatives at `Float`. (b) Let the inputs at `Float` agree with proper inputs of the rounded run without $T$
+  (the anchors $c_i$), let the largest size $L$ of the rounded alternatives be at most $2^(1000)$, and let
+  $o = "rd"(o^*)$. Then the translation returns the size $L$, its gains come in the order of the gains of Definition 9
+  at $RR$ on the same inputs, each gain is within $3 u_L$ of its exact gain, and the worst case is within
+  $(3 n + 2) u_L$ of $plus.minus (epsilon o^* + sum_i c_i)$, with $+$ for $T$.
+], lean: ("EBaMlProofs/Kernels/AlternativesError.lean", "Kernels.Alternatives.alternative_gains_spec", "Kernels.AlternativesError.rust_alternatives_error"))
 
 #proof[
   #step(1, "1", [The translation calls the steps (1) and (2) of Definition 5 without $T$, which do not fail for bins
     in bounds and return the values of the Lean kernel (`feature_values_spec`). Their total is $sum_i c_i$.])
   #step(1, "2", [The loop over the bins of one feature appends one gain for each allowed bin other than $b_i$, and the
     loop over the features calls it once for each feature. An induction on the loops shows that each loop returns the
-    fold of the Lean kernel. (`bin_gains_loop_spec`, `alternative_gains_loop_spec`)])
-  #step(1, "3", qed[$chevron.l 1 chevron.r 1$ and $chevron.l 1 chevron.r 2$ (`alternative_gains_spec`)])
+    fold of the Lean kernel. This gives (a). (`bin_gains_loop_spec`, `alternative_gains_loop_spec`,
+    `alternative_gains_spec`)])
+  #step(1, "3", [One step of the loop over the bins keeps three runs matched: the run at `Float`, the rounded run and
+    the run at $RR$. The gain at `Float` agrees with the rounded gain, which is within $3 u_L$ of the gain at $RR$:
+    $2 u_L$ for the robust score (Theorem 18) and $u_L$ for the subtraction. The anchor $epsilon s_i (b_i)$ is exact,
+    because $epsilon = plus.minus 1$ and $s_i (b_i)$ is a binary64 number. Each size of the step is at most $L$,
+    because the largest size grows along the run. (`match_step`)])
+  #step(1, "4", [An induction on the bins and on the features extends $chevron.l 1 chevron.r 3$ to the whole run.
+    (`match_bins`, `match_feature`, `match_features`)])
+  #step(1, "5", [The base $epsilon o + sum_i c_i$ is within $(3 n + 2) u_L$ of $epsilon o^* + sum_i c_i$ by the bound of
+    Theorem 18 on the base, because each term $c_i$ is within $2 u_L$ of itself for any lowest score. The worst case of
+    a flip is $0 - b$, which rounds to $-b$ exactly. (`base_error_of_summands`, `summand_error_of_anchor`,
+    `table_match`)])
+  #step(1, "6", qed[$chevron.l 1 chevron.r 2$, $chevron.l 1 chevron.r 4$ and $chevron.l 1 chevron.r 5$
+    (`rust_alternatives_error`)])
 ]
 
 #table(
@@ -1736,11 +1753,10 @@ the Rust code computes the Lean kernel. It does not bound the error of the numbe
 The proof does not cover the following points.
 
 - *Floating point.* The proof works over the real numbers, except the robust scores of @sec-float, the sort of
-  @sec-sort, the threshold search of @sec-threshold and the gain table of @sec-gain-table. Theorem 16 (b) needs finite keys. For a key that is infinite or
+  @sec-sort, the threshold search of @sec-threshold, the gain table of @sec-gain-table and the alternatives of
+  @sec-alternatives. Theorem 16 (b) needs finite keys. For a key that is infinite or
   a NaN, the proof states only (a). The other searches of the code use 64-bit floating point with no proof. A rounding
   error can change the order of two nearly equal values, or the sign of a margin that is nearly zero.
-- *The alternatives.* Theorem 25 proves that the Rust code of @sec-alternatives computes the Lean kernel at `Float`.
-  The proof does not yet bound the error of the worst case and of the gains against the exact numbers.
 - *The hypotheses of the threshold search.* Corollary 8 assumes that the largest size $L$ of the rounded run is at most
   $2^(1000)$. Lean does not derive it from the inputs. The wrapper rejects a score, a product $z d$ and an offset
   larger than $2^(900)$ in size. Each number of the run is then at most about $(4 n + 4) 2^(900)$ in size, so $L <=
@@ -1847,7 +1863,7 @@ to `RoundedCertified.lean`, `FloatLowest.lean`, `FloatValues.lean`, `FloatSearch
 `EBaMlProofs/LocalExplanations/SeveralMargins.lean` and `EBaMlProofs/Kernels/SmallestMargin.lean` hold the choice of the
 margin of @sec-margin-choice. The files `EBaMlKernels/GainTable.lean`, in `proofs/kernels/`, and
 `EBaMlProofs/Kernels/GainTable.lean` hold the gain table of @sec-gain-table. The files `EBaMlKernels/Alternatives.lean`
-and `EBaMlProofs/Kernels/Alternatives.lean` hold the alternatives of @sec-alternatives. The file
+and `EBaMlProofs/Kernels/Alternatives.lean` and `AlternativesError.lean` hold the alternatives of @sec-alternatives. The file
 `EBaMlProofs/LocalExplanations/Axioms.lean` prints the
 axioms of the main theorems. The proof has no `sorry`, no `admit` and no new `axiom`. The files
 `EBaMlProofs/Recourse/Reduction.lean` and `EBaMlProofs/Recourse/Bounds.lean` hold the statements of @sec-solvers,
@@ -1875,7 +1891,7 @@ the versions, the expected output and a table from each statement to its Lean na
   inset: 5pt,
   [*Item*], [*Value*],
   [Repository], [`https://github.com/johnny-godoy/EBaMl`],
-  [Lean sources checked at commit], [`0a170b10d9196d9beabfcbd7f89837e3a3c7e30f`],
+  [Lean sources checked at commit], [`8c707b6c359ae03bf7323b379b65fbcd6cfd556e`],
   [Lean], [`leanprover/lean4:v4.35.0` (commit `eb6cafb7290e`)],
   [Mathlib], [tag `v4.35.0` (commit `56a005855ea17e0b0958f73ec801ae140b0a1679`)],
   [Aeneas], [fork `michaeljancsy/aeneas`, commit `5433b0974205f917f8393ea8c03d9683d9e464e3`, Lean library vendored],
@@ -1902,7 +1918,7 @@ the Rust statements. The Rust kernels are in `rust/kernels/src/lib.rs`. The func
 # install elan, then restart the shell
 curl https://elan.lean-lang.org/elan-init.sh -sSf | sh
 git clone https://github.com/johnny-godoy/EBaMl && cd EBaMl
-git checkout 0a170b10d9196d9beabfcbd7f89837e3a3c7e30f
+git checkout 8c707b6c359ae03bf7323b379b65fbcd6cfd556e
 cd proofs
 lake exe cache get        # download the compiled Mathlib
 lake build                # check every proof
@@ -1983,23 +1999,25 @@ The file `Kernels/Axioms.lean` prints these lines for the Rust statements of @se
 two lines for the graph simplification paper:
 
 ```text
-info: EBaMlProofs/Kernels/Axioms.lean:20:0: 'EBaMlProofs.Kernels.RobustScores.robust_scores_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:21:0: 'EBaMlProofs.Kernels.RobustScores.rust_robust_scores_error' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:22:0: 'EBaMlProofs.Kernels.StableSort.sort_descending_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:23:0: 'EBaMlProofs.Kernels.StableSort.sort_descending_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:24:0: 'EBaMlProofs.Kernels.FeatureValues.feature_values_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:25:0: 'EBaMlProofs.Kernels.ThresholdSearch.threshold_search_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:26:0: 'EBaMlProofs.Kernels.ThresholdCertified.rust_change' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:27:0: 'EBaMlProofs.Kernels.ThresholdCertified.rust_no_change' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:28:0: 'EBaMlProofs.Kernels.ThresholdCertified.rust_sufficient' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:29:0: 'EBaMlProofs.Kernels.ThresholdCertified.rust_no_sufficient' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:30:0: 'EBaMlProofs.Kernels.ThresholdCertified.rust_minimum' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:31:0: 'EBaMlProofs.LocalExplanations.SeveralMargins.smallest_inside' depends on axioms: [propext,
-info: EBaMlProofs/Kernels/Axioms.lean:32:0: 'EBaMlProofs.LocalExplanations.SeveralMargins.smallest_class' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:33:0: 'EBaMlProofs.Kernels.SmallestMargin.smallest_margin_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:34:0: 'EBaMlProofs.Kernels.GainTable.gain_table_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:35:0: 'EBaMlProofs.Kernels.GainTable.rust_gain_table_error' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:36:0: 'EBaMlProofs.Kernels.Alternatives.alternative_gains_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:21:0: 'EBaMlProofs.Kernels.RobustScores.robust_scores_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:22:0: 'EBaMlProofs.Kernels.RobustScores.rust_robust_scores_error' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:23:0: 'EBaMlProofs.Kernels.StableSort.sort_descending_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:24:0: 'EBaMlProofs.Kernels.StableSort.sort_descending_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:25:0: 'EBaMlProofs.Kernels.FeatureValues.feature_values_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:26:0: 'EBaMlProofs.Kernels.ThresholdSearch.threshold_search_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:27:0: 'EBaMlProofs.Kernels.ThresholdCertified.rust_change' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:28:0: 'EBaMlProofs.Kernels.ThresholdCertified.rust_no_change' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:29:0: 'EBaMlProofs.Kernels.ThresholdCertified.rust_sufficient' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:30:0: 'EBaMlProofs.Kernels.ThresholdCertified.rust_no_sufficient' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:31:0: 'EBaMlProofs.Kernels.ThresholdCertified.rust_minimum' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:32:0: 'EBaMlProofs.LocalExplanations.SeveralMargins.smallest_inside' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:33:0: 'EBaMlProofs.LocalExplanations.SeveralMargins.smallest_class' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:34:0: 'EBaMlProofs.Kernels.SmallestMargin.smallest_margin_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:35:0: 'EBaMlProofs.Kernels.GainTable.gain_table_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:36:0: 'EBaMlProofs.Kernels.GainTable.rust_gain_table_error' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:37:0: 'EBaMlProofs.Kernels.Alternatives.alternative_gains_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:38:0: 'EBaMlProofs.Kernels.AlternativesError.table_match' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:39:0: 'EBaMlProofs.Kernels.AlternativesError.rust_alternatives_error' depends on axioms: [propext, Classical.choice, Quot.sound]
 ```
 
 The build may print warnings that Mathlib modules are "designed for use with the module system". These warnings
@@ -2034,6 +2052,7 @@ stands for a Lean namespace:
 - `EGT.` stands for `EBaMlKernels.GainTable.`, in `proofs/kernels/EBaMlKernels/`
 - `KAL.` stands for `EBaMlProofs.Kernels.Alternatives.`, in `proofs/EBaMlProofs/Kernels/`
 - `EAL.` stands for `EBaMlKernels.Alternatives.`, in `proofs/kernels/EBaMlKernels/`
+- `KAE.` stands for `EBaMlProofs.Kernels.AlternativesError.`, in `proofs/EBaMlProofs/Kernels/`
 
 #table(
   columns: (8em, 1fr, auto),
@@ -2166,6 +2185,10 @@ stands for a Lean namespace:
   [Theorem 24 (b)], [`LE.FloatSearch.agrees_features_of`, `LE.FloatSearch.agrees_base_of`,
     `KGT.rust_gain_table_error`], [`FloatSearch.lean` \ `Kernels/GainTable.lean`],
   [Definition 9 (the alternatives)], [`EAL.Table`, `EAL.binGains`, `EAL.alternativeGains`], [`Alternatives.lean`],
-  [Theorem 25 (the Rust alternatives)], [`KAL.bin_gains_loop_spec`, `KAL.alternative_gains_loop_spec`,
+  [Theorem 25 (a)], [`KAL.bin_gains_loop_spec`, `KAL.alternative_gains_loop_spec`,
     `KAL.alternative_gains_spec`], [`Kernels/Alternatives.lean`],
+  [Theorem 25 (b)], [`LE.RoundedSearch.Inputs.base_error_of_summands`,
+    `LE.RoundedSearch.Inputs.summand_error_of_anchor`, `KAE.match_step`, `KAE.match_bins`, `KAE.match_feature`,
+    `KAE.match_features`, `KAE.table_match`, `KAE.rust_alternatives_error`],
+    [`RoundedSearch.lean` \ `Kernels/AlternativesError.lean`],
 )

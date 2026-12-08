@@ -487,6 +487,42 @@ def test_each_gain_and_the_worst_case_are_within_the_error_bound_of_the_exact_nu
         assert abs(Fraction(gain) - (anchor - lowest)) <= 5 * unit
 
 
+@given(problem=_threshold_problems())
+def test_each_alternative_gain_and_the_worst_case_are_within_the_error_bound_of_the_exact_numbers(
+    problem: kernels.ThresholdProblem,
+) -> None:
+    # rust_alternatives_error: three units for a gain and 3 n + 2 units for the worst case, a unit being 2 u largest + η
+    table = kernels.alternative_gains(
+        kernels.AlternativeProblem(
+            features=problem.features,
+            sign=problem.sign,
+            z=problem.z,
+            offset=problem.offset,
+            towards_outcome=problem.towards_outcome,
+        ),
+    )
+    z = Fraction(problem.z)
+    exact_gains: list[Fraction] = []
+    anchors: list[Fraction] = []
+    for feature in problem.features:
+        anchor = problem.sign * Fraction(feature.scores[feature.instance_bin])
+        anchors.append(anchor)
+        for bin_index, (score, deviation) in enumerate(zip(feature.scores, feature.deviations, strict=True)):
+            if feature.allowed[bin_index] and bin_index != feature.instance_bin:
+                moved = z * Fraction(deviation)
+                if problem.towards_outcome:
+                    exact_gains.append(problem.sign * Fraction(score) - moved - anchor)
+                else:
+                    exact_gains.append(anchor - (problem.sign * Fraction(score) + moved))
+    unit = 2 * _UNIT_ROUNDOFF * Fraction(table.largest) + _SMALLEST_SUBNORMAL
+    exact_base = problem.sign * Fraction(problem.offset) + sum(anchors, Fraction(0))
+    exact_worst = exact_base if problem.towards_outcome else -exact_base
+    assert abs(Fraction(table.worst) - exact_worst) <= (3 * len(problem.features) + 2) * unit
+    assert len(table.gains) == len(exact_gains)
+    for gain, exact_gain in zip(table.gains, exact_gains, strict=True):
+        assert abs(Fraction(gain) - exact_gain) <= 3 * unit
+
+
 def _answer(count: int | None, *, certified: bool = True) -> kernels.ThresholdAnswer:
     return kernels.ThresholdAnswer(order=[0], bins=[0], count=count, total=0.0, certified=certified)
 
