@@ -19,7 +19,14 @@ TRANSLATION = PROOFS / "Rust.lean"
 STUB = ROOT / "src" / "ebaml" / "core" / "_kernels.pyi"
 BINDING = ROOT / "src" / "ebaml" / "core" / "kernels.py"
 # The kernels that Python calls. A new kernel needs a row here, so that a reviewer sees each new crossing.
-CALLED = frozenset({"gain_table", "group_starts", "robust_scores", "smallest_margin", "threshold_search"})
+CALLED = frozenset({
+    "alternative_gains",
+    "gain_table",
+    "group_starts",
+    "robust_scores",
+    "smallest_margin",
+    "threshold_search",
+})
 # the classes of the binding that the Python wrapper builds; they hold inputs and do no arithmetic
 CONSTRUCTED = frozenset({"Features"})
 _PUBLIC_FUNCTION = re.compile(r"^pub fn (\w+)\(", re.MULTILINE)

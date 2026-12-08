@@ -9,7 +9,7 @@ from ebaml.core import kernels
 from ebaml.local.costs import check_costs
 from ebaml.local.covering_problem import Cover, CoveringProblem
 from ebaml.local.decisions import Margin
-from ebaml.local.fact_features import Feature, bin_label, robust_scores
+from ebaml.local.fact_features import Feature, bin_label
 from ebaml.local.fact_types import Change, Counterfactual, LocalOptions
 from ebaml.local.local_kinds import LocalKind, Outcome, PredictionFrame
 from ebaml.local.minimality import MinimalityStatus
@@ -167,32 +167,61 @@ class _Alternatives:
     gains: list[list[float]]
 
 
-def _alternatives(views: Sequence[Feature], z: float) -> _Alternatives:
-    """List the bins that a feature can reach, other than the bin of the instance, with their gains for each margin.
-
-    The scores of the new bin move by ``z`` deviations against the target class, as in ``_counterfactual``. A gain can
-    be negative: a bin that lowers one margin can still be part of the smallest set.
-
-    Parameters
-    ----------
-    views : Sequence[Feature]
-        The feature as seen by each margin of the target class.
-    z : float
-        Standard deviations to move the scores by.
+def _margin_alternatives(
+    views: Sequence[Feature],
+    margin: Margin,
+    totals: "Totals",
+    *,
+    towards_outcome: bool,
+) -> kernels.MarginAlternatives:
+    """Run kernel K6 on the reachable bins of the features of one margin.
 
     Returns
     -------
-    _Alternatives
-        The bins and, for each bin, its gain for each margin.
+    kernels.MarginAlternatives
+        The worst case of the margin and the gain of each reachable bin other than the bin of the instance.
 
     """
-    first = views[0]
-    bins = [int(bin_index) for bin_index in np.flatnonzero(first.reachable) if bin_index != first.bin_index]
-    gains = [
-        [float(view.scores[bin_index] - z * view.stds[bin_index] - view.current) for view in views]
-        for bin_index in bins
-    ]
-    return _Alternatives(bins, gains)
+    return kernels.alternative_gains(
+        kernels.AlternativeProblem(
+            features=[
+                kernels.ThresholdFeature(view.scores, view.stds, view.reachable, view.bin_index) for view in views
+            ],
+            sign=margin.sign,
+            z=totals.z,
+            offset=margin.offset(totals.intercepts),
+            towards_outcome=towards_outcome,
+        ),
+    )
+
+
+def _alternatives(features: Sequence[Feature], gains: Sequence[Sequence[float]]) -> list[_Alternatives]:
+    """List the bins that each feature can reach, other than the bin of the instance, with their gains for each margin.
+
+    Kernel K6 lists the gains of each margin feature by feature and bin by bin (``_margin_alternatives``). A gain can be
+    negative: a bin that lowers one margin can still be part of the smallest set.
+
+    Parameters
+    ----------
+    features : Sequence[Feature]
+        The features.
+    gains : Sequence[Sequence[float]]
+        The gains of kernel K6 for each margin.
+
+    Returns
+    -------
+    list[_Alternatives]
+        The bins of each feature and, for each bin, its gain for each margin.
+
+    """
+    alternatives = []
+    first = 0
+    for feature in features:
+        bins = [int(bin_index) for bin_index in np.flatnonzero(feature.reachable) if bin_index != feature.bin_index]
+        rows = zip(*(margin_gains[first : first + len(bins)] for margin_gains in gains), strict=True)
+        alternatives.append(_Alternatives(bins, [list(row) for row in rows]))
+        first += len(bins)
+    return alternatives
 
 
 @attrs.frozen
@@ -237,17 +266,17 @@ def _target_counterfactual(
 
     """
     target, _ = margins[0].columns or (0, 0)
-    views = [[feature.against(margin.columns) for feature in features] for margin in margins]
-    alternatives = [
-        _alternatives([margin_views[index] for margin_views in views], totals.z)
-        # nosemgrep: ebaml-no-range-len -- the index addresses the feature in the views of every margin
-        for index in range(len(features))
+    tables = [
+        _margin_alternatives(
+            [feature.against(margin.columns) for feature in features],
+            margin,
+            totals,
+            towards_outcome=True,
+        )
+        for margin in margins
     ]
-    worst = [
-        margin.offset(totals.intercepts) + sum(view.current for view in margin_views)
-        for margin, margin_views in zip(margins, views, strict=True)
-    ]
-    problem = search.problem(worst, alternatives)
+    alternatives = _alternatives(features, [table.gains for table in tables])
+    problem = search.problem([table.worst for table in tables], alternatives)
     cover = search.options.search.solve(problem, seed=search.options.seed)
     if cover is None:
         return None
@@ -324,28 +353,6 @@ def _alternative_costs(alternatives: Sequence[_Alternatives], costs: Sequence[Se
     ]
 
 
-def _flip_alternatives(views: Sequence[Feature], sign: int, z: float) -> list[_Alternatives]:
-    """List the reachable bins of each feature with how much each one lowers the robust margin of one margin.
-
-    The gain of a bin is the signed score of the instance minus the pessimistic signed score of the bin, as the drop
-    of ``_counterfactual`` and the gain of Section 4 of ``proofs/papers/recourse/paper.typ``.
-
-    Returns
-    -------
-    list[_Alternatives]
-        The alternatives of each feature, with one gain each.
-
-    """
-    alternatives = []
-    for view in views:
-        pessimistic = robust_scores(view, sign, z, towards_outcome=False)
-        bins = [int(bin_index) for bin_index in np.flatnonzero(view.reachable) if bin_index != view.bin_index]
-        alternatives.append(
-            _Alternatives(bins, [[sign * view.current - float(pessimistic[bin_index])] for bin_index in bins]),
-        )
-    return alternatives
-
-
 def _cheapest_flip(
     features: Sequence[Feature],
     frame: PredictionFrame,
@@ -365,9 +372,9 @@ def _cheapest_flip(
     found = []
     for margin in frame.side.margins:
         views = [feature.against(margin.columns) for feature in features]
-        alternatives = _flip_alternatives(views, margin.sign, totals.z)
-        robust = margin.sign * margin.offset(totals.intercepts) + sum(margin.sign * view.current for view in views)
-        problem = search.problem([-robust], alternatives)
+        table = _margin_alternatives(views, margin, totals, towards_outcome=False)
+        alternatives = _alternatives(views, [table.gains])
+        problem = search.problem([table.worst], alternatives)
         cover = search.options.search.solve(problem, seed=search.options.seed)
         if cover is None:
             continue
