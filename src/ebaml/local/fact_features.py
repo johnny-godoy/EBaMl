@@ -34,22 +34,28 @@ class Feature:
     )
 
     @property
+    def _score_rows(self) -> npt.NDArray[np.float64]:
+        """Score of every bin, one column for each output."""
+        return np.asarray(self.graph.scores, dtype=float)
+
+    @property
+    def _deviation_rows(self) -> npt.NDArray[np.float64]:
+        """Standard deviation of the score of every bin, one column for each output."""
+        return np.asarray(self.graph.stds, dtype=float)
+
+    @property
     def scores(self) -> npt.NDArray[np.float64]:
         """Score of every bin. A view of a multiclass margin has the difference of the scores of its two classes."""
-        scores = np.asarray(self.graph.scores, dtype=float)
         if self.columns is None:
-            return scores
-        winner, rival = self.columns
-        return scores[:, winner] - scores[:, rival]
+            return self._score_rows
+        return kernels.margin_view(self._score_rows, self._deviation_rows, self.columns).scores
 
     @property
     def stds(self) -> npt.NDArray[np.float64]:
         """Standard deviation of the score of every bin. A view of a margin has the sum of the two deviations."""
-        stds = np.asarray(self.graph.stds, dtype=float)
         if self.columns is None:
-            return stds
-        winner, rival = self.columns
-        return stds[:, winner] + stds[:, rival]
+            return self._deviation_rows
+        return kernels.margin_view(self._score_rows, self._deviation_rows, self.columns).deviations
 
     def outputs(self, bin_index: int) -> npt.NDArray[np.float64]:
         """Return the score of one bin for every output of the model.

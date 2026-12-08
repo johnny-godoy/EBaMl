@@ -523,6 +523,57 @@ def test_each_alternative_gain_and_the_worst_case_are_within_the_error_bound_of_
         assert abs(Fraction(gain) - exact_gain) <= 3 * unit
 
 
+def test_the_view_of_a_margin_subtracts_the_scores_and_adds_the_deviations() -> None:
+    view = kernels.margin_view(
+        np.array([[3.0, 1.0, 0.0], [1.0, 2.0, 0.0]]),
+        np.array([[0.5, 9.0, 0.25], [0.25, 9.0, 0.25]]),
+        (0, 2),
+    )
+    assert view.scores.tolist() == [3.0, 1.0]
+    assert view.deviations.tolist() == [0.75, 0.5]
+
+
+def test_the_view_of_a_margin_of_no_bin_is_empty() -> None:
+    view = kernels.margin_view(np.empty((0, 2)), np.empty((0, 2)), (1, 0))
+    assert view.scores.size == view.deviations.size == 0
+
+
+def test_the_kernel_of_the_view_of_a_margin_rejects_arrays_of_two_lengths() -> None:
+    with pytest.raises(ValueError, match="four arrays of one length"):
+        kernels._kernels.margin_view(np.zeros(2), np.zeros(2), np.zeros(1), np.zeros(2))
+
+
+_finite_values = st.floats(min_value=-1e300, max_value=1e300, allow_nan=False, allow_subnormal=True)
+_deviation_values = st.floats(min_value=0.0, max_value=1e300, allow_nan=False, allow_subnormal=True)
+
+
+@given(
+    rows=st.lists(st.tuples(_finite_values, _finite_values, _deviation_values, _deviation_values), max_size=8),
+)
+def test_the_view_of_a_margin_is_within_one_rounding_and_its_deviation_bounds_the_exact_deviation(
+    rows: list[tuple[float, float, float, float]],
+) -> None:
+    # rust_margin_view_error: one rounding u |x| + η / 2 of each exact value; the rounded sum plus that rounding is at
+    # least the exact sum, so it bounds the deviation of the difference for every correlation (sd_sum_bound_of_le)
+    scores = np.array([[winner, rival] for winner, rival, _, _ in rows]).reshape(-1, 2)
+    deviations = np.array([[winner, rival] for _, _, winner, rival in rows]).reshape(-1, 2)
+    view = kernels.margin_view(scores, deviations, (0, 1))
+    for (winner, rival, winner_deviation, rival_deviation), difference, deviation_sum in zip(
+        rows,
+        view.scores.tolist(),
+        view.deviations.tolist(),
+        strict=True,
+    ):
+        exact_difference = Fraction(winner) - Fraction(rival)
+        exact_sum = Fraction(winner_deviation) + Fraction(rival_deviation)
+        assert abs(Fraction(difference) - exact_difference) <= (
+            _UNIT_ROUNDOFF * abs(exact_difference) + _SMALLEST_SUBNORMAL / 2
+        )
+        error = _UNIT_ROUNDOFF * exact_sum + _SMALLEST_SUBNORMAL / 2
+        assert abs(Fraction(deviation_sum) - exact_sum) <= error
+        assert exact_sum <= Fraction(deviation_sum) + error
+
+
 def _answer(count: int | None, *, certified: bool = True) -> kernels.ThresholdAnswer:
     return kernels.ThresholdAnswer(order=[0], bins=[0], count=count, total=0.0, certified=certified)
 
