@@ -214,6 +214,43 @@ fn alternative_gains(
     Ok((table.worst, table.gains, table.largest))
 }
 
+/// The view of a margin of kernel K6: the difference of the scores and the sum of the deviations of each bin.
+type MarginView<'py> = (Bound<'py, PyArray1<f64>>, Bound<'py, PyArray1<f64>>);
+
+/// Kernel K6 of a margin of a model with several classes: for each bin, the score of the winner minus the score of
+/// the rival, and the sum of their deviations. The four arrays must have one length, which is the precondition of the
+/// refinement theorem `margin_view_eq`.
+#[pyfunction]
+fn margin_view<'py>(
+    python: Python<'py>,
+    winner_scores: PyReadonlyArray1<'py, f64>,
+    rival_scores: PyReadonlyArray1<'py, f64>,
+    winner_deviations: PyReadonlyArray1<'py, f64>,
+    rival_deviations: PyReadonlyArray1<'py, f64>,
+) -> PyResult<MarginView<'py>> {
+    let arrays = [
+        winner_scores.as_array(),
+        rival_scores.as_array(),
+        winner_deviations.as_array(),
+        rival_deviations.as_array(),
+    ];
+    let bin_count = arrays[0].len();
+    if arrays.iter().any(|array| array.len() != bin_count) {
+        return Err(pyo3::exceptions::PyValueError::new_err(format!(
+            "The kernel of the view of a margin needs four arrays of one length, but it got the lengths {}, {}, {} \
+             and {}.",
+            arrays[0].len(),
+            arrays[1].len(),
+            arrays[2].len(),
+            arrays[3].len()
+        )));
+    }
+    let values = arrays.map(|array| array.as_standard_layout().into_owned());
+    let slices = values.each_ref().map(|array| array.as_slice().expect("an array in standard layout is contiguous"));
+    let view = ebaml_kernels::margin_view(slices[0], slices[1], slices[2], slices[3], bin_count);
+    Ok((PyArray1::from_vec(python, view.scores), PyArray1::from_vec(python, view.deviations)))
+}
+
 /// Kernel K5: the first margin whose answer has the fewest changes, among the margins with an answer, and whether
 /// the answer of every margin is certified. The three lists hold one entry for each margin, which is the precondition
 /// of the refinement theorem `smallest_margin_spec`.
@@ -241,5 +278,6 @@ fn _kernels(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(threshold_search, module)?)?;
     module.add_function(wrap_pyfunction!(gain_table, module)?)?;
     module.add_function(wrap_pyfunction!(alternative_gains, module)?)?;
+    module.add_function(wrap_pyfunction!(margin_view, module)?)?;
     module.add_function(wrap_pyfunction!(smallest_margin, module)?)
 }

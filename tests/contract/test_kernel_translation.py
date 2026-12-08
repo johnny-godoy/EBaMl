@@ -23,6 +23,7 @@ CALLED = frozenset({
     "alternative_gains",
     "gain_table",
     "group_starts",
+    "margin_view",
     "robust_scores",
     "smallest_margin",
     "threshold_search",
