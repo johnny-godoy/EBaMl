@@ -78,6 +78,9 @@ term per feature.
   Lean proof shows that each gain is within five units of the exact gain, and that the worst case is within `3 n + 2`
   units of the exact worst case. A unit is `2 u L + η`, where `L` is the largest size of a number of the run, which
   the kernel returns.
+- **The alternatives of a counterfactual.** A counterfactual of a target class, or a cheapest flip, is a covering
+  problem whose alternatives are bins. The Rust function `alternative_gains` (kernel K6) computes the worst case of
+  each margin and the gain of each reachable bin. A Lean proof shows that the Rust code computes the Lean kernel.
 
 Both claims of the first two items come from one abstract result. Sort numbers from the largest to the smallest, and add them until the sum
 passes a threshold. The number of terms that this takes is the smallest number of terms of any set that passes the
@@ -89,6 +92,8 @@ the *gains*.
 - Floating point, except the robust scores, the sort, the threshold search and the gain table. The other claims work
   over the real numbers. The covering solvers read the gains as floating-point numbers, with no proof. A rounding error can change the order of two nearly equal values, or the sign of a margin that is nearly
   zero.
+- The error of the alternatives of a counterfactual. The proof shows that the Rust code computes the Lean kernel in
+  floating point, but it does not bound the error of the worst case and the gains against the exact numbers.
 - An answer of the threshold search that is not certified (`FLOAT_NEAR_TIE`). If the search finds no answer and does
   not certify it, the code reports no answer, although an exact answer can exist.
 - The rounded scores of a multiclass classifier. The code rounds the differences of the scores of two classes and the
