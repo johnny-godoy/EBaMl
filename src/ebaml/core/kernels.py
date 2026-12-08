@@ -288,6 +288,78 @@ def gain_table(problem: GainProblem) -> MarginGains:
     return MarginGains(worst, gains, largest)
 
 
+@attrs.frozen(kw_only=True)
+class AlternativeProblem:
+    """The inputs of kernel K6 of a counterfactual: the features of one margin, its sign, ``z``, offset and kind.
+
+    With ``towards_outcome``, the counterfactual must reach a target class, and the margin must become positive. Without
+    it, the counterfactual flips the decision, and the margin must become negative.
+    """
+
+    features: Sequence[ThresholdFeature]
+    sign: int
+    z: float
+    offset: float
+    towards_outcome: bool
+
+
+@attrs.frozen
+class MarginAlternatives:
+    """The answer of kernel K6 for one margin of the covering problem of a counterfactual.
+
+    ``worst`` is the value that the gains must pass: ``sign * offset`` plus ``sign * score`` at the bin of the instance
+    of each feature for a target class, and its negation for a flip. ``gains`` holds the gain of each allowed bin other
+    than the bin of the instance, feature by feature and bin by bin. ``largest`` is the largest size of a value of the
+    run.
+    """
+
+    worst: float
+    gains: list[float]
+    largest: float
+
+
+def alternative_gains(problem: AlternativeProblem) -> MarginAlternatives:
+    """Run kernel K6 of a counterfactual: the worst case of one margin and the gain of each alternative bin.
+
+    For a target class, the gain of a bin is its guaranteed score minus ``sign * score`` at the bin of the instance. For
+    a flip, it is ``sign * score`` at the bin of the instance minus the pessimistic score of the bin. The refinement
+    theorem ``alternative_gains_spec`` proves that the Rust kernel computes the Lean kernel ``alternativeGains``. The
+    bin of the instance is never an alternative, so the kernel reads it as allowed.
+
+    Parameters
+    ----------
+    problem: AlternativeProblem
+        The features, the sign, ``z``, the offset and the kind of the counterfactual.
+
+    Returns
+    -------
+    MarginAlternatives
+        The worst case, the gains and the largest size of the run.
+
+    Examples
+    --------
+    >>> feature = ThresholdFeature(np.array([1.0, 3.0, 2.0]), np.zeros(3), np.array([True, True, True]), 0)
+    >>> alternative_gains(AlternativeProblem(features=[feature], sign=1, z=0.0, offset=-2.0, towards_outcome=True))
+    MarginAlternatives(worst=-1.0, gains=[2.0, 1.0], largest=3.0)
+
+    """
+    features = [
+        attrs.evolve(feature, allowed=np.asarray(feature.allowed, dtype=np.bool_).copy())
+        for feature in problem.features
+    ]
+    for feature in features:
+        feature.allowed[feature.instance_bin] = True
+    _check_features(features, problem.z, problem.offset)
+    worst, gains, largest = _kernels.alternative_gains(
+        _flat_features(features),
+        float(problem.sign),
+        problem.z,
+        problem.offset,
+        problem.towards_outcome,
+    )
+    return MarginAlternatives(worst, gains, largest)
+
+
 @attrs.frozen
 class MarginChoice:
     """The answer of kernel K5: the margin with the fewest changes, and whether that choice is certified.

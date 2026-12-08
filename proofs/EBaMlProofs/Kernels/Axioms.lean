@@ -6,6 +6,7 @@ import EBaMlProofs.Kernels.ThresholdSearch
 import EBaMlProofs.Kernels.ThresholdCertified
 import EBaMlProofs.Kernels.SmallestMargin
 import EBaMlProofs.Kernels.GainTable
+import EBaMlProofs.Kernels.Alternatives
 
 /-!
 # Axiom check
@@ -32,3 +33,4 @@ for each is only `propext`, `Classical.choice` and `Quot.sound`.
 #print axioms EBaMlProofs.Kernels.SmallestMargin.smallest_margin_spec
 #print axioms EBaMlProofs.Kernels.GainTable.gain_table_spec
 #print axioms EBaMlProofs.Kernels.GainTable.rust_gain_table_error
+#print axioms EBaMlProofs.Kernels.Alternatives.alternative_gains_spec

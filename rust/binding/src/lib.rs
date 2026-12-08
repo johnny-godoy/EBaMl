@@ -189,6 +189,31 @@ fn gain_table(features: PyRef<'_, Features>, sign: f64, z: f64, offset: f64) -> 
     Ok((table.worst, table.gains, table.largest))
 }
 
+/// Kernel K6 of a counterfactual: the worst case of one margin, and the gain of each allowed bin other than the bin
+/// of the instance, feature by feature. `Features` holds the bounds of the refinement theorem `alternative_gains_spec`.
+#[pyfunction]
+fn alternative_gains(
+    features: PyRef<'_, Features>,
+    sign: f64,
+    z: f64,
+    offset: f64,
+    towards_outcome: bool,
+) -> PyResult<(f64, Vec<f64>, f64)> {
+    let table = ebaml_kernels::alternative_gains(
+        &features.scores,
+        &features.deviations,
+        &features.allowed,
+        &features.starts,
+        &features.instance_bins,
+        features.instance_bins.len(),
+        sign,
+        z,
+        offset,
+        towards_outcome,
+    );
+    Ok((table.worst, table.gains, table.largest))
+}
+
 /// Kernel K5: the first margin whose answer has the fewest changes, among the margins with an answer, and whether
 /// the answer of every margin is certified. The three lists hold one entry for each margin, which is the precondition
 /// of the refinement theorem `smallest_margin_spec`.
@@ -215,5 +240,6 @@ fn _kernels(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(robust_scores, module)?)?;
     module.add_function(wrap_pyfunction!(threshold_search, module)?)?;
     module.add_function(wrap_pyfunction!(gain_table, module)?)?;
+    module.add_function(wrap_pyfunction!(alternative_gains, module)?)?;
     module.add_function(wrap_pyfunction!(smallest_margin, module)?)
 }
