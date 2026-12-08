@@ -317,10 +317,24 @@ theorem offset_close_of_round (hproper : input.Proper) (hcovers : input.Covers b
 def exactBase (exactOffset : ℝ) (lowestScore : Nat → ℝ) : ℝ :=
   input.sign.val * exactOffset + ((List.range input.featureCount).map (input.exactSummand lowestScore)).sum
 
-/-- The base is within `3 n + 2` units of the exact base, if the offset is within one unit of the exact offset. -/
-theorem base_error (hproper : input.Proper) (hcovers : input.Covers bound) {exactOffset : ℝ}
+/-- With `towardsOutcome = false`, the term of each feature is its anchor, which is within two units of its exact
+term for any `lowestScore`. -/
+theorem summand_error_of_anchor (hproper : input.Proper) (hcovers : input.Covers bound)
+    (htowards : input.towardsOutcome = false) (lowestScore : Nat → ℝ) {feature : Nat}
+    (hfeature : feature < input.featureCount) :
+    |(summandOf input.sign input.z input.towardsOutcome input.scores input.deviations input.allowed input.starts
+      input.instanceBins feature).val - input.exactSummand lowestScore feature| ≤ 2 * errorUnit bound := by
+  have hanchor := input.anchor_error hproper hcovers hfeature
+  simp only [Inputs.anchor, htowards] at hanchor
+  simpa only [exactSummand, summandOf, htowards, Bool.false_eq_true, ↓reduceIte] using hanchor
+
+/-- The base is within `3 n + 2` units of the exact base, if the offset is within one unit of the exact offset and
+the term of each feature is within two units of its exact term. -/
+theorem base_error_of_summands (hproper : input.Proper) (hcovers : input.Covers bound) {exactOffset : ℝ}
     (hoffset : |input.offset.val - exactOffset| ≤ errorUnit bound) {lowestScore : Nat → ℝ}
-    (hlowest : input.ExactLowest lowestScore) :
+    (hsummand : ∀ feature < input.featureCount,
+      |(summandOf input.sign input.z input.towardsOutcome input.scores input.deviations input.allowed input.starts
+        input.instanceBins feature).val - input.exactSummand lowestScore feature| ≤ 2 * errorUnit bound) :
     |input.base.val - input.exactBase exactOffset lowestScore| ≤ (3 * input.featureCount + 2) * errorUnit bound := by
   set summands := (List.range input.featureCount).map (summandOf input.sign input.z input.towardsOutcome
     input.scores input.deviations input.allowed input.starts input.instanceBins) with hsummands
@@ -332,7 +346,7 @@ theorem base_error (hproper : input.Proper) (hcovers : input.Covers bound) {exac
   have hterms := list_sum_sub_le (List.range input.featureCount)
     (fun feature => (summandOf input.sign input.z input.towardsOutcome input.scores input.deviations input.allowed
       input.starts input.instanceBins feature).val) (input.exactSummand lowestScore)
-    fun feature hfeature => input.summand_error hproper hcovers hlowest (List.mem_range.1 hfeature)
+    fun feature hfeature => hsummand feature (List.mem_range.1 hfeature)
   rw [List.length_range] at hterms
   rw [hsummands, List.map_map] at hsum
   have hround := round_error_of_le (value := input.signedOffset.val + input.features.total.val)
@@ -347,6 +361,14 @@ theorem base_error (hproper : input.Proper) (hcovers : input.Covers bound) {exac
   rw [abs_le] at hsum hterms hround hsigned ⊢
   unfold errorUnit at *
   constructor <;> nlinarith [hsum.1, hsum.2, hterms.1, hterms.2, hround.1, hround.2, hsigned.1, hsigned.2]
+
+/-- The base is within `3 n + 2` units of the exact base, if the offset is within one unit of the exact offset. -/
+theorem base_error (hproper : input.Proper) (hcovers : input.Covers bound) {exactOffset : ℝ}
+    (hoffset : |input.offset.val - exactOffset| ≤ errorUnit bound) {lowestScore : Nat → ℝ}
+    (hlowest : input.ExactLowest lowestScore) :
+    |input.base.val - input.exactBase exactOffset lowestScore| ≤ (3 * input.featureCount + 2) * errorUnit bound :=
+  input.base_error_of_summands hproper hcovers hoffset fun _ hfeature =>
+    input.summand_error hproper hcovers hlowest hfeature
 
 /-- The threshold is within `3 n + 2` units of the exact threshold, if the offset is within one unit of the exact
 offset. -/
