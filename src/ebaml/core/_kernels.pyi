@@ -48,6 +48,17 @@ def gain_table(
     list[float],
     float,
 ]: ...
+def alternative_gains(
+    features: Features,
+    sign: float,
+    z: float,
+    offset: float,
+    towards_outcome: bool,
+) -> tuple[  # nosemgrep: ebaml-return-attrs-not-container -- PyO3 returns a tuple; MarginAlternatives wraps it
+    float,
+    list[float],
+    float,
+]: ...
 def smallest_margin(
     found: list[bool],
     counts: list[int],

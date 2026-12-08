@@ -369,6 +369,95 @@ def test_the_gain_table_rejects_a_feature_that_the_proof_does_not_cover() -> Non
         kernels.gain_table(_gain_problem([_feature([math.nan, 0.0], 0)], 0.0))
 
 
+def _alternative_problem(
+    features: list[kernels.ThresholdFeature],
+    offset: float,
+    *,
+    sign: int = 1,
+    towards_outcome: bool = True,
+) -> kernels.AlternativeProblem:
+    return kernels.AlternativeProblem(
+        features=features,
+        sign=sign,
+        z=0.0,
+        offset=offset,
+        towards_outcome=towards_outcome,
+    )
+
+
+def test_the_alternatives_of_a_target_class_gain_the_score_of_the_bin_minus_the_score_of_the_instance() -> None:
+    # the scores at the instance are 1 and 0, so the worst case is -2 + 1 + 0; the gains are 3 - 1, 2 - 1 and -1 - 0
+    features = [_feature([1.0, 3.0, 2.0], 0), _feature([-1.0, 0.0], 1)]
+    table = kernels.alternative_gains(_alternative_problem(features, -2.0))
+    assert table == kernels.MarginAlternatives(worst=-1.0, gains=[2.0, 1.0, -1.0], largest=3.0)
+
+
+def test_the_alternatives_of_a_flip_gain_the_score_of_the_instance_minus_the_score_of_the_bin() -> None:
+    # the signed margin is -0.5 + -1 = -1.5, so the worst case is 1.5; the gains are -1 - (-3) and -1 - 0
+    feature = _feature([1.0, 3.0, 0.0], 0)
+    table = kernels.alternative_gains(_alternative_problem([feature], 0.5, sign=-1, towards_outcome=False))
+    assert table == kernels.MarginAlternatives(worst=1.5, gains=[2.0, -1.0], largest=3.0)
+
+
+def test_the_alternatives_of_no_feature_have_the_signed_offset_as_the_worst_case() -> None:
+    table = kernels.alternative_gains(_alternative_problem([], 2.0, sign=-1, towards_outcome=False))
+    assert table == kernels.MarginAlternatives(worst=2.0, gains=[], largest=2.0)
+
+
+def test_the_alternatives_skip_a_bin_that_is_not_allowed_but_not_an_instance_bin_that_is_not_allowed() -> None:
+    feature = kernels.ThresholdFeature(np.array([2.0, -9.0, -1.0]), np.zeros(3), np.array([False, False, True]), 0)
+    table = kernels.alternative_gains(_alternative_problem([feature], 0.0))
+    # the largest size counts the score of every bin, -9 included
+    assert table == kernels.MarginAlternatives(worst=2.0, gains=[-3.0], largest=9.0)
+    assert not feature.allowed[0]
+
+
+def test_the_alternatives_are_the_same_from_many_threads() -> None:
+    random_generator = np.random.default_rng(0)
+    problem = _alternative_problem([_feature(random_generator.normal(size=5).tolist(), 2) for _ in range(16)], 0.3)
+    expected = kernels.alternative_gains(problem)
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        futures = [pool.submit(kernels.alternative_gains, problem) for _ in range(200)]
+        assert all(future.result() == expected for future in futures)
+
+
+def test_the_alternatives_reject_a_feature_that_the_proof_does_not_cover() -> None:
+    with pytest.raises(UnsupportedModelError, match="finite"):
+        kernels.alternative_gains(_alternative_problem([_feature([math.nan, 0.0], 0)], 0.0))
+
+
+@given(problem=_threshold_problems())
+def test_the_alternatives_are_the_floating_point_numbers_of_their_definition(
+    problem: kernels.ThresholdProblem,
+) -> None:
+    # the Lean kernel alternativeGains, which alternative_gains_spec proves that the Rust kernel computes
+    table = kernels.alternative_gains(
+        kernels.AlternativeProblem(
+            features=problem.features,
+            sign=problem.sign,
+            z=problem.z,
+            offset=problem.offset,
+            towards_outcome=problem.towards_outcome,
+        ),
+    )
+    sign = float(problem.sign)
+    total = 0.0
+    gains: list[float] = []
+    for feature in problem.features:
+        anchor = sign * float(feature.scores[feature.instance_bin])
+        total += anchor
+        for bin_index, (score, deviation) in enumerate(
+            zip(feature.scores.tolist(), feature.deviations.tolist(), strict=True),
+        ):
+            if feature.allowed[bin_index] and bin_index != feature.instance_bin:
+                moved = problem.z * deviation
+                robust = sign * score - moved if problem.towards_outcome else sign * score + moved
+                gains.append(robust - anchor if problem.towards_outcome else anchor - robust)
+    base = sign * problem.offset + total
+    assert table.worst == (base if problem.towards_outcome else 0.0 - base)
+    assert table.gains == gains
+
+
 _UNIT_ROUNDOFF = Fraction(1, 2**53)
 _SMALLEST_SUBNORMAL = Fraction(1, 2**1074)
 
