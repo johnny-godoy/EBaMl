@@ -2267,7 +2267,7 @@ info: EBaMlProofs/Kernels/Axioms.lean:47:0: 'EBaMlProofs.Kernels.CoverCheck.cove
 info: EBaMlProofs/Kernels/Axioms.lean:48:0: 'EBaMlProofs.Kernels.CoverCheckError.rounded_certified' depends on axioms: [propext, Classical.choice, Quot.sound]
 info: EBaMlProofs/Kernels/Axioms.lean:49:0: 'EBaMlProofs.Kernels.CoverCheckError.rust_cover_check_certified' depends on axioms: [propext, Classical.choice, Quot.sound]
 info: EBaMlProofs/Kernels/Axioms.lean:50:0: 'EBaMlProofs.Kernels.CoverPrune.prune_cover_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:51:0: 'EBaMlProofs.Kernels.CoverPruneMinimal.coverCheck_sufficient' depends on axioms: [propext]
+info: EBaMlProofs/Kernels/Axioms.lean:51:0: 'EBaMlProofs.Kernels.CoverPruneMinimal.rounded_sufficient_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
 info: EBaMlProofs/Kernels/Axioms.lean:52:0: 'EBaMlProofs.Kernels.CoverPruneMinimal.round_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
 info: EBaMlProofs/Kernels/Axioms.lean:53:0: 'EBaMlProofs.Kernels.CoverPruneMinimal.rust_prune_cover_minimal' depends on axioms: [propext, Classical.choice, Quot.sound]
 info: EBaMlProofs/Kernels/Axioms.lean:54:0: 'EBaMlProofs.Kernels.CoverReduce.reduce_cover_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
