@@ -46,3 +46,5 @@ import EBaMlProofs.Kernels.GainTable
 import EBaMlProofs.Kernels.Alternatives
 import EBaMlProofs.Kernels.AlternativesError
 import EBaMlProofs.Kernels.MarginView
+import EBaMlProofs.Kernels.CoverCheck
+import EBaMlProofs.Kernels.CoverCheckError

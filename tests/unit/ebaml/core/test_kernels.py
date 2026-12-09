@@ -612,3 +612,83 @@ def test_the_choice_of_the_margin_is_the_first_margin_with_the_fewest_changes(
     choice = kernels.smallest_margin(answers)
     expected = None if not counts else [answer.count for answer in answers].index(min(counts))
     assert choice == kernels.MarginChoice(expected, all(answer.certified for answer in answers))
+
+
+def test_the_check_of_a_cover_adds_the_gains_of_the_picked_rows_to_each_margin() -> None:
+    check = kernels.cover_check(np.array([-1.0, -2.0]), np.array([[2.0, 0.5], [0.25, 3.0]]), [1, 0])
+    assert check == kernels.CoverCheck([1.25, 1.5], sufficient=True, certified=True)
+
+
+def test_the_check_of_a_cover_finds_a_margin_of_zero_insufficient_and_uncertified() -> None:
+    check = kernels.cover_check(np.array([-1.0]), np.array([[1.0]]), [0])
+    assert (check.sufficient, check.certified) == (False, False)
+
+
+def test_the_check_of_a_cover_does_not_certify_a_margin_inside_its_error_bound() -> None:
+    check = kernels.cover_check(np.array([-1.0]), np.array([[1.0 + 2.0**-52]]), [0])
+    assert (check.sufficient, check.certified) == (True, False)
+
+
+@pytest.mark.parametrize("bad", [math.inf, math.nan, 2.0**901])
+def test_the_check_of_a_cover_rejects_a_gain_that_is_not_finite_or_too_large(bad: float) -> None:
+    with pytest.raises(UnsupportedModelError, match="2\\^900"):
+        kernels.cover_check(np.array([-1.0]), np.array([[bad]]), [0])
+
+
+def test_the_check_of_a_cover_rejects_a_worst_case_that_is_too_large() -> None:
+    with pytest.raises(UnsupportedModelError, match="2\\^900"):
+        kernels.cover_check(np.array([2.0**901]), np.array([[1.0]]), [])
+
+
+def test_the_kernel_of_the_check_of_a_cover_rejects_a_worst_case_for_each_of_two_column_counts() -> None:
+    with pytest.raises(ValueError, match="1 worst cases and 2 columns"):
+        kernels.cover_check(np.array([-1.0]), np.array([[1.0, 2.0]]), [])
+
+
+def test_the_kernel_of_the_check_of_a_cover_rejects_a_choice_that_is_not_a_row() -> None:
+    with pytest.raises(ValueError, match="the choice 1 is not one of the 1 rows"):
+        kernels.cover_check(np.array([-1.0]), np.array([[1.0]]), [1])
+
+
+_cover_numbers = st.floats(min_value=-4.0, max_value=4.0, allow_nan=False).map(lambda number: round(number, 1))
+
+
+@st.composite
+def _cover_inputs(draw: st.DrawFn) -> tuple[np.ndarray, np.ndarray, list[int]]:
+    """Draw the worst cases, the gains and the picked rows of a small covering problem.
+
+    Returns
+    -------
+    tuple[np.ndarray, np.ndarray, list[int]]
+        The worst cases, the gains and the rows.
+
+    """
+    margin_count = draw(st.integers(min_value=1, max_value=3))
+    row_count = draw(st.integers(min_value=1, max_value=4))
+    worst = np.array(draw(st.lists(_cover_numbers, min_size=margin_count, max_size=margin_count)))
+    gains = np.array(
+        draw(st.lists(_cover_numbers, min_size=margin_count * row_count, max_size=margin_count * row_count)),
+    ).reshape(row_count, margin_count)
+    rows = draw(st.lists(st.integers(min_value=0, max_value=row_count - 1), max_size=4))
+    return worst, gains, rows
+
+
+@given(inputs=_cover_inputs())
+def test_the_check_of_a_cover_sums_in_order_and_a_certified_check_has_the_sign_of_the_exact_sum(
+    inputs: tuple[np.ndarray, np.ndarray, list[int]],
+) -> None:
+    worst, gains, rows = inputs
+    check = kernels.cover_check(worst, gains, rows)
+    totals = []
+    exact_totals = []
+    for margin, margin_worst in enumerate(worst.tolist()):
+        total = margin_worst
+        exact = Fraction(margin_worst)
+        for row in rows:
+            total += float(gains[row, margin])
+            exact += Fraction(float(gains[row, margin]))
+        totals.append(total)
+        exact_totals.append(exact)
+    assert check.margins == totals
+    if check.certified:
+        assert check.sufficient == all(exact > 0 for exact in exact_totals)

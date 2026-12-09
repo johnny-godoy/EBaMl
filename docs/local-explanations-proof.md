@@ -86,6 +86,10 @@ term per feature.
   `margin_view` (kernel K6) computes the score of the winner minus the score of the rival, and the sum of their
   deviations, for each bin. A Lean proof shows that each value is within one rounding of the exact value. The rounded
   sum plus that rounding still bounds the deviation of the difference, for every correlation between the two classes.
+- **The check of a cover.** The solvers of a covering problem check each set of picks with the Rust function
+  `cover_check` (kernel K7). It adds the gains of the picks to the worst case of each margin, in the order of the
+  picks. A Lean proof shows that a certified check gives the sign of the exact sum of each margin. If the check of
+  the returned set is not certified, the set has the status `FLOAT_NEAR_TIE`.
 
 Both claims of the first two items come from one abstract result. Sort numbers from the largest to the smallest, and add them until the sum
 passes a threshold. The number of terms that this takes is the smallest number of terms of any set that passes the
@@ -94,10 +98,12 @@ the *gains*.
 
 ## What is not proved
 
-- Floating point, except the robust scores, the sort, the threshold search, the gain table, the alternatives and the
-  view of a margin. The other claims work
-  over the real numbers. The covering solvers read the gains as floating-point numbers, with no proof. A rounding error can change the order of two nearly equal values, or the sign of a margin that is nearly
-  zero.
+- Floating point, except the robust scores, the sort, the threshold search, the gain table, the alternatives, the
+  view of a margin and the check of a cover. The other claims work over the real numbers. The covering solvers read
+  the gains as floating-point numbers, and only the check of the set that they return has a proof. A rounding error
+  can change the order of two nearly equal values.
+- A check of a cover that is not certified (`FLOAT_NEAR_TIE`). The set is the answer of the code, but no proof shows
+  that every margin of the set is above zero.
 - An answer of the threshold search that is not certified (`FLOAT_NEAR_TIE`). If the search finds no answer and does
   not certify it, the code reports no answer, although an exact answer can exist.
 - The rounded scores of a multiclass classifier. The code rounds the differences of the scores of two classes and the

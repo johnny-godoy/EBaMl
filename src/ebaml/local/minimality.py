@@ -27,8 +27,10 @@ class MinimalityStatus(enum.StrEnum):
         A covering problem. The search found a set, but it did not prove that the set is the smallest. A smaller set may
         exist.
     FLOAT_NEAR_TIE
-        A decision with one margin. A sum that the search tested is too close to the threshold for the floating-point
-        arithmetic to decide its side, so the set is the answer of the code, but no proof shows that it is the smallest.
+        A sum that the search tested is too close to its threshold for the floating-point arithmetic to decide its
+        side. For a decision with one margin, the sum is a prefix of the sorted features. For a covering problem, it
+        is a margin of the set that the solver returned. The set is the answer of the code, but no proof shows that it
+        is the smallest.
     """
 
     SORTING_PROOF = "sorting_proof"

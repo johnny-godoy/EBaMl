@@ -270,6 +270,51 @@ fn smallest_margin(found: Vec<bool>, counts: Vec<usize>, certified: Vec<bool>) -
     Ok((choice.found, choice.margin, choice.certified))
 }
 
+/// Kernel K7: each margin of a covering problem when the rows `choices` of the gains are picked, whether every margin
+/// is above zero, whether every margin is clear of zero by the tolerance, and the largest size of the run. The gains
+/// have one row for each alternative and one column for each margin. The binding checks that `worst` holds one value
+/// for each column and that each choice is a row, which are the preconditions of the refinement theorem
+/// `cover_check_spec`.
+#[pyfunction]
+fn cover_check<'py>(
+    python: Python<'py>,
+    worst: PyReadonlyArray1<'py, f64>,
+    gains: PyReadonlyArray2<'py, f64>,
+    choices: Vec<usize>,
+    slack: f64,
+    floor: f64,
+) -> PyResult<(Bound<'py, PyArray1<f64>>, bool, bool, f64)> {
+    let gain_rows = gains.as_array();
+    let (row_count, margin_count) = gain_rows.dim();
+    let worst_values = worst.as_array();
+    if worst_values.len() != margin_count {
+        return Err(pyo3::exceptions::PyValueError::new_err(format!(
+            "The kernel of the check of a cover needs one worst case for each column of the gains, but it got {} worst \
+             cases and {} columns.",
+            worst_values.len(),
+            margin_count
+        )));
+    }
+    if let Some(choice) = choices.iter().find(|choice| **choice >= row_count) {
+        return Err(pyo3::exceptions::PyValueError::new_err(format!(
+            "The kernel of the check of a cover needs a row of the gains for each choice, but the choice {} is not one \
+             of the {} rows.",
+            choice, row_count
+        )));
+    }
+    let worst_owned = worst_values.as_standard_layout().into_owned();
+    let gains_owned = gain_rows.as_standard_layout().into_owned();
+    let check = ebaml_kernels::cover_check(
+        worst_owned.as_slice().expect("an array in standard layout is contiguous"),
+        gains_owned.as_slice().expect("an array in standard layout is contiguous"),
+        margin_count,
+        &choices,
+        slack,
+        floor,
+    );
+    Ok((PyArray1::from_vec(python, check.margins), check.sufficient, check.certified, check.largest))
+}
+
 #[pymodule]
 fn _kernels(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<Features>()?;
@@ -279,5 +324,6 @@ fn _kernels(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(gain_table, module)?)?;
     module.add_function(wrap_pyfunction!(alternative_gains, module)?)?;
     module.add_function(wrap_pyfunction!(margin_view, module)?)?;
+    module.add_function(wrap_pyfunction!(cover_check, module)?)?;
     module.add_function(wrap_pyfunction!(smallest_margin, module)?)
 }

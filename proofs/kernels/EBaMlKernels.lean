@@ -6,3 +6,4 @@ import EBaMlKernels.SmallestMargin
 import EBaMlKernels.GainTable
 import EBaMlKernels.Alternatives
 import EBaMlKernels.MarginView
+import EBaMlKernels.CoverCheck

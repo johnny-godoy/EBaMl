@@ -9,6 +9,7 @@ import EBaMlProofs.Kernels.GainTable
 import EBaMlProofs.Kernels.Alternatives
 import EBaMlProofs.Kernels.AlternativesError
 import EBaMlProofs.Kernels.MarginView
+import EBaMlProofs.Kernels.CoverCheckError
 
 /-!
 # Axiom check
@@ -41,3 +42,6 @@ for each is only `propext`, `Classical.choice` and `Quot.sound`.
 #print axioms EBaMlProofs.Kernels.MarginView.margin_view_spec
 #print axioms EBaMlProofs.Kernels.MarginView.margin_view_eq
 #print axioms EBaMlProofs.Kernels.MarginView.rust_margin_view_error
+#print axioms EBaMlProofs.Kernels.CoverCheck.cover_check_spec
+#print axioms EBaMlProofs.Kernels.CoverCheckError.rounded_certified
+#print axioms EBaMlProofs.Kernels.CoverCheckError.rust_cover_check_certified
