@@ -747,6 +747,25 @@ pub fn reduce_cover(gains: &[f64], margin_count: usize, bounds: &[usize]) -> Vec
     kept
 }
 
+/// Kernel K10: the status of a cover. `0`: a search by size found a set at its lower bound. `1`: the solver proved the
+/// set. `2`: no proof. `3`: kernel K7 did not certify the check of the set, which overrides the other cases.
+pub fn cover_status(size: usize, lower_bound: usize, by_size: bool, proved: bool, certified: bool) -> u8 {
+    if !certified {
+        3
+    } else if by_size && size <= lower_bound {
+        0
+    } else if proved {
+        1
+    } else {
+        2
+    }
+}
+
+/// Kernel K10: the bound of the cost of every plan, a number of changes times the cheapest cost of a change.
+pub fn cost_bound(count: f64, cheapest: f64) -> f64 {
+    count * cheapest
+}
+
 /// The choice of kernel K5 among the answers of K3 for the margins of a decision.
 pub struct MarginChoice {
     /// Whether some margin has an answer.
@@ -777,7 +796,7 @@ pub fn smallest_margin(found: &[bool], counts: &[usize], certified: &[bool], mar
 #[cfg(test)]
 mod tests {
     use super::{
-        alternative_gains, cover_check, cover_sufficient, gain_table, group_starts, margin_view, prune_cover, reduce_cover, robust_scores, smallest_margin, sort_descending,
+        alternative_gains, cost_bound, cover_check, cover_status, cover_sufficient, gain_table, group_starts, margin_view, prune_cover, reduce_cover, robust_scores, smallest_margin, sort_descending,
         threshold_search,
     };
 
@@ -1076,5 +1095,18 @@ mod tests {
         let gains = [2.0, 0.0, 0.0, 2.0, 2.0, 0.0];
         assert_eq!(reduce_cover(&gains, 2, &[0, 2, 3]), vec![0, 1, 2]);
         assert_eq!(reduce_cover(&gains, 2, &[]), Vec::<usize>::new());
+    }
+
+    #[test]
+    fn the_status_of_a_cover_puts_a_missing_certificate_first() {
+        assert_eq!(cover_status(2, 2, true, true, false), 3);
+        assert_eq!(cover_status(2, 2, true, true, true), 0);
+        assert_eq!(cover_status(2, 2, false, true, true), 1);
+        assert_eq!(cover_status(3, 2, true, false, true), 2);
+    }
+
+    #[test]
+    fn the_bound_of_the_cost_multiplies_the_count_by_the_cheapest_cost() {
+        assert_eq!(cost_bound(3.0, 0.5), 1.5);
     }
 }
