@@ -871,8 +871,138 @@ def cover_check
       largest) floor) true true 0#usize
   ok { margins := margins1, sufficient, certified, largest }
 
+/-- [ebaml_kernels::cover_sufficient]: loop 0:
+    Source: 'rust/kernels/src/lib.rs', lines 628:4-632:5
+    Visibility: public -/
+@[rust_loop]
+def cover_sufficient_loop
+  (worst : Slice Float) (gains : Slice Float) (margin_count : Std.Usize)
+  (choices : Slice Std.Usize) (sufficient : Bool) (margin : Std.Usize) :
+  Result Bool
+  := do
+  if margin < margin_count
+  then
+    let (total, _) ←
+      margin_total worst gains margin_count choices margin (Float.ofBits 0)
+    let sufficient1 ←
+      if sufficient
+      then ok (¬ (total <= (Float.ofBits 0)))
+      else ok false
+    let margin1 ← margin + 1#usize
+    cover_sufficient_loop worst gains margin_count choices sufficient1 margin1
+  else ok sufficient
+partial_fixpoint
+
+/-- [ebaml_kernels::cover_sufficient]:
+    Source: 'rust/kernels/src/lib.rs', lines 625:0-634:1
+    Visibility: public -/
+@[reducible]
+def cover_sufficient
+  (worst : Slice Float) (gains : Slice Float) (margin_count : Std.Usize)
+  (choices : Slice Std.Usize) :
+  Result Bool
+  := do
+  cover_sufficient_loop worst gains margin_count choices true 0#usize
+
+/-- [ebaml_kernels::copy_picks]: loop 0:
+    Source: 'rust/kernels/src/lib.rs', lines 640:4-643:5
+    Visibility: public -/
+@[rust_loop]
+def copy_picks_loop
+  (choices : Slice Std.Usize) (copy : alloc.vec.Vec Std.Usize)
+  (position : Std.Usize) :
+  Result (alloc.vec.Vec Std.Usize)
+  := do
+  let i := Slice.len choices
+  if position < i
+  then
+    let i1 ← Slice.index_usize choices position
+    let copy1 ← alloc.vec.Vec.push copy i1
+    let position1 ← position + 1#usize
+    copy_picks_loop choices copy1 position1
+  else ok copy
+partial_fixpoint
+
+/-- [ebaml_kernels::copy_picks]:
+    Source: 'rust/kernels/src/lib.rs', lines 637:0-645:1
+    Visibility: public -/
+def copy_picks
+  (choices : Slice Std.Usize) : Result (alloc.vec.Vec Std.Usize) := do
+  let i := Slice.len choices
+  let copy := alloc.vec.Vec.with_capacity Std.Usize i
+  copy_picks_loop choices copy 0#usize
+
+/-- [ebaml_kernels::without_pick]: loop 0:
+    Source: 'rust/kernels/src/lib.rs', lines 651:4-657:5
+    Visibility: public -/
+@[rust_loop]
+def without_pick_loop
+  (choices : Slice Std.Usize) (pick : Std.Usize)
+  (kept : alloc.vec.Vec Std.Usize) (position : Std.Usize) :
+  Result (alloc.vec.Vec Std.Usize)
+  := do
+  let i := Slice.len choices
+  if position < i
+  then
+    let choice ← Slice.index_usize choices position
+    let kept1 ←
+      if choice != pick
+      then alloc.vec.Vec.push kept choice
+      else ok kept
+    let position1 ← position + 1#usize
+    without_pick_loop choices pick kept1 position1
+  else ok kept
+partial_fixpoint
+
+/-- [ebaml_kernels::without_pick]:
+    Source: 'rust/kernels/src/lib.rs', lines 648:0-659:1
+    Visibility: public -/
+def without_pick
+  (choices : Slice Std.Usize) (pick : Std.Usize) :
+  Result (alloc.vec.Vec Std.Usize)
+  := do
+  let i := Slice.len choices
+  let kept := alloc.vec.Vec.with_capacity Std.Usize i
+  without_pick_loop choices pick kept 0#usize
+
+/-- [ebaml_kernels::prune_cover]: loop 0:
+    Source: 'rust/kernels/src/lib.rs', lines 667:4-673:5
+    Visibility: public -/
+@[rust_loop]
+def prune_cover_loop
+  (worst : Slice Float) (gains : Slice Float) (margin_count : Std.Usize)
+  (choices : Slice Std.Usize) (kept : alloc.vec.Vec Std.Usize)
+  (position : Std.Usize) :
+  Result (alloc.vec.Vec Std.Usize)
+  := do
+  if position > 0#usize
+  then
+    let position1 ← position - 1#usize
+    let s := alloc.vec.Vec.deref kept
+    let i ← Slice.index_usize choices position1
+    let without ← without_pick s i
+    let s1 := alloc.vec.Vec.deref without
+    let b ← cover_sufficient worst gains margin_count s1
+    if b
+    then prune_cover_loop worst gains margin_count choices without position1
+    else prune_cover_loop worst gains margin_count choices kept position1
+  else ok kept
+partial_fixpoint
+
+/-- [ebaml_kernels::prune_cover]:
+    Source: 'rust/kernels/src/lib.rs', lines 664:0-675:1
+    Visibility: public -/
+def prune_cover
+  (worst : Slice Float) (gains : Slice Float) (margin_count : Std.Usize)
+  (choices : Slice Std.Usize) :
+  Result (alloc.vec.Vec Std.Usize)
+  := do
+  let kept ← copy_picks choices
+  let position := Slice.len choices
+  prune_cover_loop worst gains margin_count choices kept position
+
 /-- [ebaml_kernels::MarginChoice]
-    Source: 'rust/kernels/src/lib.rs', lines 624:0-631:1
+    Source: 'rust/kernels/src/lib.rs', lines 678:0-685:1
     Visibility: public -/
 structure MarginChoice where
   found : Bool
@@ -880,7 +1010,7 @@ structure MarginChoice where
   certified : Bool
 
 /-- [ebaml_kernels::smallest_margin]: loop 0:
-    Source: 'rust/kernels/src/lib.rs', lines 1:0-646:5
+    Source: 'rust/kernels/src/lib.rs', lines 1:0-700:5
     Visibility: public -/
 @[rust_loop]
 def smallest_margin_loop
@@ -914,7 +1044,7 @@ def smallest_margin_loop
 partial_fixpoint
 
 /-- [ebaml_kernels::smallest_margin]:
-    Source: 'rust/kernels/src/lib.rs', lines 636:0-648:1
+    Source: 'rust/kernels/src/lib.rs', lines 690:0-702:1
     Visibility: public -/
 def smallest_margin
   (found : Slice Bool) (counts : Slice Std.Usize) (certified : Slice Bool)
