@@ -53,3 +53,4 @@ import EBaMlProofs.Kernels.CoverPruneMinimal
 import EBaMlProofs.Kernels.CoverReduce
 import EBaMlProofs.Kernels.CoverReduceKept
 import EBaMlProofs.Kernels.CoverBounds
+import EBaMlProofs.Kernels.MipEncoding

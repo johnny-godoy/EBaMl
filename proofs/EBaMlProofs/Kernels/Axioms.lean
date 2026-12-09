@@ -13,6 +13,7 @@ import EBaMlProofs.Kernels.CoverCheckError
 import EBaMlProofs.Kernels.CoverPruneMinimal
 import EBaMlProofs.Kernels.CoverReduceKept
 import EBaMlProofs.Kernels.CoverBounds
+import EBaMlProofs.Kernels.MipEncoding
 
 /-!
 # Axiom check
@@ -61,3 +62,6 @@ for each is only `propext`, `Classical.choice` and `Quot.sound`.
 #print axioms EBaMlProofs.Kernels.CoverBounds.rust_cost_bound_error
 #print axioms EBaMlProofs.Kernels.CoverBounds.rust_cost_bound_exact
 #print axioms EBaMlProofs.Kernels.CoverBounds.rust_cost_bound_one
+#print axioms EBaMlProofs.Kernels.MipEncoding.scaled_rows_spec
+#print axioms EBaMlProofs.Kernels.MipEncoding.scaled_needs_spec
+#print axioms EBaMlProofs.Kernels.MipEncoding.picked_spec
