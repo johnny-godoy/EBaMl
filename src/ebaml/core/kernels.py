@@ -418,6 +418,79 @@ def margin_view(
     return MarginView(differences, sums)
 
 
+# The tolerance of the certificate of kernel K7 covers k + 2 error units of the run (k picks). The factors are
+# 4 u (k + 2) and 2 eta (k + 2) of the theorem `rust_cover_check_certified`.
+_COVER_SLACK_EXPONENT = -51
+_COVER_FLOOR_EXPONENT = -1073
+
+
+@attrs.frozen
+class CoverCheck:
+    """The answer of kernel K7 for a set of picks of a covering problem.
+
+    ``margins`` holds the worst case of each margin plus the gains of the picks, added in the order of the picks.
+    ``sufficient`` says that every margin is above zero. ``certified`` says that every margin is farther from zero than
+    the error bound of the run, so that ``sufficient`` is the answer of the exact arithmetic.
+    """
+
+    margins: list[float]
+    sufficient: bool
+    certified: bool
+
+
+def cover_check(
+    worst: npt.NDArray[np.floating],
+    gains: npt.NDArray[np.floating],
+    rows: Sequence[int],
+) -> CoverCheck:
+    """Run kernel K7: the margins of a set of picks of a covering problem, and the check that each one is above zero.
+
+    The theorem ``rust_cover_check_certified`` of the paper of the local explanations proves that a certified check
+    gives the sign of the exact sum of each margin: the check is sufficient exactly when each exact sum is above zero.
+
+    Parameters
+    ----------
+    worst: npt.NDArray[np.floating]
+        The worst case of each margin.
+    gains: npt.NDArray[np.floating]
+        The gains, one row for each alternative and one column for each margin.
+    rows: Sequence[int]
+        The rows of the picked alternatives, in the order of the sum.
+
+    Returns
+    -------
+    CoverCheck
+        The margins, the check and the flag of the certificate.
+
+    Raises
+    ------
+    UnsupportedModelError
+        If a worst case or a gain is not finite or is larger than 2^900 in size.
+
+    Examples
+    --------
+    >>> check = cover_check(np.array([-1.0, -1.0]), np.array([[2.0, 0.0], [1.5, 1.5]]), [1])
+    >>> check.margins, check.sufficient, check.certified
+    ([0.5, 0.5], True, True)
+
+    """
+    worst_values = np.asarray(worst, dtype=np.float64)
+    gain_rows = np.asarray(gains, dtype=np.float64)
+    for numbers in (worst_values, gain_rows):
+        if not (np.all(np.isfinite(numbers)) and np.all(np.abs(numbers) <= _LARGEST_INPUT)):
+            msg = "The worst cases and the gains of a covering problem must be finite and at most 2^900 in size."
+            raise UnsupportedModelError(msg)
+    unit_count = len(rows) + 2
+    margins, sufficient, certified, _ = _kernels.cover_check(
+        worst_values,
+        gain_rows,
+        list(rows),
+        math.ldexp(unit_count, _COVER_SLACK_EXPONENT),
+        math.ldexp(unit_count, _COVER_FLOOR_EXPONENT),
+    )
+    return CoverCheck(margins.tolist(), sufficient, certified)
+
+
 @attrs.frozen
 class MarginChoice:
     """The answer of kernel K5: the margin with the fewest changes, and whether that choice is certified.

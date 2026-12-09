@@ -12,11 +12,14 @@ set and returns a ``Cover``. This module imports no solver library, so its code 
 from collections.abc import Sequence
 
 import attrs
+import numpy as np
+import numpy.typing as npt
 
+from ebaml.core.kernels import CoverCheck, cover_check
 from ebaml.local.minimality import MinimalityStatus
 
 # A solver cannot test a strict ">", so it asks each margin to reach this share of the size of the numbers of the
-# margin. The greedy uses the same share for its deficits. The check in Python then uses ">" on the real numbers.
+# margin. The greedy uses the same share for its deficits. Kernel K7 then checks ">" (``CoveringProblem.check``).
 MARGIN_EPSILON = 1e-6
 
 
@@ -26,6 +29,34 @@ class Choice:
 
     group: int
     alternative: int
+
+
+def _rows_of_gains(worst: Sequence[float], groups: Sequence[Sequence[Sequence[float]]]) -> npt.NDArray[np.float64]:
+    """Put the gains of every alternative in one array, one row for each alternative, group after group.
+
+    Returns
+    -------
+    npt.NDArray[np.float64]
+        The gains, one column for each margin.
+
+    """
+    rows = [list(gains) for alternatives in groups for gains in alternatives]
+    return np.array(rows, dtype=np.float64).reshape(len(rows), len(worst))
+
+
+def _first_rows(groups: Sequence[Sequence[Sequence[float]]]) -> list[int]:
+    """Return the row of the first alternative of each group in the array of the gains.
+
+    Returns
+    -------
+    list[int]
+        One row for each group.
+
+    """
+    starts = [0]
+    for alternatives in groups[:-1]:
+        starts.append(starts[-1] + len(alternatives))
+    return starts
 
 
 @attrs.frozen
@@ -64,6 +95,18 @@ class CoveringProblem:
     groups: Sequence[Sequence[Sequence[float]]]
     costs: Sequence[Sequence[float]] | None = None
     max_changes: int | None = None
+    _gain_rows: npt.NDArray[np.float64] = attrs.field(
+        init=False,
+        repr=False,
+        eq=False,
+        default=attrs.Factory(lambda problem: _rows_of_gains(problem.worst, problem.groups), takes_self=True),
+    )
+    _row_starts: list[int] = attrs.field(
+        init=False,
+        repr=False,
+        eq=False,
+        default=attrs.Factory(lambda problem: _first_rows(problem.groups), takes_self=True),
+    )
 
     @property
     def weighted(self) -> bool:
@@ -89,10 +132,39 @@ class CoveringProblem:
         costs = self.costs
         return float(sum(costs[choice.group][choice.alternative] for choice in choices))
 
-    def margins(self, choices: Sequence[Choice]) -> list[float]:
-        """Return each margin when the chosen alternatives are picked.
+    def check(self, choices: Sequence[Choice]) -> CoverCheck:
+        """Check the chosen alternatives with kernel K7.
 
-        The sum runs in the order of ``choices``, so the same choices give the same floats every time.
+        The sum of each margin runs in the order of ``choices``, so the same choices give the same floats every time.
+        A certified check gives the sign of the exact sum of each margin (``rust_cover_check_certified`` in
+        ``proofs/papers/local-explanations/paper.typ``).
+
+        Parameters
+        ----------
+        choices: Sequence[Choice]
+            The picked alternatives.
+
+        Returns
+        -------
+        CoverCheck
+            The margins, whether each one is above zero, and the flag of the certificate.
+
+        Raises
+        ------
+        IndexError
+            If a choice names a group or an alternative that the problem does not have.
+
+        """
+        rows = []
+        for choice in choices:
+            if not 0 <= choice.alternative < len(self.groups[choice.group]):
+                msg = f"Group {choice.group} has no alternative {choice.alternative}."
+                raise IndexError(msg)
+            rows.append(self._row_starts[choice.group] + choice.alternative)
+        return cover_check(np.asarray(self.worst, dtype=np.float64), self._gain_rows, rows)
+
+    def margins(self, choices: Sequence[Choice]) -> list[float]:
+        """Return each margin when the chosen alternatives are picked, from kernel K7 (``check``).
 
         Parameters
         ----------
@@ -105,10 +177,7 @@ class CoveringProblem:
             The worst case of each margin plus the gains of the choices.
 
         """
-        return [
-            margin_worst + sum(self.groups[choice.group][choice.alternative][margin] for choice in choices)
-            for margin, margin_worst in enumerate(self.worst)
-        ]
+        return self.check(choices).margins
 
     def sufficient(self, choices: Sequence[Choice]) -> bool:
         """Tell whether every margin is positive when the chosen alternatives are picked.
@@ -125,7 +194,7 @@ class CoveringProblem:
             positive class.
 
         """
-        return all(margin > 0 for margin in self.margins(choices))
+        return self.check(choices).sufficient
 
     @property
     def monotone(self) -> bool:
@@ -172,7 +241,8 @@ class Cover:
         the tolerances of the LP solver.
     minimality: MinimalityStatus
         ``SOLVER_PROOF`` if the solver proved the set optimal, ``AT_LOWER_BOUND`` if its size equals ``lower_bound``,
-        and ``UNPROVED`` otherwise.
+        and ``UNPROVED`` otherwise. ``FLOAT_NEAR_TIE`` replaces each of them when a margin is too close to zero for
+        the check of kernel K7 to certify its sign.
 
     """
 
@@ -190,7 +260,7 @@ def make_cover(problem: CoveringProblem, choices: Sequence[Choice], lower_bound:
     problem: CoveringProblem
         The problem.
     choices: Sequence[Choice]
-        A set of picks that the check in Python accepts.
+        A set of picks that the check of kernel K7 accepts.
     lower_bound: int
         The lower bound that the solver knows.
     proved: bool
@@ -200,7 +270,8 @@ def make_cover(problem: CoveringProblem, choices: Sequence[Choice], lower_bound:
     -------
     Cover
         The picks by group, their smallest margin, the bound, and ``minimality``. A size at the bound is
-        ``AT_LOWER_BOUND``, whether or not the solver also proved the set.
+        ``AT_LOWER_BOUND``, whether or not the solver also proved the set. A check that kernel K7 does not certify
+        is ``FLOAT_NEAR_TIE``.
 
     """
     ordered = sorted(choices)
@@ -210,7 +281,26 @@ def make_cover(problem: CoveringProblem, choices: Sequence[Choice], lower_bound:
         minimality = MinimalityStatus.SOLVER_PROOF
     else:
         minimality = MinimalityStatus.UNPROVED
-    return Cover(ordered, min(problem.margins(ordered)), lower_bound, minimality)
+    return _certified_cover(problem, ordered, lower_bound, minimality)
+
+
+def _certified_cover(
+    problem: CoveringProblem,
+    ordered: list[Choice],
+    lower_bound: int,
+    minimality: MinimalityStatus,
+) -> Cover:
+    """Build a cover, and report ``FLOAT_NEAR_TIE`` if kernel K7 does not certify the check of the picks.
+
+    Returns
+    -------
+    Cover
+        The picks, their smallest margin, the bound, and ``minimality`` or ``FLOAT_NEAR_TIE``.
+
+    """
+    check = problem.check(ordered)
+    status = minimality if check.certified else MinimalityStatus.FLOAT_NEAR_TIE
+    return Cover(ordered, min(check.margins), lower_bound, status)
 
 
 def reduce_problem(problem: CoveringProblem) -> list[list[int]]:
@@ -279,16 +369,17 @@ def make_weighted_cover(problem: CoveringProblem, choices: Sequence[Choice], *, 
     problem: CoveringProblem
         The problem.
     choices: Sequence[Choice]
-        A set of picks that the check in Python accepts, within the cap.
+        A set of picks that the check of kernel K7 accepts, within the cap.
     proved: bool
         True if the solver proved that no sufficient set within the cap is cheaper.
 
     Returns
     -------
     Cover
-        The picks by group, their smallest margin, the bound, and ``minimality``: ``SOLVER_PROOF`` or ``UNPROVED``.
+        The picks by group, their smallest margin, the bound, and ``minimality``: ``SOLVER_PROOF`` or ``UNPROVED``, or
+        ``FLOAT_NEAR_TIE`` if kernel K7 does not certify the check of the picks.
 
     """
     ordered = sorted(choices)
     minimality = MinimalityStatus.SOLVER_PROOF if proved else MinimalityStatus.UNPROVED
-    return Cover(ordered, min(problem.margins(ordered)), 1 if ordered else 0, minimality)
+    return _certified_cover(problem, ordered, 1 if ordered else 0, minimality)

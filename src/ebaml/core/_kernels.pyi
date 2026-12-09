@@ -77,3 +77,15 @@ def margin_view(
     npt.NDArray[np.float64],
     npt.NDArray[np.float64],
 ]: ...
+def cover_check(
+    worst: npt.NDArray[np.float64],
+    gains: npt.NDArray[np.float64],
+    choices: list[int],
+    slack: float,
+    floor: float,
+) -> tuple[  # nosemgrep: ebaml-return-attrs-not-container -- PyO3 returns a tuple; CoverCheck wraps it
+    npt.NDArray[np.float64],
+    bool,
+    bool,
+    float,
+]: ...

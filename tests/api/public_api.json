@@ -290,7 +290,9 @@
       "worst: collections.abc.Sequence[float]",
       "groups: collections.abc.Sequence[collections.abc.Sequence[collections.abc.Sequence[float]]]",
       "costs: collections.abc.Sequence[collections.abc.Sequence[float]] | None",
-      "max_changes: int | None"
+      "max_changes: int | None",
+      "_gain_rows: NDArray[numpy.float64]",
+      "_row_starts: list[int]"
     ],
     "kind": "class",
     "signature": "(worst: collections.abc.Sequence[float], groups: collections.abc.Sequence[collections.abc.Sequence[collections.abc.Sequence[float]]], costs: collections.abc.Sequence[collections.abc.Sequence[float]] | None = None, max_changes: int | None = None) -> None"
