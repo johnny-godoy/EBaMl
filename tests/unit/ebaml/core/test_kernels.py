@@ -692,3 +692,50 @@ def test_the_check_of_a_cover_sums_in_order_and_a_certified_check_has_the_sign_o
     assert check.margins == totals
     if check.certified:
         assert check.sufficient == all(exact > 0 for exact in exact_totals)
+
+
+def test_the_removal_pass_removes_the_rows_that_the_set_does_not_need_from_the_last() -> None:
+    gains = np.array([[2.0, 0.0], [0.0, 2.0], [1.5, 1.5]])
+    assert kernels.prune_cover(np.array([-1.0, -1.0]), gains, [2, 0, 1]) == [2]
+
+
+def test_the_removal_pass_keeps_a_set_that_is_not_sufficient() -> None:
+    assert kernels.prune_cover(np.array([-1.0]), np.array([[0.5], [0.25]]), [1, 0]) == [1, 0]
+
+
+def test_the_removal_pass_rejects_a_gain_that_is_not_finite() -> None:
+    with pytest.raises(UnsupportedModelError, match="2\\^900"):
+        kernels.prune_cover(np.array([-1.0]), np.array([[math.nan]]), [0])
+
+
+def test_the_kernel_of_the_removal_pass_rejects_a_choice_that_is_not_a_row() -> None:
+    with pytest.raises(ValueError, match="the choice 2 is not one of the 1 rows"):
+        kernels.prune_cover(np.array([-1.0]), np.array([[1.0]]), [2])
+
+
+@st.composite
+def _nonnegative_cover_inputs(draw: st.DrawFn) -> tuple[np.ndarray, np.ndarray, list[int]]:
+    """Draw a covering problem with gains at least zero, and a list of distinct rows.
+
+    Returns
+    -------
+    tuple[np.ndarray, np.ndarray, list[int]]
+        The worst cases, the gains and the rows.
+
+    """
+    worst, gains, _ = draw(_cover_inputs())
+    rows = draw(st.permutations(list(range(gains.shape[0]))))
+    return worst, np.abs(gains), rows
+
+
+@given(inputs=_nonnegative_cover_inputs())
+def test_the_removal_pass_returns_a_sufficient_sublist_from_which_no_row_can_be_removed(
+    inputs: tuple[np.ndarray, np.ndarray, list[int]],
+) -> None:
+    worst, gains, rows = inputs
+    kept = kernels.prune_cover(worst, gains, rows)
+    assert kept == [row for row in rows if row in kept]
+    if kernels.cover_check(worst, gains, rows).sufficient:
+        assert kernels.cover_check(worst, gains, kept).sufficient
+        for row in kept:
+            assert not kernels.cover_check(worst, gains, [other for other in kept if other != row]).sufficient

@@ -270,11 +270,49 @@ fn smallest_margin(found: Vec<bool>, counts: Vec<usize>, certified: Vec<bool>) -
     Ok((choice.found, choice.margin, choice.certified))
 }
 
+/// The worst cases, the gains in one slice, and the count of margins of a covering problem, after the checks of the
+/// preconditions of the refinement theorems of kernels K7 and K8: `worst` holds one value for each column of the gains,
+/// and each choice is a row of the gains.
+struct CoverInputs {
+    worst: Vec<f64>,
+    gains: Vec<f64>,
+    margin_count: usize,
+}
+
+fn cover_inputs(
+    worst: &PyReadonlyArray1<'_, f64>,
+    gains: &PyReadonlyArray2<'_, f64>,
+    choices: &[usize],
+) -> PyResult<CoverInputs> {
+    let gain_rows = gains.as_array();
+    let (row_count, margin_count) = gain_rows.dim();
+    let worst_values = worst.as_array();
+    if worst_values.len() != margin_count {
+        return Err(pyo3::exceptions::PyValueError::new_err(format!(
+            "A kernel of a cover needs one worst case for each column of the gains, but it got {} worst cases and {} \
+             columns.",
+            worst_values.len(),
+            margin_count
+        )));
+    }
+    if let Some(choice) = choices.iter().find(|choice| **choice >= row_count) {
+        return Err(pyo3::exceptions::PyValueError::new_err(format!(
+            "A kernel of a cover needs a row of the gains for each choice, but the choice {} is not one of the {} \
+             rows.",
+            choice, row_count
+        )));
+    }
+    Ok(CoverInputs {
+        worst: worst_values.iter().copied().collect(),
+        gains: gain_rows.as_standard_layout().iter().copied().collect(),
+        margin_count,
+    })
+}
+
 /// Kernel K7: each margin of a covering problem when the rows `choices` of the gains are picked, whether every margin
 /// is above zero, whether every margin is clear of zero by the tolerance, and the largest size of the run. The gains
-/// have one row for each alternative and one column for each margin. The binding checks that `worst` holds one value
-/// for each column and that each choice is a row, which are the preconditions of the refinement theorem
-/// `cover_check_spec`.
+/// have one row for each alternative and one column for each margin. `cover_inputs` checks the preconditions of the
+/// refinement theorem `cover_check_spec`.
 #[pyfunction]
 fn cover_check<'py>(
     python: Python<'py>,
@@ -284,35 +322,22 @@ fn cover_check<'py>(
     slack: f64,
     floor: f64,
 ) -> PyResult<(Bound<'py, PyArray1<f64>>, bool, bool, f64)> {
-    let gain_rows = gains.as_array();
-    let (row_count, margin_count) = gain_rows.dim();
-    let worst_values = worst.as_array();
-    if worst_values.len() != margin_count {
-        return Err(pyo3::exceptions::PyValueError::new_err(format!(
-            "The kernel of the check of a cover needs one worst case for each column of the gains, but it got {} worst \
-             cases and {} columns.",
-            worst_values.len(),
-            margin_count
-        )));
-    }
-    if let Some(choice) = choices.iter().find(|choice| **choice >= row_count) {
-        return Err(pyo3::exceptions::PyValueError::new_err(format!(
-            "The kernel of the check of a cover needs a row of the gains for each choice, but the choice {} is not one \
-             of the {} rows.",
-            choice, row_count
-        )));
-    }
-    let worst_owned = worst_values.as_standard_layout().into_owned();
-    let gains_owned = gain_rows.as_standard_layout().into_owned();
-    let check = ebaml_kernels::cover_check(
-        worst_owned.as_slice().expect("an array in standard layout is contiguous"),
-        gains_owned.as_slice().expect("an array in standard layout is contiguous"),
-        margin_count,
-        &choices,
-        slack,
-        floor,
-    );
+    let inputs = cover_inputs(&worst, &gains, &choices)?;
+    let check = ebaml_kernels::cover_check(&inputs.worst, &inputs.gains, inputs.margin_count, &choices, slack, floor);
     Ok((PyArray1::from_vec(python, check.margins), check.sufficient, check.certified, check.largest))
+}
+
+/// Kernel K8: the removal pass of the greedy. From the last choice to the first, it removes each choice whose removal
+/// keeps the set sufficient for the test of kernel K7. `cover_inputs` checks the preconditions of the refinement
+/// theorem `prune_cover_spec`.
+#[pyfunction]
+fn prune_cover(
+    worst: PyReadonlyArray1<'_, f64>,
+    gains: PyReadonlyArray2<'_, f64>,
+    choices: Vec<usize>,
+) -> PyResult<Vec<usize>> {
+    let inputs = cover_inputs(&worst, &gains, &choices)?;
+    Ok(ebaml_kernels::prune_cover(&inputs.worst, &inputs.gains, inputs.margin_count, &choices))
 }
 
 #[pymodule]
@@ -325,5 +350,6 @@ fn _kernels(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(alternative_gains, module)?)?;
     module.add_function(wrap_pyfunction!(margin_view, module)?)?;
     module.add_function(wrap_pyfunction!(cover_check, module)?)?;
+    module.add_function(wrap_pyfunction!(prune_cover, module)?)?;
     module.add_function(wrap_pyfunction!(smallest_margin, module)?)
 }

@@ -89,3 +89,8 @@ def cover_check(
     bool,
     float,
 ]: ...
+def prune_cover(
+    worst: npt.NDArray[np.float64],
+    gains: npt.NDArray[np.float64],
+    choices: list[int],
+) -> list[int]: ...

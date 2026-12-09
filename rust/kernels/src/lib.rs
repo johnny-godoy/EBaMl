@@ -620,6 +620,60 @@ pub fn cover_check(
     CoverCheck { margins, sufficient, certified, largest }
 }
 
+/// Whether every margin is above zero when the alternatives `choices` are picked. This is the test `sufficient` of
+/// kernel K7, with no vector of margins: the totals are those of `margin_total`.
+pub fn cover_sufficient(worst: &[f64], gains: &[f64], margin_count: usize, choices: &[usize]) -> bool {
+    let mut sufficient = true;
+    let mut margin = 0;
+    while margin < margin_count {
+        let (total, _) = margin_total(worst, gains, margin_count, choices, margin, 0.0);
+        sufficient = sufficient && !(total <= 0.0);
+        margin += 1;
+    }
+    sufficient
+}
+
+/// A copy of the picks of `choices`, in order.
+pub fn copy_picks(choices: &[usize]) -> Vec<usize> {
+    let mut copy = Vec::with_capacity(choices.len());
+    let mut position = 0;
+    while position < choices.len() {
+        copy.push(choices[position]);
+        position += 1;
+    }
+    copy
+}
+
+/// The picks of `choices` other than `pick`, in order.
+pub fn without_pick(choices: &[usize], pick: usize) -> Vec<usize> {
+    let mut kept = Vec::with_capacity(choices.len());
+    let mut position = 0;
+    while position < choices.len() {
+        let choice = choices[position];
+        if choice != pick {
+            kept.push(choice);
+        }
+        position += 1;
+    }
+    kept
+}
+
+/// Kernel K8: the removal pass of the greedy of a covering problem. From the last pick of `choices` to the first, it
+/// removes each pick whose removal keeps the set sufficient for the test of `cover_sufficient`. The kept picks stay in
+/// the order of `choices`.
+pub fn prune_cover(worst: &[f64], gains: &[f64], margin_count: usize, choices: &[usize]) -> Vec<usize> {
+    let mut kept = copy_picks(choices);
+    let mut position = choices.len();
+    while position > 0 {
+        position -= 1;
+        let without = without_pick(&kept, choices[position]);
+        if cover_sufficient(worst, gains, margin_count, &without) {
+            kept = without;
+        }
+    }
+    kept
+}
+
 /// The choice of kernel K5 among the answers of K3 for the margins of a decision.
 pub struct MarginChoice {
     /// Whether some margin has an answer.
@@ -650,7 +704,7 @@ pub fn smallest_margin(found: &[bool], counts: &[usize], certified: &[bool], mar
 #[cfg(test)]
 mod tests {
     use super::{
-        alternative_gains, cover_check, gain_table, group_starts, margin_view, robust_scores, smallest_margin, sort_descending,
+        alternative_gains, cover_check, cover_sufficient, gain_table, group_starts, margin_view, prune_cover, robust_scores, smallest_margin, sort_descending,
         threshold_search,
     };
 
@@ -889,6 +943,28 @@ mod tests {
     fn no_bins_give_an_empty_margin_view() {
         let view = margin_view(&[], &[], &[], &[], 0);
         assert!(view.scores.is_empty() && view.deviations.is_empty());
+    }
+
+    #[test]
+    fn the_test_of_a_set_agrees_with_the_check() {
+        let worst = [-1.0, -1.0];
+        let gains = [2.0, 0.0, 0.0, 2.0, 1.5, 1.5];
+        assert!(cover_sufficient(&worst, &gains, 2, &[2]));
+        assert!(!cover_sufficient(&worst, &gains, 2, &[0]));
+        assert!(cover_sufficient(&worst, &gains, 2, &[0, 1]));
+    }
+
+    #[test]
+    fn the_removal_pass_removes_the_picks_that_the_set_does_not_need_from_the_last() {
+        let worst = [-1.0, -1.0];
+        let gains = [2.0, 0.0, 0.0, 2.0, 1.5, 1.5];
+        assert_eq!(prune_cover(&worst, &gains, 2, &[0, 1, 2]), vec![0, 1]);
+        assert_eq!(prune_cover(&worst, &gains, 2, &[2, 0, 1]), vec![2]);
+    }
+
+    #[test]
+    fn the_removal_pass_keeps_a_set_that_is_not_sufficient() {
+        assert_eq!(prune_cover(&[-1.0], &[0.5, 0.25], 1, &[1, 0]), vec![1, 0]);
     }
 
     #[test]

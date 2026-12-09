@@ -70,8 +70,9 @@ def greedy_cover(
     a heap, and computes a gain again only when it reaches the top (Minoux's lazy evaluation). The picks are the same
     as those of the plain greedy. A tie goes to the alternative with the lowest group, then the lowest position.
 
-    After a pick, the other alternatives of its group are not available. When the set is sufficient, the search removes
-    each pick that the set does not need, from the last pick to the first, the picks of ``start`` last.
+    After a pick, the other alternatives of its group are not available. When the set is sufficient, the removal pass of
+    kernel K8 (``CoveringProblem.prune``) removes each pick that the set does not need, from the last pick to the
+    first, the picks of ``start`` last.
 
     Parameters
     ----------
@@ -116,11 +117,7 @@ def greedy_cover(
         used_groups.add(pick.group)
         covered = _covered_by(problem, picked)
         round_number += 1
-    for pick in reversed(list(picked)):
-        without = [other for other in picked if other != pick]
-        if problem.sufficient(without):
-            picked = without
-    return picked
+    return problem.prune(picked)
 
 
 def _next_pick(  # ruff: ignore[too-many-arguments] -- the lazy greedy keeps its state in these values, and a class with one user would hide the loop

@@ -7,3 +7,4 @@ import EBaMlKernels.GainTable
 import EBaMlKernels.Alternatives
 import EBaMlKernels.MarginView
 import EBaMlKernels.CoverCheck
+import EBaMlKernels.CoverPrune
