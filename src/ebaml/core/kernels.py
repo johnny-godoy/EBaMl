@@ -538,6 +538,44 @@ def prune_cover(
     return _kernels.prune_cover(worst_values, gain_rows, list(rows))
 
 
+def reduce_cover(gains: npt.NDArray[np.floating], bounds: Sequence[int]) -> list[int]:
+    """Run kernel K9: the reduction of a covering problem.
+
+    The group ``group`` holds the rows from ``bounds[group]`` to ``bounds[group + 1]``. The kernel keeps each row with
+    a gain above zero for some margin, unless another such row of its group has a gain at least as large for every
+    margin, and a larger gain for some margin or a lower row. The theorem ``rust_reduce_cover_kept`` of the paper of
+    the local explanations proves that the kernel returns the alternatives that Corollary 5 keeps.
+
+    Parameters
+    ----------
+    gains: npt.NDArray[np.floating]
+        The gains, one row for each alternative and one column for each margin.
+    bounds: Sequence[int]
+        The first row of each group, then the number of rows.
+
+    Returns
+    -------
+    list[int]
+        The kept rows, in order.
+
+    Raises
+    ------
+    UnsupportedModelError
+        If a gain is not finite.
+
+    Examples
+    --------
+    >>> reduce_cover(np.array([[2.0], [1.0], [2.0], [0.0], [-1.0]]), [0, 3, 4, 5])
+    [0]
+
+    """
+    gain_rows = np.asarray(gains, dtype=np.float64)
+    if not np.all(np.isfinite(gain_rows)):
+        msg = "The gains of a covering problem must be finite."
+        raise UnsupportedModelError(msg)
+    return _kernels.reduce_cover(gain_rows, list(bounds))
+
+
 @attrs.frozen
 class MarginChoice:
     """The answer of kernel K5: the margin with the fewest changes, and whether that choice is certified.
