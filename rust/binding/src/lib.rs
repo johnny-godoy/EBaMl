@@ -357,6 +357,20 @@ fn reduce_cover(gains: PyReadonlyArray2<'_, f64>, bounds: Vec<usize>) -> PyResul
     Ok(ebaml_kernels::reduce_cover(&values, margin_count, &bounds))
 }
 
+/// Kernel K10: the status of a cover, as a code. `0`: at the lower bound of a search by size. `1`: proved by the
+/// solver. `2`: no proof. `3`: kernel K7 did not certify the check of the set.
+#[pyfunction]
+#[pyo3(signature = (size, lower_bound, *, by_size, proved, certified))]
+fn cover_status(size: usize, lower_bound: usize, by_size: bool, proved: bool, certified: bool) -> u8 {
+    ebaml_kernels::cover_status(size, lower_bound, by_size, proved, certified)
+}
+
+/// Kernel K10: a number of changes times the cheapest cost of a change.
+#[pyfunction]
+fn cost_bound(count: f64, cheapest: f64) -> f64 {
+    ebaml_kernels::cost_bound(count, cheapest)
+}
+
 #[pymodule]
 fn _kernels(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<Features>()?;
@@ -369,5 +383,7 @@ fn _kernels(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(cover_check, module)?)?;
     module.add_function(wrap_pyfunction!(prune_cover, module)?)?;
     module.add_function(wrap_pyfunction!(reduce_cover, module)?)?;
+    module.add_function(wrap_pyfunction!(cover_status, module)?)?;
+    module.add_function(wrap_pyfunction!(cost_bound, module)?)?;
     module.add_function(wrap_pyfunction!(smallest_margin, module)?)
 }

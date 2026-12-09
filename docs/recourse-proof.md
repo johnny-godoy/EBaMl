@@ -31,13 +31,17 @@ any number of margins.
   statements above hold for it. Every instance of Set Cover is such a counterfactual, with any positive costs, so it
   is NP-hard for the fewest changes and for the cheapest plan, and it has the hardness of approximation of Set Cover.
 - **The lower bound of the cost.** `Counterfactual.cost_lower_bound` is at most the cost of every valid plan. It is a
-  number of changes that every valid plan needs, times the cheapest cost of a change.
+  number of changes that every valid plan needs, times the cheapest cost of a change. The Rust function `cost_bound`
+  (kernel K10) computes the product in floating point. A Lean proof shows that the result is within one rounding of
+  the exact product, and that it is exact when every change costs 1.
 - **Diverse plans.** Each plan after the first uses no pair (feature, bin) of an earlier plan, as in the code of GAM
   Coach. Each plan is valid, and the costs of the plans do not go down.
 
 ## What is not proved
 
-- Floating point and the tolerances of the MIP solver. A proved optimum rests on the certificate of the solver.
+- Floating point and the tolerances of the MIP solver. A proved optimum rests on the certificate of the solver. With
+  costs other than 1, the bound of the cost can be one rounding above the exact product, so it is not a guaranteed
+  floor of the cost in floating point.
 - The rule for ties between plans of the same cost. The proof allows any cheapest plan.
 - The link to the code. Unit tests compare the cost of each plan, the diverse plans included, with an exhaustive
   oracle on small models.

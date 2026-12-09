@@ -21,7 +21,9 @@ BINDING = ROOT / "src" / "ebaml" / "core" / "kernels.py"
 # The kernels that Python calls. A new kernel needs a row here, so that a reviewer sees each new crossing.
 CALLED = frozenset({
     "alternative_gains",
+    "cost_bound",
     "cover_check",
+    "cover_status",
     "gain_table",
     "group_starts",
     "margin_view",
@@ -34,7 +36,7 @@ CALLED = frozenset({
 # the classes of the binding that the Python wrapper builds; they hold inputs and do no arithmetic
 CONSTRUCTED = frozenset({"Features"})
 _PUBLIC_FUNCTION = re.compile(r"^pub fn (\w+)\(", re.MULTILINE)
-_PYFUNCTION = re.compile(r"#\[pyfunction\]\s*fn (\w+)(?:<[^>]*>)?\(")
+_PYFUNCTION = re.compile(r"#\[pyfunction\]\s*(?:#\[pyo3\([^\]]*\)\]\s*)?fn (\w+)(?:<[^>]*>)?\(")
 _KERNEL_CALL = re.compile(r"ebaml_kernels::(\w+)\(")
 _PYCLASS = re.compile(r"#\[pyclass(?:\([^)]*\))?\]\s*struct (\w+)")
 

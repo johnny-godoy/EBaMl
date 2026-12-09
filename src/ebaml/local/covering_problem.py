@@ -17,7 +17,7 @@ import attrs
 import numpy as np
 import numpy.typing as npt
 
-from ebaml.core.kernels import CoverCheck, cover_check, prune_cover, reduce_cover
+from ebaml.core.kernels import CoverCheck, cover_check, cover_status, prune_cover, reduce_cover
 from ebaml.local.minimality import MinimalityStatus
 
 # A solver cannot test a strict ">", so it asks each margin to reach this share of the size of the numbers of the
@@ -314,32 +314,30 @@ def make_cover(problem: CoveringProblem, choices: Sequence[Choice], lower_bound:
 
     """
     ordered = sorted(choices)
-    if len(ordered) <= lower_bound:
-        minimality = MinimalityStatus.AT_LOWER_BOUND
-    elif proved:
-        minimality = MinimalityStatus.SOLVER_PROOF
-    else:
-        minimality = MinimalityStatus.UNPROVED
-    return _certified_cover(problem, ordered, lower_bound, minimality)
+    return _cover(problem, ordered, lower_bound, by_size=True, proved=proved)
 
 
-def _certified_cover(
-    problem: CoveringProblem,
-    ordered: list[Choice],
-    lower_bound: int,
-    minimality: MinimalityStatus,
-) -> Cover:
-    """Build a cover, and report ``FLOAT_NEAR_TIE`` if kernel K7 does not certify the check of the picks.
+# The status of each code of kernel K10, in the order of the codes.
+_STATUS_OF_CODE = (
+    MinimalityStatus.AT_LOWER_BOUND,
+    MinimalityStatus.SOLVER_PROOF,
+    MinimalityStatus.UNPROVED,
+    MinimalityStatus.FLOAT_NEAR_TIE,
+)
+
+
+def _cover(problem: CoveringProblem, ordered: list[Choice], lower_bound: int, *, by_size: bool, proved: bool) -> Cover:
+    """Build a cover, with the status that kernel K10 picks from the check of kernel K7.
 
     Returns
     -------
     Cover
-        The picks, their smallest margin, the bound, and ``minimality`` or ``FLOAT_NEAR_TIE``.
+        The picks, their smallest margin, the bound, and the status.
 
     """
     check = problem.check(ordered)
-    status = minimality if check.certified else MinimalityStatus.FLOAT_NEAR_TIE
-    return Cover(ordered, min(check.margins), lower_bound, status)
+    code = cover_status(len(ordered), lower_bound, by_size=by_size, proved=proved, certified=check.certified)
+    return Cover(ordered, min(check.margins), lower_bound, _STATUS_OF_CODE[code])
 
 
 def reduce_problem(problem: CoveringProblem) -> list[list[int]]:
@@ -404,5 +402,4 @@ def make_weighted_cover(problem: CoveringProblem, choices: Sequence[Choice], *, 
 
     """
     ordered = sorted(choices)
-    minimality = MinimalityStatus.SOLVER_PROOF if proved else MinimalityStatus.UNPROVED
-    return _certified_cover(problem, ordered, 1 if ordered else 0, minimality)
+    return _cover(problem, ordered, 1 if ordered else 0, by_size=False, proved=proved)
