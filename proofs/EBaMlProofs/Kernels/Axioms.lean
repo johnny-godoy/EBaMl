@@ -11,7 +11,7 @@ import EBaMlProofs.Kernels.AlternativesError
 import EBaMlProofs.Kernels.MarginView
 import EBaMlProofs.Kernels.CoverCheckError
 import EBaMlProofs.Kernels.CoverPruneMinimal
-import EBaMlProofs.Kernels.CoverReduce
+import EBaMlProofs.Kernels.CoverReduceKept
 
 /-!
 # Axiom check
@@ -52,3 +52,5 @@ for each is only `propext`, `Classical.choice` and `Quot.sound`.
 #print axioms EBaMlProofs.Kernels.CoverPruneMinimal.round_mono
 #print axioms EBaMlProofs.Kernels.CoverPruneMinimal.rust_prune_cover_minimal
 #print axioms EBaMlProofs.Kernels.CoverReduce.reduce_cover_spec
+#print axioms EBaMlProofs.Kernels.CoverReduceKept.reduceCover_eq_kept
+#print axioms EBaMlProofs.Kernels.CoverReduceKept.rust_reduce_cover_kept
