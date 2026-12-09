@@ -21,6 +21,7 @@ BINDING = ROOT / "src" / "ebaml" / "core" / "kernels.py"
 # The kernels that Python calls. A new kernel needs a row here, so that a reviewer sees each new crossing.
 CALLED = frozenset({
     "alternative_gains",
+    "cover_check",
     "gain_table",
     "group_starts",
     "margin_view",
