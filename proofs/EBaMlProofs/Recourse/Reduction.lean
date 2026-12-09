@@ -152,8 +152,8 @@ variable (pos : ∀ i, α i → ℕ)
 /-- An alternative is useful when it has a positive gain for some margin (`any(gain > 0 ...)`). -/
 def Useful (i : ι) (a : α i) : Prop := ∃ k, 0 < P.gain i a k
 
-/-- `b` dominates `a` (`_dominates`): its gain is at least as large for every margin, and it is larger for one margin
-or `b` comes first in the group. -/
+/-- `b` dominates `a` (`rowDominates` of kernel K9): its gain is at least as large for every margin, and it is larger
+for one margin or `b` comes first in the group. -/
 def Dominates (i : ι) (b a : α i) : Prop :=
   (∀ k, P.gain i a k ≤ P.gain i b k) ∧ ((∃ k, P.gain i a k < P.gain i b k) ∨ pos i b < pos i a)
 
