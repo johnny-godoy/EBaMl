@@ -840,3 +840,21 @@ def test_the_bound_of_the_cost_is_the_exact_product_rounded_once(count: int, che
 @given(count=st.integers(min_value=0, max_value=2**52))
 def test_the_bound_of_the_cost_of_unit_costs_is_the_count(count: int) -> None:
     assert Fraction(kernels.cost_bound(float(count), 1.0)) == count
+
+
+def test_the_bins_of_a_plan_leave_the_reachable_bins() -> None:
+    result = kernels.exclude_bins(np.array([True, False, True, True]), [2])
+    assert result.dtype == np.bool_
+    assert result.tolist() == [True, False, False, True]
+
+
+@given(
+    reachable=st.lists(st.booleans(), max_size=12),
+    used=st.lists(st.integers(min_value=0, max_value=15), max_size=3),
+)
+def test_a_bin_stays_reachable_if_and_only_if_no_change_of_the_plan_moves_to_it(
+    reachable: list[bool],
+    used: list[int],
+) -> None:
+    result = kernels.exclude_bins(np.array(reachable, dtype=np.bool_), used).tolist()
+    assert result == [is_reachable and bin_index not in used for bin_index, is_reachable in enumerate(reachable)]
