@@ -14,6 +14,7 @@ import EBaMlProofs.Kernels.CoverPruneMinimal
 import EBaMlProofs.Kernels.CoverReduceKept
 import EBaMlProofs.Kernels.CoverBounds
 import EBaMlProofs.Kernels.MipEncodingError
+import EBaMlProofs.Kernels.DiversePlansLimits
 
 /-!
 # Axiom check
@@ -71,3 +72,6 @@ for each is only `propext`, `Classical.choice` and `Quot.sound`.
 #print axioms EBaMlProofs.Kernels.MipEncodingError.rust_scaled_rows_value
 #print axioms EBaMlProofs.Kernels.MipEncodingError.rust_scaled_needs_value
 #print axioms EBaMlProofs.Kernels.MipEncodingError.rust_picked_eq
+#print axioms EBaMlProofs.Kernels.DiversePlans.exclude_bins_spec
+#print axioms EBaMlProofs.Kernels.DiversePlansLimits.rust_exclude_bins_limits
+#print axioms EBaMlProofs.Kernels.DiversePlansLimits.rust_exclude_bins_after

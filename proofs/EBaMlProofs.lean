@@ -55,3 +55,5 @@ import EBaMlProofs.Kernels.CoverReduceKept
 import EBaMlProofs.Kernels.CoverBounds
 import EBaMlProofs.Kernels.MipEncoding
 import EBaMlProofs.Kernels.MipEncodingError
+import EBaMlProofs.Kernels.DiversePlans
+import EBaMlProofs.Kernels.DiversePlansLimits

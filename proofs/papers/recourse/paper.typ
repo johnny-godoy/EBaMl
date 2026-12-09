@@ -293,9 +293,58 @@ the number of changes comes from the linear relaxation, whose bound Lemma 17 of 
   The plan with no change has the margins $W_k$.
 ]
 
+= The masks of the diverse plans <sec-masks>
+
+The function `_diverse_plans` of `counterfactuals.py` finds each plan after the earlier ones. Between two plans,
+`_exclude` removes from the reachable bins of each feature the bin that the plan moves the feature to. It runs
+kernel K12, the Rust function `exclude_bins` of `rust/kernels`, through `ebaml.core.kernels.exclude_bins`. Charon and
+a fork of Aeneas translate the Rust code to Lean, as in @ebamllocal.
+
+#definition("the masks after a plan", [
+  Let $m_0, dots, m_(n-1)$ be the mask of a feature, with $m_v$ true when the bin $v$ is reachable, and let $U$ be the
+  list of the bins that the plan moves the feature to. The mask after the plan is true at $v$ if and only if $m_v$ is
+  true and $U$ does not hold $v$.
+], lean: ("proofs/kernels/EBaMlKernels/DiversePlans.lean", "EBaMlKernels.DiversePlans.usesBin", "EBaMlKernels.DiversePlans.excludeBins"))
+
+#theorem("the Rust masks", [
+  (a) The translation of `exclude_bins` does not fail, and it returns the mask of Definition 1. (b) Let each
+  alternative $a$ of the group $i$ have the bin $b_i (a)$, with $b_i$ injective and $b_i (a)$ below the length of the mask of $i$. Let the masks
+  of the features be the limits after the plans $p_1, dots, p_k$: the alternative $a$ is excluded if and only if the
+  mask of $i$ is false at $b_i (a)$. Then the masks that the code writes for the plan $p$ are the limits after
+  $p_1, dots, p_k, p$. A feature that $p$ does not change keeps its mask.
+], lean: ("EBaMlProofs/Kernels/DiversePlansLimits.lean", "Kernels.DiversePlans.exclude_bins_spec", "Kernels.DiversePlansLimits.rust_exclude_bins_after"))
+
+#proof[
+  #step(1, "1", [The inner loop of the translation sets a flag when an entry of $U$ is $v$, and the outer loop pushes
+    one value for each bin. An induction on the number of entries that are left shows that each loop returns the
+    value of the Lean kernel. This gives (a). (`uses_bin_loop_spec`, `uses_bin_spec`, `exclude_bins_loop_spec`,
+    `exclude_bins_spec`)])
+  #step(1, "2", [$U$ holds $b_i (a)$ if and only if $p$ picks $a$ in the group $i$, because $U$ is the bin of the pick
+    of $p$, or empty, and $b_i$ is injective. So the mask after the plan is false at $b_i (a)$ if and only if $a$ was
+    excluded or $p$ picks it. (`usesBin_iff`, `excludeBins_getElem`, `exclude_bins_limits`, `excludeBins_nil`)])
+  #step(1, "3", qed[The limits after $p$ of the limits after $p_1, dots, p_k$ are the limits after $p_1, dots, p_k,
+    p$ (`excludeUsed_append`, `rust_exclude_bins_limits`, `rust_exclude_bins_after`)])
+]
+
+The first plan reads the reachable masks of the features, which are the limits $L$ of the problem. By induction on
+the plans, Theorem 9 makes the masks before each plan the limits of Theorem 3. So Theorem 3 holds for the plans of
+the code, under its hypothesis that the solver returns a cheapest plan. The masks are Booleans, so the kernel has no
+rounding.
+
+#block(breakable: false, table(
+  columns: (auto, 1fr, 1fr),
+  stroke: 0.4pt + luma(160),
+  inset: 5pt,
+  [*Symbol*], [*Lean*], [*Code*],
+  [the mask after a plan], [`excludeBins`], [`exclude_bins` (Rust and Python); `_exclude`],
+  [$m$, $U$], [`reachable`, `used`], [`Feature.reachable`, the bins `Change.to_bin` of the feature],
+  [$b_i (a)$], [`binOf`], [the bin of an alternative],
+  [the limits after the plans], [`Problem.excludeUsed`], [the features `current` of `_diverse_plans`],
+))
+
 = Limits <sec-limits>
 
-- *Floating point and tolerances.* The proofs work over the real numbers. The MIP solver tests each margin against a
+- *Floating point and tolerances.* The proofs work over the real numbers. The masks of @sec-masks are Booleans. The MIP solver tests each margin against a
   tolerance (`MARGIN_EPSILON`), and its optimum rests on its certificate, which Lean does not check.
 - *Ties.* Two plans can have the same cost. The code then prefers fewer changes and lower feature positions. The
   proofs allow any cheapest plan, and they do not model the tie rule.
@@ -317,7 +366,9 @@ the number of changes comes from the linear relaxation, whose bound Lemma 17 of 
 
 The Lean files are `proofs/EBaMlProofs/Recourse/Plans.lean`, `Counterfactual.lean`, `Target.lean`,
 `TargetHardness.lean`, `Bounds.lean` and `Reduction.lean`. `Axioms.lean` prints the axioms
-of each main theorem. The appendix gives the commands and the expected output.
+of each main theorem. The Lean files of @sec-masks are `proofs/kernels/EBaMlKernels/DiversePlans.lean`,
+`proofs/EBaMlProofs/Kernels/DiversePlans.lean`, `DiversePlansLimits.lean` and the translation `Rust.lean`, and
+`Kernels/Axioms.lean` prints the axioms of their theorems. The appendix gives the commands and the expected output.
 
 = References <sec-references>
 
@@ -332,9 +383,10 @@ of each main theorem. The appendix gives the commands and the expected output.
   inset: 5pt,
   [*Item*], [*Value*],
   [Repository], [`https://github.com/johnny-godoy/EBaMl`],
-  [Lean sources checked at commit], [`f76b6a9d8acb36c4f2be825d8a63de55f57cfe2a`],
+  [Lean sources checked at commit], [`b0ac2f413f4c7ffe19ba0e063adc9e66033ab3fa`],
   [Lean], [`leanprover/lean4:v4.35.0` (commit `eb6cafb7290e`)],
   [Mathlib], [tag `v4.35.0` (commit `56a005855ea17e0b0958f73ec801ae140b0a1679`)],
+  [Aeneas], [fork `michaeljancsy/aeneas`, commit `5433b0974205f917f8393ea8c03d9683d9e464e3`, Lean library vendored],
   [Typst], [`0.15.1`],
 )
 
@@ -346,7 +398,7 @@ The files in `proofs/EBaMlProofs/Recourse/`, `proofs/lakefile.toml`, `proofs/lea
 ```sh
 curl https://elan.lean-lang.org/elan-init.sh -sSf | sh
 git clone https://github.com/johnny-godoy/EBaMl && cd EBaMl
-git checkout f76b6a9d8acb36c4f2be825d8a63de55f57cfe2a
+git checkout b0ac2f413f4c7ffe19ba0e063adc9e66033ab3fa
 cd proofs
 lake exe cache get
 lake build
@@ -398,7 +450,17 @@ info: EBaMlProofs/Recourse/Axioms.lean:52:0: 'EBaMlProofs.Recourse.Multiclass.ta
 info: EBaMlProofs/Recourse/Axioms.lean:53:0: 'EBaMlProofs.Recourse.Multiclass.target_isApprox_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
 ```
 
-*Statements and Lean names.* `P.` stands for `EBaMlProofs.Recourse.Problem.`, and `R.` for `EBaMlProofs.Recourse.`.
+The file `Kernels/Axioms.lean` prints these lines for Theorem 9:
+
+```text
+info: EBaMlProofs/Kernels/Axioms.lean:75:0: 'EBaMlProofs.Kernels.DiversePlans.exclude_bins_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:76:0: 'EBaMlProofs.Kernels.DiversePlansLimits.rust_exclude_bins_limits' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:77:0: 'EBaMlProofs.Kernels.DiversePlansLimits.rust_exclude_bins_after' depends on axioms: [propext, Classical.choice, Quot.sound]
+```
+
+*Statements and Lean names.* `P.` stands for `EBaMlProofs.Recourse.Problem.`, `R.` for `EBaMlProofs.Recourse.`, `EDP.`
+for `EBaMlKernels.DiversePlans.` in `proofs/kernels/EBaMlKernels/`, `KDP.` for `EBaMlProofs.Kernels.DiversePlans.` and `KDL.` for
+`EBaMlProofs.Kernels.DiversePlansLimits.`.
 
 #table(
   columns: (auto, 1fr, auto),
@@ -422,4 +484,10 @@ info: EBaMlProofs/Recourse/Axioms.lean:53:0: 'EBaMlProofs.Recourse.Multiclass.ta
     `R.Multiclass.target_isOptimum_iff`, `R.Multiclass.target_isApprox_iff`], [`TargetHardness.lean`],
   [Lemma 4], [`P.card_mul_le_cost`, `P.cost_lower_bound`], [`Bounds.lean`],
   [Lemma 5], [`P.one_le_card`], [`Bounds.lean`],
+  [Definition 1], [`EDP.usesBin`, `EDP.excludeBins`], [`DiversePlans.lean`],
+  [Theorem 9 (a)], [`KDP.uses_bin_loop_spec`, `KDP.uses_bin_spec`, `KDP.exclude_bins_loop_spec`,
+    `KDP.exclude_bins_spec`], [`Kernels/DiversePlans.lean`],
+  [Theorem 9 (b)], [`KDL.usesBin_iff`, `KDL.excludeBins_getElem`, `KDL.excludeBins_nil`, `KDL.exclude_bins_limits`,
+    `KDL.excludeUsed_append`, `KDL.rust_exclude_bins_limits`, `KDL.rust_exclude_bins_after`],
+    [`Kernels/DiversePlansLimits.lean`],
 )

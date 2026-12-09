@@ -1314,8 +1314,72 @@ def picked
   := do
   picked_loop values threshold (alloc.vec.Vec.new Std.Usize) 0#usize
 
+/-- [ebaml_kernels::uses_bin]: loop 0:
+    Source: 'rust/kernels/src/lib.rs', lines 824:4-829:5
+    Visibility: public -/
+@[rust_loop]
+def uses_bin_loop
+  (used : Slice Std.Usize) (bin : Std.Usize) (found : Bool) (index : Std.Usize)
+  :
+  Result Bool
+  := do
+  let i := Slice.len used
+  if index < i
+  then
+    let i1 ← Slice.index_usize used index
+    let found1 ← if i1 = bin
+                   then ok true
+                   else ok found
+    let index1 ← index + 1#usize
+    uses_bin_loop used bin found1 index1
+  else ok found
+partial_fixpoint
+
+/-- [ebaml_kernels::uses_bin]:
+    Source: 'rust/kernels/src/lib.rs', lines 821:0-831:1
+    Visibility: public -/
+@[reducible]
+def uses_bin (used : Slice Std.Usize) (bin : Std.Usize) : Result Bool := do
+  uses_bin_loop used bin false 0#usize
+
+/-- [ebaml_kernels::exclude_bins]: loop 0:
+    Source: 'rust/kernels/src/lib.rs', lines 838:4-841:5
+    Visibility: public -/
+@[rust_loop]
+def exclude_bins_loop
+  (reachable : Slice Bool) (used : Slice Std.Usize) (kept : alloc.vec.Vec Bool)
+  (bin : Std.Usize) :
+  Result (alloc.vec.Vec Bool)
+  := do
+  let i := Slice.len reachable
+  if bin < i
+  then
+    let b ← Slice.index_usize reachable bin
+    if b
+    then
+      let b1 ← uses_bin used bin
+      let kept1 ← alloc.vec.Vec.push kept (¬ b1)
+      let bin1 ← bin + 1#usize
+      exclude_bins_loop reachable used kept1 bin1
+    else
+      let kept1 ← alloc.vec.Vec.push kept false
+      let bin1 ← bin + 1#usize
+      exclude_bins_loop reachable used kept1 bin1
+  else ok kept
+partial_fixpoint
+
+/-- [ebaml_kernels::exclude_bins]:
+    Source: 'rust/kernels/src/lib.rs', lines 835:0-843:1
+    Visibility: public -/
+@[reducible]
+def exclude_bins
+  (reachable : Slice Bool) (used : Slice Std.Usize) :
+  Result (alloc.vec.Vec Bool)
+  := do
+  exclude_bins_loop reachable used (alloc.vec.Vec.new Bool) 0#usize
+
 /-- [ebaml_kernels::MarginChoice]
-    Source: 'rust/kernels/src/lib.rs', lines 821:0-828:1
+    Source: 'rust/kernels/src/lib.rs', lines 846:0-853:1
     Visibility: public -/
 structure MarginChoice where
   found : Bool
@@ -1323,7 +1387,7 @@ structure MarginChoice where
   certified : Bool
 
 /-- [ebaml_kernels::smallest_margin]: loop 0:
-    Source: 'rust/kernels/src/lib.rs', lines 1:0-843:5
+    Source: 'rust/kernels/src/lib.rs', lines 1:0-868:5
     Visibility: public -/
 @[rust_loop]
 def smallest_margin_loop
@@ -1357,7 +1421,7 @@ def smallest_margin_loop
 partial_fixpoint
 
 /-- [ebaml_kernels::smallest_margin]:
-    Source: 'rust/kernels/src/lib.rs', lines 833:0-845:1
+    Source: 'rust/kernels/src/lib.rs', lines 858:0-870:1
     Visibility: public -/
 def smallest_margin
   (found : Slice Bool) (counts : Slice Std.Usize) (certified : Slice Bool)

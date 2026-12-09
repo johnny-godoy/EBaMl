@@ -410,6 +410,12 @@ fn picked(values: Vec<f64>, threshold: f64) -> Vec<usize> {
     ebaml_kernels::picked(&values, threshold)
 }
 
+/// Kernel K12: the reachable bins of a feature after a plan that moves the feature to the bins `used`.
+#[pyfunction]
+fn exclude_bins(reachable: Vec<bool>, used: Vec<usize>) -> Vec<bool> {
+    ebaml_kernels::exclude_bins(&reachable, &used)
+}
+
 #[pymodule]
 fn _kernels(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<Features>()?;
@@ -427,5 +433,6 @@ fn _kernels(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(scaled_rows, module)?)?;
     module.add_function(wrap_pyfunction!(scaled_needs, module)?)?;
     module.add_function(wrap_pyfunction!(picked, module)?)?;
+    module.add_function(wrap_pyfunction!(exclude_bins, module)?)?;
     module.add_function(wrap_pyfunction!(smallest_margin, module)?)
 }

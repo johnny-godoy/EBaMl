@@ -464,9 +464,7 @@ def _exclude(features: Sequence[Feature], plan: Counterfactual) -> list[Feature]
         if feature.name not in used:
             excluded.append(feature)
             continue
-        reachable = feature.reachable.copy()
-        reachable[used[feature.name]] = False
-        excluded.append(attrs.evolve(feature, reachable=reachable))
+        excluded.append(attrs.evolve(feature, reachable=kernels.exclude_bins(feature.reachable, used[feature.name])))
     return excluded
 
 

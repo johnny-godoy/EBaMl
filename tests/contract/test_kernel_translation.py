@@ -26,6 +26,7 @@ CALLED = frozenset({
     "cost_bound",
     "cover_check",
     "cover_status",
+    "exclude_bins",
     "gain_table",
     "group_starts",
     "margin_view",

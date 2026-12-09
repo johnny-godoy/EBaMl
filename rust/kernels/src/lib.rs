@@ -817,6 +817,31 @@ pub fn picked(values: &[f64], threshold: f64) -> Vec<usize> {
     picks
 }
 
+/// Whether the plan moves the feature to the bin `bin`: `used` holds the bins of the changes of the feature.
+pub fn uses_bin(used: &[usize], bin: usize) -> bool {
+    let mut found = false;
+    let mut index = 0;
+    while index < used.len() {
+        if used[index] == bin {
+            found = true;
+        }
+        index += 1;
+    }
+    found
+}
+
+/// Kernel K12: the reachable bins of a feature after a plan of the diverse plans. A bin stays reachable if it was
+/// reachable and the plan does not move the feature to it, so the next plan uses no change of an earlier plan.
+pub fn exclude_bins(reachable: &[bool], used: &[usize]) -> Vec<bool> {
+    let mut kept = Vec::new();
+    let mut bin = 0;
+    while bin < reachable.len() {
+        kept.push(reachable[bin] && !uses_bin(used, bin));
+        bin += 1;
+    }
+    kept
+}
+
 /// The choice of kernel K5 among the answers of K3 for the margins of a decision.
 pub struct MarginChoice {
     /// Whether some margin has an answer.
@@ -847,8 +872,8 @@ pub fn smallest_margin(found: &[bool], counts: &[usize], certified: &[bool], mar
 #[cfg(test)]
 mod tests {
     use super::{
-        alternative_gains, cost_bound, cover_check, cover_status, cover_sufficient, gain_table, group_starts, margin_view, picked, prune_cover, reduce_cover, robust_scores, scaled_needs, scaled_rows, smallest_margin, sort_descending,
-        threshold_search,
+        alternative_gains, cost_bound, cover_check, cover_status, cover_sufficient, exclude_bins, gain_table, group_starts, margin_view, picked, prune_cover, reduce_cover, robust_scores, scaled_needs, scaled_rows, smallest_margin, sort_descending,
+        threshold_search, uses_bin,
     };
 
     #[test]
@@ -1175,5 +1200,19 @@ mod tests {
     #[test]
     fn the_picks_of_a_solution_are_the_values_above_the_threshold() {
         assert_eq!(picked(&[1.0, 0.0, 0.5, 0.9999], 0.5), vec![0, 3]);
+    }
+
+    #[test]
+    fn a_plan_uses_a_bin_when_one_of_its_changes_moves_to_it() {
+        assert!(uses_bin(&[3, 1], 1));
+        assert!(!uses_bin(&[3, 1], 2));
+        assert!(!uses_bin(&[], 0));
+    }
+
+    #[test]
+    fn the_bins_of_a_plan_leave_the_reachable_bins() {
+        assert_eq!(exclude_bins(&[true, false, true, true], &[2]), vec![true, false, false, true]);
+        assert_eq!(exclude_bins(&[true, true], &[]), vec![true, true]);
+        assert_eq!(exclude_bins(&[], &[0]), Vec::<bool>::new());
     }
 }
