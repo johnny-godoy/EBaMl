@@ -1,5 +1,6 @@
 """Tests of the binding of the compiled kernels."""
 
+import itertools
 import math
 from concurrent.futures import ThreadPoolExecutor
 from fractions import Fraction
@@ -739,3 +740,67 @@ def test_the_removal_pass_returns_a_sufficient_sublist_from_which_no_row_can_be_
         assert kernels.cover_check(worst, gains, kept).sufficient
         for row in kept:
             assert not kernels.cover_check(worst, gains, [other for other in kept if other != row]).sufficient
+
+
+def test_the_reduction_removes_the_rows_with_no_positive_gain_and_the_dominated_rows() -> None:
+    gains = np.array([[2.0], [1.0], [2.0], [0.0], [-1.0]])
+    assert kernels.reduce_cover(gains, [0, 3, 4, 5]) == [0]
+
+
+def test_the_reduction_keeps_rows_that_no_row_of_their_own_group_dominates() -> None:
+    gains = np.array([[2.0, 0.0], [0.0, 2.0], [2.0, 0.0]])
+    assert kernels.reduce_cover(gains, [0, 2, 3]) == [0, 1, 2]
+
+
+def test_the_reduction_rejects_a_gain_that_is_not_finite() -> None:
+    with pytest.raises(UnsupportedModelError, match="must be finite"):
+        kernels.reduce_cover(np.array([[math.inf]]), [0, 1])
+
+
+@pytest.mark.parametrize("bounds", [[0, 2, 1], [0, 3]])
+def test_the_kernel_of_the_reduction_rejects_bounds_that_decrease_or_pass_the_rows(bounds: list[int]) -> None:
+    with pytest.raises(ValueError, match="bounds of the groups that do not decrease"):
+        kernels.reduce_cover(np.array([[1.0], [2.0]]), bounds)
+
+
+def _exactly_kept(gains: np.ndarray, start: int, stop: int, row: int) -> bool:
+    """Apply the rules of Corollary 5 to the exact values of the gains.
+
+    Returns
+    -------
+    bool
+        Whether the row is useful and no useful row of its group dominates it.
+
+    """
+    exact = [[Fraction(gain) for gain in gains_of_row] for gains_of_row in gains.tolist()]
+
+    def useful(candidate: int) -> bool:
+        return any(gain > 0 for gain in exact[candidate])
+
+    def dominates(stronger: int, weaker: int) -> bool:
+        pairs = list(zip(exact[stronger], exact[weaker], strict=True))
+        at_least = all(strong >= weak for strong, weak in pairs)
+        return at_least and (stronger < weaker or any(strong > weak for strong, weak in pairs))
+
+    return useful(row) and not any(useful(other) and dominates(other, row) for other in range(start, stop))
+
+
+@given(
+    inputs=_cover_inputs(),
+    sizes=st.lists(st.integers(min_value=0, max_value=3), min_size=1, max_size=4),
+)
+def test_the_reduction_returns_the_rows_that_the_rules_of_corollary_5_keep(
+    inputs: tuple[np.ndarray, np.ndarray, list[int]],
+    sizes: list[int],
+) -> None:
+    _, gains, _ = inputs
+    bounds = [0]
+    for size in sizes:
+        bounds.append(min(bounds[-1] + size, gains.shape[0]))
+    expected = [
+        row
+        for start, stop in itertools.pairwise(bounds)
+        for row in range(start, stop)
+        if _exactly_kept(gains, start, stop, row)
+    ]
+    assert kernels.reduce_cover(gains, bounds) == expected
