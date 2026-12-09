@@ -418,6 +418,21 @@ def margin_view(
     return MarginView(differences, sums)
 
 
+def _check_cover_numbers(worst: npt.NDArray[np.float64], gains: npt.NDArray[np.float64]) -> None:
+    """Check the size of the numbers that the theorems of kernels K7 and K8 assume.
+
+    Raises
+    ------
+    UnsupportedModelError
+        If a worst case or a gain is not finite or is larger than 2^900 in size.
+
+    """
+    for numbers in (worst, gains):
+        if not (np.all(np.isfinite(numbers)) and np.all(np.abs(numbers) <= _LARGEST_INPUT)):
+            msg = "The worst cases and the gains of a covering problem must be finite and at most 2^900 in size."
+            raise UnsupportedModelError(msg)
+
+
 # The tolerance of the certificate of kernel K7 covers k + 2 error units of the run (k picks). The factors are
 # 4 u (k + 2) and 2 eta (k + 2) of the theorem `rust_cover_check_certified`.
 _COVER_SLACK_EXPONENT = -51
@@ -447,6 +462,8 @@ def cover_check(
 
     The theorem ``rust_cover_check_certified`` of the paper of the local explanations proves that a certified check
     gives the sign of the exact sum of each margin: the check is sufficient exactly when each exact sum is above zero.
+    ``_check_cover_numbers`` raises ``UnsupportedModelError`` for a worst case or a gain that is not finite or is
+    larger than 2^900 in size.
 
     Parameters
     ----------
@@ -462,11 +479,6 @@ def cover_check(
     CoverCheck
         The margins, the check and the flag of the certificate.
 
-    Raises
-    ------
-    UnsupportedModelError
-        If a worst case or a gain is not finite or is larger than 2^900 in size.
-
     Examples
     --------
     >>> check = cover_check(np.array([-1.0, -1.0]), np.array([[2.0, 0.0], [1.5, 1.5]]), [1])
@@ -476,10 +488,7 @@ def cover_check(
     """
     worst_values = np.asarray(worst, dtype=np.float64)
     gain_rows = np.asarray(gains, dtype=np.float64)
-    for numbers in (worst_values, gain_rows):
-        if not (np.all(np.isfinite(numbers)) and np.all(np.abs(numbers) <= _LARGEST_INPUT)):
-            msg = "The worst cases and the gains of a covering problem must be finite and at most 2^900 in size."
-            raise UnsupportedModelError(msg)
+    _check_cover_numbers(worst_values, gain_rows)
     unit_count = len(rows) + 2
     margins, sufficient, certified, _ = _kernels.cover_check(
         worst_values,
@@ -489,6 +498,44 @@ def cover_check(
         math.ldexp(unit_count, _COVER_FLOOR_EXPONENT),
     )
     return CoverCheck(margins.tolist(), sufficient, certified)
+
+
+def prune_cover(
+    worst: npt.NDArray[np.floating],
+    gains: npt.NDArray[np.floating],
+    rows: Sequence[int],
+) -> list[int]:
+    """Run kernel K8: the removal pass of the greedy of a covering problem.
+
+    From the last row of ``rows`` to the first, the kernel removes each row whose removal keeps the set sufficient for
+    the check of kernel K7. The theorem ``rust_prune_cover_minimal`` of the paper of the local explanations proves
+    that the result is a sufficient sublist of a sufficient set, and that no row of it can be removed when every gain
+    of the rows is at least zero. The inputs have the limits of ``cover_check``.
+
+    Parameters
+    ----------
+    worst: npt.NDArray[np.floating]
+        The worst cases, as in ``cover_check``.
+    gains: npt.NDArray[np.floating]
+        The gains, as in ``cover_check``.
+    rows: Sequence[int]
+        The rows of the picked alternatives, in the order of the picks.
+
+    Returns
+    -------
+    list[int]
+        The kept rows, in the order of ``rows``.
+
+    Examples
+    --------
+    >>> prune_cover(np.array([-1.0, -1.0]), np.array([[2.0, 0.0], [0.0, 2.0], [1.5, 1.5]]), [0, 1, 2])
+    [0, 1]
+
+    """
+    worst_values = np.asarray(worst, dtype=np.float64)
+    gain_rows = np.asarray(gains, dtype=np.float64)
+    _check_cover_numbers(worst_values, gain_rows)
+    return _kernels.prune_cover(worst_values, gain_rows, list(rows))
 
 
 @attrs.frozen
