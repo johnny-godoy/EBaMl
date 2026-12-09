@@ -15,7 +15,7 @@ import attrs
 import numpy as np
 import numpy.typing as npt
 
-from ebaml.core.kernels import CoverCheck, cover_check
+from ebaml.core.kernels import CoverCheck, cover_check, prune_cover
 from ebaml.local.minimality import MinimalityStatus
 
 # A solver cannot test a strict ">", so it asks each margin to reach this share of the size of the numbers of the
@@ -137,7 +137,8 @@ class CoveringProblem:
 
         The sum of each margin runs in the order of ``choices``, so the same choices give the same floats every time.
         A certified check gives the sign of the exact sum of each margin (``rust_cover_check_certified`` in
-        ``proofs/papers/local-explanations/paper.typ``).
+        ``proofs/papers/local-explanations/paper.typ``). ``_rows`` raises ``IndexError`` for a choice that names a group
+        or an alternative that the problem does not have.
 
         Parameters
         ----------
@@ -148,6 +149,42 @@ class CoveringProblem:
         -------
         CoverCheck
             The margins, whether each one is above zero, and the flag of the certificate.
+
+
+        """
+        return cover_check(np.asarray(self.worst, dtype=np.float64), self._gain_rows, self._rows(choices))
+
+    def prune(self, choices: Sequence[Choice]) -> list[Choice]:
+        """Remove the picks that the set does not need, from the last pick to the first, with kernel K8.
+
+        The result passes the check of kernel K7 if ``choices`` passes it. When every gain of the picks is at least
+        zero, no pick of the result can be removed (``rust_prune_cover_minimal`` in
+        ``proofs/papers/local-explanations/paper.typ``). A choice outside the problem raises ``IndexError``, as in
+        ``check``.
+
+        Parameters
+        ----------
+        choices: Sequence[Choice]
+            The picked alternatives, at most one for each group.
+
+        Returns
+        -------
+        list[Choice]
+            The kept picks, in the order of ``choices``.
+
+
+        """
+        by_row = dict(zip(self._rows(choices), choices, strict=True))
+        kept = prune_cover(np.asarray(self.worst, dtype=np.float64), self._gain_rows, list(by_row))
+        return [by_row[row] for row in kept]
+
+    def _rows(self, choices: Sequence[Choice]) -> list[int]:
+        """Return the row of each choice in the array of the gains.
+
+        Returns
+        -------
+        list[int]
+            One row for each choice, in order.
 
         Raises
         ------
@@ -161,7 +198,7 @@ class CoveringProblem:
                 msg = f"Group {choice.group} has no alternative {choice.alternative}."
                 raise IndexError(msg)
             rows.append(self._row_starts[choice.group] + choice.alternative)
-        return cover_check(np.asarray(self.worst, dtype=np.float64), self._gain_rows, rows)
+        return rows
 
     def margins(self, choices: Sequence[Choice]) -> list[float]:
         """Return each margin when the chosen alternatives are picked, from kernel K7 (``check``).

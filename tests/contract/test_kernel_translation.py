@@ -25,6 +25,7 @@ CALLED = frozenset({
     "gain_table",
     "group_starts",
     "margin_view",
+    "prune_cover",
     "robust_scores",
     "smallest_margin",
     "threshold_search",

@@ -122,3 +122,14 @@ def test_a_weighted_cover_whose_margin_is_inside_the_error_bound_is_a_float_near
     problem = CoveringProblem([-1.0], [[[1.0 + 2.0**-52]]], max_changes=1)
     cover = make_weighted_cover(problem, [Choice(0, 0)], proved=True)
     assert cover.minimality is MinimalityStatus.FLOAT_NEAR_TIE
+
+
+def test_the_removal_pass_returns_the_kept_choices_in_their_order() -> None:
+    problem = CoveringProblem([-1.0, -1.0], [[[2.0, 0.0], [0.5, 0.5]], [[0.0, 2.0]], [[1.5, 1.5]]])
+    assert problem.prune([Choice(2, 0), Choice(0, 0), Choice(1, 0)]) == [Choice(2, 0)]
+    assert problem.prune([Choice(0, 0), Choice(1, 0), Choice(2, 0)]) == [Choice(0, 0), Choice(1, 0)]
+
+
+def test_the_removal_pass_rejects_an_alternative_that_its_group_does_not_have() -> None:
+    with pytest.raises(IndexError, match="Group 1 has no alternative 3"):
+        CoveringProblem([-1.0], [[[2.0]], [[1.0]]]).prune([Choice(1, 3)])
