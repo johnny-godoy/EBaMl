@@ -90,6 +90,9 @@ term per feature.
   `cover_check` (kernel K7). It adds the gains of the picks to the worst case of each margin, in the order of the
   picks. A Lean proof shows that a certified check gives the sign of the exact sum of each margin. If the check of
   the returned set is not certified, the set has the status `FLOAT_NEAR_TIE`.
+- **The removal pass.** `GreedyCover` removes each pick that its set does not need with the Rust function
+  `prune_cover` (kernel K8), from the last pick to the first. A Lean proof shows that the result is a sublist of the
+  picks that passes the check of kernel K7. If each gain is at least zero, no pick of the result can be removed.
 
 Both claims of the first two items come from one abstract result. Sort numbers from the largest to the smallest, and add them until the sum
 passes a threshold. The number of terms that this takes is the smallest number of terms of any set that passes the
@@ -99,9 +102,11 @@ the *gains*.
 ## What is not proved
 
 - Floating point, except the robust scores, the sort, the threshold search, the gain table, the alternatives, the
-  view of a margin and the check of a cover. The other claims work over the real numbers. The covering solvers read
+  view of a margin, the check of a cover and the removal pass. The other claims work over the real numbers. The covering solvers read
   the gains as floating-point numbers, and only the check of the set that they return has a proof. A rounding error
   can change the order of two nearly equal values.
+- The minimality of the removal pass when a gain is negative, as in the counterfactual of a target class. The result
+  is a sufficient sublist of the picks, but no proof shows that it is minimal.
 - A check of a cover that is not certified (`FLOAT_NEAR_TIE`). The set is the answer of the code, but no proof shows
   that every margin of the set is above zero.
 - An answer of the threshold search that is not certified (`FLOAT_NEAR_TIE`). If the search finds no answer and does
