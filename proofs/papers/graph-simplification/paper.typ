@@ -187,7 +187,7 @@ Core Lean defines `Float` through a logical model: an unpacked number with a sig
 of the value $plus.minus m dot 2^e$. The comparison of the model is lexicographic: the sign, then the exponent, then
 the mantissa. A canonical number has $m < 2^53$, $e >= -1074$, and $m >= 2^52$ unless $e = -1074$. The library
 lean-ieee754 @leanieee754 proves that the unpacked form of each finite `Float` is canonical, and it proves the bridge
-theorem below. This paper uses a vendored copy of 15 of its files.
+theorem below. This paper uses a vendored copy of 17 of its files.
 
 #theorem("subtraction (lean-ieee754)", [
   If $v(a) = x$, $v(b) = y$ and $|x - y|$ is less than the overflow threshold, then $v(a - b) = "rd"(x - y)$.
@@ -347,7 +347,8 @@ The proof does not cover the following points.
   `rust/binding`, PyO3 and the crate `numpy` pass the scores of the array without change.
 - *The bridge.* Theorem 3 comes from lean-ieee754 @leanieee754, a library of one author that no journal has reviewed.
   Lean checks its proofs, and `Axioms.lean` checks that they use only the standard axioms. The copy has one local
-  change, which `proofs/vendor/lean-ieee754/README.md` describes.
+  change, which `proofs/vendor/lean-ieee754/README.md` describes. The vendored directory also holds one file of EBaMl,
+  `FP/Native/Division.lean`, with the division theorem `float_div_equiv`. This paper does not use it.
 
 = Computer check <sec-computer>
 
@@ -382,10 +383,10 @@ a table from each statement to its Lean name.
   inset: 5pt,
   [*Item*], [*Value*],
   [Repository], [`https://github.com/johnny-godoy/EBaMl`],
-  [Lean sources checked at commit], [`f76b6a9d8acb36c4f2be825d8a63de55f57cfe2a`],
+  [Lean sources checked at commit], [`3700aac8a7663c0ba90245d233cb74256a929d1c`],
   [Lean], [`leanprover/lean4:v4.35.0` (commit `eb6cafb7290e`)],
   [Mathlib], [tag `v4.35.0` (commit `56a005855ea17e0b0958f73ec801ae140b0a1679`)],
-  [lean-ieee754], [commit `529ed78d9b8cda5592e3cad3849ecfff52c7ece3`, 15 files vendored],
+  [lean-ieee754], [commit `529ed78d9b8cda5592e3cad3849ecfff52c7ece3`, 17 files vendored],
   [Aeneas], [fork `michaeljancsy/aeneas`, commit `5433b0974205f917f8393ea8c03d9683d9e464e3`, Lean library vendored],
   [Charon], [commit `de8736f7c995ac54dc490345cef9ea5143c06c62`, with Rust `nightly-2026-09-17`],
   [Typst], [`0.15.0`],
@@ -404,7 +405,7 @@ commit of this paper.
 # install elan, then restart the shell
 curl https://elan.lean-lang.org/elan-init.sh -sSf | sh
 git clone https://github.com/johnny-godoy/EBaMl && cd EBaMl
-git checkout f76b6a9d8acb36c4f2be825d8a63de55f57cfe2a
+git checkout 3700aac8a7663c0ba90245d233cb74256a929d1c
 cd proofs
 lake exe cache get        # download the compiled Mathlib
 lake build                # check every proof
@@ -434,6 +435,8 @@ EBaMlProofs.GraphSimplification.Model.rowsClose_real_iff_columns
 EBaMlProofs.GraphSimplification.Model.rowsClose_float_of_real
 EBaMlProofs.GraphSimplification.Model.rowsClose_float_bound
 EBaMlProofs.GraphSimplification.Model.float_groups
+FP.Native.float_div_equiv
+EBaMlProofs.GraphSimplification.FloatOrder.div_value
 EBaMlProofs.Kernels.GroupStarts.group_starts_spec
 EBaMlProofs.Kernels.GroupStarts.rust_float_groups
 ```
