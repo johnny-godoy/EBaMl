@@ -2133,7 +2133,7 @@ the versions, the expected output and a table from each statement to its Lean na
   inset: 5pt,
   [*Item*], [*Value*],
   [Repository], [`https://github.com/johnny-godoy/EBaMl`],
-  [Lean sources checked at commit], [`0d405ba65c4a0962bd72f38dea6c7a0ab887948c`],
+  [Lean sources checked at commit], [`ca4ce94b288551056735b8e15adc5972e53d2e53`],
   [Lean], [`leanprover/lean4:v4.35.0` (commit `eb6cafb7290e`)],
   [Mathlib], [tag `v4.35.0` (commit `56a005855ea17e0b0958f73ec801ae140b0a1679`)],
   [Aeneas], [fork `michaeljancsy/aeneas`, commit `5433b0974205f917f8393ea8c03d9683d9e464e3`, Lean library vendored],
@@ -2160,7 +2160,7 @@ the Rust statements. The Rust kernels are in `rust/kernels/src/lib.rs`. The func
 # install elan, then restart the shell
 curl https://elan.lean-lang.org/elan-init.sh -sSf | sh
 git clone https://github.com/johnny-godoy/EBaMl && cd EBaMl
-git checkout 0d405ba65c4a0962bd72f38dea6c7a0ab887948c
+git checkout ca4ce94b288551056735b8e15adc5972e53d2e53
 cd proofs
 lake exe cache get        # download the compiled Mathlib
 lake build                # check every proof
