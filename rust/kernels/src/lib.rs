@@ -674,6 +674,79 @@ pub fn prune_cover(worst: &[f64], gains: &[f64], margin_count: usize, choices: &
     kept
 }
 
+/// Whether the alternative of the row `row` has a gain above zero for some margin.
+pub fn row_useful(gains: &[f64], margin_count: usize, row: usize) -> bool {
+    let mut useful = false;
+    let mut margin = 0;
+    while margin < margin_count {
+        if !(gains[row * margin_count + margin] <= 0.0) {
+            useful = true;
+        }
+        margin += 1;
+    }
+    useful
+}
+
+/// Whether the row `stronger` dominates the row `weaker`: a gain at least as large for every margin, and a larger gain
+/// for some margin or a lower row.
+pub fn row_dominates(gains: &[f64], margin_count: usize, stronger: usize, weaker: usize) -> bool {
+    let mut at_least = true;
+    let mut larger = false;
+    let mut margin = 0;
+    while margin < margin_count {
+        let strong = gains[stronger * margin_count + margin];
+        let weak = gains[weaker * margin_count + margin];
+        if !(weak <= strong) {
+            at_least = false;
+        }
+        if !(strong <= weak) {
+            larger = true;
+        }
+        margin += 1;
+    }
+    at_least && (stronger < weaker || larger)
+}
+
+/// Whether the reduction keeps the row `row` of the group of the rows from `start` to `stop`: the row is useful, and
+/// no useful row of the group dominates it.
+pub fn row_kept(gains: &[f64], margin_count: usize, start: usize, stop: usize, row: usize) -> bool {
+    let mut dominated = false;
+    let mut other = start;
+    while other < stop {
+        if row_useful(gains, margin_count, other) && row_dominates(gains, margin_count, other, row) {
+            dominated = true;
+        }
+        other += 1;
+    }
+    row_useful(gains, margin_count, row) && !dominated
+}
+
+/// The kept rows of the group of the rows from `start` to `stop`, appended to `kept`.
+pub fn kept_rows(gains: &[f64], margin_count: usize, start: usize, stop: usize, kept: Vec<usize>) -> Vec<usize> {
+    let mut rows = kept;
+    let mut row = start;
+    while row < stop {
+        if row_kept(gains, margin_count, start, stop, row) {
+            rows.push(row);
+        }
+        row += 1;
+    }
+    rows
+}
+
+/// Kernel K9: the reduction of a covering problem. The group `group` holds the rows from `bounds[group]` to
+/// `bounds[group + 1]`. The kernel returns the rows that are useful and that no useful row of their group dominates,
+/// in order. The tests use `<=` only, because the float bridge of the proofs decides `<=`.
+pub fn reduce_cover(gains: &[f64], margin_count: usize, bounds: &[usize]) -> Vec<usize> {
+    let mut kept = Vec::new();
+    let mut group = 0;
+    while group + 1 < bounds.len() {
+        kept = kept_rows(gains, margin_count, bounds[group], bounds[group + 1], kept);
+        group += 1;
+    }
+    kept
+}
+
 /// The choice of kernel K5 among the answers of K3 for the margins of a decision.
 pub struct MarginChoice {
     /// Whether some margin has an answer.
@@ -704,7 +777,7 @@ pub fn smallest_margin(found: &[bool], counts: &[usize], certified: &[bool], mar
 #[cfg(test)]
 mod tests {
     use super::{
-        alternative_gains, cover_check, cover_sufficient, gain_table, group_starts, margin_view, prune_cover, robust_scores, smallest_margin, sort_descending,
+        alternative_gains, cover_check, cover_sufficient, gain_table, group_starts, margin_view, prune_cover, reduce_cover, robust_scores, smallest_margin, sort_descending,
         threshold_search,
     };
 
@@ -988,5 +1061,20 @@ mod tests {
     fn a_margin_inside_the_tolerance_is_not_certified() {
         let check = cover_check(&[0.5], &[], 1, &[], 1.0, 0.0);
         assert!(check.sufficient && !check.certified);
+    }
+
+    #[test]
+    fn the_reduction_removes_the_rows_with_no_positive_gain_and_the_dominated_rows() {
+        // group 0: rows 0 to 2, one margin; group 1: row 3; group 2: row 4
+        let gains = [2.0, 1.0, 2.0, 0.0, -1.0];
+        assert_eq!(reduce_cover(&gains, 1, &[0, 3, 4, 5]), vec![0]);
+    }
+
+    #[test]
+    fn the_reduction_keeps_rows_that_no_row_of_their_own_group_dominates() {
+        // group 0: rows 0 and 1 trade off two margins; group 1: row 2 equals row 0
+        let gains = [2.0, 0.0, 0.0, 2.0, 2.0, 0.0];
+        assert_eq!(reduce_cover(&gains, 2, &[0, 2, 3]), vec![0, 1, 2]);
+        assert_eq!(reduce_cover(&gains, 2, &[]), Vec::<usize>::new());
     }
 }

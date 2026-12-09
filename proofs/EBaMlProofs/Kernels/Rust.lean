@@ -1001,8 +1001,187 @@ def prune_cover
   let position := Slice.len choices
   prune_cover_loop worst gains margin_count choices kept position
 
+/-- [ebaml_kernels::row_useful]: loop 0:
+    Source: 'rust/kernels/src/lib.rs', lines 681:4-686:5
+    Visibility: public -/
+@[rust_loop]
+def row_useful_loop
+  (gains : Slice Float) (margin_count : Std.Usize) (row : Std.Usize)
+  (useful : Bool) (margin : Std.Usize) :
+  Result Bool
+  := do
+  if margin < margin_count
+  then
+    let i ← row * margin_count
+    let i1 ← i + margin
+    let fl ← Slice.index_usize gains i1
+    let useful1 ← if fl <= (Float.ofBits 0)
+                    then ok useful
+                    else ok true
+    let margin1 ← margin + 1#usize
+    row_useful_loop gains margin_count row useful1 margin1
+  else ok useful
+partial_fixpoint
+
+/-- [ebaml_kernels::row_useful]:
+    Source: 'rust/kernels/src/lib.rs', lines 678:0-688:1
+    Visibility: public -/
+@[reducible]
+def row_useful
+  (gains : Slice Float) (margin_count : Std.Usize) (row : Std.Usize) :
+  Result Bool
+  := do
+  row_useful_loop gains margin_count row false 0#usize
+
+/-- [ebaml_kernels::row_dominates]: loop 0:
+    Source: 'rust/kernels/src/lib.rs', lines 696:4-706:5
+    Visibility: public -/
+@[rust_loop]
+def row_dominates_loop
+  (gains : Slice Float) (margin_count : Std.Usize) (stronger : Std.Usize)
+  (weaker : Std.Usize) (at_least : Bool) (larger : Bool) (margin : Std.Usize) :
+  Result (Bool × Bool)
+  := do
+  if margin < margin_count
+  then
+    let i ← stronger * margin_count
+    let i1 ← i + margin
+    let strong ← Slice.index_usize gains i1
+    let i2 ← weaker * margin_count
+    let i3 ← i2 + margin
+    let weak ← Slice.index_usize gains i3
+    let at_least1 ← if weak <= strong
+                      then ok at_least
+                      else ok false
+    let larger1 ← if strong <= weak
+                    then ok larger
+                    else ok true
+    let margin1 ← margin + 1#usize
+    row_dominates_loop gains margin_count stronger weaker at_least1 larger1
+      margin1
+  else ok (at_least, larger)
+partial_fixpoint
+
+/-- [ebaml_kernels::row_dominates]:
+    Source: 'rust/kernels/src/lib.rs', lines 692:0-708:1
+    Visibility: public -/
+def row_dominates
+  (gains : Slice Float) (margin_count : Std.Usize) (stronger : Std.Usize)
+  (weaker : Std.Usize) :
+  Result Bool
+  := do
+  let (at_least, larger) ←
+    row_dominates_loop gains margin_count stronger weaker true false 0#usize
+  if at_least
+  then if stronger < weaker
+       then ok true
+       else ok larger
+  else ok false
+
+/-- [ebaml_kernels::row_kept]: loop 0:
+    Source: 'rust/kernels/src/lib.rs', lines 1:0-720:5
+    Visibility: public -/
+@[rust_loop]
+def row_kept_loop
+  (gains : Slice Float) (margin_count : Std.Usize) (stop : Std.Usize)
+  (row : Std.Usize) (dominated : Bool) (other : Std.Usize) :
+  Result Bool
+  := do
+  if other < stop
+  then
+    let b ← row_useful gains margin_count other
+    let dominated1 ←
+      if b
+      then
+        do
+        let b1 ← row_dominates gains margin_count other row
+        if b1
+        then ok true
+        else ok dominated
+      else ok dominated
+    let other1 ← other + 1#usize
+    row_kept_loop gains margin_count stop row dominated1 other1
+  else ok dominated
+partial_fixpoint
+
+/-- [ebaml_kernels::row_kept]:
+    Source: 'rust/kernels/src/lib.rs', lines 712:0-722:1
+    Visibility: public -/
+def row_kept
+  (gains : Slice Float) (margin_count : Std.Usize) (start : Std.Usize)
+  (stop : Std.Usize) (row : Std.Usize) :
+  Result Bool
+  := do
+  let dominated ← row_kept_loop gains margin_count stop row false start
+  let b ← row_useful gains margin_count row
+  if b
+  then ok (¬ dominated)
+  else ok false
+
+/-- [ebaml_kernels::kept_rows]: loop 0:
+    Source: 'rust/kernels/src/lib.rs', lines 728:4-733:5
+    Visibility: public -/
+@[rust_loop]
+def kept_rows_loop
+  (gains : Slice Float) (margin_count : Std.Usize) (start : Std.Usize)
+  (stop : Std.Usize) (rows : alloc.vec.Vec Std.Usize) (row : Std.Usize) :
+  Result (alloc.vec.Vec Std.Usize)
+  := do
+  if row < stop
+  then
+    let b ← row_kept gains margin_count start stop row
+    let rows1 ← if b
+                  then alloc.vec.Vec.push rows row
+                  else ok rows
+    let row1 ← row + 1#usize
+    kept_rows_loop gains margin_count start stop rows1 row1
+  else ok rows
+partial_fixpoint
+
+/-- [ebaml_kernels::kept_rows]:
+    Source: 'rust/kernels/src/lib.rs', lines 725:0-735:1
+    Visibility: public -/
+@[reducible]
+def kept_rows
+  (gains : Slice Float) (margin_count : Std.Usize) (start : Std.Usize)
+  (stop : Std.Usize) (kept : alloc.vec.Vec Std.Usize) :
+  Result (alloc.vec.Vec Std.Usize)
+  := do
+  kept_rows_loop gains margin_count start stop kept start
+
+/-- [ebaml_kernels::reduce_cover]: loop 0:
+    Source: 'rust/kernels/src/lib.rs', lines 743:4-746:5
+    Visibility: public -/
+@[rust_loop]
+def reduce_cover_loop
+  (gains : Slice Float) (margin_count : Std.Usize) (bounds : Slice Std.Usize)
+  (kept : alloc.vec.Vec Std.Usize) (group : Std.Usize) :
+  Result (alloc.vec.Vec Std.Usize)
+  := do
+  let i ← group + 1#usize
+  let i1 := Slice.len bounds
+  if i < i1
+  then
+    let i2 ← Slice.index_usize bounds group
+    let i3 ← Slice.index_usize bounds i
+    let kept1 ← kept_rows gains margin_count i2 i3 kept
+    reduce_cover_loop gains margin_count bounds kept1 i
+  else ok kept
+partial_fixpoint
+
+/-- [ebaml_kernels::reduce_cover]:
+    Source: 'rust/kernels/src/lib.rs', lines 740:0-748:1
+    Visibility: public -/
+@[reducible]
+def reduce_cover
+  (gains : Slice Float) (margin_count : Std.Usize) (bounds : Slice Std.Usize) :
+  Result (alloc.vec.Vec Std.Usize)
+  := do
+  reduce_cover_loop gains margin_count bounds (alloc.vec.Vec.new Std.Usize)
+    0#usize
+
 /-- [ebaml_kernels::MarginChoice]
-    Source: 'rust/kernels/src/lib.rs', lines 678:0-685:1
+    Source: 'rust/kernels/src/lib.rs', lines 751:0-758:1
     Visibility: public -/
 structure MarginChoice where
   found : Bool
@@ -1010,7 +1189,7 @@ structure MarginChoice where
   certified : Bool
 
 /-- [ebaml_kernels::smallest_margin]: loop 0:
-    Source: 'rust/kernels/src/lib.rs', lines 1:0-700:5
+    Source: 'rust/kernels/src/lib.rs', lines 1:0-773:5
     Visibility: public -/
 @[rust_loop]
 def smallest_margin_loop
@@ -1044,7 +1223,7 @@ def smallest_margin_loop
 partial_fixpoint
 
 /-- [ebaml_kernels::smallest_margin]:
-    Source: 'rust/kernels/src/lib.rs', lines 690:0-702:1
+    Source: 'rust/kernels/src/lib.rs', lines 763:0-775:1
     Visibility: public -/
 def smallest_margin
   (found : Slice Bool) (counts : Slice Std.Usize) (certified : Slice Bool)
