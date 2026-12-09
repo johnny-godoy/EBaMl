@@ -1180,8 +1180,36 @@ def reduce_cover
   reduce_cover_loop gains margin_count bounds (alloc.vec.Vec.new Std.Usize)
     0#usize
 
+/-- [ebaml_kernels::cover_status]:
+    Source: 'rust/kernels/src/lib.rs', lines 752:0-762:1
+    Visibility: public -/
+def cover_status
+  (size : Std.Usize) (lower_bound : Std.Usize) (by_size : Bool) (proved : Bool)
+  (certified : Bool) :
+  Result Std.U8
+  := do
+  if certified
+  then
+    if by_size
+    then
+      if size <= lower_bound
+      then ok 0#u8
+      else if proved
+           then ok 1#u8
+           else ok 2#u8
+    else if proved
+         then ok 1#u8
+         else ok 2#u8
+  else ok 3#u8
+
+/-- [ebaml_kernels::cost_bound]:
+    Source: 'rust/kernels/src/lib.rs', lines 765:0-767:1
+    Visibility: public -/
+def cost_bound (count : Float) (cheapest : Float) : Result Float := do
+  ok (Float.mul count cheapest)
+
 /-- [ebaml_kernels::MarginChoice]
-    Source: 'rust/kernels/src/lib.rs', lines 751:0-758:1
+    Source: 'rust/kernels/src/lib.rs', lines 770:0-777:1
     Visibility: public -/
 structure MarginChoice where
   found : Bool
@@ -1189,7 +1217,7 @@ structure MarginChoice where
   certified : Bool
 
 /-- [ebaml_kernels::smallest_margin]: loop 0:
-    Source: 'rust/kernels/src/lib.rs', lines 1:0-773:5
+    Source: 'rust/kernels/src/lib.rs', lines 1:0-792:5
     Visibility: public -/
 @[rust_loop]
 def smallest_margin_loop
@@ -1223,7 +1251,7 @@ def smallest_margin_loop
 partial_fixpoint
 
 /-- [ebaml_kernels::smallest_margin]:
-    Source: 'rust/kernels/src/lib.rs', lines 763:0-775:1
+    Source: 'rust/kernels/src/lib.rs', lines 782:0-794:1
     Visibility: public -/
 def smallest_margin
   (found : Slice Bool) (counts : Slice Std.Usize) (certified : Slice Bool)

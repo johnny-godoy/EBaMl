@@ -9,3 +9,4 @@ import EBaMlKernels.MarginView
 import EBaMlKernels.CoverCheck
 import EBaMlKernels.CoverPrune
 import EBaMlKernels.CoverReduce
+import EBaMlKernels.CoverBounds
