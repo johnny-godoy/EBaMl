@@ -96,6 +96,11 @@ term per feature.
 - **The reduction.** `reduce_problem` removes the alternatives that no smallest set needs with the Rust function
   `reduce_cover` (kernel K9). A Lean proof shows that it keeps exactly the alternatives that the rules of Corollary 5
   keep, for the values of the gains. The comparisons of finite numbers are exact, so this claim needs no tolerance.
+- **The status and the bound of the cost.** The Rust function `cover_status` (kernel K10) gives the status of a cover.
+  A Lean proof shows that a set has the status of a smallest set only if its check is certified, and either the solver
+  proved the optimum or the size equals the lower bound. The Rust function `cost_bound` multiplies the number of
+  changes by the cheapest cost. A Lean proof shows that the result is within one rounding of the exact product, and
+  that it is exact when every change costs 1.
 
 Both claims of the first two items come from one abstract result. Sort numbers from the largest to the smallest, and add them until the sum
 passes a threshold. The number of terms that this takes is the smallest number of terms of any set that passes the
@@ -105,9 +110,9 @@ the *gains*.
 ## What is not proved
 
 - Floating point, except the robust scores, the sort, the threshold search, the gain table, the alternatives, the
-  view of a margin, the check of a cover, the removal pass and the reduction. The other claims work over the real
-  numbers. The covering solvers read the gains as floating-point numbers, and only the check of the set that they
-  return has a proof. A rounding error can change the order of two nearly equal values.
+  view of a margin, the check of a cover, the removal pass, the reduction, the status and the bound of the cost. The
+  other claims work over the real numbers. The covering solvers read the gains as floating-point numbers, and only the
+  check of the set that they return has a proof. A rounding error can change the order of two nearly equal values.
 - The minimality of the removal pass when a gain is negative, as in the counterfactual of a target class. The result
   is a sufficient sublist of the picks, but no proof shows that it is minimal.
 - A check of a cover that is not certified (`FLOAT_NEAR_TIE`). The set is the answer of the code, but no proof shows
