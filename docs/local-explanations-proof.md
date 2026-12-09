@@ -101,6 +101,11 @@ term per feature.
   proved the optimum or the size equals the lower bound. The Rust function `cost_bound` multiplies the number of
   changes by the cheapest cost. A Lean proof shows that the result is within one rounding of the exact product, and
   that it is exact when every change costs 1.
+- **The linear model of the solvers.** `build_model` divides each margin by the size of its numbers. The Rust
+  functions `scaled_rows` and `scaled_needs` (kernel K11) compute the coefficients and the right sides, and `picked`
+  reads the set from the values of the solver. A Lean proof shows that the division keeps the set of solutions, that
+  each coefficient is within the noise level plus one rounding of the exact quotient, and that the picks are the
+  values above the threshold.
 
 Both claims of the first two items come from one abstract result. Sort numbers from the largest to the smallest, and add them until the sum
 passes a threshold. The number of terms that this takes is the smallest number of terms of any set that passes the
@@ -110,9 +115,9 @@ the *gains*.
 ## What is not proved
 
 - Floating point, except the robust scores, the sort, the threshold search, the gain table, the alternatives, the
-  view of a margin, the check of a cover, the removal pass, the reduction, the status and the bound of the cost. The
-  other claims work over the real numbers. The covering solvers read the gains as floating-point numbers, and only the
-  check of the set that they return has a proof. A rounding error can change the order of two nearly equal values.
+  view of a margin, the check of a cover, the removal pass, the reduction, the status and the bound of the cost, and
+  the linear model of the solvers. The other claims work over the real numbers. The covering solvers themselves have
+  no proof: the code checks the set that they return with kernel K7. A rounding error can change the order of two nearly equal values.
 - The minimality of the removal pass when a gain is negative, as in the counterfactual of a target class. The result
   is a sufficient sublist of the picks, but no proof shows that it is minimal.
 - A check of a cover that is not certified (`FLOAT_NEAR_TIE`). The set is the answer of the code, but no proof shows

@@ -2029,6 +2029,77 @@ limits name it.
   [$n$, $c$], [`count`, `cheapest`], [`cover.lower_bound`, the cheapest cost; or the bound, `limits.unit`],
 ))
 
+== The linear model <sec-mip-encoding>
+
+The function `build_model` of `covering_backend.py` writes the problem of @sec-solvers as a linear model for the
+solvers. It divides each margin $k$ by a positive scale $s_k$, the size of the numbers of the margin, so that the
+number $epsilon$ is relative. Kernel K11 computes the numbers of the model: the Rust function `scaled_rows` writes the
+coefficients, `scaled_needs` writes the right sides, and `picked` reads the set from the values that a solver returns.
+The code calls them through `ebaml.core.model_kernels`.
+
+#definition("the linear model", [
+  Let $g_(c, k)$ be the gain of the choice $c$ for the margin $k$, $w_k$ the worst case of the margin, $s_k$ its scale,
+  $nu$ a noise level and $epsilon$ a number. The coefficient of $c$ for $k$ is $g_(c, k) \/ s_k$ if $nu <=
+  |g_(c, k) \/ s_k|$, and $0$ otherwise. The need of the margin $k$ is $epsilon - w_k \/ s_k$. The picks of the values
+  $x_0, dots, x_(n-1)$ with the threshold $t$ are, in order, the positions $i$ for which $x_i <= t$ fails.
+], lean: ("proofs/kernels/EBaMlKernels/MipEncoding.lean", "EBaMlKernels.MipEncoding.scaledCoefficient", "EBaMlKernels.MipEncoding.scaledRows", "EBaMlKernels.MipEncoding.scaledNeeds", "EBaMlKernels.MipEncoding.picked"))
+
+#theorem("the Rust linear model", [
+  (a) Let the slice of the gains hold one row of $M$ gains for each choice. If the slice is empty or $M > 0$, the
+  translation of `scaled_rows` does not fail, and it returns the coefficients of Definition 15 at `Float`, with the
+  scale $s_(i mod M)$ for the entry $i$. If the slice of the scales is at least as long as the slice of the worst
+  cases, the translation of `scaled_needs` returns the needs at `Float`. The translation of `picked` returns the picks
+  at `Float`. (b) If $s_k > 0$, then $epsilon - w_k \/ s_k <= sum_c g_(c, k) \/ s_k dot x_c$ if and only if
+  $epsilon s_k <= w_k + sum_c g_(c, k) x_c$. (c) Let the gains, the worst cases, the scales, $nu$ and $epsilon$ be
+  finite, with $s_k != 0$, and let each quotient $g \/ s$ be $0$ or at least $eta$ in size, and at most $2^(1000)$ in
+  size. Then each coefficient of the code is $"rd"(g \/ s)$, or $0$ when $|"rd"(g \/ s)| < nu$, and it is within
+  $nu + u |g \/ s| + eta \/ 2$ of $g \/ s$ if $nu >= 0$. Each need is $"rd"(epsilon - "rd"(w_k \/ s_k))$ when this
+  difference is below the overflow threshold. (d) If each coefficient of a row is within $beta$ of its exact value and
+  $0 <= x_c <= 1$ for each of the $n$ choices, the left side of the row moves by at most $n beta$. (e) On finite values,
+  the picks of the code are the positions whose real value is above the real threshold.
+], lean: ("EBaMlProofs/Kernels/MipEncodingError.lean", "Kernels.MipEncoding.scaled_rows_spec", "Kernels.MipEncodingError.coefficient_error", "Kernels.MipEncodingError.rust_picked_eq"))
+
+#proof[
+  #step(1, "1", [Each loop of the translation pushes one value for each entry. An induction on the number of entries
+    that are left shows that it returns the map of the Lean kernel over the positions. Each index is below the length
+    of its slice, because $i mod M < M$ and the slice of the scales is long enough. This gives (a).
+    (`scaled_coefficient_spec`, `scaled_rows_loop_spec`, `scaled_rows_spec`, `scaled_needs_loop_spec`,
+    `scaled_needs_spec`, `picked_loop_spec`, `picked_spec`)])
+  #step(1, "2", [The sum of the quotients is the quotient of the sum, and a division by $s_k > 0$ keeps the order.
+    This gives (b). (`scaled_margin_iff`)])
+  #step(1, "3", [The division of two finite `Float` values is the rounded real quotient under the hypotheses of (c)
+    (`div_value`, from `FP.Native.float_div_equiv`). The size of the quotient and the comparison with $nu$ agree with
+    the real values (`agrees_magnitude`, `le_iff_of_agrees`). One rounding moves the quotient by at most $u |g \/ s| +
+    eta \/ 2$, and a coefficient set to $0$ moves it by less than $nu$ plus that rounding. The need is one more
+    rounding of a difference. This gives (c). (`agrees_quotient`, `coefficient_value`, `coefficient_error`,
+    `rust_scaled_rows_value`, `rust_scaled_needs_value`)])
+  #step(1, "4", [The change of the left side is a sum of $n$ terms, each the error of one coefficient times $x_c$, so each
+    is at most $beta$ in size, because $0 <= x_c <= 1$. This gives (d). (`row_close`)])
+  #step(1, "5", qed[On finite values, the test $x <= t$ of `Float` decides the order of the real values
+    (`float_le_iff`, `rust_picked_eq`)])
+]
+
+The function `scaled_rows` of `ebaml.core.model_kernels` rejects a gain or a scale that is not zero and is outside
+$2^(-500)$ to $2^(500)$ in size, and a scale that is not positive. Then each quotient that is not zero is between
+$2^(-1000)$ and $2^(1000)$ in size, so the hypotheses of (c) hold, but Lean does not check this step. The code takes
+$nu = 10^(-12)$, and each coefficient is at most about $1$ in size, because the scale is the size of the numbers of the
+margin. So by (c) and (d), each row of the model differs from the scaled margin of @sec-solvers by at most about
+$n (10^(-12) + 2^(-53))$. For fewer than about $10^6$ choices, this is below `MARGIN_EPSILON` $= 10^(-6)$. The model is
+only the question to the solver: the code checks the set that the solver returns with kernel K7 on the gains of the
+code (Theorem 27), so an error of the model can lose a set but cannot make a wrong set certified.
+
+#block(breakable: false, table(
+  columns: (auto, 1fr, 1fr),
+  stroke: 0.4pt + luma(160),
+  inset: 5pt,
+  [*Symbol*], [*Lean*], [*Code*],
+  [the coefficients], [`scaledRows`], [`scaled_rows` (Rust); `CoveringModel.margin_rows`],
+  [the needs], [`scaledNeeds`], [`scaled_needs` (Rust); `CoveringModel.margin_needs`],
+  [the picks], [`picked`], [`picked` (Rust); `solve` of `ortools_backend.py`],
+  [$s_k$, $w_k$], [`scales`, `worst`], [`CoveringProblem.scales`, `CoveringProblem.worst`],
+  [$nu$, $t$], [`noise`, `threshold`], [`_NOISE`, `_PICKED`],
+))
+
 = Limits <sec-limits>
 
 The proof does not cover the following points.
@@ -2036,12 +2107,17 @@ The proof does not cover the following points.
 - *Floating point.* The proof works over the real numbers, except the robust scores of @sec-float, the sort of
   @sec-sort, the threshold search of @sec-threshold, the gain table of @sec-gain-table, the alternatives of
   @sec-alternatives, the view of a margin of @sec-margin-view, the check of a cover of @sec-cover-check, the removal
-  pass of @sec-cover-prune, the reduction of @sec-cover-reduce and the status and the bound of @sec-cover-bounds. Theorem 16 (b) needs finite keys. For a key that is infinite or a NaN, the proof states only (a). The other searches of the code
+  pass of @sec-cover-prune, the reduction of @sec-cover-reduce, the status and the bound of @sec-cover-bounds and the
+  linear model of @sec-mip-encoding. Theorem 16 (b) needs finite keys. For a key that is infinite or a NaN, the proof states only (a). The other searches of the code
   use 64-bit floating point with no proof. A rounding error can change the order of two nearly equal values. The check
   of the set that a solver returns is certified, or the set has the status `FLOAT_NEAR_TIE`.
 - *The bound of the cost.* Theorem 30 (d) needs an exact product $n c$. With costs that are not $1$, the bound of
   the code is the product rounded once, and it can be larger than the exact bound by one rounding. The cost of the
   plan itself is a sum in Python with no proof.
+- *The hypotheses of the linear model.* Theorem 31 (c) assumes that each quotient fits between the smallest subnormal
+  number and $2^(1000)$ in size. The range check of `ebaml.core.model_kernels` makes this hold, but Lean does not check
+  the step. The bound of a row, $n (nu + u + eta \/ 2)$, is below `MARGIN_EPSILON` only for fewer than about $10^6$
+  choices. Lean does not prove that a solver finds a set when one exists in the rounded model.
 - *The removal pass with negative gains.* Theorem 28 (c) needs gains at least zero. For the counterfactual of a target
   class, a pick of the result of the greedy can be one that the set does not need.
 - *The hypotheses of the check of a cover.* Theorem 27 (b) and Theorem 28 (c) assume that the largest size $L$ of the
@@ -2189,7 +2265,7 @@ the versions, the expected output and a table from each statement to its Lean na
   inset: 5pt,
   [*Item*], [*Value*],
   [Repository], [`https://github.com/johnny-godoy/EBaMl`],
-  [Lean sources checked at commit], [`a7f968151fd1b62ce2ddd5cfd5bda92ea8b096fc`],
+  [Lean sources checked at commit], [`d4ea40d9dc4e94695d6c6467a52336e1260261d6`],
   [Lean], [`leanprover/lean4:v4.35.0` (commit `eb6cafb7290e`)],
   [Mathlib], [tag `v4.35.0` (commit `56a005855ea17e0b0958f73ec801ae140b0a1679`)],
   [Aeneas], [fork `michaeljancsy/aeneas`, commit `5433b0974205f917f8393ea8c03d9683d9e464e3`, Lean library vendored],
@@ -2216,7 +2292,7 @@ the Rust statements. The Rust kernels are in `rust/kernels/src/lib.rs`. The func
 # install elan, then restart the shell
 curl https://elan.lean-lang.org/elan-init.sh -sSf | sh
 git clone https://github.com/johnny-godoy/EBaMl && cd EBaMl
-git checkout a7f968151fd1b62ce2ddd5cfd5bda92ea8b096fc
+git checkout d4ea40d9dc4e94695d6c6467a52336e1260261d6
 cd proofs
 lake exe cache get        # download the compiled Mathlib
 lake build                # check every proof
@@ -2293,48 +2369,57 @@ info: EBaMlProofs/LocalExplanations/Axioms.lean:74:0: 'EBaMlProofs.LocalExplanat
 info: EBaMlProofs/LocalExplanations/Axioms.lean:75:0: 'EBaMlProofs.LocalExplanations.RobustScores.robustScore_float_mixed_error' depends on axioms: [propext, Classical.choice, Quot.sound]
 ```
 
-The file `Kernels/Axioms.lean` prints these lines for the Rust statements of @sec-float to @sec-margin-view, after
+The file `Kernels/Axioms.lean` prints these lines for the Rust statements of @sec-float to @sec-mip-encoding, after
 two lines for the graph simplification paper:
 
 ```text
-info: EBaMlProofs/Kernels/Axioms.lean:26:0: 'EBaMlProofs.Kernels.RobustScores.robust_scores_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:27:0: 'EBaMlProofs.Kernels.RobustScores.rust_robust_scores_error' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:28:0: 'EBaMlProofs.Kernels.StableSort.sort_descending_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:29:0: 'EBaMlProofs.Kernels.StableSort.sort_descending_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:30:0: 'EBaMlProofs.Kernels.FeatureValues.feature_values_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:31:0: 'EBaMlProofs.Kernels.ThresholdSearch.threshold_search_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:32:0: 'EBaMlProofs.Kernels.ThresholdCertified.rust_change' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:33:0: 'EBaMlProofs.Kernels.ThresholdCertified.rust_no_change' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:34:0: 'EBaMlProofs.Kernels.ThresholdCertified.rust_sufficient' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:35:0: 'EBaMlProofs.Kernels.ThresholdCertified.rust_no_sufficient' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:36:0: 'EBaMlProofs.Kernels.ThresholdCertified.rust_minimum' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:37:0: 'EBaMlProofs.LocalExplanations.SeveralMargins.smallest_inside' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:38:0: 'EBaMlProofs.LocalExplanations.SeveralMargins.smallest_class' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:39:0: 'EBaMlProofs.Kernels.SmallestMargin.smallest_margin_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:40:0: 'EBaMlProofs.Kernels.GainTable.gain_table_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:41:0: 'EBaMlProofs.Kernels.GainTable.rust_gain_table_error' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:42:0: 'EBaMlProofs.Kernels.Alternatives.alternative_gains_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:43:0: 'EBaMlProofs.Kernels.AlternativesError.table_match' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:44:0: 'EBaMlProofs.Kernels.AlternativesError.rust_alternatives_error' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:45:0: 'EBaMlProofs.Kernels.MarginView.margin_view_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:46:0: 'EBaMlProofs.Kernels.MarginView.margin_view_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:47:0: 'EBaMlProofs.Kernels.MarginView.rust_margin_view_error' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:48:0: 'EBaMlProofs.Kernels.CoverCheck.cover_check_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:49:0: 'EBaMlProofs.Kernels.CoverCheckError.rounded_certified' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:50:0: 'EBaMlProofs.Kernels.CoverCheckError.rust_cover_check_certified' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:51:0: 'EBaMlProofs.Kernels.CoverPrune.prune_cover_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:52:0: 'EBaMlProofs.Kernels.CoverPruneMinimal.rounded_sufficient_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:53:0: 'EBaMlProofs.Kernels.CoverPruneMinimal.round_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:54:0: 'EBaMlProofs.Kernels.CoverPruneMinimal.rust_prune_cover_minimal' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:55:0: 'EBaMlProofs.Kernels.CoverReduce.reduce_cover_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:56:0: 'EBaMlProofs.Kernels.CoverReduceKept.reduceCover_eq_kept' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:57:0: 'EBaMlProofs.Kernels.CoverReduceKept.rust_reduce_cover_kept' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:58:0: 'EBaMlProofs.Kernels.CoverBounds.cover_status_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:59:0: 'EBaMlProofs.Kernels.CoverBounds.smallest_of_status' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:60:0: 'EBaMlProofs.Kernels.CoverBounds.cost_bound_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:61:0: 'EBaMlProofs.Kernels.CoverBounds.rust_cost_bound_error' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:62:0: 'EBaMlProofs.Kernels.CoverBounds.rust_cost_bound_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:63:0: 'EBaMlProofs.Kernels.CoverBounds.rust_cost_bound_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:27:0: 'EBaMlProofs.Kernels.RobustScores.robust_scores_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:28:0: 'EBaMlProofs.Kernels.RobustScores.rust_robust_scores_error' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:29:0: 'EBaMlProofs.Kernels.StableSort.sort_descending_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:30:0: 'EBaMlProofs.Kernels.StableSort.sort_descending_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:31:0: 'EBaMlProofs.Kernels.FeatureValues.feature_values_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:32:0: 'EBaMlProofs.Kernels.ThresholdSearch.threshold_search_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:33:0: 'EBaMlProofs.Kernels.ThresholdCertified.rust_change' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:34:0: 'EBaMlProofs.Kernels.ThresholdCertified.rust_no_change' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:35:0: 'EBaMlProofs.Kernels.ThresholdCertified.rust_sufficient' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:36:0: 'EBaMlProofs.Kernels.ThresholdCertified.rust_no_sufficient' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:37:0: 'EBaMlProofs.Kernels.ThresholdCertified.rust_minimum' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:38:0: 'EBaMlProofs.LocalExplanations.SeveralMargins.smallest_inside' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:39:0: 'EBaMlProofs.LocalExplanations.SeveralMargins.smallest_class' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:40:0: 'EBaMlProofs.Kernels.SmallestMargin.smallest_margin_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:41:0: 'EBaMlProofs.Kernels.GainTable.gain_table_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:42:0: 'EBaMlProofs.Kernels.GainTable.rust_gain_table_error' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:43:0: 'EBaMlProofs.Kernels.Alternatives.alternative_gains_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:44:0: 'EBaMlProofs.Kernels.AlternativesError.table_match' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:45:0: 'EBaMlProofs.Kernels.AlternativesError.rust_alternatives_error' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:46:0: 'EBaMlProofs.Kernels.MarginView.margin_view_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:47:0: 'EBaMlProofs.Kernels.MarginView.margin_view_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:48:0: 'EBaMlProofs.Kernels.MarginView.rust_margin_view_error' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:49:0: 'EBaMlProofs.Kernels.CoverCheck.cover_check_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:50:0: 'EBaMlProofs.Kernels.CoverCheckError.rounded_certified' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:51:0: 'EBaMlProofs.Kernels.CoverCheckError.rust_cover_check_certified' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:52:0: 'EBaMlProofs.Kernels.CoverPrune.prune_cover_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:53:0: 'EBaMlProofs.Kernels.CoverPruneMinimal.rounded_sufficient_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:54:0: 'EBaMlProofs.Kernels.CoverPruneMinimal.round_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:55:0: 'EBaMlProofs.Kernels.CoverPruneMinimal.rust_prune_cover_minimal' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:56:0: 'EBaMlProofs.Kernels.CoverReduce.reduce_cover_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:57:0: 'EBaMlProofs.Kernels.CoverReduceKept.reduceCover_eq_kept' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:58:0: 'EBaMlProofs.Kernels.CoverReduceKept.rust_reduce_cover_kept' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:59:0: 'EBaMlProofs.Kernels.CoverBounds.cover_status_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:60:0: 'EBaMlProofs.Kernels.CoverBounds.smallest_of_status' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:61:0: 'EBaMlProofs.Kernels.CoverBounds.cost_bound_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:62:0: 'EBaMlProofs.Kernels.CoverBounds.rust_cost_bound_error' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:63:0: 'EBaMlProofs.Kernels.CoverBounds.rust_cost_bound_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:64:0: 'EBaMlProofs.Kernels.CoverBounds.rust_cost_bound_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:65:0: 'EBaMlProofs.Kernels.MipEncoding.scaled_rows_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:66:0: 'EBaMlProofs.Kernels.MipEncoding.scaled_needs_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:67:0: 'EBaMlProofs.Kernels.MipEncoding.picked_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:68:0: 'EBaMlProofs.Kernels.MipEncodingError.scaled_margin_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:69:0: 'EBaMlProofs.Kernels.MipEncodingError.row_close' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:70:0: 'EBaMlProofs.Kernels.MipEncodingError.coefficient_error' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:71:0: 'EBaMlProofs.Kernels.MipEncodingError.rust_scaled_rows_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:72:0: 'EBaMlProofs.Kernels.MipEncodingError.rust_scaled_needs_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:73:0: 'EBaMlProofs.Kernels.MipEncodingError.rust_picked_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
 ```
 
 The build may print warnings that Mathlib modules are "designed for use with the module system". These warnings
@@ -2383,6 +2468,9 @@ stands for a Lean namespace:
 - `KCK.` stands for `EBaMlProofs.Kernels.CoverReduceKept.`, in `proofs/EBaMlProofs/Kernels/`
 - `ECB.` stands for `EBaMlKernels.CoverBounds.`, in `proofs/kernels/EBaMlKernels/`
 - `KCB.` stands for `EBaMlProofs.Kernels.CoverBounds.`, in `proofs/EBaMlProofs/Kernels/`
+- `EME.` stands for `EBaMlKernels.MipEncoding.`, in `proofs/kernels/EBaMlKernels/`
+- `KME.` stands for `EBaMlProofs.Kernels.MipEncoding.`, in `proofs/EBaMlProofs/Kernels/`
+- `KMX.` stands for `EBaMlProofs.Kernels.MipEncodingError.`, in `proofs/EBaMlProofs/Kernels/`
 
 #table(
   columns: (8em, 1fr, auto),
@@ -2551,4 +2639,12 @@ stands for a Lean namespace:
   [Theorem 30], [`KCB.cover_status_spec`, `KCB.cost_bound_spec`, `KCB.certified_of_status`,
     `KCB.at_lower_bound_of_status`, `KCB.smallest_of_status`, `KCB.rust_cost_bound_error`, `KCB.rust_cost_bound_exact`,
     `KCB.rust_cost_bound_one`], [`Kernels/CoverBounds.lean`],
+  [Definition 15 (the linear model)], [`EME.scaledCoefficient`, `EME.scaledRows`, `EME.scaledNeeds`, `EME.picked`],
+    [`MipEncoding.lean`],
+  [Theorem 31 (a)], [`KME.scaled_coefficient_spec`, `KME.scaled_rows_loop_spec`, `KME.scaled_rows_spec`,
+    `KME.scaled_needs_loop_spec`, `KME.scaled_needs_spec`, `KME.picked_loop_spec`, `KME.picked_spec`],
+    [`Kernels/MipEncoding.lean`],
+  [Theorem 31 (b), (d)], [`KMX.scaled_margin_iff`, `KMX.row_close`], [`Kernels/MipEncodingError.lean`],
+  [Theorem 31 (c), (e)], [`KMX.agrees_quotient`, `KMX.coefficient_value`, `KMX.coefficient_error`,
+    `KMX.rust_scaled_rows_value`, `KMX.rust_scaled_needs_value`, `KMX.rust_picked_eq`], [`Kernels/MipEncodingError.lean`],
 )
