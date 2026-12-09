@@ -576,6 +576,79 @@ def reduce_cover(gains: npt.NDArray[np.floating], bounds: Sequence[int]) -> list
     return _kernels.reduce_cover(gain_rows, list(bounds))
 
 
+def cover_status(size: int, lower_bound: int, *, by_size: bool, proved: bool, certified: bool) -> int:
+    """Run kernel K10: the status of the set that a search of a covering problem returns.
+
+    The theorem ``smallest_of_status`` of the paper of the local explanations proves that the code ``0`` gives the
+    fewest changes when every sufficient set has at least ``lower_bound`` picks.
+
+    Parameters
+    ----------
+    size: int
+        The number of picks of the set.
+    lower_bound: int
+        The number of picks that every sufficient set needs.
+    by_size: bool
+        True for a search of the smallest set, False for a search of the cheapest set.
+    proved: bool
+        True if the solver proved the set.
+    certified: bool
+        True if kernel K7 certified the check of the set.
+
+    Returns
+    -------
+    int
+        ``0`` at the lower bound, ``1`` proved by the solver, ``2`` with no proof, ``3`` if the check is not certified.
+
+    Examples
+    --------
+    >>> cover_status(2, 2, by_size=True, proved=False, certified=True)
+    0
+
+    """
+    return _kernels.cover_status(size, lower_bound, by_size=by_size, proved=proved, certified=certified)
+
+
+# The theorem `rust_cost_bound_error` reads a product at most 2^1000 in size.
+_LARGEST_FACTOR = 2.0**500
+
+
+def cost_bound(count: float, cheapest: float) -> float:
+    """Run kernel K10: a number of changes that every plan needs, times the cheapest cost of a change.
+
+    The theorem ``rust_cost_bound_error`` of the paper of the local explanations proves that the result is the exact
+    product rounded once, and ``rust_cost_bound_exact`` that it is at most the cost of every plan when the exact
+    product is a binary64 number, as it is for a cheapest cost of ``1``.
+
+    Parameters
+    ----------
+    count: float
+        The number of changes, or a cost.
+    cheapest: float
+        The cheapest cost of a change, or the cost of one change.
+
+    Returns
+    -------
+    float
+        The product.
+
+    Raises
+    ------
+    UnsupportedModelError
+        If a factor is not finite, is negative, or is larger than 2^500.
+
+    Examples
+    --------
+    >>> cost_bound(3.0, 0.5)
+    1.5
+
+    """
+    if not all(0 <= factor <= _LARGEST_FACTOR for factor in (count, cheapest)):
+        msg = "A cost and a number of changes must be finite, at least 0 and at most 2^500."
+        raise UnsupportedModelError(msg)
+    return _kernels.cost_bound(count, cheapest)
+
+
 @attrs.frozen
 class MarginChoice:
     """The answer of kernel K5: the margin with the fewest changes, and whether that choice is certified.
