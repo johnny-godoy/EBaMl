@@ -42,7 +42,7 @@ These facts were true when the plan was written. Check each one again before you
   | Axiom check | `proofs/EBaMlProofs/Kernels/Axioms.lean` |
   | PyO3 function, which reads NumPy arrays | `rust/binding/src/lib.rs` |
   | Type stub of the compiled module | `src/ebaml/core/_kernels.pyi` |
-  | Python wrapper, the one way to call a kernel | `src/ebaml/core/kernels.py` |
+  | Python wrapper, the one way to call a kernel | `src/ebaml/core/kernels.py` (searches), `src/ebaml/core/model_kernels.py` (the linear model) |
   | Contract test of the crossings (`CALLED`) | `tests/contract/test_kernel_translation.py` |
   | Paper: Theorem 9 and Corollary 1 | `proofs/papers/graph-simplification/paper.typ` |
 
@@ -84,7 +84,7 @@ The user fixed these points. Ask the user before you change one.
 - The kernels are Rust functions with Lean proofs through Charon and Aeneas. The Lean kernels in `proofs/kernels` are
   the specification, and they are not compiled into the package.
 - The binding is PyO3, built by maturin into one `abi3` module. Each kernel gets one `#[pyfunction]` in
-  `rust/binding`, and Python calls it only through `ebaml.core.kernels`.
+  `rust/binding`, and Python calls it only through `ebaml.core.kernels` or `ebaml.core.model_kernels`.
 - The migration is complete. Each covered Python function calls its kernel, and its Python arithmetic is deleted. No
   environment variable selects a Python fallback. The independent oracles in the tests (the exhaustive search of
   `tests/unit/ebaml/local/conftest.py`) stay, because they check the kernels from outside.
@@ -183,7 +183,8 @@ For each kernel of the table, in one pull request or a stack of small ones:
    in `proofs/EBaMlProofs.lean`. Run `cd proofs && lake build`.
 6. **Expose the kernel to Python.** Add a `#[pyfunction]` to `rust/binding/src/lib.rs` that reads NumPy arrays
    (`as_standard_layout` for any order of the array), checks the sizes that `<kernel>_spec` assumes, and calls the
-   kernel. Add its stub to `_kernels.pyi`, its wrapper to `ebaml.core.kernels`, and its name to `CALLED` of
+   kernel. Add its stub to `_kernels.pyi`, its wrapper to `ebaml.core.kernels` (or `ebaml.core.model_kernels` for the
+   linear model), and its name to `CALLED` of
    `tests/contract/test_kernel_translation.py`. The wrapper returns Python values or an attrs class (`types.md`).
 7. **Check against the Python function.** Run a differential check before you delete the Python function, so that you
    know what changed. The check is a throwaway script in your scratch directory. Do not commit it: once the Python
