@@ -662,6 +662,34 @@ class MarginChoice:
     certified: bool
 
 
+def exclude_bins(reachable: npt.NDArray[np.bool_], used: Sequence[int]) -> npt.NDArray[np.bool_]:
+    """Run kernel K12: the reachable bins of a feature after a plan of the diverse plans.
+
+    A bin stays reachable if it was reachable and the plan does not move the feature to it. The theorem
+    ``rust_exclude_bins_after`` of the recourse paper proves that the masks after each plan are the limits of its
+    Theorem 3, so the next plan uses no change of an earlier plan.
+
+    Parameters
+    ----------
+    reachable: npt.NDArray[np.bool_]
+        Whether each bin of the feature is reachable.
+    used: Sequence[int]
+        The bins that the changes of the plan move the feature to.
+
+    Returns
+    -------
+    npt.NDArray[np.bool_]
+        Whether each bin is reachable after the plan.
+
+    Examples
+    --------
+    >>> exclude_bins(np.array([True, False, True]), [2]).tolist()
+    [True, False, False]
+
+    """
+    return np.array(_kernels.exclude_bins(np.asarray(reachable, dtype=np.bool_).tolist(), list(used)), dtype=np.bool_)
+
+
 def smallest_margin(answers: Sequence[ThresholdAnswer]) -> MarginChoice:
     """Choose the margin of a decision whose answer of kernel K3 has the fewest changes, with kernel K5.
 
