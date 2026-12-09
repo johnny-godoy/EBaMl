@@ -102,6 +102,15 @@ def test_the_reduction_removes_the_alternatives_with_no_positive_gain() -> None:
     assert reduce_problem(CoveringProblem([-0.5, -0.5], [[[0.0, 0.0], [-1.0, 0.0]], [[2.0, -1.0]]])) == [[], [0]]
 
 
+def test_the_reduction_gives_each_group_its_own_positions_around_an_empty_group() -> None:
+    problem = CoveringProblem([-0.5], [[[1.0], [2.0]], [], [[0.0], [3.0]]])
+    assert reduce_problem(problem) == [[1], [], [1]]
+
+
+def test_the_reduction_of_a_problem_with_no_group_is_empty() -> None:
+    assert reduce_problem(CoveringProblem([-0.5], [])) == []
+
+
 def test_the_check_rejects_an_alternative_that_its_group_does_not_have() -> None:
     problem = CoveringProblem([-1.0], [[[2.0]], [[1.0]]])
     with pytest.raises(IndexError, match="Group 0 has no alternative 1"):

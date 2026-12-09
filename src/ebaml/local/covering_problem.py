@@ -9,13 +9,15 @@ Two facts need the smallest set of features that makes several margins positive 
 set and returns a ``Cover``. This module imports no solver library, so its code runs in a plain unit test.
 """
 
+import bisect
+import itertools
 from collections.abc import Sequence
 
 import attrs
 import numpy as np
 import numpy.typing as npt
 
-from ebaml.core.kernels import CoverCheck, cover_check, prune_cover
+from ebaml.core.kernels import CoverCheck, cover_check, prune_cover, reduce_cover
 from ebaml.local.minimality import MinimalityStatus
 
 # A solver cannot test a strict ">", so it asks each margin to reach this share of the size of the numbers of the
@@ -348,11 +350,12 @@ def reduce_problem(problem: CoveringProblem) -> list[list[int]]:
 
     - An alternative with no positive gain: a set without it has margins at least as large, and one pick fewer.
     - An alternative that another alternative of its own group dominates: the other one has a gain at least as large
-      for every margin. A set swaps one for the other, with the same size. Of two equal alternatives, the one with the
-      lower position stays.
+      for every margin, and a larger gain for some margin or a lower position. A set swaps one for the other, with the
+      same size. Of two equal alternatives, the one with the lower position stays.
 
     The rules do not compare alternatives of different groups. Two features with the same gains may both be needed,
-    so the removal of one of them can make every set insufficient.
+    so the removal of one of them can make every set insufficient. Kernel K9 (``ebaml.core.kernels.reduce_cover``)
+    applies the rules, and the theorem ``rust_reduce_cover_kept`` proves that it keeps the alternatives of Corollary 5.
 
     Parameters
     ----------
@@ -370,29 +373,12 @@ def reduce_problem(problem: CoveringProblem) -> list[list[int]]:
     [[0], [], []]
 
     """
-    kept: list[list[int]] = []
-    for alternatives in problem.groups:
-        useful = [index for index, gains in enumerate(alternatives) if any(gain > 0 for gain in gains)]
-        kept.append([
-            index
-            for index in useful
-            if not any(_dominates(alternatives[other], alternatives[index], other < index) for other in useful)
-        ])
+    bounds = [0, *itertools.accumulate(len(alternatives) for alternatives in problem.groups)]
+    kept: list[list[int]] = [[] for _ in problem.groups]
+    for row in reduce_cover(_rows_of_gains(problem.worst, problem.groups), bounds):
+        group = bisect.bisect_right(bounds, row) - 1
+        kept[group].append(row - bounds[group])
     return kept
-
-
-def _dominates(stronger: Sequence[float], weaker: Sequence[float], stronger_first: bool) -> bool:  # ruff: ignore[boolean-type-hint-positional-argument] -- a private predicate, called with the comparison of the positions
-    """Tell whether ``stronger`` makes ``weaker`` useless: a gain at least as large for every margin.
-
-    Returns
-    -------
-    bool
-        True if every gain of ``stronger`` is at least the gain of ``weaker``, and the two differ or ``stronger`` comes
-        first.
-
-    """
-    at_least = all(strong >= weak for strong, weak in zip(stronger, weaker, strict=True))
-    return at_least and (stronger_first or list(stronger) != list(weaker))
 
 
 def make_weighted_cover(problem: CoveringProblem, choices: Sequence[Choice], *, proved: bool) -> Cover:
