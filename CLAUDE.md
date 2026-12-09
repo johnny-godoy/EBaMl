@@ -9,7 +9,7 @@ OpenRouter's `openrouter/free`, which needs `OPENROUTER_API_KEY`.
 </project>
 
 <commands>
-Requirements: Python 3.12 or later (CI tests 3.12, 3.13, 3.14 and 3.15; the development environment uses `.python-version`), `uv`, the BAML toolchain 0.26 or later, and a Rust toolchain (`cargo`). `uv sync` builds the package with maturin: it compiles the Rust kernels of `rust/kernels` through the PyO3 crate `rust/binding` into the module `ebaml.core._kernels`, which only `ebaml.core.kernels` imports. elan is needed only for the proofs. `baml.toml` pins the toolchain to the `baml-bridge` version that `pyproject.toml` requires, because the wheel ships a generated `baml_sdk` (`scripts/release/toolchain_pin.py`). Put `~/.baml/bin` first on `PATH`,
+Requirements: Python 3.12 or later (CI tests 3.12, 3.13, 3.14 and 3.15; the development environment uses `.python-version`), `uv`, the BAML toolchain 0.26 or later, and a Rust toolchain (`cargo`). `uv sync` builds the package with maturin: it compiles the Rust kernels of `rust/kernels` through the PyO3 crate `rust/binding` into the module `ebaml.core._kernels`, which only `ebaml.core.kernels` and `ebaml.core.model_kernels` import. elan is needed only for the proofs. `baml.toml` pins the toolchain to the `baml-bridge` version that `pyproject.toml` requires, because the wheel ships a generated `baml_sdk` (`scripts/release/toolchain_pin.py`). Put `~/.baml/bin` first on `PATH`,
 because older `baml` versions lack `describe`.
 
 ```bash

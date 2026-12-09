@@ -371,6 +371,45 @@ fn cost_bound(count: f64, cheapest: f64) -> f64 {
     ebaml_kernels::cost_bound(count, cheapest)
 }
 
+/// Kernel K11: the coefficients of the linear model, one row for each margin. `gains` holds one row for each choice
+/// and one column for each margin, and `scales` holds the scale of each margin.
+#[pyfunction]
+fn scaled_rows(gains: PyReadonlyArray2<'_, f64>, scales: Vec<f64>, noise: f64) -> PyResult<Vec<Vec<f64>>> {
+    let gain_rows = gains.as_array();
+    let (choice_count, margin_count) = gain_rows.dim();
+    if scales.len() != margin_count {
+        return Err(pyo3::exceptions::PyValueError::new_err(format!(
+            "The kernel of the linear model needs one scale for each of the {} margins, but it got {} scales.",
+            margin_count,
+            scales.len()
+        )));
+    }
+    let values: Vec<f64> = gain_rows.as_standard_layout().iter().copied().collect();
+    let coefficients = ebaml_kernels::scaled_rows(&values, &scales, noise);
+    Ok((0..margin_count)
+        .map(|margin| (0..choice_count).map(|choice| coefficients[choice * margin_count + margin]).collect())
+        .collect())
+}
+
+/// Kernel K11: the least value of each scaled margin, `epsilon` minus the worst case divided by the scale.
+#[pyfunction]
+fn scaled_needs(worst: Vec<f64>, scales: Vec<f64>, epsilon: f64) -> PyResult<Vec<f64>> {
+    if scales.len() != worst.len() {
+        return Err(pyo3::exceptions::PyValueError::new_err(format!(
+            "The kernel of the linear model needs one scale for each of the {} margins, but it got {} scales.",
+            worst.len(),
+            scales.len()
+        )));
+    }
+    Ok(ebaml_kernels::scaled_needs(&worst, &scales, epsilon))
+}
+
+/// Kernel K11: the positions of the values of a solution that are above `threshold`.
+#[pyfunction]
+fn picked(values: Vec<f64>, threshold: f64) -> Vec<usize> {
+    ebaml_kernels::picked(&values, threshold)
+}
+
 #[pymodule]
 fn _kernels(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<Features>()?;
@@ -385,5 +424,8 @@ fn _kernels(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(reduce_cover, module)?)?;
     module.add_function(wrap_pyfunction!(cover_status, module)?)?;
     module.add_function(wrap_pyfunction!(cost_bound, module)?)?;
+    module.add_function(wrap_pyfunction!(scaled_rows, module)?)?;
+    module.add_function(wrap_pyfunction!(scaled_needs, module)?)?;
+    module.add_function(wrap_pyfunction!(picked, module)?)?;
     module.add_function(wrap_pyfunction!(smallest_margin, module)?)
 }

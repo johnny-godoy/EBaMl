@@ -2,6 +2,7 @@
 
 import pytest
 
+from ebaml.core.exceptions import UnsupportedModelError
 from ebaml.local.covering_backend import (
     CoveringModel,
     MipBackend,
@@ -24,6 +25,22 @@ def test_the_model_scales_each_margin_by_the_size_of_its_numbers() -> None:
     assert model.group_members == []
     assert model.max_picks is None
     assert model.integer
+
+
+def test_the_model_writes_zero_for_the_rounding_noise_of_a_gain_that_is_zero() -> None:
+    problem = CoveringProblem([-1.0], [[[2.8e-17]], [[1.0]]])
+    assert build_model(problem, [[0], [0]], epsilon=0.0).margin_rows == [[0.0, 1.0]]
+
+
+def test_the_model_of_a_problem_with_no_margin_has_no_row() -> None:
+    model = build_model(CoveringProblem([], [[[]], [[]]]), [[0], [0]], epsilon=0.0)
+    assert (model.margin_rows, model.margin_needs) == ([], [])
+
+
+def test_the_model_rejects_a_gain_outside_the_range_of_the_theorems_of_its_kernel() -> None:
+    problem = CoveringProblem([-1.0], [[[1e-200]], [[1.0]]])
+    with pytest.raises(UnsupportedModelError, match="2\\^-500"):
+        build_model(problem, [[0], [0]], epsilon=0.0)
 
 
 def test_the_model_offers_only_the_kept_alternatives_and_limits_a_group_to_one() -> None:
