@@ -35,7 +35,9 @@ any number of margins.
   (kernel K10) computes the product in floating point. A Lean proof shows that the result is within one rounding of
   the exact product, and that it is exact when every change costs 1.
 - **Diverse plans.** Each plan after the first uses no pair (feature, bin) of an earlier plan, as in the code of GAM
-  Coach. Each plan is valid, and the costs of the plans do not go down.
+  Coach. Each plan is valid, and the costs of the plans do not go down. The Rust function `exclude_bins` (kernel
+  K12) removes the bins of each plan from the reachable bins. A Lean proof shows that the reachable bins after each
+  plan are the limits of this statement.
 
 ## What is not proved
 
