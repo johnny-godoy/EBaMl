@@ -1208,8 +1208,114 @@ def cover_status
 def cost_bound (count : Float) (cheapest : Float) : Result Float := do
   ok (Float.mul count cheapest)
 
+/-- [ebaml_kernels::scaled_coefficient]:
+    Source: 'rust/kernels/src/lib.rs', lines 772:0-779:1
+    Visibility: public -/
+def scaled_coefficient
+  (gain : Float) (scale : Float) (noise : Float) : Result Float := do
+  let fl ← magnitude (Float.div gain scale)
+  if noise <= fl
+  then ok (Float.div gain scale)
+  else ok (Float.ofBits 0)
+
+/-- [ebaml_kernels::scaled_rows]: loop 0:
+    Source: 'rust/kernels/src/lib.rs', lines 787:4-790:5
+    Visibility: public -/
+@[rust_loop]
+def scaled_rows_loop
+  (gains : Slice Float) (scales : Slice Float) (noise : Float)
+  (margin_count : Std.Usize) (rows : alloc.vec.Vec Float) (index : Std.Usize) :
+  Result (alloc.vec.Vec Float)
+  := do
+  let i := Slice.len gains
+  if index < i
+  then
+    let fl ← Slice.index_usize gains index
+    let i1 ← index % margin_count
+    let fl1 ← Slice.index_usize scales i1
+    let fl2 ← scaled_coefficient fl fl1 noise
+    let rows1 ← alloc.vec.Vec.push rows fl2
+    let index1 ← index + 1#usize
+    scaled_rows_loop gains scales noise margin_count rows1 index1
+  else ok rows
+partial_fixpoint
+
+/-- [ebaml_kernels::scaled_rows]:
+    Source: 'rust/kernels/src/lib.rs', lines 783:0-792:1
+    Visibility: public -/
+def scaled_rows
+  (gains : Slice Float) (scales : Slice Float) (noise : Float) :
+  Result (alloc.vec.Vec Float)
+  := do
+  let margin_count := Slice.len scales
+  scaled_rows_loop gains scales noise margin_count (alloc.vec.Vec.new Float)
+    0#usize
+
+/-- [ebaml_kernels::scaled_needs]: loop 0:
+    Source: 'rust/kernels/src/lib.rs', lines 798:4-801:5
+    Visibility: public -/
+@[rust_loop]
+def scaled_needs_loop
+  (worst : Slice Float) (scales : Slice Float) (epsilon : Float)
+  (needs : alloc.vec.Vec Float) (margin : Std.Usize) :
+  Result (alloc.vec.Vec Float)
+  := do
+  let i := Slice.len worst
+  if margin < i
+  then
+    let fl ← Slice.index_usize worst margin
+    let fl1 ← Slice.index_usize scales margin
+    let needs1 ←
+      alloc.vec.Vec.push needs (Float.sub epsilon (Float.div fl fl1))
+    let margin1 ← margin + 1#usize
+    scaled_needs_loop worst scales epsilon needs1 margin1
+  else ok needs
+partial_fixpoint
+
+/-- [ebaml_kernels::scaled_needs]:
+    Source: 'rust/kernels/src/lib.rs', lines 795:0-803:1
+    Visibility: public -/
+@[reducible]
+def scaled_needs
+  (worst : Slice Float) (scales : Slice Float) (epsilon : Float) :
+  Result (alloc.vec.Vec Float)
+  := do
+  scaled_needs_loop worst scales epsilon (alloc.vec.Vec.new Float) 0#usize
+
+/-- [ebaml_kernels::picked]: loop 0:
+    Source: 'rust/kernels/src/lib.rs', lines 811:4-816:5
+    Visibility: public -/
+@[rust_loop]
+def picked_loop
+  (values : Slice Float) (threshold : Float) (picks : alloc.vec.Vec Std.Usize)
+  (index : Std.Usize) :
+  Result (alloc.vec.Vec Std.Usize)
+  := do
+  let i := Slice.len values
+  if index < i
+  then
+    let fl ← Slice.index_usize values index
+    let picks1 ←
+      if fl <= threshold
+      then ok picks
+      else alloc.vec.Vec.push picks index
+    let index1 ← index + 1#usize
+    picked_loop values threshold picks1 index1
+  else ok picks
+partial_fixpoint
+
+/-- [ebaml_kernels::picked]:
+    Source: 'rust/kernels/src/lib.rs', lines 808:0-818:1
+    Visibility: public -/
+@[reducible]
+def picked
+  (values : Slice Float) (threshold : Float) :
+  Result (alloc.vec.Vec Std.Usize)
+  := do
+  picked_loop values threshold (alloc.vec.Vec.new Std.Usize) 0#usize
+
 /-- [ebaml_kernels::MarginChoice]
-    Source: 'rust/kernels/src/lib.rs', lines 770:0-777:1
+    Source: 'rust/kernels/src/lib.rs', lines 821:0-828:1
     Visibility: public -/
 structure MarginChoice where
   found : Bool
@@ -1217,7 +1323,7 @@ structure MarginChoice where
   certified : Bool
 
 /-- [ebaml_kernels::smallest_margin]: loop 0:
-    Source: 'rust/kernels/src/lib.rs', lines 1:0-792:5
+    Source: 'rust/kernels/src/lib.rs', lines 1:0-843:5
     Visibility: public -/
 @[rust_loop]
 def smallest_margin_loop
@@ -1251,7 +1357,7 @@ def smallest_margin_loop
 partial_fixpoint
 
 /-- [ebaml_kernels::smallest_margin]:
-    Source: 'rust/kernels/src/lib.rs', lines 782:0-794:1
+    Source: 'rust/kernels/src/lib.rs', lines 833:0-845:1
     Visibility: public -/
 def smallest_margin
   (found : Slice Bool) (counts : Slice Std.Usize) (certified : Slice Bool)

@@ -766,6 +766,57 @@ pub fn cost_bound(count: f64, cheapest: f64) -> f64 {
     count * cheapest
 }
 
+/// Kernel K11: the coefficient of a gain in a row of the linear model, the gain divided by the scale of its margin. A
+/// coefficient whose size is below `noise` is rounding noise of a gain that is zero, so the kernel writes zero. The test
+/// uses `<=` only, because the float bridge of the proofs decides `<=`.
+pub fn scaled_coefficient(gain: f64, scale: f64, noise: f64) -> f64 {
+    let scaled = gain / scale;
+    if noise <= magnitude(scaled) {
+        scaled
+    } else {
+        0.0
+    }
+}
+
+/// Kernel K11: the coefficients of the linear model. The gain of choice `choice` at margin `margin` is
+/// `gains[choice * scales.len() + margin]`, and its coefficient has the same position in the result.
+pub fn scaled_rows(gains: &[f64], scales: &[f64], noise: f64) -> Vec<f64> {
+    let margin_count = scales.len();
+    let mut rows = Vec::new();
+    let mut index = 0;
+    while index < gains.len() {
+        rows.push(scaled_coefficient(gains[index], scales[index % margin_count], noise));
+        index += 1;
+    }
+    rows
+}
+
+/// Kernel K11: the least value of each scaled margin, `epsilon` minus the worst case divided by the scale.
+pub fn scaled_needs(worst: &[f64], scales: &[f64], epsilon: f64) -> Vec<f64> {
+    let mut needs = Vec::new();
+    let mut margin = 0;
+    while margin < worst.len() {
+        needs.push(epsilon - worst[margin] / scales[margin]);
+        margin += 1;
+    }
+    needs
+}
+
+/// Kernel K11: the positions of the variables of a solution whose value is above `threshold`, in order.
+// The negated test `!(a <= b)` is the order of the proofs, which decide `<=` only.
+#[allow(clippy::neg_cmp_op_on_partial_ord)]
+pub fn picked(values: &[f64], threshold: f64) -> Vec<usize> {
+    let mut picks = Vec::new();
+    let mut index = 0;
+    while index < values.len() {
+        if !(values[index] <= threshold) {
+            picks.push(index);
+        }
+        index += 1;
+    }
+    picks
+}
+
 /// The choice of kernel K5 among the answers of K3 for the margins of a decision.
 pub struct MarginChoice {
     /// Whether some margin has an answer.
@@ -796,7 +847,7 @@ pub fn smallest_margin(found: &[bool], counts: &[usize], certified: &[bool], mar
 #[cfg(test)]
 mod tests {
     use super::{
-        alternative_gains, cost_bound, cover_check, cover_status, cover_sufficient, gain_table, group_starts, margin_view, prune_cover, reduce_cover, robust_scores, smallest_margin, sort_descending,
+        alternative_gains, cost_bound, cover_check, cover_status, cover_sufficient, gain_table, group_starts, margin_view, picked, prune_cover, reduce_cover, robust_scores, scaled_needs, scaled_rows, smallest_margin, sort_descending,
         threshold_search,
     };
 
@@ -1108,5 +1159,21 @@ mod tests {
     #[test]
     fn the_bound_of_the_cost_multiplies_the_count_by_the_cheapest_cost() {
         assert_eq!(cost_bound(3.0, 0.5), 1.5);
+    }
+
+    #[test]
+    fn the_rows_of_the_model_divide_by_the_scale_and_drop_the_noise() {
+        assert_eq!(scaled_rows(&[1.0, -2.0, 1e-17, 4.0], &[2.0, 4.0], 1e-12), vec![0.5, -0.5, 0.0, 1.0]);
+        assert_eq!(scaled_rows(&[], &[], 1e-12), Vec::<f64>::new());
+    }
+
+    #[test]
+    fn the_needs_of_the_model_subtract_the_scaled_worst_case() {
+        assert_eq!(scaled_needs(&[-2.0, 1.0], &[4.0, 2.0], 0.25), vec![0.75, -0.25]);
+    }
+
+    #[test]
+    fn the_picks_of_a_solution_are_the_values_above_the_threshold() {
+        assert_eq!(picked(&[1.0, 0.0, 0.5, 0.9999], 0.5), vec![0, 3]);
     }
 }
