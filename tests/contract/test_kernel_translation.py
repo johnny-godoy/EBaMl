@@ -3,8 +3,9 @@
 A kernel crosses three boundaries. The crate ``rust/kernels`` defines it, and Charon and Aeneas translate it to
 ``proofs/EBaMlProofs/Kernels/Rust.lean``. A refinement theorem ``<kernel>_spec`` in ``proofs/EBaMlProofs/Kernels/``
 links the translation to the Lean kernel, and the axiom check prints its axioms. The crate ``rust/binding`` exposes the
-kernel to Python, and ``ebaml.core.kernels`` calls it. Each test reads both sides of one boundary from its source of
-truth. The workflow ``proofs.yml`` runs the translation again and checks that ``Rust.lean`` is the current one.
+kernel to Python, and ``ebaml.core.kernels`` or ``ebaml.core.model_kernels`` calls it. Each test reads both sides of
+one boundary from its source of truth. The workflow ``proofs.yml`` runs the translation again and checks that
+``Rust.lean`` is the current one.
 """
 
 import ast
@@ -17,7 +18,8 @@ BINDING_CRATE = ROOT / "rust" / "binding" / "src" / "lib.rs"
 PROOFS = ROOT / "proofs" / "EBaMlProofs" / "Kernels"
 TRANSLATION = PROOFS / "Rust.lean"
 STUB = ROOT / "src" / "ebaml" / "core" / "_kernels.pyi"
-BINDING = ROOT / "src" / "ebaml" / "core" / "kernels.py"
+# the Python modules that call the compiled module, one for the searches and one for the linear model
+BINDINGS = (ROOT / "src" / "ebaml" / "core" / "kernels.py", ROOT / "src" / "ebaml" / "core" / "model_kernels.py")
 # The kernels that Python calls. A new kernel needs a row here, so that a reviewer sees each new crossing.
 CALLED = frozenset({
     "alternative_gains",
@@ -27,9 +29,12 @@ CALLED = frozenset({
     "gain_table",
     "group_starts",
     "margin_view",
+    "picked",
     "prune_cover",
     "reduce_cover",
     "robust_scores",
+    "scaled_needs",
+    "scaled_rows",
     "smallest_margin",
     "threshold_search",
 })
@@ -112,4 +117,5 @@ def test_the_stub_types_each_function_of_the_binding() -> None:
 
 
 def test_the_python_binding_calls_only_the_functions_of_the_compiled_module() -> None:
-    assert _attribute_calls(BINDING, "_kernels") == CALLED | CONSTRUCTED
+    calls = set().union(*(_attribute_calls(binding, "_kernels") for binding in BINDINGS))
+    assert calls == CALLED | CONSTRUCTED

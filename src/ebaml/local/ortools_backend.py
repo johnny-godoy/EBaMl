@@ -14,6 +14,7 @@ import attrs
 from ortools.math_opt.python import mathopt
 from ortools.sat import sat_parameters_pb2
 
+from ebaml.core import model_kernels
 from ebaml.local.covering_backend import CoveringModel, ModelResult, ModelStatus, SolveSettings, Stop
 
 # The feasibility tolerance of the solvers, far below the ε of the models, so that a solution almost always passes the
@@ -183,9 +184,6 @@ class OrToolsBackend:
         if not result.has_primal_feasible_solution():
             return ModelResult(ModelStatus.NO_SOLUTION)
         values = result.variable_values()
-        picks = [
-            choice
-            for choice, variable in zip(model.choices, built.variables, strict=True)
-            if values[variable] > _PICKED
-        ]
+        positions = model_kernels.picked([values[variable] for variable in built.variables], _PICKED)
+        picks = [model.choices[position] for position in positions]
         return ModelResult(status, sorted(picks), result.objective_value())
