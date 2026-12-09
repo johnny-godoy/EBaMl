@@ -11,3 +11,4 @@ import EBaMlKernels.CoverPrune
 import EBaMlKernels.CoverReduce
 import EBaMlKernels.CoverBounds
 import EBaMlKernels.MipEncoding
+import EBaMlKernels.DiversePlans
