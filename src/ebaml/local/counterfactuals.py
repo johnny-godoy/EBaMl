@@ -433,7 +433,7 @@ def _cost_lower_bound(problem: CoveringProblem, cover: Cover) -> float:
     """Return a cost that no plan beats: the cost of an optimal plan, else the size bound times the cheapest pick.
 
     Every plan has at least ``cover.lower_bound`` picks, and each pick costs at least the cheapest alternative. Lemmas 4
-    and 5 of ``proofs/papers/recourse/paper.typ`` prove the bound.
+    and 5 of ``proofs/papers/recourse/paper.typ`` prove the bound. Kernel K10 computes the product, rounded once.
 
     Returns
     -------
@@ -444,7 +444,7 @@ def _cost_lower_bound(problem: CoveringProblem, cover: Cover) -> float:
     if cover.minimality.is_optimal:
         return problem.cost(cover.choices)
     cheapest = min((cost for costs in problem.costs for cost in costs), default=1.0) if problem.costs else 1.0
-    return cover.lower_bound * cheapest
+    return kernels.cost_bound(float(cover.lower_bound), cheapest)
 
 
 def _exclude(features: Sequence[Feature], plan: Counterfactual) -> list[Feature]:
@@ -499,7 +499,11 @@ def _one_plan(
         found = _cheapest_flip(features, frame, totals, _Search(options, limits))
     if found is None:
         return None
-    return attrs.evolve(found, cost=found.cost * limits.unit, cost_lower_bound=found.cost_lower_bound * limits.unit)
+    return attrs.evolve(
+        found,
+        cost=found.cost * limits.unit,
+        cost_lower_bound=kernels.cost_bound(found.cost_lower_bound, limits.unit),
+    )
 
 
 def choose_counterfactuals(

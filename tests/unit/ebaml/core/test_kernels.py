@@ -804,3 +804,39 @@ def test_the_reduction_returns_the_rows_that_the_rules_of_corollary_5_keep(
         if _exactly_kept(gains, start, stop, row)
     ]
     assert kernels.reduce_cover(gains, bounds) == expected
+
+
+@pytest.mark.parametrize(
+    ("size", "by_size", "proved", "certified", "code"),
+    [(2, True, True, False, 3), (2, True, False, True, 0), (2, False, True, True, 1), (3, True, False, True, 2)],
+)
+def test_the_status_of_a_cover_puts_a_missing_certificate_first(
+    size: int,
+    *,
+    by_size: bool,
+    proved: bool,
+    certified: bool,
+    code: int,
+) -> None:
+    assert kernels.cover_status(size, 2, by_size=by_size, proved=proved, certified=certified) == code
+
+
+@pytest.mark.parametrize(("count", "cheapest"), [(-1.0, 1.0), (1.0, math.inf), (1.0, math.nan), (2.0**501, 1.0)])
+def test_the_bound_of_the_cost_rejects_a_factor_outside_its_theorem(count: float, cheapest: float) -> None:
+    with pytest.raises(UnsupportedModelError, match="at most 2\\^500"):
+        kernels.cost_bound(count, cheapest)
+
+
+@given(
+    count=st.integers(min_value=0, max_value=2**20),
+    cheapest=st.floats(min_value=0.0, max_value=2.0**400, allow_nan=False),
+)
+def test_the_bound_of_the_cost_is_the_exact_product_rounded_once(count: int, cheapest: float) -> None:
+    result = kernels.cost_bound(float(count), cheapest)
+    exact = Fraction(count) * Fraction(cheapest)
+    assert abs(Fraction(result) - exact) <= exact / 2**53 + Fraction(1, 2**1075)
+
+
+@given(count=st.integers(min_value=0, max_value=2**52))
+def test_the_bound_of_the_cost_of_unit_costs_is_the_count(count: int) -> None:
+    assert Fraction(kernels.cost_bound(float(count), 1.0)) == count
