@@ -553,6 +553,73 @@ pub fn margin_view(
     MarginView { scores, deviations }
 }
 
+/// The answer of kernel K7 for a set of picks of a covering problem.
+pub struct CoverCheck {
+    /// The worst case of each margin plus the gains of the picks.
+    pub margins: Vec<f64>,
+    /// Whether every margin is above zero.
+    pub sufficient: bool,
+    /// Whether every margin is farther from zero than the tolerance `slack * largest + floor`.
+    pub certified: bool,
+    /// The largest size of a margin or a partial sum of the run.
+    pub largest: f64,
+}
+
+/// The worst case of the margin `margin` plus the gains of the picks, added in the order of `choices`, and the largest
+/// size so far. The gain of the pick `choice` for the margin is `gains[choice * margin_count + margin]`.
+pub fn margin_total(
+    worst: &[f64],
+    gains: &[f64],
+    margin_count: usize,
+    choices: &[usize],
+    margin: usize,
+    largest: f64,
+) -> (f64, f64) {
+    let mut total = worst[margin];
+    let mut size = widen(largest, total);
+    let mut position = 0;
+    while position < choices.len() {
+        let start = choices[position] * margin_count;
+        total = total + gains[start + margin];
+        size = widen(size, total);
+        position += 1;
+    }
+    (total, size)
+}
+
+/// Kernel K7: each margin of a covering problem when the alternatives `choices` are picked, whether every margin is
+/// above zero, and whether every margin is clear of zero by the tolerance `slack * largest + floor`. The tests use
+/// `<=` only, because the float bridge of the proofs decides `<=`: a margin is above zero when it is not at most zero.
+pub fn cover_check(
+    worst: &[f64],
+    gains: &[f64],
+    margin_count: usize,
+    choices: &[usize],
+    slack: f64,
+    floor: f64,
+) -> CoverCheck {
+    let mut margins = Vec::with_capacity(margin_count);
+    let mut largest = 0.0;
+    let mut margin = 0;
+    while margin < margin_count {
+        let (total, size) = margin_total(worst, gains, margin_count, choices, margin, largest);
+        margins.push(total);
+        largest = size;
+        margin += 1;
+    }
+    let tolerance = slack * largest + floor;
+    let mut sufficient = true;
+    let mut certified = true;
+    let mut position = 0;
+    while position < margin_count {
+        let total = margins[position];
+        sufficient = sufficient && !(total <= 0.0);
+        certified = certified && !(magnitude(total) <= tolerance);
+        position += 1;
+    }
+    CoverCheck { margins, sufficient, certified, largest }
+}
+
 /// The choice of kernel K5 among the answers of K3 for the margins of a decision.
 pub struct MarginChoice {
     /// Whether some margin has an answer.
@@ -583,7 +650,7 @@ pub fn smallest_margin(found: &[bool], counts: &[usize], certified: &[bool], mar
 #[cfg(test)]
 mod tests {
     use super::{
-        alternative_gains, gain_table, group_starts, margin_view, robust_scores, smallest_margin, sort_descending,
+        alternative_gains, cover_check, gain_table, group_starts, margin_view, robust_scores, smallest_margin, sort_descending,
         threshold_search,
     };
 
@@ -822,5 +889,28 @@ mod tests {
     fn no_bins_give_an_empty_margin_view() {
         let view = margin_view(&[], &[], &[], &[], 0);
         assert!(view.scores.is_empty() && view.deviations.is_empty());
+    }
+
+    #[test]
+    fn the_check_adds_the_gains_of_the_picks_to_each_margin() {
+        // two margins, three alternatives: the gains of the alternative 2 are 1.5 and 1.5
+        let gains = [2.0, 0.0, 0.0, 2.0, 1.5, 1.5];
+        let check = cover_check(&[-1.0, -1.0], &gains, 2, &[2], 0.0, 0.0);
+        assert_eq!(check.margins, vec![0.5, 0.5]);
+        assert!(check.sufficient && check.certified);
+        assert_eq!(check.largest, 1.0);
+    }
+
+    #[test]
+    fn a_margin_of_zero_is_not_sufficient_and_not_certified() {
+        let check = cover_check(&[-1.0, 1.0], &[1.0, 0.0], 2, &[0], 0.0, 0.0);
+        assert_eq!(check.margins, vec![0.0, 1.0]);
+        assert!(!check.sufficient && !check.certified);
+    }
+
+    #[test]
+    fn a_margin_inside_the_tolerance_is_not_certified() {
+        let check = cover_check(&[0.5], &[], 1, &[], 1.0, 0.0);
+        assert!(check.sufficient && !check.certified);
     }
 }
