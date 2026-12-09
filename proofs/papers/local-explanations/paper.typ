@@ -1798,15 +1798,82 @@ of each value.
   [$w$, $j$], [the first and the second list], [`Feature.columns`],
 ))
 
+== The check of a cover <sec-cover-check>
+
+The solvers of @sec-solvers test a set of picks of a covering problem many times, and the set that they return gives
+its smallest margin and its status. The method `CoveringProblem.check` of `covering_problem.py` computes the margins
+with kernel K7, the Rust function `cover_check` of `rust/kernels`, through `ebaml.core.kernels.cover_check`.
+`CoveringProblem.margins` and `CoveringProblem.sufficient` read its answer. This part proves that the Rust code
+computes the Lean kernel, and that a certified check gives the sign of the exact sum of each margin.
+
+#definition("the check of a cover", [
+  The check reads the worst case $w_m$ of each margin $m < M$, the gains $g_(a, m)$ of each alternative $a$, a list
+  of picks $a_1, dots, a_k$, a slack $lambda$ and a floor $phi$. The total of margin $m$ is
+  $t_m = (dots((w_m + g_(a_1, m)) + g_(a_2, m)) dots) + g_(a_k, m)$, with each addition in the order of the picks.
+  The largest size $L$ is the largest absolute value of a partial sum of a margin, over the margins in order. The
+  check is *sufficient* if no $t_m$ is at most $0$, and *certified* if no $abs(t_m)$ is at most
+  $lambda L + phi$.
+], lean: ("proofs/kernels/EBaMlKernels/CoverCheck.lean", "EBaMlKernels.CoverCheck.coverCheck"))
+
+#theorem("the Rust check of a cover", [
+  (a) If each pick names a row of the gains and the worst cases hold $M$ values, the translation of `cover_check`
+  does not fail, and it returns the check of Definition 11 at `Float`. (b) Let the inputs at `Float` agree with inputs
+  of the rounded run, let $4 (k + 2) u <= lambda <= 1$ and $2 (k + 2) eta <= phi <= 1$, and let the largest size $L$
+  of the rounded run be at most $2^(1000)$. If the translation returns a certified check, then it returns a
+  sufficient check exactly when $w_m + sum_(i = 1)^k g_(a_i, m) > 0$ at $RR$ for each margin $m$.
+], lean: ("EBaMlProofs/Kernels/CoverCheckError.lean", "Kernels.CoverCheck.cover_check_spec", "Kernels.CoverCheckError.rust_cover_check_certified"))
+
+#proof[
+  #step(1, "1", [The loop over the picks adds one gain and widens the size, and the loop over the margins appends one
+    total. The loop of the tests ands the two tests of each total. An induction on each loop shows that it returns the
+    fold of the Lean kernel. This gives (a). (`margin_total_loop_spec`, `cover_check_loop0_spec`,
+    `cover_check_loop1_spec`, `cover_check_spec`)])
+  #step(1, "2", [Each partial sum of the rounded run is the rounding of the partial sum before it plus a gain. Its
+    size is at most $L$, so the rounding adds at most $u_L$ of error. An induction on the picks shows that $t_m$ is a
+    binary64 number within $k u_L$ of its exact sum. (`fold_error`, `totals_close`)])
+  #step(1, "3", [The run at `Float` agrees with the rounded run: each sum is below the overflow threshold, because
+    its rounding is at most $2^(1000)$ in size. The tolerance $lambda L + phi$ agrees too, because $lambda, phi <= 1$.
+    So the two tests have the same answers at `Float` and in the rounded run. (`agrees_fold`, `agrees_totals`,
+    `agrees_cover_tolerance`, `agrees_check`)])
+  #step(1, "4", [The rounded tolerance is at least $(k + 2) u_L$ by the bound of the tolerance of
+    @sec-threshold. A certified total has $abs(t_m) > (k + 2) u_L >= k u_L$, which is at least the distance from
+    $t_m$ to its exact sum by $chevron.l 1 chevron.r 2$. So $t_m$ and its exact sum have one sign, and neither is $0$.
+    (`sign_of_clear`, `rounded_certified`)])
+  #step(1, "5", qed[$chevron.l 1 chevron.r 1$, $chevron.l 1 chevron.r 3$ and $chevron.l 1 chevron.r 4$
+    (`rust_cover_check_certified`)])
+]
+
+When the check of the returned set is not certified, the functions `make_cover` and `make_weighted_cover` report the
+status `FLOAT_NEAR_TIE`: the set is the answer of the code, but no proof shows that it is sufficient at $RR$. The
+binding computes $lambda = 4 (k + 2) u$ and $phi = 2 (k + 2) eta$. It rejects a worst case or a gain that is not
+finite or is larger than $2^(900)$, so that $L$ stays below $2^(1000)$ for fewer than $2^(90)$ picks.
+
+#block(breakable: false, table(
+  columns: (auto, 1fr, 1fr),
+  stroke: 0.4pt + luma(160),
+  inset: 5pt,
+  [*Symbol*], [*Lean*], [*Code*],
+  [the check], [`coverCheck`], [`cover_check` (Rust); `ebaml.core.kernels.cover_check`],
+  [$w_m$], [`worst`], [`CoveringProblem.worst`],
+  [$g_(a, m)$], [`gains[a * M + m]`], [`CoveringProblem.groups`, `_rows_of_gains`],
+  [$a_1, dots, a_k$], [`choices`], [the rows of `CoveringProblem.check`],
+  [$t_m$], [`Check.margins`], [`CoverCheck.margins`, `CoveringProblem.margins`],
+  [sufficient, certified], [`Check.sufficient`, `Check.certified`], [`CoverCheck.sufficient`, `CoverCheck.certified`],
+))
+
 = Limits <sec-limits>
 
 The proof does not cover the following points.
 
 - *Floating point.* The proof works over the real numbers, except the robust scores of @sec-float, the sort of
   @sec-sort, the threshold search of @sec-threshold, the gain table of @sec-gain-table, the alternatives of
-  @sec-alternatives and the view of a margin of @sec-margin-view. Theorem 16 (b) needs finite keys. For a key that is infinite or
-  a NaN, the proof states only (a). The other searches of the code use 64-bit floating point with no proof. A rounding
-  error can change the order of two nearly equal values, or the sign of a margin that is nearly zero.
+  @sec-alternatives, the view of a margin of @sec-margin-view and the check of a cover of @sec-cover-check. Theorem 16
+  (b) needs finite keys. For a key that is infinite or a NaN, the proof states only (a). The other searches of the code
+  use 64-bit floating point with no proof. A rounding error can change the order of two nearly equal values. The check
+  of the set that a solver returns is certified, or the set has the status `FLOAT_NEAR_TIE`.
+- *The hypotheses of the check of a cover.* Theorem 27 (b) assumes that the largest size $L$ of the rounded run is at
+  most $2^(1000)$. The wrapper rejects a worst case or a gain larger than $2^(900)$ in size, which keeps $L$ below
+  $2^(1000)$ for fewer than $2^(90)$ picks, but Lean does not check this step.
 - *The hypotheses of the threshold search.* Corollary 8 assumes that the largest size $L$ of the rounded run is at most
   $2^(1000)$. Lean does not derive it from the inputs. The wrapper rejects a score, a product $z d$ and an offset
   larger than $2^(900)$ in size. Each number of the run is then at most about $(4 n + 4) 2^(900)$ in size, so $L <=
@@ -1916,7 +1983,8 @@ margin of @sec-margin-choice. The files `EBaMlKernels/GainTable.lean`, in `proof
 `EBaMlProofs/Kernels/GainTable.lean` hold the gain table of @sec-gain-table. The files `EBaMlKernels/Alternatives.lean`
 and `EBaMlProofs/Kernels/Alternatives.lean` and `AlternativesError.lean` hold the alternatives of @sec-alternatives. The
 files `EBaMlKernels/MarginView.lean` and `EBaMlProofs/Kernels/MarginView.lean` hold the view of a margin of
-@sec-margin-view. The file
+@sec-margin-view. The files `EBaMlKernels/CoverCheck.lean` and `EBaMlProofs/Kernels/CoverCheck.lean` and
+`CoverCheckError.lean` hold the check of a cover of @sec-cover-check. The file
 `EBaMlProofs/LocalExplanations/Axioms.lean` prints the
 axioms of the main theorems. The proof has no `sorry`, no `admit` and no new `axiom`. The files
 `EBaMlProofs/Recourse/Reduction.lean` and `EBaMlProofs/Recourse/Bounds.lean` hold the statements of @sec-solvers,
@@ -1944,7 +2012,7 @@ the versions, the expected output and a table from each statement to its Lean na
   inset: 5pt,
   [*Item*], [*Value*],
   [Repository], [`https://github.com/johnny-godoy/EBaMl`],
-  [Lean sources checked at commit], [`23c8d79dc434f1f6f9bade2adcf18218fbf91633`],
+  [Lean sources checked at commit], [`fc6a078f8a5b387644b21a890aafb37cb7afa377`],
   [Lean], [`leanprover/lean4:v4.35.0` (commit `eb6cafb7290e`)],
   [Mathlib], [tag `v4.35.0` (commit `56a005855ea17e0b0958f73ec801ae140b0a1679`)],
   [Aeneas], [fork `michaeljancsy/aeneas`, commit `5433b0974205f917f8393ea8c03d9683d9e464e3`, Lean library vendored],
@@ -1971,7 +2039,7 @@ the Rust statements. The Rust kernels are in `rust/kernels/src/lib.rs`. The func
 # install elan, then restart the shell
 curl https://elan.lean-lang.org/elan-init.sh -sSf | sh
 git clone https://github.com/johnny-godoy/EBaMl && cd EBaMl
-git checkout 23c8d79dc434f1f6f9bade2adcf18218fbf91633
+git checkout fc6a078f8a5b387644b21a890aafb37cb7afa377
 cd proofs
 lake exe cache get        # download the compiled Mathlib
 lake build                # check every proof
@@ -2052,28 +2120,31 @@ The file `Kernels/Axioms.lean` prints these lines for the Rust statements of @se
 two lines for the graph simplification paper:
 
 ```text
-info: EBaMlProofs/Kernels/Axioms.lean:22:0: 'EBaMlProofs.Kernels.RobustScores.robust_scores_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:23:0: 'EBaMlProofs.Kernels.RobustScores.rust_robust_scores_error' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:24:0: 'EBaMlProofs.Kernels.StableSort.sort_descending_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:25:0: 'EBaMlProofs.Kernels.StableSort.sort_descending_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:26:0: 'EBaMlProofs.Kernels.FeatureValues.feature_values_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:27:0: 'EBaMlProofs.Kernels.ThresholdSearch.threshold_search_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:28:0: 'EBaMlProofs.Kernels.ThresholdCertified.rust_change' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:29:0: 'EBaMlProofs.Kernels.ThresholdCertified.rust_no_change' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:30:0: 'EBaMlProofs.Kernels.ThresholdCertified.rust_sufficient' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:31:0: 'EBaMlProofs.Kernels.ThresholdCertified.rust_no_sufficient' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:32:0: 'EBaMlProofs.Kernels.ThresholdCertified.rust_minimum' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:33:0: 'EBaMlProofs.LocalExplanations.SeveralMargins.smallest_inside' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:34:0: 'EBaMlProofs.LocalExplanations.SeveralMargins.smallest_class' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:35:0: 'EBaMlProofs.Kernels.SmallestMargin.smallest_margin_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:36:0: 'EBaMlProofs.Kernels.GainTable.gain_table_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:37:0: 'EBaMlProofs.Kernels.GainTable.rust_gain_table_error' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:38:0: 'EBaMlProofs.Kernels.Alternatives.alternative_gains_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:39:0: 'EBaMlProofs.Kernels.AlternativesError.table_match' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:40:0: 'EBaMlProofs.Kernels.AlternativesError.rust_alternatives_error' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:41:0: 'EBaMlProofs.Kernels.MarginView.margin_view_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:42:0: 'EBaMlProofs.Kernels.MarginView.margin_view_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:43:0: 'EBaMlProofs.Kernels.MarginView.rust_margin_view_error' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:23:0: 'EBaMlProofs.Kernels.RobustScores.robust_scores_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:24:0: 'EBaMlProofs.Kernels.RobustScores.rust_robust_scores_error' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:25:0: 'EBaMlProofs.Kernels.StableSort.sort_descending_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:26:0: 'EBaMlProofs.Kernels.StableSort.sort_descending_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:27:0: 'EBaMlProofs.Kernels.FeatureValues.feature_values_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:28:0: 'EBaMlProofs.Kernels.ThresholdSearch.threshold_search_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:29:0: 'EBaMlProofs.Kernels.ThresholdCertified.rust_change' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:30:0: 'EBaMlProofs.Kernels.ThresholdCertified.rust_no_change' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:31:0: 'EBaMlProofs.Kernels.ThresholdCertified.rust_sufficient' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:32:0: 'EBaMlProofs.Kernels.ThresholdCertified.rust_no_sufficient' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:33:0: 'EBaMlProofs.Kernels.ThresholdCertified.rust_minimum' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:34:0: 'EBaMlProofs.LocalExplanations.SeveralMargins.smallest_inside' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:35:0: 'EBaMlProofs.LocalExplanations.SeveralMargins.smallest_class' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:36:0: 'EBaMlProofs.Kernels.SmallestMargin.smallest_margin_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:37:0: 'EBaMlProofs.Kernels.GainTable.gain_table_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:38:0: 'EBaMlProofs.Kernels.GainTable.rust_gain_table_error' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:39:0: 'EBaMlProofs.Kernels.Alternatives.alternative_gains_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:40:0: 'EBaMlProofs.Kernels.AlternativesError.table_match' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:41:0: 'EBaMlProofs.Kernels.AlternativesError.rust_alternatives_error' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:42:0: 'EBaMlProofs.Kernels.MarginView.margin_view_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:43:0: 'EBaMlProofs.Kernels.MarginView.margin_view_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:44:0: 'EBaMlProofs.Kernels.MarginView.rust_margin_view_error' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:45:0: 'EBaMlProofs.Kernels.CoverCheck.cover_check_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:46:0: 'EBaMlProofs.Kernels.CoverCheckError.rounded_certified' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:47:0: 'EBaMlProofs.Kernels.CoverCheckError.rust_cover_check_certified' depends on axioms: [propext, Classical.choice, Quot.sound]
 ```
 
 The build may print warnings that Mathlib modules are "designed for use with the module system". These warnings
@@ -2111,6 +2182,9 @@ stands for a Lean namespace:
 - `KAE.` stands for `EBaMlProofs.Kernels.AlternativesError.`, in `proofs/EBaMlProofs/Kernels/`
 - `EMV.` stands for `EBaMlKernels.MarginView.`, in `proofs/kernels/EBaMlKernels/`
 - `KMV.` stands for `EBaMlProofs.Kernels.MarginView.`, in `proofs/EBaMlProofs/Kernels/`
+- `ECC.` stands for `EBaMlKernels.CoverCheck.`, in `proofs/kernels/EBaMlKernels/`
+- `KCC.` stands for `EBaMlProofs.Kernels.CoverCheck.`, in `proofs/EBaMlProofs/Kernels/`
+- `KCE.` stands for `EBaMlProofs.Kernels.CoverCheckError.`, in `proofs/EBaMlProofs/Kernels/`
 
 #table(
   columns: (8em, 1fr, auto),
@@ -2254,4 +2328,11 @@ stands for a Lean namespace:
     [`Kernels/MarginView.lean`],
   [Theorem 26 (b)], [`KMV.difference_error`, `KMV.sum_error`, `KMV.sd_sum_bound_of_le`,
     `KMV.rust_margin_view_error`], [`Kernels/MarginView.lean`],
+  [Definition 11 (the check of a cover)], [`ECC.Total`, `ECC.marginTotal`, `ECC.totals`, `ECC.coverCheck`],
+    [`CoverCheck.lean`],
+  [Theorem 27 (a)], [`KCC.margin_total_loop_spec`, `KCC.cover_check_loop0_spec`, `KCC.cover_check_loop1_spec`,
+    `KCC.cover_check_spec`], [`Kernels/CoverCheck.lean`],
+  [Theorem 27 (b)], [`KCE.fold_error`, `KCE.totals_close`, `KCE.agrees_fold`, `KCE.agrees_totals`,
+    `KCE.agrees_cover_tolerance`, `KCE.agrees_check`, `KCE.sign_of_clear`, `KCE.rounded_certified`,
+    `KCE.rust_cover_check_certified`], [`Kernels/CoverCheckError.lean`],
 )
