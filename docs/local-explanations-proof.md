@@ -93,6 +93,9 @@ term per feature.
 - **The removal pass.** `GreedyCover` removes each pick that its set does not need with the Rust function
   `prune_cover` (kernel K8), from the last pick to the first. A Lean proof shows that the result is a sublist of the
   picks that passes the check of kernel K7. If each gain is at least zero, no pick of the result can be removed.
+- **The reduction.** `reduce_problem` removes the alternatives that no smallest set needs with the Rust function
+  `reduce_cover` (kernel K9). A Lean proof shows that it keeps exactly the alternatives that the rules of Corollary 5
+  keep, for the values of the gains. The comparisons of finite numbers are exact, so this claim needs no tolerance.
 
 Both claims of the first two items come from one abstract result. Sort numbers from the largest to the smallest, and add them until the sum
 passes a threshold. The number of terms that this takes is the smallest number of terms of any set that passes the
@@ -102,9 +105,9 @@ the *gains*.
 ## What is not proved
 
 - Floating point, except the robust scores, the sort, the threshold search, the gain table, the alternatives, the
-  view of a margin, the check of a cover and the removal pass. The other claims work over the real numbers. The covering solvers read
-  the gains as floating-point numbers, and only the check of the set that they return has a proof. A rounding error
-  can change the order of two nearly equal values.
+  view of a margin, the check of a cover, the removal pass and the reduction. The other claims work over the real
+  numbers. The covering solvers read the gains as floating-point numbers, and only the check of the set that they
+  return has a proof. A rounding error can change the order of two nearly equal values.
 - The minimality of the removal pass when a gain is negative, as in the counterfactual of a target class. The result
   is a sufficient sublist of the picks, but no proof shows that it is minimal.
 - A check of a cover that is not certified (`FLOAT_NEAR_TIE`). The set is the answer of the code, but no proof shows

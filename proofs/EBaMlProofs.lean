@@ -50,3 +50,5 @@ import EBaMlProofs.Kernels.CoverCheck
 import EBaMlProofs.Kernels.CoverCheckError
 import EBaMlProofs.Kernels.CoverPrune
 import EBaMlProofs.Kernels.CoverPruneMinimal
+import EBaMlProofs.Kernels.CoverReduce
+import EBaMlProofs.Kernels.CoverReduceKept

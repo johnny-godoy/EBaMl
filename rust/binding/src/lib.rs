@@ -340,6 +340,23 @@ fn prune_cover(
     Ok(ebaml_kernels::prune_cover(&inputs.worst, &inputs.gains, inputs.margin_count, &choices))
 }
 
+/// Kernel K9: the rows of a covering problem that are useful and that no useful row of their group dominates. The
+/// group `group` holds the rows from `bounds[group]` to `bounds[group + 1]`.
+#[pyfunction]
+fn reduce_cover(gains: PyReadonlyArray2<'_, f64>, bounds: Vec<usize>) -> PyResult<Vec<usize>> {
+    let gain_rows = gains.as_array();
+    let (row_count, margin_count) = gain_rows.dim();
+    if bounds.windows(2).any(|pair| pair[0] > pair[1]) || bounds.last().is_some_and(|last| *last > row_count) {
+        return Err(pyo3::exceptions::PyValueError::new_err(format!(
+            "The kernel of the reduction needs bounds of the groups that do not decrease and that are at most the {} \
+             rows, but it got {:?}.",
+            row_count, bounds
+        )));
+    }
+    let values: Vec<f64> = gain_rows.as_standard_layout().iter().copied().collect();
+    Ok(ebaml_kernels::reduce_cover(&values, margin_count, &bounds))
+}
+
 #[pymodule]
 fn _kernels(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<Features>()?;
@@ -351,5 +368,6 @@ fn _kernels(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(margin_view, module)?)?;
     module.add_function(wrap_pyfunction!(cover_check, module)?)?;
     module.add_function(wrap_pyfunction!(prune_cover, module)?)?;
+    module.add_function(wrap_pyfunction!(reduce_cover, module)?)?;
     module.add_function(wrap_pyfunction!(smallest_margin, module)?)
 }
