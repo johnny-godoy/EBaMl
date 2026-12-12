@@ -57,3 +57,5 @@ import EBaMlProofs.Kernels.MipEncoding
 import EBaMlProofs.Kernels.MipEncodingError
 import EBaMlProofs.Kernels.DiversePlans
 import EBaMlProofs.Kernels.DiversePlansLimits
+import EBaMlProofs.Kernels.MulticlassCentring
+import EBaMlProofs.Kernels.MulticlassCentringError
