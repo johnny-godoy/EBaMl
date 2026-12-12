@@ -103,6 +103,7 @@ termination_by scores.length / width.val - row.val
 decreasing_by all_goals scalar_decr_tac
 
 /-- The Rust function `row_means` returns `rowMeans`. -/
+@[step]
 theorem row_means_spec (scores : Slice Float) (width : Usize) (count : Float) (hwidth : 0 < width.val) :
     row_means scores width count ⦃ result =>
       result.val = rowMeans FeatureValues.zero scores.val width.val count ⦄ := by
@@ -156,6 +157,7 @@ termination_by scores.length - index.val
 decreasing_by all_goals scalar_decr_tac
 
 /-- The Rust function `centre_rows` returns `centreRows`. -/
+@[step]
 theorem centre_rows_spec (scores means : Slice Float) (width : Usize) (hwidth : 0 < width.val)
     (hdivides : scores.length % width.val = 0) (hmeans : scores.length / width.val ≤ means.length) :
     centre_rows scores means width ⦃ result =>
@@ -164,5 +166,20 @@ theorem centre_rows_spec (scores means : Slice Float) (width : Usize) (hwidth : 
   step as ⟨result, hresult⟩
   rw [hresult]
   simp [centredFrom, centreRows, List.range_eq_range']
+
+/-! ## The centred scores of a graph -/
+
+/-- The Rust function `centre_scores` returns the scores minus the means of their bins. -/
+theorem centre_scores_spec (scores : Slice Float) (width : Usize) (count : Float) (hwidth : 0 < width.val)
+    (hdivides : scores.length % width.val = 0) :
+    centre_scores scores width count ⦃ result =>
+      result.val = centreRows scores.val (rowMeans FeatureValues.zero scores.val width.val count) width.val ⦄ := by
+  unfold centre_scores
+  step as ⟨means, hmeans⟩
+  have hlength : (rowMeans FeatureValues.zero scores.val width.val count).length = scores.length / width.val := by
+    simp [rowMeans]
+  have hderef : (alloc.vec.Vec.deref means).val = means.val := Slice.from_val _ _
+  step as ⟨result, hresult⟩
+  rw [hresult, hderef, hmeans]
 
 end EBaMlProofs.Kernels.MulticlassCentring

@@ -79,6 +79,7 @@ for each is only `propext`, `Classical.choice` and `Quot.sound`.
 #print axioms EBaMlProofs.Kernels.MulticlassCentring.sum_scores_spec
 #print axioms EBaMlProofs.Kernels.MulticlassCentring.row_means_spec
 #print axioms EBaMlProofs.Kernels.MulticlassCentring.centre_rows_spec
+#print axioms EBaMlProofs.Kernels.MulticlassCentring.centre_scores_spec
 #print axioms EBaMlProofs.Kernels.MulticlassCentringError.centred_difference_error
 #print axioms EBaMlProofs.Kernels.MulticlassCentringError.rust_centre_rows_value
-#print axioms EBaMlProofs.Kernels.MulticlassCentringError.rust_centre_rows_difference
+#print axioms EBaMlProofs.Kernels.MulticlassCentringError.rust_centre_scores_difference
