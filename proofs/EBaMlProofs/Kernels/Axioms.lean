@@ -15,6 +15,7 @@ import EBaMlProofs.Kernels.CoverReduceKept
 import EBaMlProofs.Kernels.CoverBounds
 import EBaMlProofs.Kernels.MipEncodingError
 import EBaMlProofs.Kernels.DiversePlansLimits
+import EBaMlProofs.Kernels.MulticlassCentringError
 
 /-!
 # Axiom check
@@ -75,3 +76,9 @@ for each is only `propext`, `Classical.choice` and `Quot.sound`.
 #print axioms EBaMlProofs.Kernels.DiversePlans.exclude_bins_spec
 #print axioms EBaMlProofs.Kernels.DiversePlansLimits.rust_exclude_bins_limits
 #print axioms EBaMlProofs.Kernels.DiversePlansLimits.rust_exclude_bins_after
+#print axioms EBaMlProofs.Kernels.MulticlassCentring.sum_scores_spec
+#print axioms EBaMlProofs.Kernels.MulticlassCentring.row_means_spec
+#print axioms EBaMlProofs.Kernels.MulticlassCentring.centre_rows_spec
+#print axioms EBaMlProofs.Kernels.MulticlassCentringError.centred_difference_error
+#print axioms EBaMlProofs.Kernels.MulticlassCentringError.rust_centre_rows_value
+#print axioms EBaMlProofs.Kernels.MulticlassCentringError.rust_centre_rows_difference
