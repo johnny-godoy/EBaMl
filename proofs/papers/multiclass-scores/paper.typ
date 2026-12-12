@@ -89,8 +89,8 @@ term everywhere.
   [*Symbol*], [*Computed by*], [*Function*],
   [$K$], [`model_kind(ebm).outputs`], [`EBMGraph.from_ebm`],
   [$s_t (v, k)$], [`np.array(ebm.term_scores_[feature_index][1:-1], dtype=float)`], [`EBMGraph.from_ebm`],
-  [$mu_t (v)$], [`scores.mean(axis=1, keepdims=True)`], [`_select_outputs`],
-  [$s_t (v, k) - mu_t (v)$], [`centred = scores - scores.mean(axis=1, keepdims=True)`], [`_select_outputs`],
+  [$mu_t (v)$], [`row_means` of kernel K13 (@sec-float)], [`kernels.centre_rows`],
+  [$s_t (v, k) - mu_t (v)$], [`centred = kernels.centre_rows(scores)`], [`_select_outputs`],
   [$a$], [`normalization_constant`], [`EBMGraph.from_ebm`],
   [graph], [`scores -= normalization_constant`], [`EBMGraph.from_ebm`],
   [$sigma$], [`scipy.special.softmax(..., axis=-1)`], [`MulticlassClassifier.predict`],
@@ -176,12 +176,76 @@ This section knows nothing about EBMs.
 Claim 1 of @sec-claims is Theorem 2. Claims 2, 3 and 4 are Theorem 4 (a), (b) and (c), provided that the code computes
 the quantities of @sec-model. The table in @sec-model shows where.
 
+= The centring in floating point <sec-float>
+
+The function `_select_outputs` of `ebm_graph.py` centres the scores of each bin. It runs kernel K13, the Rust
+functions `row_means` and `centre_rows` of `rust/kernels`, which the function `centre_scores` composes, through
+`ebaml.core.kernels.centre_rows`. Charon and a fork of Aeneas translate the Rust code to Lean. The proof links the Rust
+code to a Lean kernel at `Float`, and it bounds the distance of the Lean kernel to Theorem 4 (b).
+
+In this section, $v(a) = x$ says that the `Float` value $a$ is finite with the real value $x$, $"rd"$ is the rounding to
+the nearest binary64 number with ties to even, $u = 2^(-53)$ is the unit roundoff and $eta = 2^(-1074)$ is the smallest
+subnormal number.
+
+#definition("the centred scores", [
+  Let a bin hold the scores $x_1, dots, x_w$ of $w$ classes, in the order of the classes. The _sum_ of the bin adds the
+  scores from $x_1$ to $x_w$, starting at $0$, and the _mean_ $m$ of the bin is the sum divided by $w$. The centred
+  score of the class $k$ is $x_k - m$. Each operation is one `Float` operation.
+], lean: ("proofs/kernels/EBaMlKernels/MulticlassCentring.lean", "EBaMlKernels.MulticlassCentring.sumScores", "EBaMlKernels.MulticlassCentring.rowMeans", "EBaMlKernels.MulticlassCentring.centreRows"))
+
+#theorem("the Rust centring", [
+  (a) If $w > 0$ and the scores are $w$ values for each bin, the translation of `centre_scores` does not fail, and it
+  returns the centred scores of Definition 4 at `Float`. (b) Let each score be finite with the real value $x_k$, let the
+  mean $m$ of the bin that the kernel writes be finite, and let $|x_k - m|$ be below the overflow threshold. Then
+  the centred score of the class $k$ is $"rd"(x_k - m)$. (c) For two classes $k$ and $j$ of one bin, the difference of
+  their centred scores is within $u (|x_k - m| + |x_j - m|) + eta$ of $x_k - x_j$, whatever the value of $m$.
+], lean: ("EBaMlProofs/Kernels/MulticlassCentringError.lean", "Kernels.MulticlassCentring.centre_scores_spec", "Kernels.MulticlassCentringError.rust_centre_scores_difference"))
+
+#proof[
+  #step(1, "1", [The loops of the translation add one score at a time, push one mean for each bin, and push one
+    centred score for each score, with the mean at the position $i \/ w$ of the score at the position $i$. An
+    induction on each loop shows that it returns the map of the Lean kernel. The vectors stay shorter than the
+    scores, so no push overflows. This gives (a). (`sum_scores_loop_spec`, `row_means_spec`, `centre_rows_spec`,
+    `centre_scores_spec`)])
+  #step(1, "2", [The difference of two finite `Float` values is the rounded real difference when it is below the
+    overflow threshold, so the centred score is $"rd"(x_k - m)$. This gives (b). (`float_sub_equiv` of
+    lean-ieee754, `rust_centre_rows_value`)])
+  #step(1, "3", [$("rd"(x_k - m) - "rd"(x_j - m)) - (x_k - x_j)$ is $("rd"(x_k - m) - (x_k - m)) - ("rd"(x_j - m) -
+    (x_j - m))$, because $m$ cancels. Each rounding error is at most $u |x - m| + eta / 2$ (lean-ieee754,
+    `roundFinite_mixed_error`). This gives (c). (`centred_difference_error`, `centreRows_difference`,
+    `rust_centre_scores_difference`)])
+]
+
+So the graphs keep the difference between the scores of two classes up to two roundings of a subtraction. This is Claim
+3 in floating point, and Theorem 4 (b) is the case of no rounding. The proof needs no bound of the sum, because the
+mean cancels in the difference. A bound of the mean itself needs the error of the sum and the division, and it is
+not proved. The code does not claim that the mean of a centred bin is zero.
+
+#block(breakable: false, table(
+  columns: (auto, 1fr, 1fr),
+  stroke: 0.4pt + luma(160),
+  inset: 5pt,
+  [*Symbol*], [*Lean*], [*Code*],
+  [the sum of a bin], [`sumScores`], [`sum_scores` (Rust)],
+  [$m$], [`rowMeans`], [`row_means` (Rust)],
+  [the centred scores], [`centreRows`], [`centre_rows`, `centre_scores` (Rust); `kernels.centre_rows`],
+  [$w$], [`width`], [the number of outputs, `scores.shape[1]`],
+))
+
 = Limits <sec-limits>
 
 The proof does not cover the following points.
 
-- *Floating point.* The proof works over the real numbers. The code uses 64-bit floating point, so the mean of a
-  centred bin is zero only up to a rounding error.
+- *Floating point.* Theorems 1 to 4 work over the real numbers. @sec-float proves the difference of two centred scores
+  in floating point. The mean of a centred bin is zero only up to a rounding error, and the paper proves no bound
+  of that error. The softmax of `MulticlassClassifier.predict` uses `exp`, which IEEE 754 does not require to be
+  correctly rounded, so Theorems 1 to 3 and Theorem 4 (c) stay at the real numbers.
+- *The hypotheses of the Rust centring.* Theorem 5 (b) and (c) assume that the mean of each bin is finite and that no
+  difference of a score and a mean overflows. The wrapper rejects a score that is not finite or is larger than $2^(500)$
+  in size, which keeps both below the overflow threshold for fewer than $2^(500)$ classes, but Lean does not check this
+  step. The kernel adds the scores from the first class to the last. NumPy adds in the same order for fewer than 8
+  classes, so the result is then the same as that of `scores - scores.mean(axis=1, keepdims=True)`. For 8 classes or
+  more, the last digit of a centred score can differ.
 - *The standard deviations.* The graph keeps the standard deviations of the EBM, and the claims say nothing about
   them. A shift by one number does not change a standard deviation, but the confidence bounds of the graph text are
   not part of the model.
@@ -199,7 +263,9 @@ The Lean 4 library in `proofs/` states each definition, lemma and theorem of @se
 `EBaMlProofs/MulticlassScores/Softmax.lean` holds the abstract part, and the file
 `EBaMlProofs/MulticlassScores/Model.lean` holds the model and the two theorems about it. The file
 `EBaMlProofs/MulticlassScores/Axioms.lean` prints the axioms of the main theorems. The proof has no `sorry`, no
-`admit` and no new `axiom`.
+`admit` and no new `axiom`. The Lean files of @sec-float are `proofs/kernels/EBaMlKernels/MulticlassCentring.lean`,
+`proofs/EBaMlProofs/Kernels/MulticlassCentring.lean`, `MulticlassCentringError.lean` and the translation `Rust.lean`,
+and `Kernels/Axioms.lean` prints the axioms of their theorems.
 
 A continuous integration job runs `lake build` when the Lean files or the pins change. A reader can also run the check
 by hand. @sec-appendix gives the exact commands, the versions, the expected output and a table from each statement to
@@ -223,9 +289,10 @@ its Lean name.
   inset: 5pt,
   [*Item*], [*Value*],
   [Repository], [`https://github.com/johnny-godoy/EBaMl`],
-  [Lean sources checked at commit], [`f76b6a9d8acb36c4f2be825d8a63de55f57cfe2a`],
+  [Lean sources checked at commit], [`18b76179841db28e0f37db1543fc3fdaeb6a44a8`],
   [Lean], [`leanprover/lean4:v4.35.0` (commit `eb6cafb7290e`)],
   [Mathlib], [tag `v4.35.0` (commit `56a005855ea17e0b0958f73ec801ae140b0a1679`)],
+  [Aeneas], [fork `michaeljancsy/aeneas`, commit `5433b0974205f917f8393ea8c03d9683d9e464e3`, Lean library vendored],
   [Typst], [`0.15.0`],
 )
 
@@ -240,7 +307,7 @@ these files at the commit of this paper.
 # install elan, then restart the shell
 curl https://elan.lean-lang.org/elan-init.sh -sSf | sh
 git clone https://github.com/johnny-godoy/EBaMl && cd EBaMl
-git checkout f76b6a9d8acb36c4f2be825d8a63de55f57cfe2a
+git checkout 18b76179841db28e0f37db1543fc3fdaeb6a44a8
 cd proofs
 lake exe cache get        # download the compiled Mathlib
 lake build                # check every proof
@@ -263,6 +330,14 @@ info: EBaMlProofs/MulticlassScores/Axioms.lean:14:0: 'EBaMlProofs.MulticlassScor
 info: EBaMlProofs/MulticlassScores/Axioms.lean:15:0: 'EBaMlProofs.MulticlassScores.Model.predict_graph' depends on axioms: [propext, Classical.choice, Quot.sound]
 ```
 
+The file `Kernels/Axioms.lean` prints these lines for Theorem 5:
+
+```text
+info: EBaMlProofs/Kernels/Axioms.lean:82:0: 'EBaMlProofs.Kernels.MulticlassCentring.centre_scores_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:84:0: 'EBaMlProofs.Kernels.MulticlassCentringError.rust_centre_rows_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:85:0: 'EBaMlProofs.Kernels.MulticlassCentringError.rust_centre_scores_difference' depends on axioms: [propext, Classical.choice, Quot.sound]
+```
+
 The build may print warnings that Mathlib modules are "designed for use with the module system". These warnings
 are expected, and they do not affect the result. The line breaks of long lines may differ. The word `sorryAx` must not
 appear. To search for it, run `lake build 2>&1 | grep -c sorry`. The expected result is `0`.
@@ -270,7 +345,9 @@ appear. To search for it, run `lake build 2>&1 | grep -c sorry`. The expected re
 The last command writes `papers/multiclass-scores/paper.pdf` and prints nothing.
 
 *Statements and Lean names.* The directory is `proofs/EBaMlProofs/MulticlassScores/`. In the table, `Softmax.` stands
-for `EBaMlProofs.MulticlassScores.Softmax.` and `Model.` stands for `EBaMlProofs.MulticlassScores.Model.`.
+for `EBaMlProofs.MulticlassScores.Softmax.` and `Model.` stands for `EBaMlProofs.MulticlassScores.Model.`. `EMC.` stands for `EBaMlKernels.MulticlassCentring.`, in
+`proofs/kernels/EBaMlKernels/`. `KMC.` stands for `EBaMlProofs.Kernels.MulticlassCentring.` and `KME.` for
+`EBaMlProofs.Kernels.MulticlassCentringError.`, in `proofs/EBaMlProofs/Kernels/`.
 
 #table(
   columns: (auto, 1fr, auto),
@@ -288,4 +365,9 @@ for `EBaMlProofs.MulticlassScores.Softmax.` and `Model.` stands for `EBaMlProofs
   [Theorem 4 (a)], [`Model.graph_mean`], [`Model.lean`],
   [Theorem 4 (b)], [`Model.graph_sub`], [`Model.lean`],
   [Theorem 4 (c)], [`Model.predict_graph`], [`Model.lean`],
+  [Definition 4 (the centred scores)], [`EMC.sumScores`, `EMC.rowMeans`, `EMC.centreRows`], [`MulticlassCentring.lean`],
+  [Theorem 5 (a)], [`KMC.sum_scores_loop_spec`, `KMC.row_means_loop_spec`, `KMC.row_means_spec`,
+    `KMC.centre_rows_loop_spec`, `KMC.centre_rows_spec`, `KMC.centre_scores_spec`], [`MulticlassCentring.lean`],
+  [Theorem 5 (b), (c)], [`KME.centreRows_value`, `KME.rust_centre_rows_value`, `KME.centred_difference_error`,
+    `KME.centreRows_difference`, `KME.rust_centre_scores_difference`], [`MulticlassCentringError.lean`],
 )

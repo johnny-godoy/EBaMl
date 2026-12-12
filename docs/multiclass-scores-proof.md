@@ -23,12 +23,19 @@ turns the scores into probabilities. A term is a feature or an interaction.
 - **Same differences.** In every bin, the graph keeps the difference between the scores of two classes.
 - **Same predictions.** A model with the scores of the graphs predicts the same probabilities as the EBM.
 
-The last three claims come from one result: if you lower the scores of all the classes of a bin by one number, the
+- **The centring in floating point.** The Rust functions `row_means` and `centre_rows` (kernel K13) compute the centred
+  scores. A Lean proof shows that the code returns the scores minus the mean of their bin. It also shows that the
+  difference of the scores of two classes in one bin changes only by the rounding of two subtractions, whatever the
+  mean.
+
+The claims about the mean, the differences and the predictions come from one result: if you lower the scores of all the classes of a bin by one number, the
 predictions do not change. The centring and the normalization of `EBMGraph.from_ebm` both lower the scores in this way.
 
 ## What is not proved
 
-- Floating point. The proof works over the real numbers.
+- Floating point, except the centring of the scores. The other claims work over the real numbers. The mean of a
+  centred bin is zero only up to a rounding error, and the proof gives no bound of that error. The softmax of the
+  prediction is at the real numbers too.
 - The standard deviations. The graph keeps the standard deviations of the EBM, and the claims say nothing about them.
 - The prediction of `interpret`. The proof assumes that the EBM predicts the softmax of its scores. It does not check
   the code of `interpret`.
