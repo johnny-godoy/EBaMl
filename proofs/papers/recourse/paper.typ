@@ -383,7 +383,7 @@ of each main theorem. The Lean files of @sec-masks are `proofs/kernels/EBaMlKern
   inset: 5pt,
   [*Item*], [*Value*],
   [Repository], [`https://github.com/johnny-godoy/EBaMl`],
-  [Lean sources checked at commit], [`ad069479571de65145ed1fe13b6550637e87a771`],
+  [Lean sources checked at commit], [`18b76179841db28e0f37db1543fc3fdaeb6a44a8`],
   [Lean], [`leanprover/lean4:v4.35.0` (commit `eb6cafb7290e`)],
   [Mathlib], [tag `v4.35.0` (commit `56a005855ea17e0b0958f73ec801ae140b0a1679`)],
   [Aeneas], [fork `michaeljancsy/aeneas`, commit `5433b0974205f917f8393ea8c03d9683d9e464e3`, Lean library vendored],
@@ -398,7 +398,7 @@ The files in `proofs/EBaMlProofs/Recourse/`, `proofs/lakefile.toml`, `proofs/lea
 ```sh
 curl https://elan.lean-lang.org/elan-init.sh -sSf | sh
 git clone https://github.com/johnny-godoy/EBaMl && cd EBaMl
-git checkout ad069479571de65145ed1fe13b6550637e87a771
+git checkout 18b76179841db28e0f37db1543fc3fdaeb6a44a8
 cd proofs
 lake exe cache get
 lake build
@@ -453,9 +453,9 @@ info: EBaMlProofs/Recourse/Axioms.lean:53:0: 'EBaMlProofs.Recourse.Multiclass.ta
 The file `Kernels/Axioms.lean` prints these lines for Theorem 9:
 
 ```text
-info: EBaMlProofs/Kernels/Axioms.lean:75:0: 'EBaMlProofs.Kernels.DiversePlans.exclude_bins_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:76:0: 'EBaMlProofs.Kernels.DiversePlansLimits.rust_exclude_bins_limits' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:77:0: 'EBaMlProofs.Kernels.DiversePlansLimits.rust_exclude_bins_after' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:76:0: 'EBaMlProofs.Kernels.DiversePlans.exclude_bins_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:77:0: 'EBaMlProofs.Kernels.DiversePlansLimits.rust_exclude_bins_limits' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:78:0: 'EBaMlProofs.Kernels.DiversePlansLimits.rust_exclude_bins_after' depends on axioms: [propext, Classical.choice, Quot.sound]
 ```
 
 *Statements and Lean names.* `P.` stands for `EBaMlProofs.Recourse.Problem.`, `R.` for `EBaMlProofs.Recourse.`, `EDP.`
