@@ -690,6 +690,47 @@ def exclude_bins(reachable: npt.NDArray[np.bool_], used: Sequence[int]) -> npt.N
     return np.array(_kernels.exclude_bins(np.asarray(reachable, dtype=np.bool_).tolist(), list(used)), dtype=np.bool_)
 
 
+# The largest size of a score that the centring accepts. The sum of a bin then stays far below the overflow threshold
+# of binary64 for fewer than 2^500 classes, and each difference of a score and a mean is below it too, which the
+# theorem `rust_centre_rows_value` needs.
+_LARGEST_SCORE = 2.0**500
+
+
+def centre_rows(scores: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
+    """Run kernel K13: subtract from each score the mean of the scores of its bin over the classes.
+
+    The sum of a bin adds the scores from the first class to the last. The theorem ``rust_centre_rows_difference`` of
+    the paper of the multiclass scores proves that the difference of the centred scores of two classes is within the
+    two rounding errors of the subtractions of the difference of the scores. NumPy adds in the same order for fewer
+    than 8 classes, so the result is then the same as ``scores - scores.mean(axis=1, keepdims=True)``.
+
+    Parameters
+    ----------
+    scores: npt.NDArray[np.float64]
+        The scores, one row for each bin and one column for each class.
+
+    Returns
+    -------
+    npt.NDArray[np.float64]
+        The centred scores, with the shape of ``scores``.
+
+    Raises
+    ------
+    UnsupportedModelError
+        If a score is not finite, or is larger than 2^500 in size.
+
+    Examples
+    --------
+    >>> centre_rows(np.array([[1.0, 2.0, 6.0], [0.5, 0.5, 2.0]])).tolist()
+    [[-2.0, -1.0, 3.0], [-0.5, -0.5, 1.0]]
+
+    """
+    if not np.all(np.abs(scores) <= _LARGEST_SCORE):  # false for a NaN and for an infinity, too
+        msg = "The scores of a multiclass graph must be finite and at most 2^500 in size."
+        raise UnsupportedModelError(msg)
+    return np.array(_kernels.centre_scores(scores), dtype=np.float64).reshape(scores.shape)
+
+
 def smallest_margin(answers: Sequence[ThresholdAnswer]) -> MarginChoice:
     """Choose the margin of a decision whose answer of kernel K3 has the fewest changes, with kernel K5.
 

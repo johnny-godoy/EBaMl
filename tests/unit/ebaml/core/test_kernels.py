@@ -858,3 +858,47 @@ def test_a_bin_stays_reachable_if_and_only_if_no_change_of_the_plan_moves_to_it(
 ) -> None:
     result = kernels.exclude_bins(np.array(reachable, dtype=np.bool_), used).tolist()
     assert result == [is_reachable and bin_index not in used for bin_index, is_reachable in enumerate(reachable)]
+
+
+def test_the_centred_scores_have_the_mean_of_their_bin_removed() -> None:
+    result = kernels.centre_rows(np.array([[1.0, 2.0, 6.0], [0.5, 0.5, 2.0]]))
+    assert result.shape == (2, 3)
+    assert result.tolist() == [[-2.0, -1.0, 3.0], [-0.5, -0.5, 1.0]]
+
+
+def test_the_centred_scores_of_an_empty_graph_are_empty() -> None:
+    assert kernels.centre_rows(np.empty((0, 3))).shape == (0, 3)
+
+
+@pytest.mark.parametrize("bad_score", [math.nan, math.inf, -math.inf, 2.0**501])
+def test_the_centring_rejects_a_score_outside_its_theorem(bad_score: float) -> None:
+    with pytest.raises(UnsupportedModelError, match="at most 2\\^500"):
+        kernels.centre_rows(np.array([[1.0, bad_score, 0.0]]))
+
+
+@given(
+    rows=st.lists(
+        st.lists(st.floats(min_value=-1e6, max_value=1e6, allow_nan=False), min_size=2, max_size=7),
+        min_size=1,
+        max_size=4,
+    ).filter(lambda rows: len({len(row) for row in rows}) == 1),
+)
+def test_the_centred_scores_equal_the_numpy_centring_for_fewer_than_eight_classes(rows: list[list[float]]) -> None:
+    scores = np.array(rows)
+    assert kernels.centre_rows(scores).tolist() == (scores - scores.mean(axis=1, keepdims=True)).tolist()
+
+
+@given(
+    scores=st.lists(st.floats(min_value=-1e9, max_value=1e9, allow_nan=False), min_size=2, max_size=30),
+)
+def test_the_difference_of_two_centred_scores_is_within_the_bound_of_the_proof(scores: list[float]) -> None:
+    centred = kernels.centre_rows(np.array([scores]))[0]
+    total = 0.0
+    for score in scores:  # the order of the kernel: from the first class to the last
+        total += score
+    mean = Fraction(total / len(scores))
+    for (first, first_score), (second, second_score) in itertools.combinations(enumerate(scores), 2):
+        exact = Fraction(first_score) - Fraction(second_score)
+        error = abs(Fraction(centred[first]) - Fraction(centred[second]) - exact)
+        sizes = abs(Fraction(first_score) - mean) + abs(Fraction(second_score) - mean)
+        assert error <= sizes / 2**53 + Fraction(1, 2**1074)
