@@ -842,6 +842,43 @@ pub fn exclude_bins(reachable: &[bool], used: &[usize]) -> Vec<bool> {
     kept
 }
 
+/// The sum of `scores[start]` to `scores[stop - 1]`, added from left to right, from `sum`.
+pub fn sum_scores(scores: &[f64], start: usize, stop: usize, sum: f64) -> f64 {
+    let mut total = sum;
+    let mut index = start;
+    while index < stop {
+        total = total + scores[index];
+        index += 1;
+    }
+    total
+}
+
+/// Kernel K13: the mean of the scores of each bin over the classes. The scores are `width` values for each bin, one
+/// for each class, and `count` is `width` as a number. Each sum goes from left to right, and the mean is the sum
+/// divided by `count`.
+pub fn row_means(scores: &[f64], width: usize, count: f64) -> Vec<f64> {
+    let mut means = Vec::new();
+    let mut row = 0;
+    while row < scores.len() / width {
+        means.push(sum_scores(scores, row * width, row * width + width, 0.0) / count);
+        row += 1;
+    }
+    means
+}
+
+/// Kernel K13: the centred scores of a multiclass graph. Each score minus the mean of its bin, in the order of the
+/// scores. The difference of two scores of one bin changes by the two roundings of the subtractions only, because the
+/// mean is the same for both.
+pub fn centre_rows(scores: &[f64], means: &[f64], width: usize) -> Vec<f64> {
+    let mut centred = Vec::new();
+    let mut index = 0;
+    while index < scores.len() {
+        centred.push(scores[index] - means[index / width]);
+        index += 1;
+    }
+    centred
+}
+
 /// The choice of kernel K5 among the answers of K3 for the margins of a decision.
 pub struct MarginChoice {
     /// Whether some margin has an answer.
@@ -872,8 +909,8 @@ pub fn smallest_margin(found: &[bool], counts: &[usize], certified: &[bool], mar
 #[cfg(test)]
 mod tests {
     use super::{
-        alternative_gains, cost_bound, cover_check, cover_status, cover_sufficient, exclude_bins, gain_table, group_starts, margin_view, picked, prune_cover, reduce_cover, robust_scores, scaled_needs, scaled_rows, smallest_margin, sort_descending,
-        threshold_search, uses_bin,
+        alternative_gains, centre_rows, cost_bound, cover_check, cover_status, cover_sufficient, exclude_bins, gain_table, group_starts, margin_view, picked, prune_cover, reduce_cover, robust_scores, row_means, scaled_needs, scaled_rows, smallest_margin, sort_descending,
+        sum_scores, threshold_search, uses_bin,
     };
 
     #[test]
@@ -1214,5 +1251,17 @@ mod tests {
         assert_eq!(exclude_bins(&[true, false, true, true], &[2]), vec![true, false, false, true]);
         assert_eq!(exclude_bins(&[true, true], &[]), vec![true, true]);
         assert_eq!(exclude_bins(&[], &[0]), Vec::<bool>::new());
+    }
+
+    #[test]
+    fn the_means_of_the_bins_add_from_left_to_right_and_divide_by_the_count() {
+        assert_eq!(row_means(&[1.0, 2.0, 6.0, 0.5, 0.5, 2.0], 3, 3.0), vec![3.0, 1.0]);
+        assert_eq!(row_means(&[], 3, 3.0), Vec::<f64>::new());
+        assert_eq!(sum_scores(&[1.0, 2.0, 4.0], 1, 3, 0.5), 6.5);
+    }
+
+    #[test]
+    fn the_centred_scores_subtract_the_mean_of_their_bin() {
+        assert_eq!(centre_rows(&[1.0, 2.0, 6.0, 0.5, 0.5, 2.0], &[3.0, 1.0], 3), vec![-2.0, -1.0, 3.0, -0.5, -0.5, 1.0]);
     }
 }
