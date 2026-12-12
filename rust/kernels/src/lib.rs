@@ -879,6 +879,13 @@ pub fn centre_rows(scores: &[f64], means: &[f64], width: usize) -> Vec<f64> {
     centred
 }
 
+/// Kernel K13: the centred scores of a multiclass graph, each score minus the mean of its bin. `width` is the number of
+/// classes and `count` is `width` as a number.
+pub fn centre_scores(scores: &[f64], width: usize, count: f64) -> Vec<f64> {
+    let means = row_means(scores, width, count);
+    centre_rows(scores, &means, width)
+}
+
 /// The choice of kernel K5 among the answers of K3 for the margins of a decision.
 pub struct MarginChoice {
     /// Whether some margin has an answer.
@@ -909,7 +916,7 @@ pub fn smallest_margin(found: &[bool], counts: &[usize], certified: &[bool], mar
 #[cfg(test)]
 mod tests {
     use super::{
-        alternative_gains, centre_rows, cost_bound, cover_check, cover_status, cover_sufficient, exclude_bins, gain_table, group_starts, margin_view, picked, prune_cover, reduce_cover, robust_scores, row_means, scaled_needs, scaled_rows, smallest_margin, sort_descending,
+        alternative_gains, centre_rows, centre_scores, cost_bound, cover_check, cover_status, cover_sufficient, exclude_bins, gain_table, group_starts, margin_view, picked, prune_cover, reduce_cover, robust_scores, row_means, scaled_needs, scaled_rows, smallest_margin, sort_descending,
         sum_scores, threshold_search, uses_bin,
     };
 
@@ -1263,5 +1270,10 @@ mod tests {
     #[test]
     fn the_centred_scores_subtract_the_mean_of_their_bin() {
         assert_eq!(centre_rows(&[1.0, 2.0, 6.0, 0.5, 0.5, 2.0], &[3.0, 1.0], 3), vec![-2.0, -1.0, 3.0, -0.5, -0.5, 1.0]);
+    }
+
+    #[test]
+    fn the_centred_scores_of_a_graph_have_the_mean_of_their_bin_removed() {
+        assert_eq!(centre_scores(&[1.0, 2.0, 6.0, 0.5, 0.5, 2.0], 3, 3.0), vec![-2.0, -1.0, 3.0, -0.5, -0.5, 1.0]);
     }
 }

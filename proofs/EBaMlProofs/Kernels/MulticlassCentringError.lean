@@ -12,9 +12,10 @@ multiclass scores).
 1. `centred_difference_error`: let `c = rd(x - m)` and `d = rd(y - m)`, with the same number `m`. Then `(c - d) - (x - y)`
    is the sum of two rounding errors, because `m` cancels. So it is at most `u (|x - m| + |y - m|) + η`, whatever the
    value of the mean. The proof needs no division and no sum of the Rust code.
-2. `rust_centre_rows_value`: each centred score of the Rust function `centre_rows` is `rd(x - m)` for the score `x` and
+2. `centreRows_value`, `rust_centre_rows_value`: each centred score of the Rust function `centre_rows` is `rd(x - m)` for the score `x` and
    the mean `m` of its bin, when the difference does not overflow.
-3. `rust_centre_rows_difference`: the two together, for any two classes of one bin.
+3. `centreRows_difference`, `rust_centre_scores_difference`: the two together, for any two classes of one bin. The
+   means are those of `row_means`, and the theorem takes their finiteness as a hypothesis.
 -/
 
 noncomputable section
@@ -54,6 +55,48 @@ theorem getElem!_map_range {β : Type} [Inhabited β] (count index : Nat) (entry
   rw [getElem!_pos _ _ (by simpa using hindex)]
   simp
 
+/-- Each centred score of `centreRows` is the rounded difference of the score and the mean of its bin, when the
+difference does not overflow. -/
+theorem centreRows_value (scores means : List Float) (width : Nat) (scoreValues meanValues : List ℝ)
+    (hwidth : 0 < width) (hdivides : scores.length % width = 0) (hmeans : scores.length / width ≤ means.length)
+    (hscores : ∀ index < scores.length, floatValue scores[index]! = some scoreValues[index]!)
+    (hmean_values : ∀ row < means.length, floatValue means[row]! = some meanValues[row]!)
+    (hover : ∀ index < scores.length, |scoreValues[index]! - meanValues[index / width]!| < binary64.overflowThreshold) :
+    (centreRows scores means width).length = scores.length ∧
+      ∀ index < scores.length, floatValue (centreRows scores means width)[index]! =
+        some (LocalExplanations.RoundedRun.round (scoreValues[index]! - meanValues[index / width]!)) := by
+  refine ⟨by simp [centreRows], fun index hindex => ?_⟩
+  have hmul : scores.length / width * width = scores.length := Nat.div_mul_cancel (Nat.dvd_of_mod_eq_zero hdivides)
+  have hrow : index / width < means.length := by
+    have : index / width < scores.length / width := by
+      rw [Nat.div_lt_iff_lt_mul hwidth, hmul]
+      exact hindex
+    omega
+  rw [centreRows, getElem!_map_range _ _ _ hindex]
+  have hscore : Agrees scores[index]! (mk scoreValues[index]!) := hscores index hindex
+  have hmean : Agrees means[index / width]! (mk meanValues[index / width]!) := hmean_values _ hrow
+  exact agrees_sub hscore hmean (hover index hindex)
+
+/-- The difference of the centred scores of two classes of one bin is within the two rounding errors of the difference
+of their scores. -/
+theorem centreRows_difference (scores means : List Float) (width : Nat) (scoreValues meanValues : List ℝ)
+    (hwidth : 0 < width) (hdivides : scores.length % width = 0) (hmeans : scores.length / width ≤ means.length)
+    (hscores : ∀ index < scores.length, floatValue scores[index]! = some scoreValues[index]!)
+    (hmean_values : ∀ row < means.length, floatValue means[row]! = some meanValues[row]!)
+    (hover : ∀ index < scores.length, |scoreValues[index]! - meanValues[index / width]!| < binary64.overflowThreshold)
+    (first second : Nat) (hfirst : first < scores.length) (hsecond : second < scores.length)
+    (hsame : first / width = second / width) :
+    ∃ centredFirst centredSecond : ℝ, floatValue (centreRows scores means width)[first]! = some centredFirst ∧
+      floatValue (centreRows scores means width)[second]! = some centredSecond ∧
+      |(centredFirst - centredSecond) - (scoreValues[first]! - scoreValues[second]!)| ≤
+        binary64.unitRoundoff * (|scoreValues[first]! - meanValues[first / width]!| +
+          |scoreValues[second]! - meanValues[second / width]!|) + binary64.minSubnormal := by
+  obtain ⟨_, hvalue⟩ := centreRows_value scores means width scoreValues meanValues hwidth hdivides hmeans hscores
+    hmean_values hover
+  refine ⟨_, _, hvalue first hfirst, hvalue second hsecond, ?_⟩
+  rw [← hsame]
+  exact centred_difference_error _ _ _
+
 /-- Each centred score of the Rust function `centre_rows` is the rounded difference of the score and the mean of its
 bin, when the difference does not overflow. -/
 theorem rust_centre_rows_value (scores means : Slice Float) (width : Usize) (scoreValues meanValues : List ℝ)
@@ -68,42 +111,35 @@ theorem rust_centre_rows_value (scores means : Slice Float) (width : Usize) (sco
         some (LocalExplanations.RoundedRun.round (scoreValues[index]! - meanValues[index / width.val]!)) ⦄ := by
   apply WP.spec_mono (centre_rows_spec scores means width hwidth hdivides hmeans)
   intro result hresult
-  refine ⟨by simp [hresult, centreRows], fun index hindex => ?_⟩
-  have hmul : scores.length / width.val * width.val = scores.length :=
-    Nat.div_mul_cancel (Nat.dvd_of_mod_eq_zero hdivides)
-  have hrow : index / width.val < means.length := by
-    have : index / width.val < scores.length / width.val := by
-      rw [Nat.div_lt_iff_lt_mul hwidth, hmul]
-      exact hindex
-    omega
-  rw [hresult, centreRows, getElem!_map_range _ _ _ hindex]
-  have hscore : Agrees scores.val[index]! (mk scoreValues[index]!) := hscores index hindex
-  have hmean : Agrees means.val[index / width.val]! (mk meanValues[index / width.val]!) :=
-    hmean_values _ hrow
-  exact agrees_sub hscore hmean (hover index hindex)
+  rw [hresult]
+  exact centreRows_value scores.val means.val width.val scoreValues meanValues hwidth hdivides hmeans hscores
+    hmean_values hover
 
-/-- The difference of the centred scores of two classes of one bin is within the two rounding errors of the
-difference of their scores. -/
-theorem rust_centre_rows_difference (scores means : Slice Float) (width : Usize) (scoreValues meanValues : List ℝ)
-    (hwidth : 0 < width.val) (hdivides : scores.length % width.val = 0)
-    (hmeans : scores.length / width.val ≤ means.length)
+/-- The Rust function `centre_scores`: the difference of the centred scores of two classes of one bin is within the
+two rounding errors of the difference of their scores. The means are those of `row_means`, and the hypotheses say
+that each is finite with the real value `meanValues[row]`. -/
+theorem rust_centre_scores_difference (scores : Slice Float) (width : Usize) (count : Float)
+    (scoreValues meanValues : List ℝ) (hwidth : 0 < width.val) (hdivides : scores.length % width.val = 0)
     (hscores : ∀ index < scores.length, floatValue scores.val[index]! = some scoreValues[index]!)
-    (hmean_values : ∀ row < means.length, floatValue means.val[row]! = some meanValues[row]!)
+    (hmean_values : ∀ row < scores.length / width.val,
+      floatValue (rowMeans FeatureValues.zero scores.val width.val count)[row]! = some meanValues[row]!)
     (hover : ∀ index < scores.length,
       |scoreValues[index]! - meanValues[index / width.val]!| < binary64.overflowThreshold) :
-    centre_rows scores means width ⦃ result => ∀ first < scores.length, ∀ second < scores.length,
+    centre_scores scores width count ⦃ result => ∀ first < scores.length, ∀ second < scores.length,
       first / width.val = second / width.val →
         ∃ centredFirst centredSecond : ℝ, floatValue result.val[first]! = some centredFirst ∧
           floatValue result.val[second]! = some centredSecond ∧
           |(centredFirst - centredSecond) - (scoreValues[first]! - scoreValues[second]!)| ≤
             binary64.unitRoundoff * (|scoreValues[first]! - meanValues[first / width.val]!| +
               |scoreValues[second]! - meanValues[second / width.val]!|) + binary64.minSubnormal ⦄ := by
-  apply WP.spec_mono (rust_centre_rows_value scores means width scoreValues meanValues hwidth hdivides hmeans
-    hscores hmean_values hover)
+  apply WP.spec_mono (centre_scores_spec scores width count hwidth hdivides)
   intro result hresult first hfirst second hsecond hsame
-  obtain ⟨_, hvalue⟩ := hresult
-  refine ⟨_, _, hvalue first hfirst, hvalue second hsecond, ?_⟩
-  rw [← hsame]
-  exact centred_difference_error _ _ _
+  have hlength : (rowMeans FeatureValues.zero scores.val width.val count).length = scores.length / width.val := by
+    simp [rowMeans]
+  rw [hresult]
+  exact centreRows_difference scores.val (rowMeans FeatureValues.zero scores.val width.val count) width.val
+    scoreValues meanValues hwidth hdivides (by rw [hlength]) hscores
+    (fun row hrow => hmean_values row (by rw [hlength] at hrow; exact hrow)) hover
+    first second hfirst hsecond hsame
 
 end EBaMlProofs.Kernels.MulticlassCentringError

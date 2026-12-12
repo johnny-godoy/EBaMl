@@ -1468,8 +1468,19 @@ def centre_rows
   := do
   centre_rows_loop scores means width (alloc.vec.Vec.new Float) 0#usize
 
+/-- [ebaml_kernels::centre_scores]:
+    Source: 'rust/kernels/src/lib.rs', lines 884:0-887:1
+    Visibility: public -/
+def centre_scores
+  (scores : Slice Float) (width : Std.Usize) (count : Float) :
+  Result (alloc.vec.Vec Float)
+  := do
+  let means ← row_means scores width count
+  let s := alloc.vec.Vec.deref means
+  centre_rows scores s width
+
 /-- [ebaml_kernels::MarginChoice]
-    Source: 'rust/kernels/src/lib.rs', lines 883:0-890:1
+    Source: 'rust/kernels/src/lib.rs', lines 890:0-897:1
     Visibility: public -/
 structure MarginChoice where
   found : Bool
@@ -1477,7 +1488,7 @@ structure MarginChoice where
   certified : Bool
 
 /-- [ebaml_kernels::smallest_margin]: loop 0:
-    Source: 'rust/kernels/src/lib.rs', lines 1:0-905:5
+    Source: 'rust/kernels/src/lib.rs', lines 1:0-912:5
     Visibility: public -/
 @[rust_loop]
 def smallest_margin_loop
@@ -1511,7 +1522,7 @@ def smallest_margin_loop
 partial_fixpoint
 
 /-- [ebaml_kernels::smallest_margin]:
-    Source: 'rust/kernels/src/lib.rs', lines 895:0-907:1
+    Source: 'rust/kernels/src/lib.rs', lines 902:0-914:1
     Visibility: public -/
 def smallest_margin
   (found : Slice Bool) (counts : Slice Std.Usize) (certified : Slice Bool)
