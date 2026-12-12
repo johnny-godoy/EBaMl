@@ -1378,8 +1378,98 @@ def exclude_bins
   := do
   exclude_bins_loop reachable used (alloc.vec.Vec.new Bool) 0#usize
 
+/-- [ebaml_kernels::sum_scores]: loop 0:
+    Source: 'rust/kernels/src/lib.rs', lines 849:4-852:5
+    Visibility: public -/
+@[rust_loop]
+def sum_scores_loop
+  (scores : Slice Float) (stop : Std.Usize) (total : Float) (index : Std.Usize)
+  :
+  Result Float
+  := do
+  if index < stop
+  then
+    let fl ← Slice.index_usize scores index
+    let index1 ← index + 1#usize
+    sum_scores_loop scores stop (Float.add total fl) index1
+  else ok total
+partial_fixpoint
+
+/-- [ebaml_kernels::sum_scores]:
+    Source: 'rust/kernels/src/lib.rs', lines 846:0-854:1
+    Visibility: public -/
+@[reducible]
+def sum_scores
+  (scores : Slice Float) (start : Std.Usize) (stop : Std.Usize) (sum : Float) :
+  Result Float
+  := do
+  sum_scores_loop scores stop sum start
+
+/-- [ebaml_kernels::row_means]: loop 0:
+    Source: 'rust/kernels/src/lib.rs', lines 862:4-865:5
+    Visibility: public -/
+@[rust_loop]
+def row_means_loop
+  (scores : Slice Float) (width : Std.Usize) (count : Float)
+  (means : alloc.vec.Vec Float) (row : Std.Usize) :
+  Result (alloc.vec.Vec Float)
+  := do
+  let i := Slice.len scores
+  let i1 ← i / width
+  if row < i1
+  then
+    let i2 ← row * width
+    let i3 ← i2 + width
+    let fl ← sum_scores scores i2 i3 (Float.ofBits 0)
+    let means1 ← alloc.vec.Vec.push means (Float.div fl count)
+    let row1 ← row + 1#usize
+    row_means_loop scores width count means1 row1
+  else ok means
+partial_fixpoint
+
+/-- [ebaml_kernels::row_means]:
+    Source: 'rust/kernels/src/lib.rs', lines 859:0-867:1
+    Visibility: public -/
+@[reducible]
+def row_means
+  (scores : Slice Float) (width : Std.Usize) (count : Float) :
+  Result (alloc.vec.Vec Float)
+  := do
+  row_means_loop scores width count (alloc.vec.Vec.new Float) 0#usize
+
+/-- [ebaml_kernels::centre_rows]: loop 0:
+    Source: 'rust/kernels/src/lib.rs', lines 875:4-878:5
+    Visibility: public -/
+@[rust_loop]
+def centre_rows_loop
+  (scores : Slice Float) (means : Slice Float) (width : Std.Usize)
+  (centred : alloc.vec.Vec Float) (index : Std.Usize) :
+  Result (alloc.vec.Vec Float)
+  := do
+  let i := Slice.len scores
+  if index < i
+  then
+    let fl ← Slice.index_usize scores index
+    let i1 ← index / width
+    let fl1 ← Slice.index_usize means i1
+    let centred1 ← alloc.vec.Vec.push centred (Float.sub fl fl1)
+    let index1 ← index + 1#usize
+    centre_rows_loop scores means width centred1 index1
+  else ok centred
+partial_fixpoint
+
+/-- [ebaml_kernels::centre_rows]:
+    Source: 'rust/kernels/src/lib.rs', lines 872:0-880:1
+    Visibility: public -/
+@[reducible]
+def centre_rows
+  (scores : Slice Float) (means : Slice Float) (width : Std.Usize) :
+  Result (alloc.vec.Vec Float)
+  := do
+  centre_rows_loop scores means width (alloc.vec.Vec.new Float) 0#usize
+
 /-- [ebaml_kernels::MarginChoice]
-    Source: 'rust/kernels/src/lib.rs', lines 846:0-853:1
+    Source: 'rust/kernels/src/lib.rs', lines 883:0-890:1
     Visibility: public -/
 structure MarginChoice where
   found : Bool
@@ -1387,7 +1477,7 @@ structure MarginChoice where
   certified : Bool
 
 /-- [ebaml_kernels::smallest_margin]: loop 0:
-    Source: 'rust/kernels/src/lib.rs', lines 1:0-868:5
+    Source: 'rust/kernels/src/lib.rs', lines 1:0-905:5
     Visibility: public -/
 @[rust_loop]
 def smallest_margin_loop
@@ -1421,7 +1511,7 @@ def smallest_margin_loop
 partial_fixpoint
 
 /-- [ebaml_kernels::smallest_margin]:
-    Source: 'rust/kernels/src/lib.rs', lines 858:0-870:1
+    Source: 'rust/kernels/src/lib.rs', lines 895:0-907:1
     Visibility: public -/
 def smallest_margin
   (found : Slice Bool) (counts : Slice Std.Usize) (certified : Slice Bool)
