@@ -416,6 +416,22 @@ fn exclude_bins(reachable: Vec<bool>, used: Vec<usize>) -> Vec<bool> {
     ebaml_kernels::exclude_bins(&reachable, &used)
 }
 
+/// Kernel K13: the centred scores of a multiclass graph, each score minus the mean of its bin. `scores` holds one row
+/// for each bin and one column for each class.
+#[pyfunction]
+fn centre_scores(scores: PyReadonlyArray2<'_, f64>) -> PyResult<Vec<Vec<f64>>> {
+    let score_rows = scores.as_array();
+    let (bin_count, width) = score_rows.dim();
+    if width == 0 {
+        return Err(pyo3::exceptions::PyValueError::new_err(
+            "The kernel of the centring needs at least one class for each bin, but the scores have no column.",
+        ));
+    }
+    let values: Vec<f64> = score_rows.as_standard_layout().iter().copied().collect();
+    let centred = ebaml_kernels::centre_scores(&values, width, width as f64);
+    Ok((0..bin_count).map(|bin| centred[bin * width..(bin + 1) * width].to_vec()).collect())
+}
+
 #[pymodule]
 fn _kernels(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<Features>()?;
@@ -434,5 +450,6 @@ fn _kernels(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(scaled_needs, module)?)?;
     module.add_function(wrap_pyfunction!(picked, module)?)?;
     module.add_function(wrap_pyfunction!(exclude_bins, module)?)?;
+    module.add_function(wrap_pyfunction!(centre_scores, module)?)?;
     module.add_function(wrap_pyfunction!(smallest_margin, module)?)
 }
