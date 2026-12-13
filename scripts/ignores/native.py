@@ -203,7 +203,8 @@ def _ignore_keys(name: str, data: dict[str, Any]) -> Iterator[_IgnoreKey]:
             lint_parts = parts[:-1] if parts[-1] == "level" else parts
             program = "clippy" if "clippy" in parts else "rustc"
             yield _IgnoreKey(program, lint_parts[-1], ".".join(lint_parts), leaf.array_table)
-        elif file == "clippy.toml" and CLIPPY_IGNORE_KEY.match(leaf.key):
+        elif file == "clippy.toml" and CLIPPY_IGNORE_KEY.match(leaf.key) and leaf.value not in ([], False):
+            # an empty allow list or `false` allows nothing, so it is no workaround
             yield _IgnoreKey("clippy", leaf.key, leaf.key, leaf.array_table)
         elif file == "rustfmt.toml" and leaf.key in RUSTFMT_IGNORE_KEYS:
             yield _IgnoreKey("rustfmt", leaf.key, leaf.key, leaf.array_table)
