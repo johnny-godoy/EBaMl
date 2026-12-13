@@ -52,6 +52,13 @@ def test_a_wheel_built_from_the_source_tree_includes_every_file_of_the_gitignore
     assert {"**/.gitignore", "**/__pycache__/**"} <= set(maturin["exclude"])
 
 
+def test_the_release_build_strips_the_symbols_of_the_compiled_module() -> None:
+    # pydistcheck in the build job of release.yml fails on a compiled object with debug symbols. The Linux wheels kept
+    # them, so the release stopped after the tag, before the GitHub release and the upload.
+    cargo = tomllib.loads((ROOT / "Cargo.toml").read_text(encoding="utf-8"))
+    assert cargo["profile"]["release"]["strip"] in {"symbols", True}
+
+
 def test_the_wheel_build_targets_only_the_architecture_of_each_runner() -> None:
     # The dependencies have no wheels for 32-bit Windows, so a win32 wheel cannot install its test extras.
     assert PYPROJECT["tool"]["cibuildwheel"]["archs"] == ["native"]
