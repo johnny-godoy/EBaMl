@@ -93,6 +93,15 @@ def test_short_ids_take_the_shortest_unique_prefix_of_the_random_tail() -> None:
     assert short_ids([]) == {}
 
 
+def test_short_ids_end_for_two_ids_whose_random_tails_are_equal() -> None:
+    # The ids differ only in the time part, so no prefix of the tail tells them apart. A history file can hold them.
+    first = uuid.UUID("018f0000-0000-7abc-8000-000000000001")
+    second = uuid.UUID("01900000-0000-7abc-8000-000000000001")
+    other = uuid.UUID("018f0000-0000-7def-8000-000000000002")
+    shorts = short_ids([first, second, other])
+    assert shorts == {first: first.hex, second: second.hex, other: "def8"}
+
+
 def test_a_history_survives_a_round_trip_through_json(edit_ebm: ExplainableBoostingClassifier) -> None:
     original = fingerprint(edit_ebm)
     entries = [_edit_entry(reviewed=True), _save_entry()]
