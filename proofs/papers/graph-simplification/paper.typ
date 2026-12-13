@@ -383,7 +383,7 @@ a table from each statement to its Lean name.
   inset: 5pt,
   [*Item*], [*Value*],
   [Repository], [`https://github.com/johnny-godoy/EBaMl`],
-  [Lean sources checked at commit], [`cb4eaaf54aae6001d6ee19c37d72447b992b2cf7`],
+  [Lean sources checked at commit], [`bd7cb7b81d4d4adbf7cf6f791ce0cb635f285dbc`],
   [Lean], [`leanprover/lean4:v4.35.0` (commit `eb6cafb7290e`)],
   [Mathlib], [tag `v4.35.0` (commit `56a005855ea17e0b0958f73ec801ae140b0a1679`)],
   [lean-ieee754], [commit `529ed78d9b8cda5592e3cad3849ecfff52c7ece3`, 17 files vendored],
@@ -405,7 +405,7 @@ commit of this paper.
 # install elan, then restart the shell
 curl https://elan.lean-lang.org/elan-init.sh -sSf | sh
 git clone https://github.com/johnny-godoy/EBaMl && cd EBaMl
-git checkout cb4eaaf54aae6001d6ee19c37d72447b992b2cf7
+git checkout bd7cb7b81d4d4adbf7cf6f791ce0cb635f285dbc
 cd proofs
 lake exe cache get        # download the compiled Mathlib
 lake build                # check every proof
