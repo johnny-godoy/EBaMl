@@ -113,6 +113,11 @@ GATES = [
 ]
 
 PREK_HINTS = {
+    "cargo-fmt": "rustfmt rewrote files. Commit the changes: `cargo fmt --all`.",
+    "cargo-clippy": (
+        "Clippy found a lint of Cargo.toml. Fix the code, or add `#[expect(lint, reason = ...)]` with a real reason: "
+        "`cargo clippy --workspace --all-targets -- -D warnings`."
+    ),
     "ruff-format": "Formatter rewrote files. Commit the changes: `uvx prek run ruff-format --all-files`.",
     "ruff-check": "Fix the lint errors (autofixes were applied, commit them): `uvx prek run ruff-check --all-files`.",
     "vulture": "Dead code. Delete it, or use it. Check locally: `uv --directory src run vulture`.",
