@@ -11,6 +11,7 @@ Repository maintenance scripts. Run them from the repo root with `uv run python 
 | `mutation/` | Mutation testing with cosmic-ray. |
 | `docs/` | The build of the documentation site. |
 | `llm/` | The scripts that send real requests to a model. |
+| `verification/` | The runs of the verifiers of the implementation: Nagini for Python and Verus for Rust. |
 
 `fixed_command.py` stays at the top, because scripts of several groups call it.
 
@@ -39,6 +40,7 @@ Repository maintenance scripts. Run them from the repo root with `uv run python 
 | `release/smoke_install.py` | Installs a wheel, an sdist or a published version in a clean environment, with no `baml` command, and runs a smoke test of the installed package. |
 | `release/toolchain_pin.py` | Fails unless `baml.toml`, the `baml-bridge` requirement of `pyproject.toml` and `uv.lock` name one BAML toolchain version. |
 | `release/version.py` | Prints the version that the release workflow gives to the pending changelog fragments. |
+| `verification/nagini.py` | Runs Nagini on each module of `src/ebaml` with contract comments (`# @`), and fails if a proof fails. |
 
 ## `ignores/check.py` and `ignores/report.py`
 
