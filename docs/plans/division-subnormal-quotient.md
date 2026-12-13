@@ -5,7 +5,7 @@ You are a senior engineer who writes Lean 4 proofs and floating-point error anal
 special care for `proofs.md`, `semantic-contracts.md` and `prek-and-ignores.md`, because the hooks enforce them and
 `prek run --all-files` must pass before you finish.
 
-This plan is a follow-up that belongs to no milestone of `ROADMAP.md`. The user chose to leave the gap open for now
+This plan is a follow-up that belongs to no milestone. The user chose to leave the gap open for now
 and asked for this plan so that the proof can be done later. Do it only when the user asks.
 
 <goal>

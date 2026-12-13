@@ -1,7 +1,7 @@
 # Plan: EBM2MCP edit tools (0.8.0)
 
-You are a senior Python engineer who knows the Model Context Protocol (MCP) well. You will implement one milestone of
-`ROADMAP.md` in the EBaMl repository. Read `CLAUDE.md` and every file in `.claude/rules/` first, because the project's
+You are a senior Python engineer who knows the Model Context Protocol (MCP) well. You will implement one milestone in
+the EBaMl repository. Read `CLAUDE.md` and every file in `.claude/rules/` first, because the project's
 hooks enforce those rules and `prek run --all-files` must pass before you finish.
 
 <goal>
@@ -117,7 +117,7 @@ again, and do not reinterpret it.
 
 <release>
 Add a changelog fragment (`.claude/rules/changelog-and-versioning.md`). The PR that completes the milestone also sets
-`version = "0.8.0"` in `pyproject.toml`, runs `uv lock`, and marks its row of `ROADMAP.md` as done. The tools
+`version = "0.8.0"` in `pyproject.toml`, and runs `uv lock`. The tools
 `check_constraints` and `affected_rows` arrive with 0.9.0, in the PRs of `model-editing.md`.
 </release>
 

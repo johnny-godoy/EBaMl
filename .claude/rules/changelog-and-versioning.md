@@ -15,7 +15,7 @@ requests never conflict on the version or the changelog.
   the version (`scripts/release/version.py`), runs `uv version`, moves the fragments into `CHANGELOG.md` with `scriv collect`,
   and pushes the release commit and the tag `vX.Y.Z`. It then creates the GitHub release of the tag, with the
   `CHANGELOG.md` entry as notes (`scriv print`) and the built files. Do not push tags or create releases by hand.
-- The one exception: the PR that completes a milestone of `ROADMAP.md` also sets `version` in `pyproject.toml` to the
+- The one exception: the PR that completes a milestone also sets `version` in `pyproject.toml` to the
   milestone version (for example 0.1.0) and runs `uv lock`. The release workflow then uses that version.
 - A PR with no user-visible change (tests, CI, hooks, contributor docs, plans, an internal refactor) gets no fragment.
   If it changes `src/ebaml/`, `baml_src/` or `benchmark/`, add the label `no-changelog` to the PR.
@@ -26,17 +26,16 @@ requests never conflict on the version or the changelog.
 ## Semantic versioning
 
 The project follows [Semantic Versioning 2.0.0](https://semver.org/) strictly. The single source of truth is `version`
-in `pyproject.toml`. `ROADMAP.md` lists the planned versions. Every milestone comes before 1.0.0, and 1.0.0 is the
-last one: the package has no users yet, so the API stays free to change until every planned feature is on `main`.
+in `pyproject.toml`. The user decides each milestone and its version. Every milestone comes before 1.0.0, and 1.0.0
+is the last one: the package has no users yet, so the API stays free to change until every planned feature is on `main`.
 
 | Version range | Breaking change | New feature | Fix, docs, internal change |
 | --- | --- | --- | --- |
 | Before 1.0.0 | PATCH, marked **BREAKING** | PATCH | PATCH |
 | From 1.0.0 | MAJOR, after a deprecation in a MINOR | MINOR | PATCH |
 
-- Before 1.0.0, the PR that completes a milestone of `ROADMAP.md` takes the MINOR version of that milestone (for
-  example 0.1.0) instead of a PATCH. The roadmap then decides the MINOR numbers, and the PRs between milestones do not
-  use them up.
+- Before 1.0.0, the PR that completes a milestone takes the MINOR version of that milestone (for example 0.1.0)
+  instead of a PATCH. The milestones then decide the MINOR numbers, and the PRs between milestones do not use them up.
 - The public API is the public Python names, the BAML entry points that `baml_sdk` exposes, the MCP tool names and
   argument schemas, and the CLI flags. Prompt wording, LLM output text and log events are not part of it.
 - `ebaml.experimental` is outside the public API. It can change in any release, so say so in its docstrings. Put a
@@ -45,7 +44,7 @@ last one: the package has no users yet, so the API stays free to change until ev
 - From 1.0.0, deprecate before you remove: keep the old name for at least one MINOR with a `DeprecationWarning`, and add
   a `Deprecated` entry. Remove it only in the next MAJOR.
 - Never invent a version. `scripts/release/version.py` derives it from the table above, and a milestone PR takes it from
-  `ROADMAP.md`.
+  the user.
 
 ## Changelog
 
@@ -54,5 +53,5 @@ last one: the package has no users yet, so the API stays free to change until ev
   the line `<!-- scriv-insert-here -->`.
 - Group entries under: `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`. Omit empty groups.
 - Write entries for users, not for the diff: say what changed and why it matters, one line each. Skip pure internal churn (formatting, test-only edits, CI tweaks).
-- The changelog is for people who use the package: public API changes, BAML function signatures, prompt behavior, bug fixes and dependency changes that affect them. Leave out repository metadata and developer tooling (`CITATION.cff`, `dependabot.yml`, issue and PR templates, CI workflows, test suites, prek hooks, contributor docs, `ROADMAP.md`, `docs/plans/`), even when the change is new.
+- The changelog is for people who use the package: public API changes, BAML function signatures, prompt behavior, bug fixes and dependency changes that affect them. Leave out repository metadata and developer tooling (`CITATION.cff`, `dependabot.yml`, issue and PR templates, CI workflows, test suites, prek hooks, contributor docs, `docs/plans/`), even when the change is new.
 - scriv writes no compare links at the bottom of the file. Do not add them by hand.

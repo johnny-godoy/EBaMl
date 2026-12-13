@@ -6,7 +6,7 @@ is NP-hard". Read `CLAUDE.md` and every file in `.claude/rules/` first, with spe
 `.claude/rules/proofs.md`, because the project's hooks enforce those rules and `prek run --all-files` must pass before
 you finish.
 
-This plan is a follow-up that belongs to no milestone of `ROADMAP.md`. The user asked for it so that the proof can
+This plan is a follow-up that belongs to no milestone. The user asked for it so that the proof can
 reach full detail later. Each stage below stands alone, so the user can ask for one stage at a time.
 
 <goal>

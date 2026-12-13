@@ -1,18 +1,18 @@
 # Plan: stable API (1.0.0)
 
-You are a senior Python engineer who maintains libraries with a stable public API. You will implement one milestone of
-`ROADMAP.md` in the EBaMl repository. Read `CLAUDE.md` and every file in `.claude/rules/` first, because the project's
+You are a senior Python engineer who maintains libraries with a stable public API. You will implement one milestone in
+the EBaMl repository. Read `CLAUDE.md` and every file in `.claude/rules/` first, because the project's
 hooks enforce those rules and `prek run --all-files` must pass before you finish.
 
 <goal>
-Release 1.0.0, the last milestone of `ROADMAP.md`: declare the public API, and add the checks that stop an accidental
+Release 1.0.0, the last milestone: declare the public API, and add the checks that stop an accidental
 breaking change. After this release, a breaking change of the public API needs a new MAJOR version
 (`.claude/rules/changelog-and-versioning.md`). This milestone adds no feature. A release that only stabilizes is easy
 to review.
 </goal>
 
 <context>
-- 1.0.0 needs 0.18.0 and every milestone before it. By then every other milestone of `ROADMAP.md` is on `main`: the model providers, the model
+- 1.0.0 needs 0.18.0 and every milestone before it. By then every other planned milestone is on `main`: the model providers, the model
   kinds, the custom audiences, the MCP server with its read, explain and edit tools, the local explanations of every
   model kind with recourse plans, model editing with GAM Changer parity, graphs for vision models, the native
   async API, the benchmarks and the verified kernels in Lean.
@@ -55,14 +55,13 @@ to review.
 10. **Write the migration guide.** Add `docs/migration.md` with one section for each MAJOR version, linked from the
     changelog entries that carry **BREAKING**. Add a second reviewer to the ruleset of `main` if the project has a second
     maintainer by then (`docs/releasing.md`, "Review rules").
-11. **Update the user docs.** Make the README table "Supported models" true, and remove "Full support is on the roadmap"
-   where it does not apply.
+11. **Update the user docs.** Make the README table "Supported models" true.
 </steps>
 
 <release>
 This PR completes the milestone: it sets `version = "1.0.0"` in `pyproject.toml` and runs `uv lock`. Its changelog
 fragment lists the public API, links `docs/stability.md`, and lists the names that the audit made private as
-**BREAKING**. Mark the 1.0.0 row of `ROADMAP.md` as done. The release workflow tags and publishes 1.0.0 after the
+**BREAKING**. The release workflow tags and publishes 1.0.0 after the
 merge. From then on, `scripts/release/version.py` raises the MAJOR, MINOR or PATCH number from the fragments.
 </release>
 

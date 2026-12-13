@@ -1,7 +1,7 @@
 # Plan: Python 3.12 and later (0.17.0)
 
 You are a senior Python engineer who maintains libraries that support several Python versions. You will implement one
-milestone of `ROADMAP.md` in the EBaMl repository. Read `CLAUDE.md` and every file in `.claude/rules/` first, because
+milestone in the EBaMl repository. Read `CLAUDE.md` and every file in `.claude/rules/` first, because
 the project's hooks enforce those rules and `prek run --all-files` must pass before you finish.
 
 <goal>
@@ -65,7 +65,7 @@ These facts were true when the plan was written. Check each one again before you
 
 <release>
 This PR completes the milestone: it sets `version = "0.17.0"` in `pyproject.toml` and runs `uv lock`. Its changelog
-fragment says under `Added` which Python versions the package supports. Mark the 0.17.0 row of `ROADMAP.md` as done.
+fragment says under `Added` which Python versions the package supports.
 </release>
 
 <done>

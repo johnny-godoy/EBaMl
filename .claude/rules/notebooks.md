@@ -6,7 +6,7 @@ a unit test cannot do both.
 
 ## When to add one
 
-- Add a notebook in the same change as a feature that has a cornerstone role in a `ROADMAP.md` milestone.
+- Add a notebook in the same change as a feature that has a cornerstone role in a milestone.
 - Add one when the user must make a choice with several options (a provider, a model, a feature format), because a
   reader then sees the effect of each option side by side.
 - Add one when the setup has more than two steps (keys, servers, extra packages), so the notebook walks through them.
