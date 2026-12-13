@@ -29,9 +29,26 @@
 //! threshold of K3 is the margin, and the threshold of K4 is minus the worst case. It also checks that each tested sum
 //! is further than a tolerance from the threshold. The tolerance bounds the rounding errors of the whole run, so a
 //! checked answer is the answer of the exact arithmetic (`EBaMlProofs.LocalExplanations.ThresholdFloat`).
+#![expect(
+    clippy::arithmetic_side_effects,
+    clippy::indexing_slicing,
+    reason = "the refinement theorems prove that no index is out of bounds and that no arithmetic overflows"
+)]
+#![expect(
+    clippy::neg_cmp_op_on_partial_ord,
+    reason = "the negated test `!(a <= b)` is the order of the proofs, which decide `<=` only, and a NaN fails it"
+)]
+#![expect(clippy::too_many_arguments, reason = "one argument for each input of the kernel, as the theorem names them")]
+#![expect(
+    clippy::suboptimal_flops,
+    reason = "the proofs round each product and each sum on its own, and a fused multiply-add rounds once"
+)]
 
-/// Tests if the row `row` is close to the row `anchor`: in every column, `anchor - row` and `row - anchor` are both
-/// at most `threshold`. A NaN makes the rows not close, because a comparison with a NaN is false.
+/// Tests if the row `row` is close to the row `anchor`: in every column, `anchor - row` and `row - anchor` are both at
+/// most `threshold`.
+///
+/// A NaN makes the rows not close, because a comparison with a NaN is false.
+#[must_use]
 pub fn rows_close(scores: &[f64], width: usize, anchor: usize, row: usize, threshold: f64) -> bool {
     let anchor_start = anchor * width;
     let row_start = row * width;
@@ -51,6 +68,7 @@ pub fn rows_close(scores: &[f64], width: usize, anchor: usize, row: usize, thres
 }
 
 /// The index of the first bin of each group, in order. The first entry is `0` when `bin_count` is not zero.
+#[must_use]
 pub fn group_starts(scores: &[f64], bin_count: usize, width: usize, threshold: f64) -> Vec<usize> {
     let mut starts = Vec::new();
     if bin_count == 0 {
@@ -70,7 +88,10 @@ pub fn group_starts(scores: &[f64], bin_count: usize, width: usize, threshold: f
 }
 
 /// The score of one bin moved by `z` standard deviations: `sign * score - z * deviation` with `towards_outcome`, and
-/// `sign * score + z * deviation` without it. The two products are rounded first, then the sum or the difference.
+/// `sign * score + z * deviation` without it.
+///
+/// The two products are rounded first, then the sum or the difference.
+#[must_use]
 pub fn robust_score(sign: f64, z: f64, towards_outcome: bool, score: f64, deviation: f64) -> f64 {
     let signed = sign * score;
     let moved = z * deviation;
@@ -82,6 +103,7 @@ pub fn robust_score(sign: f64, z: f64, towards_outcome: bool, score: f64, deviat
 }
 
 /// The robust score of each of the first `bin_count` bins, in order.
+#[must_use]
 pub fn robust_scores(
     scores: &[f64],
     deviations: &[f64],
@@ -99,8 +121,11 @@ pub fn robust_scores(
     robust
 }
 
-/// The indices of `sorted` with `index` inserted before the first index whose key is at most the key of `index`, or
-/// at the end if no such index exists. A NaN key is never at most another key, and no key is at most a NaN key.
+/// The indices of `sorted` with `index` inserted before the first index whose key is at most the key of `index`, or at
+/// the end if no such index exists.
+///
+/// A NaN key is never at most another key, and no key is at most a NaN key.
+#[must_use]
 pub fn ordered_insert(keys: &[f64], sorted: &[usize], index: usize) -> Vec<usize> {
     let key = keys[index];
     let mut inserted = Vec::new();
@@ -122,6 +147,7 @@ pub fn ordered_insert(keys: &[f64], sorted: &[usize], index: usize) -> Vec<usize
 }
 
 /// The indices `0` to `count - 1`, from the largest key to the smallest. Indices of equal keys keep their order.
+#[must_use]
 pub fn sort_descending(keys: &[f64], count: usize) -> Vec<usize> {
     let mut sorted = Vec::new();
     let mut index = count;
@@ -132,8 +158,11 @@ pub fn sort_descending(keys: &[f64], count: usize) -> Vec<usize> {
     sorted
 }
 
-/// The size of a value: `0 - value` for a negative value, and the value otherwise. The float comparisons of the
-/// threshold search use `<=` only, because the float bridge of the proofs decides `<=` (`float_le_iff`).
+/// The size of a value: `0 - value` for a negative value, and the value otherwise.
+///
+/// The float comparisons of the threshold search use `<=` only, because the float bridge of the proofs decides `<=`
+/// (`float_le_iff`).
+#[must_use]
 pub fn magnitude(value: f64) -> f64 {
     if 0.0 <= value {
         value
@@ -143,6 +172,7 @@ pub fn magnitude(value: f64) -> f64 {
 }
 
 /// The larger of `largest` and the size of `value`.
+#[must_use]
 pub fn widen(largest: f64, value: f64) -> f64 {
     let size = magnitude(value);
     if size <= largest {
@@ -165,9 +195,7 @@ pub struct LowestBin {
 
 /// Finds the first allowed bin with the lowest robust score among the bins `start` to `end - 1`.
 // A kernel reads plain slices and numbers, because Aeneas translates no struct of slices.
-#[allow(clippy::too_many_arguments)]
-// The negated test `!(a <= b)` is the order of the proofs, which decide `<=` only.
-#[allow(clippy::neg_cmp_op_on_partial_ord)]
+#[must_use]
 pub fn lowest_bin(
     scores: &[f64],
     deviations: &[f64],
@@ -209,10 +237,12 @@ pub struct FeatureValues {
     pub largest: f64,
 }
 
-/// Computes the value and the lowest bin of each of the first `feature_count` features. Feature `i` has the bins
-/// `starts[i]` to `starts[i + 1] - 1`, and the instance is in its bin `instance_bins[i]`, counted from `starts[i]`.
+/// Computes the value and the lowest bin of each of the first `feature_count` features.
+///
+/// Feature `i` has the bins `starts[i]` to `starts[i + 1] - 1`, and the instance is in its bin `instance_bins[i]`,
+/// counted from `starts[i]`.
 // A kernel reads plain slices and numbers, because Aeneas translates no struct of slices.
-#[allow(clippy::too_many_arguments)]
+#[must_use]
 pub fn feature_values(
     scores: &[f64],
     deviations: &[f64],
@@ -230,16 +260,8 @@ pub fn feature_values(
     let mut largest = 0.0;
     let mut feature = 0;
     while feature < feature_count {
-        let lowest = lowest_bin(
-            scores,
-            deviations,
-            allowed,
-            starts[feature],
-            starts[feature + 1],
-            sign,
-            z,
-            towards_outcome,
-        );
+        let lowest =
+            lowest_bin(scores, deviations, allowed, starts[feature], starts[feature + 1], sign, z, towards_outcome);
         let instance_bin = starts[feature] + instance_bins[feature];
         let anchor = if towards_outcome {
             robust_score(sign, z, true, scores[instance_bin], deviations[instance_bin])
@@ -266,6 +288,7 @@ pub struct PrefixSums {
 }
 
 /// Adds the values in the order `order`, from the first to the last, and keeps each partial sum.
+#[must_use]
 pub fn prefix_sums(values: &[f64], order: &[usize]) -> PrefixSums {
     let mut sums = Vec::new();
     let mut sum = 0.0;
@@ -290,8 +313,7 @@ pub struct Passing {
 }
 
 /// Finds the first position `j` at least `first` with `sums[j] > threshold`.
-// The negated test `!(a <= b)` is the order of the proofs, which decide `<=` only.
-#[allow(clippy::neg_cmp_op_on_partial_ord)]
+#[must_use]
 pub fn first_passing(sums: &[f64], threshold: f64, first: usize) -> Passing {
     let mut passing = Passing { found: false, count: 0 };
     let mut position = sums.len();
@@ -305,9 +327,10 @@ pub fn first_passing(sums: &[f64], threshold: f64, first: usize) -> Passing {
 }
 
 /// Tests that each sum before the answer is more than `tolerance` below the threshold, and that the sum of the answer
-/// is more than `tolerance` above it. Without an answer, every sum must be more than `tolerance` below the threshold.
-// The negated test `!(a <= b)` is the order of the proofs, which decide `<=` only.
-#[allow(clippy::neg_cmp_op_on_partial_ord)]
+/// is more than `tolerance` above it.
+///
+/// Without an answer, every sum must be more than `tolerance` below the threshold.
+#[must_use]
 pub fn clear_of_threshold(sums: &[f64], threshold: f64, passing: &Passing, tolerance: f64) -> bool {
     let mut clear = true;
     let mut position = 0;
@@ -339,13 +362,15 @@ pub struct ThresholdSearch {
     pub certified: bool,
 }
 
-/// Kernels K3 and K4. With `towards_outcome`, it is K4, the minimum sufficient reason: the values are the gains, the
-/// base is the worst case `sign * offset + sum of the lowest guaranteed scores`, the threshold is `0 - base`, and the
-/// search starts at `first = 0`. Without it, it is K3, the minimum change: the values are the drops, the base is the
-/// margin `sign * offset + sum of sign * score`, the threshold is the margin, and the search starts at `first = 1`.
-/// The tolerance is `slack * largest + floor`, where `largest` is the largest size of a value of the run.
+/// Kernels K3 and K4.
+///
+/// With `towards_outcome`, it is K4, the minimum sufficient reason: the values are the gains, the base is the worst
+/// case `sign * offset + sum of the lowest guaranteed scores`, the threshold is `0 - base`, and the search starts at
+/// `first = 0`. Without it, it is K3, the minimum change: the values are the drops, the base is the margin `sign *
+/// offset + sum of sign * score`, the threshold is the margin, and the search starts at `first = 1`. The tolerance is
+/// `slack * largest + floor`, where `largest` is the largest size of a value of the run.
 // A kernel reads plain slices and numbers, because Aeneas translates no struct of slices.
-#[allow(clippy::too_many_arguments)]
+#[must_use]
 pub fn threshold_search(
     scores: &[f64],
     deviations: &[f64],
@@ -361,17 +386,8 @@ pub fn threshold_search(
     slack: f64,
     floor: f64,
 ) -> ThresholdSearch {
-    let features = feature_values(
-        scores,
-        deviations,
-        allowed,
-        starts,
-        instance_bins,
-        feature_count,
-        sign,
-        z,
-        towards_outcome,
-    );
+    let features =
+        feature_values(scores, deviations, allowed, starts, instance_bins, feature_count, sign, z, towards_outcome);
     let signed_offset = sign * offset;
     let base = signed_offset + features.total;
     let threshold = if towards_outcome { 0.0 - base } else { base };
@@ -382,14 +398,7 @@ pub fn threshold_search(
     let tolerance = slack * largest + floor;
     let certified = clear_of_threshold(&prefix.sums, threshold, &passing, tolerance);
     let total = base + prefix.sums[passing.count];
-    ThresholdSearch {
-        order,
-        bins: features.bins,
-        found: passing.found,
-        count: passing.count,
-        total,
-        certified,
-    }
+    ThresholdSearch { order, bins: features.bins, found: passing.found, count: passing.count, total, certified }
 }
 
 /// The numbers of one margin of the covering problem of kernel K6.
@@ -402,10 +411,12 @@ pub struct GainTable {
     pub largest: f64,
 }
 
-/// Kernel K6: the worst case and the gains of one margin, from the first steps of K4. The gain of a feature is its
-/// guaranteed score at the bin of the instance minus its lowest guaranteed score over the allowed bins.
+/// Kernel K6: the worst case and the gains of one margin, from the first steps of K4.
+///
+/// The gain of a feature is its guaranteed score at the bin of the instance minus its lowest guaranteed score over the
+/// allowed bins.
 // A kernel reads plain slices and numbers, because Aeneas translates no struct of slices.
-#[allow(clippy::too_many_arguments)]
+#[must_use]
 pub fn gain_table(
     scores: &[f64],
     deviations: &[f64],
@@ -432,10 +443,12 @@ pub struct BinGains {
     pub largest: f64,
 }
 
-/// Appends the gain of each allowed bin among the bins `start` to `end - 1`, other than `instance_bin`, in order. The
-/// gain of a bin is its robust score minus `anchor` with `towards_outcome`, and `anchor` minus its robust score without.
+/// Appends the gain of each allowed bin among the bins `start` to `end - 1`, other than `instance_bin`, in order.
+///
+/// The gain of a bin is its robust score minus `anchor` with `towards_outcome`, and `anchor` minus its robust score
+/// without.
 // A kernel reads plain slices and numbers, because Aeneas translates no struct of slices.
-#[allow(clippy::too_many_arguments)]
+#[must_use]
 pub fn bin_gains(
     scores: &[f64],
     deviations: &[f64],
@@ -476,11 +489,12 @@ pub struct AlternativeGains {
     pub largest: f64,
 }
 
-/// Kernel K6: the worst case and the gain of each alternative bin of one margin. With `towards_outcome`, a gain is the
-/// guaranteed score of the bin minus the signed score of the instance (a target class). Without it, a gain is the
-/// signed score of the instance minus the pessimistic score of the bin (a flip).
+/// Kernel K6: the worst case and the gain of each alternative bin of one margin.
+///
+/// With `towards_outcome`, a gain is the guaranteed score of the bin minus the signed score of the instance (a target
+/// class). Without it, a gain is the signed score of the instance minus the pessimistic score of the bin (a flip).
 // A kernel reads plain slices and numbers, because Aeneas translates no struct of slices.
-#[allow(clippy::too_many_arguments)]
+#[must_use]
 pub fn alternative_gains(
     scores: &[f64],
     deviations: &[f64],
@@ -533,8 +547,11 @@ pub struct MarginView {
 }
 
 /// Kernel K6 of a margin of a model with several classes: for each of the first `bin_count` bins, the score of the
-/// winner minus the score of the rival, and the sum of their two deviations. An EBM stores no covariance between two
-/// classes, and the sum of the two deviations bounds the deviation of the difference for every correlation.
+/// winner minus the score of the rival, and the sum of their two deviations.
+///
+/// An EBM stores no covariance between two classes, and the sum of the two deviations bounds the deviation of the
+/// difference for every correlation.
+#[must_use]
 pub fn margin_view(
     winner_scores: &[f64],
     rival_scores: &[f64],
@@ -566,7 +583,10 @@ pub struct CoverCheck {
 }
 
 /// The worst case of the margin `margin` plus the gains of the picks, added in the order of `choices`, and the largest
-/// size so far. The gain of the pick `choice` for the margin is `gains[choice * margin_count + margin]`.
+/// size so far.
+///
+/// The gain of the pick `choice` for the margin is `gains[choice * margin_count + margin]`.
+#[must_use]
 pub fn margin_total(
     worst: &[f64],
     gains: &[f64],
@@ -580,16 +600,21 @@ pub fn margin_total(
     let mut position = 0;
     while position < choices.len() {
         let start = choices[position] * margin_count;
-        total = total + gains[start + margin];
+        total += gains[start + margin];
         size = widen(size, total);
         position += 1;
     }
     (total, size)
 }
 
-/// Kernel K7: each margin of a covering problem when the alternatives `choices` are picked, whether every margin is
-/// above zero, and whether every margin is clear of zero by the tolerance `slack * largest + floor`. The tests use
-/// `<=` only, because the float bridge of the proofs decides `<=`: a margin is above zero when it is not at most zero.
+/// Kernel K7: each margin of a covering problem when the alternatives `choices` are picked.
+///
+/// It also says whether every margin is above zero, and whether every margin is clear of zero by the tolerance
+/// `slack * largest + floor`.
+///
+/// The tests use `<=` only, because the float bridge of the proofs decides `<=`: a margin is above zero when it is not
+/// at most zero.
+#[must_use]
 pub fn cover_check(
     worst: &[f64],
     gains: &[f64],
@@ -622,6 +647,7 @@ pub fn cover_check(
 
 /// Whether every margin is above zero when the alternatives `choices` are picked. This is the test `sufficient` of
 /// kernel K7, with no vector of margins: the totals are those of `margin_total`.
+#[must_use]
 pub fn cover_sufficient(worst: &[f64], gains: &[f64], margin_count: usize, choices: &[usize]) -> bool {
     let mut sufficient = true;
     let mut margin = 0;
@@ -634,6 +660,7 @@ pub fn cover_sufficient(worst: &[f64], gains: &[f64], margin_count: usize, choic
 }
 
 /// A copy of the picks of `choices`, in order.
+#[must_use]
 pub fn copy_picks(choices: &[usize]) -> Vec<usize> {
     let mut copy = Vec::with_capacity(choices.len());
     let mut position = 0;
@@ -645,6 +672,7 @@ pub fn copy_picks(choices: &[usize]) -> Vec<usize> {
 }
 
 /// The picks of `choices` other than `pick`, in order.
+#[must_use]
 pub fn without_pick(choices: &[usize], pick: usize) -> Vec<usize> {
     let mut kept = Vec::with_capacity(choices.len());
     let mut position = 0;
@@ -658,9 +686,11 @@ pub fn without_pick(choices: &[usize], pick: usize) -> Vec<usize> {
     kept
 }
 
-/// Kernel K8: the removal pass of the greedy of a covering problem. From the last pick of `choices` to the first, it
-/// removes each pick whose removal keeps the set sufficient for the test of `cover_sufficient`. The kept picks stay in
-/// the order of `choices`.
+/// Kernel K8: the removal pass of the greedy of a covering problem.
+///
+/// From the last pick of `choices` to the first, it removes each pick whose removal keeps the set sufficient for the
+/// test of `cover_sufficient`. The kept picks stay in the order of `choices`.
+#[must_use]
 pub fn prune_cover(worst: &[f64], gains: &[f64], margin_count: usize, choices: &[usize]) -> Vec<usize> {
     let mut kept = copy_picks(choices);
     let mut position = choices.len();
@@ -675,6 +705,7 @@ pub fn prune_cover(worst: &[f64], gains: &[f64], margin_count: usize, choices: &
 }
 
 /// Whether the alternative of the row `row` has a gain above zero for some margin.
+#[must_use]
 pub fn row_useful(gains: &[f64], margin_count: usize, row: usize) -> bool {
     let mut useful = false;
     let mut margin = 0;
@@ -689,6 +720,7 @@ pub fn row_useful(gains: &[f64], margin_count: usize, row: usize) -> bool {
 
 /// Whether the row `stronger` dominates the row `weaker`: a gain at least as large for every margin, and a larger gain
 /// for some margin or a lower row.
+#[must_use]
 pub fn row_dominates(gains: &[f64], margin_count: usize, stronger: usize, weaker: usize) -> bool {
     let mut at_least = true;
     let mut larger = false;
@@ -709,6 +741,7 @@ pub fn row_dominates(gains: &[f64], margin_count: usize, stronger: usize, weaker
 
 /// Whether the reduction keeps the row `row` of the group of the rows from `start` to `stop`: the row is useful, and
 /// no useful row of the group dominates it.
+#[must_use]
 pub fn row_kept(gains: &[f64], margin_count: usize, start: usize, stop: usize, row: usize) -> bool {
     let mut dominated = false;
     let mut other = start;
@@ -722,6 +755,7 @@ pub fn row_kept(gains: &[f64], margin_count: usize, start: usize, stop: usize, r
 }
 
 /// The kept rows of the group of the rows from `start` to `stop`, appended to `kept`.
+#[must_use]
 pub fn kept_rows(gains: &[f64], margin_count: usize, start: usize, stop: usize, kept: Vec<usize>) -> Vec<usize> {
     let mut rows = kept;
     let mut row = start;
@@ -734,9 +768,12 @@ pub fn kept_rows(gains: &[f64], margin_count: usize, start: usize, stop: usize, 
     rows
 }
 
-/// Kernel K9: the reduction of a covering problem. The group `group` holds the rows from `bounds[group]` to
-/// `bounds[group + 1]`. The kernel returns the rows that are useful and that no useful row of their group dominates,
-/// in order. The tests use `<=` only, because the float bridge of the proofs decides `<=`.
+/// Kernel K9: the reduction of a covering problem.
+///
+/// The group `group` holds the rows from `bounds[group]` to `bounds[group + 1]`. The kernel returns the rows that are
+/// useful and that no useful row of their group dominates, in order. The tests use `<=` only, because the float bridge
+/// of the proofs decides `<=`.
+#[must_use]
 pub fn reduce_cover(gains: &[f64], margin_count: usize, bounds: &[usize]) -> Vec<usize> {
     let mut kept = Vec::new();
     let mut group = 0;
@@ -747,9 +784,12 @@ pub fn reduce_cover(gains: &[f64], margin_count: usize, bounds: &[usize]) -> Vec
     kept
 }
 
-/// Kernel K10: the status of a cover. `0`: a search by size found a set at its lower bound. `1`: the solver proved the
-/// set. `2`: no proof. `3`: kernel K7 did not certify the check of the set, which overrides the other cases.
-pub fn cover_status(size: usize, lower_bound: usize, by_size: bool, proved: bool, certified: bool) -> u8 {
+/// Kernel K10: the status of a cover.
+///
+/// `0`: a search by size found a set at its lower bound. `1`: the solver proved the set. `2`: no proof. `3`: kernel K7
+/// did not certify the check of the set, which overrides the other cases.
+#[must_use]
+pub const fn cover_status(size: usize, lower_bound: usize, by_size: bool, proved: bool, certified: bool) -> u8 {
     if !certified {
         3
     } else if by_size && size <= lower_bound {
@@ -762,13 +802,16 @@ pub fn cover_status(size: usize, lower_bound: usize, by_size: bool, proved: bool
 }
 
 /// Kernel K10: the bound of the cost of every plan, a number of changes times the cheapest cost of a change.
+#[must_use]
 pub fn cost_bound(count: f64, cheapest: f64) -> f64 {
     count * cheapest
 }
 
-/// Kernel K11: the coefficient of a gain in a row of the linear model, the gain divided by the scale of its margin. A
-/// coefficient whose size is below `noise` is rounding noise of a gain that is zero, so the kernel writes zero. The test
-/// uses `<=` only, because the float bridge of the proofs decides `<=`.
+/// Kernel K11: the coefficient of a gain in a row of the linear model, the gain divided by the scale of its margin.
+///
+/// A coefficient whose size is below `noise` is rounding noise of a gain that is zero, so the kernel writes zero. The
+/// test uses `<=` only, because the float bridge of the proofs decides `<=`.
+#[must_use]
 pub fn scaled_coefficient(gain: f64, scale: f64, noise: f64) -> f64 {
     let scaled = gain / scale;
     if noise <= magnitude(scaled) {
@@ -780,6 +823,7 @@ pub fn scaled_coefficient(gain: f64, scale: f64, noise: f64) -> f64 {
 
 /// Kernel K11: the coefficients of the linear model. The gain of choice `choice` at margin `margin` is
 /// `gains[choice * scales.len() + margin]`, and its coefficient has the same position in the result.
+#[must_use]
 pub fn scaled_rows(gains: &[f64], scales: &[f64], noise: f64) -> Vec<f64> {
     let margin_count = scales.len();
     let mut rows = Vec::new();
@@ -792,6 +836,7 @@ pub fn scaled_rows(gains: &[f64], scales: &[f64], noise: f64) -> Vec<f64> {
 }
 
 /// Kernel K11: the least value of each scaled margin, `epsilon` minus the worst case divided by the scale.
+#[must_use]
 pub fn scaled_needs(worst: &[f64], scales: &[f64], epsilon: f64) -> Vec<f64> {
     let mut needs = Vec::new();
     let mut margin = 0;
@@ -803,8 +848,7 @@ pub fn scaled_needs(worst: &[f64], scales: &[f64], epsilon: f64) -> Vec<f64> {
 }
 
 /// Kernel K11: the positions of the variables of a solution whose value is above `threshold`, in order.
-// The negated test `!(a <= b)` is the order of the proofs, which decide `<=` only.
-#[allow(clippy::neg_cmp_op_on_partial_ord)]
+#[must_use]
 pub fn picked(values: &[f64], threshold: f64) -> Vec<usize> {
     let mut picks = Vec::new();
     let mut index = 0;
@@ -818,6 +862,7 @@ pub fn picked(values: &[f64], threshold: f64) -> Vec<usize> {
 }
 
 /// Whether the plan moves the feature to the bin `bin`: `used` holds the bins of the changes of the feature.
+#[must_use]
 pub fn uses_bin(used: &[usize], bin: usize) -> bool {
     let mut found = false;
     let mut index = 0;
@@ -830,8 +875,11 @@ pub fn uses_bin(used: &[usize], bin: usize) -> bool {
     found
 }
 
-/// Kernel K12: the reachable bins of a feature after a plan of the diverse plans. A bin stays reachable if it was
-/// reachable and the plan does not move the feature to it, so the next plan uses no change of an earlier plan.
+/// Kernel K12: the reachable bins of a feature after a plan of the diverse plans.
+///
+/// A bin stays reachable if it was reachable and the plan does not move the feature to it, so the next plan uses no
+/// change of an earlier plan.
+#[must_use]
 pub fn exclude_bins(reachable: &[bool], used: &[usize]) -> Vec<bool> {
     let mut kept = Vec::new();
     let mut bin = 0;
@@ -843,19 +891,22 @@ pub fn exclude_bins(reachable: &[bool], used: &[usize]) -> Vec<bool> {
 }
 
 /// The sum of `scores[start]` to `scores[stop - 1]`, added from left to right, from `sum`.
+#[must_use]
 pub fn sum_scores(scores: &[f64], start: usize, stop: usize, sum: f64) -> f64 {
     let mut total = sum;
     let mut index = start;
     while index < stop {
-        total = total + scores[index];
+        total += scores[index];
         index += 1;
     }
     total
 }
 
-/// Kernel K13: the mean of the scores of each bin over the classes. The scores are `width` values for each bin, one
-/// for each class, and `count` is `width` as a number. Each sum goes from left to right, and the mean is the sum
-/// divided by `count`.
+/// Kernel K13: the mean of the scores of each bin over the classes.
+///
+/// The scores are `width` values for each bin, one for each class, and `count` is `width` as a number. Each sum goes
+/// from left to right, and the mean is the sum divided by `count`.
+#[must_use]
 pub fn row_means(scores: &[f64], width: usize, count: f64) -> Vec<f64> {
     let mut means = Vec::new();
     let mut row = 0;
@@ -866,9 +917,11 @@ pub fn row_means(scores: &[f64], width: usize, count: f64) -> Vec<f64> {
     means
 }
 
-/// Kernel K13: the centred scores of a multiclass graph. Each score minus the mean of its bin, in the order of the
-/// scores. The difference of two scores of one bin changes by the two roundings of the subtractions only, because the
-/// mean is the same for both.
+/// Kernel K13: the centred scores of a multiclass graph.
+///
+/// Each score minus the mean of its bin, in the order of the scores. The difference of two scores of one bin changes by
+/// the two roundings of the subtractions only, because the mean is the same for both.
+#[must_use]
 pub fn centre_rows(scores: &[f64], means: &[f64], width: usize) -> Vec<f64> {
     let mut centred = Vec::new();
     let mut index = 0;
@@ -881,6 +934,7 @@ pub fn centre_rows(scores: &[f64], means: &[f64], width: usize) -> Vec<f64> {
 
 /// Kernel K13: the centred scores of a multiclass graph, each score minus the mean of its bin. `width` is the number of
 /// classes and `count` is `width` as a number.
+#[must_use]
 pub fn centre_scores(scores: &[f64], width: usize, count: f64) -> Vec<f64> {
     let means = row_means(scores, width, count);
     centre_rows(scores, &means, width)
@@ -897,8 +951,11 @@ pub struct MarginChoice {
 }
 
 /// Kernel K5: chooses the first margin whose answer has the fewest changes, among the `found` margins, and tests that
-/// the answer of every margin is certified. The loop runs from the last margin to the first, and a margin replaces the
-/// choice when its count is at most the count of the choice, so the first margin wins on a tie.
+/// the answer of every margin is certified.
+///
+/// The loop runs from the last margin to the first, and a margin replaces the choice when its count is at most the
+/// count of the choice, so the first margin wins on a tie.
+#[must_use]
 pub fn smallest_margin(found: &[bool], counts: &[usize], certified: &[bool], margin_count: usize) -> MarginChoice {
     let mut choice = MarginChoice { found: false, margin: 0, certified: true };
     let mut margin = margin_count;
@@ -914,10 +971,12 @@ pub fn smallest_margin(found: &[bool], counts: &[usize], certified: &[bool], mar
 }
 
 #[cfg(test)]
+#[expect(clippy::float_cmp, reason = "each expected value is a sum of binary fractions, which is exact")]
 mod tests {
     use super::{
-        alternative_gains, centre_rows, centre_scores, cost_bound, cover_check, cover_status, cover_sufficient, exclude_bins, gain_table, group_starts, margin_view, picked, prune_cover, reduce_cover, robust_scores, row_means, scaled_needs, scaled_rows, smallest_margin, sort_descending,
-        sum_scores, threshold_search, uses_bin,
+        alternative_gains, centre_rows, centre_scores, cost_bound, cover_check, cover_status, cover_sufficient,
+        exclude_bins, gain_table, group_starts, margin_view, picked, prune_cover, reduce_cover, robust_scores,
+        row_means, scaled_needs, scaled_rows, smallest_margin, sort_descending, sum_scores, threshold_search, uses_bin,
     };
 
     #[test]
@@ -963,21 +1022,8 @@ mod tests {
     fn the_minimum_change_takes_the_largest_drops_until_the_margin_fails() {
         // two features of two bins each, no deviations: the drops are 3 and 1, the margin is 0.5 + 2 + 1 = 3.5
         let scores = [2.0, -1.0, 1.0, 0.0];
-        let search = threshold_search(
-            &scores,
-            &[0.0; 4],
-            &[true; 4],
-            &[0, 2, 4],
-            &[0, 0],
-            2,
-            1.0,
-            1.0,
-            0.5,
-            false,
-            1,
-            0.0,
-            0.0,
-        );
+        let search =
+            threshold_search(&scores, &[0.0; 4], &[true; 4], &[0, 2, 4], &[0, 0], 2, 1.0, 1.0, 0.5, false, 1, 0.0, 0.0);
         assert_eq!(search.order, vec![0, 1]);
         assert_eq!(search.bins, vec![1, 1]);
         assert!(search.found);
@@ -989,21 +1035,8 @@ mod tests {
     fn the_sufficient_reason_fixes_the_largest_gains_until_the_worst_case_is_positive() {
         // the gains are 3 and 1, the worst case is 0.5 - 1 + 0 = -0.5, so the first feature is enough
         let scores = [2.0, -1.0, 1.0, 0.0];
-        let search = threshold_search(
-            &scores,
-            &[0.0; 4],
-            &[true; 4],
-            &[0, 2, 4],
-            &[0, 0],
-            2,
-            1.0,
-            1.0,
-            0.5,
-            true,
-            0,
-            0.0,
-            0.0,
-        );
+        let search =
+            threshold_search(&scores, &[0.0; 4], &[true; 4], &[0, 2, 4], &[0, 0], 2, 1.0, 1.0, 0.5, true, 0, 0.0, 0.0);
         assert!(search.found);
         assert_eq!(search.count, 1);
         assert_eq!(search.total, 2.5);
@@ -1013,21 +1046,8 @@ mod tests {
     #[test]
     fn a_sum_within_the_tolerance_of_the_threshold_is_not_certified() {
         let scores = [2.0, -1.0, 1.0, 0.0];
-        let search = threshold_search(
-            &scores,
-            &[0.0; 4],
-            &[true; 4],
-            &[0, 2, 4],
-            &[0, 0],
-            2,
-            1.0,
-            1.0,
-            0.5,
-            true,
-            0,
-            0.0,
-            0.5,
-        );
+        let search =
+            threshold_search(&scores, &[0.0; 4], &[true; 4], &[0, 2, 4], &[0, 0], 2, 1.0, 1.0, 0.5, true, 0, 0.0, 0.5);
         assert_eq!(search.count, 1);
         assert!(!search.certified);
     }
@@ -1054,21 +1074,8 @@ mod tests {
 
     #[test]
     fn no_prefix_passes_a_threshold_above_every_sum() {
-        let search = threshold_search(
-            &[2.0, 1.0],
-            &[0.0; 2],
-            &[true; 2],
-            &[0, 2],
-            &[0],
-            1,
-            1.0,
-            1.0,
-            5.0,
-            false,
-            1,
-            0.0,
-            0.0,
-        );
+        let search =
+            threshold_search(&[2.0, 1.0], &[0.0; 2], &[true; 2], &[0, 2], &[0], 1, 1.0, 1.0, 5.0, false, 1, 0.0, 0.0);
         assert!(!search.found);
         assert_eq!(search.count, 0);
         assert!(search.certified);
@@ -1269,7 +1276,10 @@ mod tests {
 
     #[test]
     fn the_centred_scores_subtract_the_mean_of_their_bin() {
-        assert_eq!(centre_rows(&[1.0, 2.0, 6.0, 0.5, 0.5, 2.0], &[3.0, 1.0], 3), vec![-2.0, -1.0, 3.0, -0.5, -0.5, 1.0]);
+        assert_eq!(
+            centre_rows(&[1.0, 2.0, 6.0, 0.5, 0.5, 2.0], &[3.0, 1.0], 3),
+            vec![-2.0, -1.0, 3.0, -0.5, -0.5, 1.0]
+        );
     }
 
     #[test]

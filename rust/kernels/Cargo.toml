@@ -7,3 +7,6 @@ description = "The kernels of ebaml, in the subset of Rust that Charon and Aenea
 
 [lib]
 path = "src/lib.rs"
+
+[lints]
+workspace = true
