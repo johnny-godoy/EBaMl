@@ -89,8 +89,7 @@ The free router picks a model for each request, so the text changes from run to 
 
 ✅ supported. ⚠️ partly supported: the main effects are described, and the interaction terms are skipped.
 `describe_graph` and `describe_ebm` name them in the prompt, so the description says that it leaves them out, and they
-log an `interactions_skipped` warning. ❌ not supported yet. Full support is on the
-[roadmap](https://github.com/johnny-godoy/EBaMl/blob/main/ROADMAP.md).
+log an `interactions_skipped` warning. ❌ not supported.
 <!-- --8<-- [end:supported-models] -->
 
 ## Learn more
@@ -113,6 +112,5 @@ The [documentation](https://johnny-godoy.github.io/EBaMl/) holds the guides:
 ## Contributing
 
 Read [CONTRIBUTING.md](https://github.com/johnny-godoy/EBaMl/blob/main/CONTRIBUTING.md) and the
-[development guide](https://johnny-godoy.github.io/EBaMl/development/). The [roadmap](https://github.com/johnny-godoy/EBaMl/blob/main/ROADMAP.md)
-lists the planned releases. EBaMl is free software under the
+[development guide](https://johnny-godoy.github.io/EBaMl/development/). EBaMl is free software under the
 [MIT license](https://github.com/johnny-godoy/EBaMl/blob/main/LICENSE).
