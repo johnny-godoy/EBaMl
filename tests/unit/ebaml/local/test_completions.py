@@ -115,3 +115,63 @@ def test_each_feature_reads_its_scores_once_for_each_margin(
     monkeypatch.setattr(facts_module, "sample_completions", flagged)
     facts_module.compute_local_facts(ebm, instance_of(data, 5), fact_types_module.LocalOptions(max_steps=4))
     assert sorted(reads) == sorted(ebm.feature_names_in_)
+
+
+@pytest.fixture
+def no_cached_draws() -> None:
+    completions_module._sample_bins.cache_clear()
+
+
+def _weight_bytes(*weights: Sequence[float]) -> tuple[bytes, ...]:
+    return tuple(np.asarray(feature_weights, dtype=np.float64).tobytes() for feature_weights in weights)
+
+
+@pytest.mark.usefixtures("no_cached_draws")
+def test_the_cached_draws_equal_the_draws_of_one_generator_in_the_order_of_the_features() -> None:
+    weights = ([1.0, 3.0], [2.0, 2.0, 4.0])
+    random_generator = np.random.default_rng(5)
+    expected = [
+        random_generator.choice(len(feature_weights), size=50, p=np.divide(feature_weights, sum(feature_weights)))
+        for feature_weights in weights
+    ]
+    for _ in range(2):  # the first call draws, the second one reads the cache
+        drawn = completions_module._sample_bins(5, 50, _weight_bytes(*weights))
+        assert [bins.tolist() for bins in drawn] == [bins.tolist() for bins in expected]
+
+
+@pytest.mark.usefixtures("no_cached_draws")
+def test_two_explanations_of_one_model_draw_the_bins_once(
+    continuous_ebm: FittedClassifier,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # the draws depend on the model and the options only, and they took about two thirds of the local facts
+    ebm, data = continuous_ebm
+    generators: list[int] = []
+    default_rng = np.random.default_rng
+
+    def counted_rng(seed: int) -> np.random.Generator:
+        generators.append(seed)
+        return default_rng(seed)
+
+    monkeypatch.setattr(np.random, "default_rng", counted_rng)
+    for row_index in (3, 5):
+        facts_module.compute_local_facts(ebm, instance_of(data, row_index), fact_types_module.LocalOptions(seed=4))
+    assert generators == [4]
+
+
+@pytest.mark.usefixtures("no_cached_draws")
+@pytest.mark.parametrize(
+    ("seed", "n_samples", "weights"),
+    [(6, 20, ([1.0, 3.0],)), (5, 30, ([1.0, 3.0],)), (5, 20, ([3.0, 1.0],)), (5, 20, ([1.0, 3.0], [1.0]))],
+)
+def test_another_seed_count_or_weights_draw_again(seed: int, n_samples: int, weights: tuple[list[float], ...]) -> None:
+    completions_module._sample_bins(5, 20, _weight_bytes([1.0, 3.0]))
+    completions_module._sample_bins(seed, n_samples, _weight_bytes(*weights))
+    assert completions_module._sample_bins.cache_info().misses == 2
+
+
+@pytest.mark.usefixtures("no_cached_draws")
+def test_the_cached_draws_are_read_only() -> None:
+    (bins,) = completions_module._sample_bins(5, 20, _weight_bytes([1.0, 3.0]))
+    with pytest.raises(ValueError, match="read-only"):
+        bins[0] = 1

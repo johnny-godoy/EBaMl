@@ -1,5 +1,6 @@
 """The completions of a partially known instance: the order that reveals features, and the share that agree."""
 
+import functools
 from collections.abc import Sequence
 
 import attrs
@@ -22,7 +23,8 @@ def sample_completions(
     The estimate has its own assumptions. The unknown features are independent. Each one takes every bin, also a bin
     that ``min_support`` leaves out of the other two explanations, with the share of the training weight of the bin.
     The scores are the fitted ones, so ``confidence_level`` does not change a share. One generator with the seed of
-    the options draws the bins once, and every step uses the same draws.
+    the options draws the bins once, and every step uses the same draws. Calls with equal weights, seed and
+    number of samples share one draw, so the shares do not change.
 
     Parameters
     ----------
@@ -41,12 +43,16 @@ def sample_completions(
         The share of completions with the same prediction after revealing 0, 1, 2, ... features.
 
     """
-    rng = np.random.default_rng(options.seed)
-    sampled_bins = {
-        f.name: rng.choice(len(f.weights), size=options.n_samples, p=f.weights / f.weights.sum()) for f in features
-    }
+    sampled_bins = _sample_bins(
+        options.seed,
+        options.n_samples,
+        tuple(np.ascontiguousarray(f.weights, dtype=np.float64).tobytes() for f in features),
+    )
     # the score of the bin of the instance and of each sampled bin, once for each margin; every step reads them
-    draws = [[_draw(f.against(bound.columns), sampled_bins[f.name]) for f in features] for bound in bounds]
+    draws = [
+        [_draw(f.against(bound.columns), bins) for f, bins in zip(features, sampled_bins, strict=True)]
+        for bound in bounds
+    ]
     steps = []
     for k in range(min(options.max_steps, len(order)) + 1):
         known = {f.name for f in order[:k]}
@@ -57,6 +63,43 @@ def sample_completions(
             holds &= (bound.intercept + total > 0) == (bound.sign == 1)
         steps.append(CompletionStep([f.name for f in order[:k]], float(np.mean(holds))))
     return steps
+
+
+# the explanations of one model draw the same bins for each instance, so keep the draws of a few recent models
+_CACHED_DRAWS = 8
+
+
+@functools.lru_cache(maxsize=_CACHED_DRAWS)
+# nosemgrep: ebaml-return-attrs-not-container -- one array of bins for each feature, a homogeneous sequence
+def _sample_bins(seed: int, n_samples: int, weight_bytes: tuple[bytes, ...]) -> tuple[npt.NDArray[np.intp], ...]:
+    """Draw the bins of each feature from its training bin weights, with one generator in the order of the features.
+
+    The draws depend only on the seed, the number of samples and the weights, so the cache returns the draws of an
+    earlier call with equal arguments. The arrays are read-only, because every call that hits the cache shares them.
+
+    Parameters
+    ----------
+    seed : int
+        The seed of the generator.
+    n_samples : int
+        The number of bins to draw for each feature.
+    weight_bytes : tuple[bytes, ...]
+        The training bin weights of each feature, as the bytes of a float64 array.
+
+    Returns
+    -------
+    tuple[npt.NDArray[np.intp], ...]
+        The sampled bins of each feature, in the order of the features.
+
+    """
+    random_generator = np.random.default_rng(seed)
+    sampled_bins = []
+    for raw_weights in weight_bytes:
+        weights = np.frombuffer(raw_weights, dtype=np.float64)
+        bins = random_generator.choice(len(weights), size=n_samples, p=weights / weights.sum())
+        bins.setflags(write=False)
+        sampled_bins.append(bins)
+    return tuple(sampled_bins)
 
 
 @attrs.frozen
