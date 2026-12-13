@@ -8,3 +8,6 @@ resolver = "2"
 # One codegen unit and link-time optimization give the smallest and fastest module. The build stays short.
 codegen-units = 1
 lto = true
+# The module ships in the wheels. Symbols make it larger and give users nothing, and pydistcheck in release.yml fails
+# on a compiled object with debug symbols.
+strip = "symbols"
