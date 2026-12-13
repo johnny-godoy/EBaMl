@@ -21,6 +21,12 @@ def test_each_lint_of_an_expect_attribute_is_a_site_with_its_reason() -> None:
     ]
 
 
+def test_an_expect_whose_reason_holds_a_bracket_is_a_site() -> None:
+    reason = "the index [bin] is proved, see (the theorem)]"
+    source = f'#[expect(clippy::indexing_slicing, reason = "{reason}")]\nfn case() {{}}\n'
+    assert _summary(rust_sites("lib.rs", source)) == [(1, "clippy", "clippy::indexing_slicing", reason)]
+
+
 def test_an_expect_with_no_reason_has_an_empty_reason() -> None:
     [site] = rust_sites("lib.rs", "#[expect(clippy::float_cmp)]\nfn case() {}\n")
     assert site.reason_problem == "has no reason"
@@ -77,6 +83,29 @@ def test_a_blank_line_ends_the_group_that_a_reason_covers() -> None:
     ]
 
 
+def test_a_reason_above_a_table_header_does_not_cover_the_keys_of_the_next_table() -> None:
+    source = (
+        "[workspace.lints.rust]\n"
+        f"# reason: {REASON}\n"
+        'unsafe_code = "warn"\n'
+        "[workspace.lints.clippy]\n"
+        'indexing_slicing = "allow"\n'
+    )
+    assert _summary(config_sites("Cargo.toml", source)) == [
+        (5, "clippy", "workspace.lints.clippy.indexing_slicing", ""),
+    ]
+
+
+def test_a_lint_takes_its_line_in_its_own_table_not_a_key_of_the_same_name_in_another() -> None:
+    source = f'[profile.release]\n# reason: {REASON}\npanic = "abort"\n\n[workspace.lints.clippy]\npanic = "allow"\n'
+    assert _summary(config_sites("Cargo.toml", source)) == [(6, "clippy", "workspace.lints.clippy.panic", "")]
+
+
+def test_a_lint_of_a_dotted_key_takes_its_line() -> None:
+    source = f'[workspace.lints]\n# reason: {REASON}\nclippy.panic = "allow"\n'
+    assert _summary(config_sites("Cargo.toml", source)) == [(3, "clippy", "workspace.lints.clippy.panic", REASON)]
+
+
 @pytest.mark.parametrize("setting", ["allowed-idents-below-min-chars = []", "allow-unwrap-in-tests = false"])
 def test_a_clippy_allowance_that_allows_nothing_is_no_workaround(setting: str) -> None:
     assert config_sites("clippy.toml", f"{setting}\n") == []
@@ -104,6 +133,13 @@ def test_each_lake_library_reports_its_own_line() -> None:
     ]
 
 
+@pytest.mark.parametrize("next_library", ["", '[[lean_lib]]\nname = "Second"\nleanOptions = {autoImplicit = false}\n'])
+def test_a_lake_option_in_a_subtable_has_no_line_of_its_own_key(next_library: str) -> None:
+    # the line sets `weak.linter.flexible` in the table `lean_lib.leanOptions`, not the key `leanOptions`
+    source = f'[[lean_lib]]\nname = "First"\n[lean_lib.leanOptions]\nweak.linter.flexible = false\n{next_library}'
+    assert _summary(config_sites("proofs/lakefile.toml", source)) == [(0, "lean", "weak.linter.flexible", "")]
+
+
 def test_a_config_that_does_not_parse_has_no_site() -> None:
     assert config_sites("Cargo.toml", "[lints\n") == []
 
@@ -112,6 +148,7 @@ def test_the_scan_skips_generated_vendored_and_built_files(tmp_path: Path) -> No
     files = {
         "rust/kernels/src/lib.rs": "#[expect(clippy::float_cmp)]\nfn case() {}\n",
         "target/debug/build/out.rs": "#[expect(clippy::float_cmp)]\nfn case() {}\n",
+        "tests/site/node_modules/package/Cargo.toml": '[lints.clippy]\npanic = "allow"\n',
         "proofs/vendor/aeneas/Std.lean": "set_option linter.flexible false\n",
         "proofs/EBaMlProofs/Kernels/Rust.lean": "set_option linter.unusedVariables false\n",
         "proofs/EBaMlProofs/Model.lean": "@[nolint docBlame]\ndef kernel : Nat := 1\n",
