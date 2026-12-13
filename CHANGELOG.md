@@ -7,6 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!-- scriv-insert-here -->
 
+<a id='changelog-0.17.1'></a>
+## [0.17.1] - 2026-12-13
+
+### Added
+
+- **BREAKING:** `MinimalityStatus.FLOAT_NEAR_TIE` marks a counterfactual or a sufficient reason of one margin whose sort met a sum too close to the threshold for the floating-point arithmetic. The set is the answer of the code, but `is_optimal` is false, the lower bound is zero, and the prompts do not call it the smallest.
+
+### Changed
+
+- `ebaml` ships platform wheels for Linux, macOS and Windows that hold compiled Rust kernels. A Lean proof covers each kernel: the Lean translation of the Rust code computes the proved Lean kernel. An install from the source distribution builds the kernels and needs a Rust toolchain.
+
+- The local explanations compute the score of each bin moved by `z` standard deviations with a compiled Rust kernel. A Lean proof bounds the error of each score by two roundings.
+- The local explanations reject a model with a NaN or an infinite score or standard deviation with `UnsupportedModelError`, because the error bound of the robust scores holds for finite values only.
+
+- The minimum change and the minimum sufficient reason of one margin come from a compiled Rust kernel. A Lean proof shows that a certified answer of the kernel is the exact minimum of the model, with the floating-point errors bounded. For a regressor or a multiclass classifier, the proof takes the offset of the margin and the differences of the scores as the code rounds them.
+- The local explanations reject a model with a score or a standard deviation above 2^900 in size with `UnsupportedModelError`, because the error bound of the threshold search assumes that no sum overflows.
+
+- The counterfactual of a decision with several margins (the answer "inside" of an interval, the class of a multiclass classifier) takes the margin with the fewest changes in a compiled Rust kernel. A Lean proof shows that the choice is the exact minimum change of the decision when the answer of every margin is certified. If one margin has an answer that is not certified, the counterfactual has the status `FLOAT_NEAR_TIE`, because a change of fewer features can exist for that margin.
+- The proof of the threshold search covers the rounding of the offset of a margin, `b - t` of a regressor and `b_w - b_j` of a multiclass classifier, so the minimum change and the minimum sufficient reason are proved for the exact offset. The tolerance of the certificate grows by one error unit for this.
+
+- The sufficient reason of a decision with several margins (an interval of a regressor, a multiclass classifier) reads the worst case and the gains of each margin from a compiled Rust kernel. A Lean proof bounds the rounding error of each gain and of each worst case. The worst case adds the lowest scores in order, as the sufficient reason of one margin does, so a decision with one margin gets the same worst case on both paths. Scores, deviations and offsets that are not finite, or larger than 2^900, raise `UnsupportedModelError` on both paths.
+
+- The counterfactuals that use a covering search (a target class, or a cost for each change) read the worst case and the gain of each reachable bin from a compiled Rust kernel. A Lean proof shows that the Rust code computes the Lean kernel. The worst case adds the scores of the instance in order, as the minimum change of one margin does. Scores, deviations and offsets that are not finite, or larger than 2^900, raise `UnsupportedModelError`.
+
+### Fixed
+
+- `EBMGraph.simplify` opens a group at a bin with a NaN score in any class of a multiclass graph. A NaN in a class other than the first joined the open group.
+
 <a id='changelog-0.17.0'></a>
 ## [0.17.0] - 2026-11-28
 
