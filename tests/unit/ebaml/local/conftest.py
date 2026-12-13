@@ -1007,7 +1007,7 @@ def one_margin_counterfactual(
     features: Sequence[fact_features_module.Feature],
     intercept: float,
     sign: int,
-    z: float,
+    deviation_weight: float,
     *,
     after: Callable[[float, Sequence[tuple[fact_features_module.Feature, int]]], Outcome],
 ) -> Counterfactual | None:
@@ -1019,7 +1019,7 @@ def one_margin_counterfactual(
         The counterfactual, certified as the answer of K3 is, or None if no change flips the margin.
 
     """
-    answer = counterfactuals_module._change_search(features, intercept, sign, z)
+    answer = counterfactuals_module._change_search(features, intercept, sign, deviation_weight)
     return counterfactuals_module._counterfactual(features, answer, intercept, sign, after=after)
 
 

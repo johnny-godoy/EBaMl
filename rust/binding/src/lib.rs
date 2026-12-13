@@ -36,16 +36,18 @@ fn group_starts(score_rows: PyReadonlyArray2<'_, f64>, threshold: f64) -> PyResu
     Ok(ebaml_kernels::group_starts(contiguous(&rows)?, bin_count, width, threshold))
 }
 
-/// Kernel K2: the score of each bin moved by `z` standard deviations, `sign * score - z * deviation` with
-/// `towards_outcome` and `sign * score + z * deviation` without it. The two arrays must have the same length, which is
-/// the precondition of the refinement theorem `robust_scores_spec`.
+/// Kernel K2: the score of each bin moved by `deviation_weight` standard deviations.
+///
+/// The score is `sign * score - deviation_weight * deviation` with `towards_outcome` and
+/// `sign * score + deviation_weight * deviation` without it. The two arrays must have the same length, which is the
+/// precondition of the refinement theorem `robust_scores_spec`.
 #[pyfunction]
 fn robust_scores<'py>(
     python: Python<'py>,
     scores: PyReadonlyArray1<'py, f64>,
     deviations: PyReadonlyArray1<'py, f64>,
     sign: f64,
-    z: f64,
+    deviation_weight: f64,
     towards_outcome: bool,
 ) -> PyResult<Bound<'py, PyArray1<f64>>> {
     let score_array = scores.as_array();
@@ -66,7 +68,7 @@ fn robust_scores<'py>(
         contiguous(&deviation_values)?,
         bin_count,
         sign,
-        z,
+        deviation_weight,
         towards_outcome,
     );
     Ok(PyArray1::from_vec(python, robust))
@@ -165,7 +167,7 @@ impl Features {
 fn threshold_search(
     features: PyRef<'_, Features>,
     sign: f64,
-    z: f64,
+    deviation_weight: f64,
     offset: f64,
     towards_outcome: bool,
     first: usize,
@@ -180,7 +182,7 @@ fn threshold_search(
         &features.instance_bins,
         features.instance_bins.len(),
         sign,
-        z,
+        deviation_weight,
         offset,
         towards_outcome,
         first,
@@ -193,7 +195,7 @@ fn threshold_search(
 /// Kernel K6: the worst case, the gains and the largest size of one margin of the covering problem of a sufficient
 /// reason. `Features` holds the bounds of the refinement theorem `gain_table_spec`.
 #[pyfunction]
-fn gain_table(features: PyRef<'_, Features>, sign: f64, z: f64, offset: f64) -> (f64, Vec<f64>, f64) {
+fn gain_table(features: PyRef<'_, Features>, sign: f64, deviation_weight: f64, offset: f64) -> (f64, Vec<f64>, f64) {
     let table = ebaml_kernels::gain_table(
         &features.scores,
         &features.deviations,
@@ -202,7 +204,7 @@ fn gain_table(features: PyRef<'_, Features>, sign: f64, z: f64, offset: f64) -> 
         &features.instance_bins,
         features.instance_bins.len(),
         sign,
-        z,
+        deviation_weight,
         offset,
     );
     (table.worst, table.gains, table.largest)
@@ -214,7 +216,7 @@ fn gain_table(features: PyRef<'_, Features>, sign: f64, z: f64, offset: f64) -> 
 fn alternative_gains(
     features: PyRef<'_, Features>,
     sign: f64,
-    z: f64,
+    deviation_weight: f64,
     offset: f64,
     towards_outcome: bool,
 ) -> (f64, Vec<f64>, f64) {
@@ -226,7 +228,7 @@ fn alternative_gains(
         &features.instance_bins,
         features.instance_bins.len(),
         sign,
-        z,
+        deviation_weight,
         offset,
         towards_outcome,
     );

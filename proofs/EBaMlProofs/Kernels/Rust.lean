@@ -21,7 +21,7 @@ set_option maxRecDepth 2048
 namespace ebaml_kernels
 
 /-- [ebaml_kernels::rows_close]: loop 0:
-    Source: 'rust/kernels/src/lib.rs', lines 57:4-66:5
+    Source: 'rust/kernels/src/lib.rs', lines 58:4-67:5
     Visibility: public -/
 @[rust_loop]
 def rows_close_loop
@@ -50,7 +50,7 @@ def rows_close_loop
 partial_fixpoint
 
 /-- [ebaml_kernels::rows_close]:
-    Source: 'rust/kernels/src/lib.rs', lines 52:0-68:1
+    Source: 'rust/kernels/src/lib.rs', lines 53:0-69:1
     Visibility: public -/
 def rows_close
   (scores : Slice Float) (width : Std.Usize) (anchor : Std.Usize)
@@ -62,7 +62,7 @@ def rows_close
   rows_close_loop scores width threshold anchor_start row_start true 0#usize
 
 /-- [ebaml_kernels::group_starts]: loop 0:
-    Source: 'rust/kernels/src/lib.rs', lines 80:4-86:5
+    Source: 'rust/kernels/src/lib.rs', lines 81:4-87:5
     Visibility: public -/
 @[rust_loop]
 def group_starts_loop
@@ -86,7 +86,7 @@ def group_starts_loop
 partial_fixpoint
 
 /-- [ebaml_kernels::group_starts]:
-    Source: 'rust/kernels/src/lib.rs', lines 72:0-88:1
+    Source: 'rust/kernels/src/lib.rs', lines 73:0-89:1
     Visibility: public -/
 def group_starts
   (scores : Slice Float) (bin_count : Std.Usize) (width : Std.Usize)
@@ -100,24 +100,28 @@ def group_starts
     group_starts_loop scores bin_count width threshold starts 0#usize 1#usize
 
 /-- [ebaml_kernels::robust_score]:
-    Source: 'rust/kernels/src/lib.rs', lines 95:0-103:1
+    Source: 'rust/kernels/src/lib.rs', lines 97:0-105:1
     Visibility: public -/
 def robust_score
-  (sign : Float) (z : Float) (towards_outcome : Bool) (score : Float)
-  (deviation : Float) :
+  (sign : Float) (deviation_weight : Float) (towards_outcome : Bool)
+  (score : Float) (deviation : Float) :
   Result Float
   := do
   if towards_outcome
-  then ok (Float.sub (Float.mul sign score) (Float.mul z deviation))
-  else ok (Float.add (Float.mul sign score) (Float.mul z deviation))
+  then
+    ok (Float.sub (Float.mul sign score) (Float.mul deviation_weight
+      deviation))
+  else
+    ok (Float.add (Float.mul sign score) (Float.mul deviation_weight
+      deviation))
 
 /-- [ebaml_kernels::robust_scores]: loop 0:
-    Source: 'rust/kernels/src/lib.rs', lines 117:4-120:5
+    Source: 'rust/kernels/src/lib.rs', lines 119:4-122:5
     Visibility: public -/
 @[rust_loop]
 def robust_scores_loop
   (scores : Slice Float) (deviations : Slice Float) (bin_count : Std.Usize)
-  (sign : Float) (z : Float) (towards_outcome : Bool)
+  (sign : Float) (deviation_weight : Float) (towards_outcome : Bool)
   (robust : alloc.vec.Vec Float) (bin : Std.Usize) :
   Result (alloc.vec.Vec Float)
   := do
@@ -125,28 +129,28 @@ def robust_scores_loop
   then
     let fl ← Slice.index_usize scores bin
     let fl1 ← Slice.index_usize deviations bin
-    let fl2 ← robust_score sign z towards_outcome fl fl1
+    let fl2 ← robust_score sign deviation_weight towards_outcome fl fl1
     let robust1 ← alloc.vec.Vec.push robust fl2
     let bin1 ← bin + 1#usize
-    robust_scores_loop scores deviations bin_count sign z towards_outcome
-      robust1 bin1
+    robust_scores_loop scores deviations bin_count sign deviation_weight
+      towards_outcome robust1 bin1
   else ok robust
 partial_fixpoint
 
 /-- [ebaml_kernels::robust_scores]:
-    Source: 'rust/kernels/src/lib.rs', lines 107:0-122:1
+    Source: 'rust/kernels/src/lib.rs', lines 109:0-124:1
     Visibility: public -/
 def robust_scores
   (scores : Slice Float) (deviations : Slice Float) (bin_count : Std.Usize)
-  (sign : Float) (z : Float) (towards_outcome : Bool) :
+  (sign : Float) (deviation_weight : Float) (towards_outcome : Bool) :
   Result (alloc.vec.Vec Float)
   := do
   let robust := alloc.vec.Vec.with_capacity Float bin_count
-  robust_scores_loop scores deviations bin_count sign z towards_outcome robust
-    0#usize
+  robust_scores_loop scores deviations bin_count sign deviation_weight
+    towards_outcome robust 0#usize
 
 /-- [ebaml_kernels::ordered_insert]: loop 0:
-    Source: 'rust/kernels/src/lib.rs', lines 1:0-142:5
+    Source: 'rust/kernels/src/lib.rs', lines 1:0-144:5
     Visibility: public -/
 @[rust_loop]
 def ordered_insert_loop
@@ -177,7 +181,7 @@ def ordered_insert_loop
 partial_fixpoint
 
 /-- [ebaml_kernels::ordered_insert]:
-    Source: 'rust/kernels/src/lib.rs', lines 129:0-147:1
+    Source: 'rust/kernels/src/lib.rs', lines 131:0-149:1
     Visibility: public -/
 def ordered_insert
   (keys : Slice Float) (sorted : Slice Std.Usize) (index : Std.Usize) :
@@ -192,7 +196,7 @@ def ordered_insert
   else alloc.vec.Vec.push inserted index
 
 /-- [ebaml_kernels::sort_descending]: loop 0:
-    Source: 'rust/kernels/src/lib.rs', lines 154:4-157:5
+    Source: 'rust/kernels/src/lib.rs', lines 156:4-159:5
     Visibility: public -/
 @[rust_loop]
 def sort_descending_loop
@@ -209,7 +213,7 @@ def sort_descending_loop
 partial_fixpoint
 
 /-- [ebaml_kernels::sort_descending]:
-    Source: 'rust/kernels/src/lib.rs', lines 151:0-159:1
+    Source: 'rust/kernels/src/lib.rs', lines 153:0-161:1
     Visibility: public -/
 @[reducible]
 def sort_descending
@@ -219,7 +223,7 @@ def sort_descending
   sort_descending_loop keys (alloc.vec.Vec.new Std.Usize) count
 
 /-- [ebaml_kernels::magnitude]:
-    Source: 'rust/kernels/src/lib.rs', lines 166:0-172:1
+    Source: 'rust/kernels/src/lib.rs', lines 168:0-174:1
     Visibility: public -/
 def magnitude (value : Float) : Result Float := do
   if (Float.ofBits 0) <= value
@@ -227,7 +231,7 @@ def magnitude (value : Float) : Result Float := do
   else ok (Float.sub (Float.ofBits 0) value)
 
 /-- [ebaml_kernels::widen]:
-    Source: 'rust/kernels/src/lib.rs', lines 176:0-183:1
+    Source: 'rust/kernels/src/lib.rs', lines 178:0-185:1
     Visibility: public -/
 def widen (largest : Float) (value : Float) : Result Float := do
   let size ← magnitude value
@@ -236,7 +240,7 @@ def widen (largest : Float) (value : Float) : Result Float := do
   else ok size
 
 /-- [ebaml_kernels::LowestBin]
-    Source: 'rust/kernels/src/lib.rs', lines 187:0-194:1
+    Source: 'rust/kernels/src/lib.rs', lines 189:0-196:1
     Visibility: public -/
 structure LowestBin where
   bin : Std.Usize
@@ -244,22 +248,22 @@ structure LowestBin where
   largest : Float
 
 /-- [ebaml_kernels::lowest_bin]: loop 0:
-    Source: 'rust/kernels/src/lib.rs', lines 1:0-223:5
+    Source: 'rust/kernels/src/lib.rs', lines 1:0-225:5
     Visibility: public -/
 @[rust_loop]
 def lowest_bin_loop
   (scores : Slice Float) (deviations : Slice Float) (allowed : Slice Bool)
-  («end» : Std.Usize) (sign : Float) (z : Float) (towards_outcome : Bool)
-  (bin_of_lowest : Std.Usize) (lowest : Float) (found : Bool) (largest : Float)
-  (bin : Std.Usize) :
+  («end» : Std.Usize) (sign : Float) (deviation_weight : Float)
+  (towards_outcome : Bool) (bin_of_lowest : Std.Usize) (lowest : Float)
+  (found : Bool) (largest : Float) (bin : Std.Usize) :
   Result (Std.Usize × Float × Float)
   := do
   if bin < «end»
   then
     let fl ← Slice.index_usize scores bin
     let fl1 ← Slice.index_usize deviations bin
-    let robust ← robust_score sign z towards_outcome fl fl1
-    let fl2 ← widen largest (Float.mul z fl1)
+    let robust ← robust_score sign deviation_weight towards_outcome fl fl1
+    let fl2 ← widen largest (Float.mul deviation_weight fl1)
     let largest1 ← widen fl2 robust
     let b ← Slice.index_usize allowed bin
     let (bin_of_lowest1, lowest1, found1) ←
@@ -273,28 +277,28 @@ def lowest_bin_loop
         else ok (bin, robust, true)
       else ok (bin_of_lowest, lowest, found)
     let bin1 ← bin + 1#usize
-    lowest_bin_loop scores deviations allowed «end» sign z towards_outcome
-      bin_of_lowest1 lowest1 found1 largest1 bin1
+    lowest_bin_loop scores deviations allowed «end» sign deviation_weight
+      towards_outcome bin_of_lowest1 lowest1 found1 largest1 bin1
   else ok (bin_of_lowest, lowest, largest)
 partial_fixpoint
 
 /-- [ebaml_kernels::lowest_bin]:
-    Source: 'rust/kernels/src/lib.rs', lines 199:0-225:1
+    Source: 'rust/kernels/src/lib.rs', lines 201:0-227:1
     Visibility: public -/
 def lowest_bin
   (scores : Slice Float) (deviations : Slice Float) (allowed : Slice Bool)
-  (start : Std.Usize) («end» : Std.Usize) (sign : Float) (z : Float)
-  (towards_outcome : Bool) :
+  (start : Std.Usize) («end» : Std.Usize) (sign : Float)
+  (deviation_weight : Float) (towards_outcome : Bool) :
   Result LowestBin
   := do
   let (bin_of_lowest, lowest, largest) ←
-    lowest_bin_loop scores deviations allowed «end» sign z towards_outcome
-      start (Float.ofBits 0) false (Float.ofBits 0) start
+    lowest_bin_loop scores deviations allowed «end» sign deviation_weight
+      towards_outcome start (Float.ofBits 0) false (Float.ofBits 0) start
   let i ← bin_of_lowest - start
   ok { bin := i, score := lowest, largest }
 
 /-- [ebaml_kernels::FeatureValues]
-    Source: 'rust/kernels/src/lib.rs', lines 228:0-238:1
+    Source: 'rust/kernels/src/lib.rs', lines 230:0-240:1
     Visibility: public -/
 structure FeatureValues where
   values : alloc.vec.Vec Float
@@ -303,13 +307,13 @@ structure FeatureValues where
   largest : Float
 
 /-- [ebaml_kernels::feature_values]: loop 0:
-    Source: 'rust/kernels/src/lib.rs', lines 262:4-278:5
+    Source: 'rust/kernels/src/lib.rs', lines 264:4-288:5
     Visibility: public -/
 @[rust_loop]
 def feature_values_loop
   (scores : Slice Float) (deviations : Slice Float) (allowed : Slice Bool)
   (starts : Slice Std.Usize) (instance_bins : Slice Std.Usize)
-  (feature_count : Std.Usize) (sign : Float) (z : Float)
+  (feature_count : Std.Usize) (sign : Float) (deviation_weight : Float)
   (towards_outcome : Bool) (values : alloc.vec.Vec Float)
   (bins : alloc.vec.Vec Std.Usize) (total : Float) (largest : Float)
   (feature : Std.Usize) :
@@ -321,7 +325,8 @@ def feature_values_loop
     let i1 ← feature + 1#usize
     let i2 ← Slice.index_usize starts i1
     let lowest ←
-      lowest_bin scores deviations allowed i i2 sign z towards_outcome
+      lowest_bin scores deviations allowed i i2 sign deviation_weight
+        towards_outcome
     let i3 ← Slice.index_usize instance_bins feature
     let instance_bin ← i + i3
     let anchor ←
@@ -330,7 +335,7 @@ def feature_values_loop
         do
         let fl ← Slice.index_usize scores instance_bin
         let fl1 ← Slice.index_usize deviations instance_bin
-        robust_score sign z true fl fl1
+        robust_score sign deviation_weight true fl fl1
       else
         do
         let fl ← Slice.index_usize scores instance_bin
@@ -345,36 +350,37 @@ def feature_values_loop
     let values1 ← alloc.vec.Vec.push values (Float.sub anchor lowest.score)
     let bins1 ← alloc.vec.Vec.push bins lowest.bin
     feature_values_loop scores deviations allowed starts instance_bins
-      feature_count sign z towards_outcome values1 bins1 (Float.add total
-      summand) largest1 i1
+      feature_count sign deviation_weight towards_outcome values1 bins1
+      (Float.add total summand) largest1 i1
   else ok (values, bins, total, largest)
 partial_fixpoint
 
 /-- [ebaml_kernels::feature_values]:
-    Source: 'rust/kernels/src/lib.rs', lines 246:0-280:1
+    Source: 'rust/kernels/src/lib.rs', lines 248:0-290:1
     Visibility: public -/
 def feature_values
   (scores : Slice Float) (deviations : Slice Float) (allowed : Slice Bool)
   (starts : Slice Std.Usize) (instance_bins : Slice Std.Usize)
-  (feature_count : Std.Usize) (sign : Float) (z : Float)
+  (feature_count : Std.Usize) (sign : Float) (deviation_weight : Float)
   (towards_outcome : Bool) :
   Result FeatureValues
   := do
   let (values, bins, total, largest) ←
     feature_values_loop scores deviations allowed starts instance_bins
-      feature_count sign z towards_outcome (alloc.vec.Vec.new Float)
-      (alloc.vec.Vec.new Std.Usize) (Float.ofBits 0) (Float.ofBits 0) 0#usize
+      feature_count sign deviation_weight towards_outcome (alloc.vec.Vec.new
+      Float) (alloc.vec.Vec.new Std.Usize) (Float.ofBits 0) (Float.ofBits 0)
+      0#usize
   ok { values, bins, total, largest }
 
 /-- [ebaml_kernels::PrefixSums]
-    Source: 'rust/kernels/src/lib.rs', lines 283:0-288:1
+    Source: 'rust/kernels/src/lib.rs', lines 293:0-298:1
     Visibility: public -/
 structure PrefixSums where
   sums : alloc.vec.Vec Float
   largest : Float
 
 /-- [ebaml_kernels::prefix_sums]: loop 0:
-    Source: 'rust/kernels/src/lib.rs', lines 298:4-303:5
+    Source: 'rust/kernels/src/lib.rs', lines 308:4-313:5
     Visibility: public -/
 @[rust_loop]
 def prefix_sums_loop
@@ -395,7 +401,7 @@ def prefix_sums_loop
 partial_fixpoint
 
 /-- [ebaml_kernels::prefix_sums]:
-    Source: 'rust/kernels/src/lib.rs', lines 292:0-305:1
+    Source: 'rust/kernels/src/lib.rs', lines 302:0-315:1
     Visibility: public -/
 def prefix_sums
   (values : Slice Float) (order : Slice Std.Usize) : Result PrefixSums := do
@@ -406,14 +412,14 @@ def prefix_sums
   ok { sums := sums1, largest }
 
 /-- [ebaml_kernels::Passing]
-    Source: 'rust/kernels/src/lib.rs', lines 308:0-313:1
+    Source: 'rust/kernels/src/lib.rs', lines 318:0-323:1
     Visibility: public -/
 structure Passing where
   found : Bool
   count : Std.Usize
 
 /-- [ebaml_kernels::first_passing]: loop 0:
-    Source: 'rust/kernels/src/lib.rs', lines 320:4-325:5
+    Source: 'rust/kernels/src/lib.rs', lines 330:4-335:5
     Visibility: public -/
 @[rust_loop]
 def first_passing_loop
@@ -432,7 +438,7 @@ def first_passing_loop
 partial_fixpoint
 
 /-- [ebaml_kernels::first_passing]:
-    Source: 'rust/kernels/src/lib.rs', lines 317:0-327:1
+    Source: 'rust/kernels/src/lib.rs', lines 327:0-337:1
     Visibility: public -/
 def first_passing
   (sums : Slice Float) (threshold : Float) (first : Std.Usize) :
@@ -443,7 +449,7 @@ def first_passing
   ok { found := b, count := i }
 
 /-- [ebaml_kernels::clear_of_threshold]: loop 0:
-    Source: 'rust/kernels/src/lib.rs', lines 337:4-344:5
+    Source: 'rust/kernels/src/lib.rs', lines 347:4-354:5
     Visibility: public -/
 @[rust_loop]
 def clear_of_threshold_loop
@@ -488,7 +494,7 @@ def clear_of_threshold_loop
 partial_fixpoint
 
 /-- [ebaml_kernels::clear_of_threshold]:
-    Source: 'rust/kernels/src/lib.rs', lines 334:0-346:1
+    Source: 'rust/kernels/src/lib.rs', lines 344:0-356:1
     Visibility: public -/
 @[reducible]
 def clear_of_threshold
@@ -499,7 +505,7 @@ def clear_of_threshold
   clear_of_threshold_loop sums threshold passing tolerance true 0#usize
 
 /-- [ebaml_kernels::ThresholdSearch]
-    Source: 'rust/kernels/src/lib.rs', lines 349:0-363:1
+    Source: 'rust/kernels/src/lib.rs', lines 359:0-373:1
     Visibility: public -/
 structure ThresholdSearch where
   order : alloc.vec.Vec Std.Usize
@@ -510,19 +516,19 @@ structure ThresholdSearch where
   certified : Bool
 
 /-- [ebaml_kernels::threshold_search]:
-    Source: 'rust/kernels/src/lib.rs', lines 374:0-402:1
+    Source: 'rust/kernels/src/lib.rs', lines 384:0-421:1
     Visibility: public -/
 def threshold_search
   (scores : Slice Float) (deviations : Slice Float) (allowed : Slice Bool)
   (starts : Slice Std.Usize) (instance_bins : Slice Std.Usize)
-  (feature_count : Std.Usize) (sign : Float) (z : Float) (offset : Float)
-  (towards_outcome : Bool) (first : Std.Usize) (slack : Float) (floor : Float)
-  :
+  (feature_count : Std.Usize) (sign : Float) (deviation_weight : Float)
+  (offset : Float) (towards_outcome : Bool) (first : Std.Usize) (slack : Float)
+  (floor : Float) :
   Result ThresholdSearch
   := do
   let features ←
     feature_values scores deviations allowed starts instance_bins feature_count
-      sign z towards_outcome
+      sign deviation_weight towards_outcome
   let threshold ←
     if towards_outcome
     then
@@ -558,7 +564,7 @@ def threshold_search
     }
 
 /-- [ebaml_kernels::GainTable]
-    Source: 'rust/kernels/src/lib.rs', lines 405:0-412:1
+    Source: 'rust/kernels/src/lib.rs', lines 424:0-431:1
     Visibility: public -/
 structure GainTable where
   worst : Float
@@ -566,17 +572,18 @@ structure GainTable where
   largest : Float
 
 /-- [ebaml_kernels::gain_table]:
-    Source: 'rust/kernels/src/lib.rs', lines 420:0-436:1
+    Source: 'rust/kernels/src/lib.rs', lines 439:0-456:1
     Visibility: public -/
 def gain_table
   (scores : Slice Float) (deviations : Slice Float) (allowed : Slice Bool)
   (starts : Slice Std.Usize) (instance_bins : Slice Std.Usize)
-  (feature_count : Std.Usize) (sign : Float) (z : Float) (offset : Float) :
+  (feature_count : Std.Usize) (sign : Float) (deviation_weight : Float)
+  (offset : Float) :
   Result GainTable
   := do
   let features ←
     feature_values scores deviations allowed starts instance_bins feature_count
-      sign z true
+      sign deviation_weight true
   let fl ← widen features.largest (Float.mul sign offset)
   let largest ← widen fl (Float.add (Float.mul sign offset) features.total)
   ok
@@ -587,20 +594,20 @@ def gain_table
     }
 
 /-- [ebaml_kernels::BinGains]
-    Source: 'rust/kernels/src/lib.rs', lines 439:0-444:1
+    Source: 'rust/kernels/src/lib.rs', lines 459:0-464:1
     Visibility: public -/
 structure BinGains where
   gains : alloc.vec.Vec Float
   largest : Float
 
 /-- [ebaml_kernels::bin_gains]: loop 0:
-    Source: 'rust/kernels/src/lib.rs', lines 1:0-477:5
+    Source: 'rust/kernels/src/lib.rs', lines 1:0-497:5
     Visibility: public -/
 @[rust_loop]
 def bin_gains_loop
   (scores : Slice Float) (deviations : Slice Float) (allowed : Slice Bool)
   («end» : Std.Usize) (instance_bin : Std.Usize) (anchor : Float)
-  (sign : Float) (z : Float) (towards_outcome : Bool)
+  (sign : Float) (deviation_weight : Float) (towards_outcome : Bool)
   (gains : alloc.vec.Vec Float) (largest : Float) (bin : Std.Usize) :
   Result ((alloc.vec.Vec Float) × Float)
   := do
@@ -615,12 +622,13 @@ def bin_gains_loop
           do
           let fl ← Slice.index_usize scores bin
           let fl1 ← Slice.index_usize deviations bin
-          let robust ← robust_score sign z towards_outcome fl fl1
+          let robust ←
+            robust_score sign deviation_weight towards_outcome fl fl1
           let gain ←
             if towards_outcome
             then ok (Float.sub robust anchor)
             else ok (Float.sub anchor robust)
-          let fl2 ← widen largest (Float.mul z fl1)
+          let fl2 ← widen largest (Float.mul deviation_weight fl1)
           let fl3 ← widen fl2 robust
           let largest2 ← widen fl3 gain
           let gains2 ← alloc.vec.Vec.push gains gain
@@ -628,28 +636,28 @@ def bin_gains_loop
         else ok (gains, largest)
       else ok (gains, largest)
     let bin1 ← bin + 1#usize
-    bin_gains_loop scores deviations allowed «end» instance_bin anchor sign z
-      towards_outcome gains1 largest1 bin1
+    bin_gains_loop scores deviations allowed «end» instance_bin anchor sign
+      deviation_weight towards_outcome gains1 largest1 bin1
   else ok (gains, largest)
 partial_fixpoint
 
 /-- [ebaml_kernels::bin_gains]:
-    Source: 'rust/kernels/src/lib.rs', lines 452:0-479:1
+    Source: 'rust/kernels/src/lib.rs', lines 472:0-499:1
     Visibility: public -/
 def bin_gains
   (scores : Slice Float) (deviations : Slice Float) (allowed : Slice Bool)
   (start : Std.Usize) («end» : Std.Usize) (instance_bin : Std.Usize)
-  (anchor : Float) (sign : Float) (z : Float) (towards_outcome : Bool)
-  (gains : alloc.vec.Vec Float) (largest : Float) :
+  (anchor : Float) (sign : Float) (deviation_weight : Float)
+  (towards_outcome : Bool) (gains : alloc.vec.Vec Float) (largest : Float) :
   Result BinGains
   := do
   let (gains1, largest1) ←
-    bin_gains_loop scores deviations allowed «end» instance_bin anchor sign z
-      towards_outcome gains largest start
+    bin_gains_loop scores deviations allowed «end» instance_bin anchor sign
+      deviation_weight towards_outcome gains largest start
   ok { gains := gains1, largest := largest1 }
 
 /-- [ebaml_kernels::AlternativeGains]
-    Source: 'rust/kernels/src/lib.rs', lines 482:0-490:1
+    Source: 'rust/kernels/src/lib.rs', lines 502:0-510:1
     Visibility: public -/
 structure AlternativeGains where
   worst : Float
@@ -657,13 +665,13 @@ structure AlternativeGains where
   largest : Float
 
 /-- [ebaml_kernels::alternative_gains]: loop 0:
-    Source: 'rust/kernels/src/lib.rs', lines 517:4-537:5
+    Source: 'rust/kernels/src/lib.rs', lines 547:4-567:5
     Visibility: public -/
 @[rust_loop]
 def alternative_gains_loop
   (scores : Slice Float) (deviations : Slice Float) (allowed : Slice Bool)
   (starts : Slice Std.Usize) (instance_bins : Slice Std.Usize)
-  (feature_count : Std.Usize) (sign : Float) (z : Float)
+  (feature_count : Std.Usize) (sign : Float) (deviation_weight : Float)
   (towards_outcome : Bool) (gains : alloc.vec.Vec Float) (largest : Float)
   (feature : Std.Usize) :
   Result ((alloc.vec.Vec Float) × Float)
@@ -678,25 +686,26 @@ def alternative_gains_loop
     let i3 ← Slice.index_usize starts i2
     let step ←
       bin_gains scores deviations allowed i i3 instance_bin (Float.mul sign fl)
-        sign z towards_outcome gains largest
+        sign deviation_weight towards_outcome gains largest
     alternative_gains_loop scores deviations allowed starts instance_bins
-      feature_count sign z towards_outcome step.gains step.largest i2
+      feature_count sign deviation_weight towards_outcome step.gains
+      step.largest i2
   else ok (gains, largest)
 partial_fixpoint
 
 /-- [ebaml_kernels::alternative_gains]:
-    Source: 'rust/kernels/src/lib.rs', lines 498:0-539:1
+    Source: 'rust/kernels/src/lib.rs', lines 518:0-569:1
     Visibility: public -/
 def alternative_gains
   (scores : Slice Float) (deviations : Slice Float) (allowed : Slice Bool)
   (starts : Slice Std.Usize) (instance_bins : Slice Std.Usize)
-  (feature_count : Std.Usize) (sign : Float) (z : Float) (offset : Float)
-  (towards_outcome : Bool) :
+  (feature_count : Std.Usize) (sign : Float) (deviation_weight : Float)
+  (offset : Float) (towards_outcome : Bool) :
   Result AlternativeGains
   := do
   let features ←
     feature_values scores deviations allowed starts instance_bins feature_count
-      sign z false
+      sign deviation_weight false
   let worst ←
     if towards_outcome
     then ok (Float.add (Float.mul sign offset) features.total)
@@ -707,19 +716,19 @@ def alternative_gains
   let largest ← widen fl (Float.add (Float.mul sign offset) features.total)
   let (gains, largest1) ←
     alternative_gains_loop scores deviations allowed starts instance_bins
-      feature_count sign z towards_outcome (alloc.vec.Vec.new Float) largest
-      0#usize
+      feature_count sign deviation_weight towards_outcome (alloc.vec.Vec.new
+      Float) largest 0#usize
   ok { worst, gains, largest := largest1 }
 
 /-- [ebaml_kernels::MarginView]
-    Source: 'rust/kernels/src/lib.rs', lines 542:0-547:1
+    Source: 'rust/kernels/src/lib.rs', lines 572:0-577:1
     Visibility: public -/
 structure MarginView where
   scores : alloc.vec.Vec Float
   deviations : alloc.vec.Vec Float
 
 /-- [ebaml_kernels::margin_view]: loop 0:
-    Source: 'rust/kernels/src/lib.rs', lines 565:4-569:5
+    Source: 'rust/kernels/src/lib.rs', lines 595:4-599:5
     Visibility: public -/
 @[rust_loop]
 def margin_view_loop
@@ -744,7 +753,7 @@ def margin_view_loop
 partial_fixpoint
 
 /-- [ebaml_kernels::margin_view]:
-    Source: 'rust/kernels/src/lib.rs', lines 555:0-571:1
+    Source: 'rust/kernels/src/lib.rs', lines 585:0-601:1
     Visibility: public -/
 def margin_view
   (winner_scores : Slice Float) (rival_scores : Slice Float)
@@ -760,7 +769,7 @@ def margin_view
   ok { scores := scores1, deviations := deviations1 }
 
 /-- [ebaml_kernels::CoverCheck]
-    Source: 'rust/kernels/src/lib.rs', lines 574:0-583:1
+    Source: 'rust/kernels/src/lib.rs', lines 604:0-613:1
     Visibility: public -/
 structure CoverCheck where
   margins : alloc.vec.Vec Float
@@ -769,7 +778,7 @@ structure CoverCheck where
   largest : Float
 
 /-- [ebaml_kernels::margin_total]: loop 0:
-    Source: 'rust/kernels/src/lib.rs', lines 601:4-606:5
+    Source: 'rust/kernels/src/lib.rs', lines 631:4-636:5
     Visibility: public -/
 @[rust_loop]
 def margin_total_loop
@@ -792,7 +801,7 @@ def margin_total_loop
 partial_fixpoint
 
 /-- [ebaml_kernels::margin_total]:
-    Source: 'rust/kernels/src/lib.rs', lines 590:0-608:1
+    Source: 'rust/kernels/src/lib.rs', lines 620:0-638:1
     Visibility: public -/
 def margin_total
   (worst : Slice Float) (gains : Slice Float) (margin_count : Std.Usize)
@@ -804,7 +813,7 @@ def margin_total
   margin_total_loop gains margin_count choices margin total size 0#usize
 
 /-- [ebaml_kernels::cover_check]: loop 0:
-    Source: 'rust/kernels/src/lib.rs', lines 629:4-634:5
+    Source: 'rust/kernels/src/lib.rs', lines 659:4-664:5
     Visibility: public -/
 @[rust_loop]
 def cover_check_loop0
@@ -824,7 +833,7 @@ def cover_check_loop0
 partial_fixpoint
 
 /-- [ebaml_kernels::cover_check]: loop 1:
-    Source: 'rust/kernels/src/lib.rs', lines 639:4-644:5
+    Source: 'rust/kernels/src/lib.rs', lines 669:4-674:5
     Visibility: public -/
 @[rust_loop]
 def cover_check_loop1
@@ -855,7 +864,7 @@ def cover_check_loop1
 partial_fixpoint
 
 /-- [ebaml_kernels::cover_check]:
-    Source: 'rust/kernels/src/lib.rs', lines 618:0-646:1
+    Source: 'rust/kernels/src/lib.rs', lines 648:0-676:1
     Visibility: public -/
 def cover_check
   (worst : Slice Float) (gains : Slice Float) (margin_count : Std.Usize)
@@ -872,7 +881,7 @@ def cover_check
   ok { margins := margins1, sufficient, certified, largest }
 
 /-- [ebaml_kernels::cover_sufficient]: loop 0:
-    Source: 'rust/kernels/src/lib.rs', lines 654:4-658:5
+    Source: 'rust/kernels/src/lib.rs', lines 684:4-688:5
     Visibility: public -/
 @[rust_loop]
 def cover_sufficient_loop
@@ -894,7 +903,7 @@ def cover_sufficient_loop
 partial_fixpoint
 
 /-- [ebaml_kernels::cover_sufficient]:
-    Source: 'rust/kernels/src/lib.rs', lines 651:0-660:1
+    Source: 'rust/kernels/src/lib.rs', lines 681:0-690:1
     Visibility: public -/
 @[reducible]
 def cover_sufficient
@@ -905,7 +914,7 @@ def cover_sufficient
   cover_sufficient_loop worst gains margin_count choices true 0#usize
 
 /-- [ebaml_kernels::copy_picks]: loop 0:
-    Source: 'rust/kernels/src/lib.rs', lines 667:4-670:5
+    Source: 'rust/kernels/src/lib.rs', lines 697:4-700:5
     Visibility: public -/
 @[rust_loop]
 def copy_picks_loop
@@ -924,7 +933,7 @@ def copy_picks_loop
 partial_fixpoint
 
 /-- [ebaml_kernels::copy_picks]:
-    Source: 'rust/kernels/src/lib.rs', lines 664:0-672:1
+    Source: 'rust/kernels/src/lib.rs', lines 694:0-702:1
     Visibility: public -/
 def copy_picks
   (choices : Slice Std.Usize) : Result (alloc.vec.Vec Std.Usize) := do
@@ -933,7 +942,7 @@ def copy_picks
   copy_picks_loop choices copy 0#usize
 
 /-- [ebaml_kernels::without_pick]: loop 0:
-    Source: 'rust/kernels/src/lib.rs', lines 679:4-685:5
+    Source: 'rust/kernels/src/lib.rs', lines 709:4-715:5
     Visibility: public -/
 @[rust_loop]
 def without_pick_loop
@@ -955,7 +964,7 @@ def without_pick_loop
 partial_fixpoint
 
 /-- [ebaml_kernels::without_pick]:
-    Source: 'rust/kernels/src/lib.rs', lines 676:0-687:1
+    Source: 'rust/kernels/src/lib.rs', lines 706:0-717:1
     Visibility: public -/
 def without_pick
   (choices : Slice Std.Usize) (pick : Std.Usize) :
@@ -966,7 +975,7 @@ def without_pick
   without_pick_loop choices pick kept 0#usize
 
 /-- [ebaml_kernels::prune_cover]: loop 0:
-    Source: 'rust/kernels/src/lib.rs', lines 697:4-703:5
+    Source: 'rust/kernels/src/lib.rs', lines 727:4-733:5
     Visibility: public -/
 @[rust_loop]
 def prune_cover_loop
@@ -990,7 +999,7 @@ def prune_cover_loop
 partial_fixpoint
 
 /-- [ebaml_kernels::prune_cover]:
-    Source: 'rust/kernels/src/lib.rs', lines 694:0-705:1
+    Source: 'rust/kernels/src/lib.rs', lines 724:0-735:1
     Visibility: public -/
 def prune_cover
   (worst : Slice Float) (gains : Slice Float) (margin_count : Std.Usize)
@@ -1002,7 +1011,7 @@ def prune_cover
   prune_cover_loop worst gains margin_count choices kept position
 
 /-- [ebaml_kernels::row_useful]: loop 0:
-    Source: 'rust/kernels/src/lib.rs', lines 712:4-717:5
+    Source: 'rust/kernels/src/lib.rs', lines 742:4-747:5
     Visibility: public -/
 @[rust_loop]
 def row_useful_loop
@@ -1024,7 +1033,7 @@ def row_useful_loop
 partial_fixpoint
 
 /-- [ebaml_kernels::row_useful]:
-    Source: 'rust/kernels/src/lib.rs', lines 709:0-719:1
+    Source: 'rust/kernels/src/lib.rs', lines 739:0-749:1
     Visibility: public -/
 @[reducible]
 def row_useful
@@ -1034,7 +1043,7 @@ def row_useful
   row_useful_loop gains margin_count row false 0#usize
 
 /-- [ebaml_kernels::row_dominates]: loop 0:
-    Source: 'rust/kernels/src/lib.rs', lines 728:4-738:5
+    Source: 'rust/kernels/src/lib.rs', lines 758:4-768:5
     Visibility: public -/
 @[rust_loop]
 def row_dominates_loop
@@ -1063,7 +1072,7 @@ def row_dominates_loop
 partial_fixpoint
 
 /-- [ebaml_kernels::row_dominates]:
-    Source: 'rust/kernels/src/lib.rs', lines 724:0-740:1
+    Source: 'rust/kernels/src/lib.rs', lines 754:0-770:1
     Visibility: public -/
 def row_dominates
   (gains : Slice Float) (margin_count : Std.Usize) (stronger : Std.Usize)
@@ -1079,7 +1088,7 @@ def row_dominates
   else ok false
 
 /-- [ebaml_kernels::row_kept]: loop 0:
-    Source: 'rust/kernels/src/lib.rs', lines 1:0-753:5
+    Source: 'rust/kernels/src/lib.rs', lines 1:0-783:5
     Visibility: public -/
 @[rust_loop]
 def row_kept_loop
@@ -1105,7 +1114,7 @@ def row_kept_loop
 partial_fixpoint
 
 /-- [ebaml_kernels::row_kept]:
-    Source: 'rust/kernels/src/lib.rs', lines 745:0-755:1
+    Source: 'rust/kernels/src/lib.rs', lines 775:0-785:1
     Visibility: public -/
 def row_kept
   (gains : Slice Float) (margin_count : Std.Usize) (start : Std.Usize)
@@ -1119,7 +1128,7 @@ def row_kept
   else ok false
 
 /-- [ebaml_kernels::kept_rows]: loop 0:
-    Source: 'rust/kernels/src/lib.rs', lines 762:4-767:5
+    Source: 'rust/kernels/src/lib.rs', lines 792:4-797:5
     Visibility: public -/
 @[rust_loop]
 def kept_rows_loop
@@ -1139,7 +1148,7 @@ def kept_rows_loop
 partial_fixpoint
 
 /-- [ebaml_kernels::kept_rows]:
-    Source: 'rust/kernels/src/lib.rs', lines 759:0-769:1
+    Source: 'rust/kernels/src/lib.rs', lines 789:0-799:1
     Visibility: public -/
 @[reducible]
 def kept_rows
@@ -1150,7 +1159,7 @@ def kept_rows
   kept_rows_loop gains margin_count start stop kept start
 
 /-- [ebaml_kernels::reduce_cover]: loop 0:
-    Source: 'rust/kernels/src/lib.rs', lines 780:4-783:5
+    Source: 'rust/kernels/src/lib.rs', lines 810:4-813:5
     Visibility: public -/
 @[rust_loop]
 def reduce_cover_loop
@@ -1170,7 +1179,7 @@ def reduce_cover_loop
 partial_fixpoint
 
 /-- [ebaml_kernels::reduce_cover]:
-    Source: 'rust/kernels/src/lib.rs', lines 777:0-785:1
+    Source: 'rust/kernels/src/lib.rs', lines 807:0-815:1
     Visibility: public -/
 @[reducible]
 def reduce_cover
@@ -1181,7 +1190,7 @@ def reduce_cover
     0#usize
 
 /-- [ebaml_kernels::cover_status]:
-    Source: 'rust/kernels/src/lib.rs', lines 792:0-802:1
+    Source: 'rust/kernels/src/lib.rs', lines 822:0-832:1
     Visibility: public -/
 def cover_status
   (size : Std.Usize) (lower_bound : Std.Usize) (by_size : Bool) (proved : Bool)
@@ -1203,13 +1212,13 @@ def cover_status
   else ok 3#u8
 
 /-- [ebaml_kernels::cost_bound]:
-    Source: 'rust/kernels/src/lib.rs', lines 806:0-808:1
+    Source: 'rust/kernels/src/lib.rs', lines 836:0-838:1
     Visibility: public -/
 def cost_bound (count : Float) (cheapest : Float) : Result Float := do
   ok (Float.mul count cheapest)
 
 /-- [ebaml_kernels::scaled_coefficient]:
-    Source: 'rust/kernels/src/lib.rs', lines 815:0-822:1
+    Source: 'rust/kernels/src/lib.rs', lines 845:0-852:1
     Visibility: public -/
 def scaled_coefficient
   (gain : Float) (scale : Float) (noise : Float) : Result Float := do
@@ -1219,7 +1228,7 @@ def scaled_coefficient
   else ok (Float.ofBits 0)
 
 /-- [ebaml_kernels::scaled_rows]: loop 0:
-    Source: 'rust/kernels/src/lib.rs', lines 831:4-834:5
+    Source: 'rust/kernels/src/lib.rs', lines 861:4-864:5
     Visibility: public -/
 @[rust_loop]
 def scaled_rows_loop
@@ -1241,7 +1250,7 @@ def scaled_rows_loop
 partial_fixpoint
 
 /-- [ebaml_kernels::scaled_rows]:
-    Source: 'rust/kernels/src/lib.rs', lines 827:0-836:1
+    Source: 'rust/kernels/src/lib.rs', lines 857:0-866:1
     Visibility: public -/
 def scaled_rows
   (gains : Slice Float) (scales : Slice Float) (noise : Float) :
@@ -1252,7 +1261,7 @@ def scaled_rows
     0#usize
 
 /-- [ebaml_kernels::scaled_needs]: loop 0:
-    Source: 'rust/kernels/src/lib.rs', lines 843:4-846:5
+    Source: 'rust/kernels/src/lib.rs', lines 873:4-876:5
     Visibility: public -/
 @[rust_loop]
 def scaled_needs_loop
@@ -1273,7 +1282,7 @@ def scaled_needs_loop
 partial_fixpoint
 
 /-- [ebaml_kernels::scaled_needs]:
-    Source: 'rust/kernels/src/lib.rs', lines 840:0-848:1
+    Source: 'rust/kernels/src/lib.rs', lines 870:0-878:1
     Visibility: public -/
 @[reducible]
 def scaled_needs
@@ -1283,7 +1292,7 @@ def scaled_needs
   scaled_needs_loop worst scales epsilon (alloc.vec.Vec.new Float) 0#usize
 
 /-- [ebaml_kernels::picked]: loop 0:
-    Source: 'rust/kernels/src/lib.rs', lines 855:4-860:5
+    Source: 'rust/kernels/src/lib.rs', lines 885:4-890:5
     Visibility: public -/
 @[rust_loop]
 def picked_loop
@@ -1305,7 +1314,7 @@ def picked_loop
 partial_fixpoint
 
 /-- [ebaml_kernels::picked]:
-    Source: 'rust/kernels/src/lib.rs', lines 852:0-862:1
+    Source: 'rust/kernels/src/lib.rs', lines 882:0-892:1
     Visibility: public -/
 @[reducible]
 def picked
@@ -1315,7 +1324,7 @@ def picked
   picked_loop values threshold (alloc.vec.Vec.new Std.Usize) 0#usize
 
 /-- [ebaml_kernels::uses_bin]: loop 0:
-    Source: 'rust/kernels/src/lib.rs', lines 869:4-874:5
+    Source: 'rust/kernels/src/lib.rs', lines 899:4-904:5
     Visibility: public -/
 @[rust_loop]
 def uses_bin_loop
@@ -1336,14 +1345,14 @@ def uses_bin_loop
 partial_fixpoint
 
 /-- [ebaml_kernels::uses_bin]:
-    Source: 'rust/kernels/src/lib.rs', lines 866:0-876:1
+    Source: 'rust/kernels/src/lib.rs', lines 896:0-906:1
     Visibility: public -/
 @[reducible]
 def uses_bin (used : Slice Std.Usize) (bin : Std.Usize) : Result Bool := do
   uses_bin_loop used bin false 0#usize
 
 /-- [ebaml_kernels::exclude_bins]: loop 0:
-    Source: 'rust/kernels/src/lib.rs', lines 886:4-889:5
+    Source: 'rust/kernels/src/lib.rs', lines 916:4-919:5
     Visibility: public -/
 @[rust_loop]
 def exclude_bins_loop
@@ -1369,7 +1378,7 @@ def exclude_bins_loop
 partial_fixpoint
 
 /-- [ebaml_kernels::exclude_bins]:
-    Source: 'rust/kernels/src/lib.rs', lines 883:0-891:1
+    Source: 'rust/kernels/src/lib.rs', lines 913:0-921:1
     Visibility: public -/
 @[reducible]
 def exclude_bins
@@ -1379,7 +1388,7 @@ def exclude_bins
   exclude_bins_loop reachable used (alloc.vec.Vec.new Bool) 0#usize
 
 /-- [ebaml_kernels::sum_scores]: loop 0:
-    Source: 'rust/kernels/src/lib.rs', lines 898:4-901:5
+    Source: 'rust/kernels/src/lib.rs', lines 928:4-931:5
     Visibility: public -/
 @[rust_loop]
 def sum_scores_loop
@@ -1396,7 +1405,7 @@ def sum_scores_loop
 partial_fixpoint
 
 /-- [ebaml_kernels::sum_scores]:
-    Source: 'rust/kernels/src/lib.rs', lines 895:0-903:1
+    Source: 'rust/kernels/src/lib.rs', lines 925:0-933:1
     Visibility: public -/
 @[reducible]
 def sum_scores
@@ -1406,7 +1415,7 @@ def sum_scores
   sum_scores_loop scores stop sum start
 
 /-- [ebaml_kernels::row_means]: loop 0:
-    Source: 'rust/kernels/src/lib.rs', lines 913:4-916:5
+    Source: 'rust/kernels/src/lib.rs', lines 943:4-946:5
     Visibility: public -/
 @[rust_loop]
 def row_means_loop
@@ -1428,7 +1437,7 @@ def row_means_loop
 partial_fixpoint
 
 /-- [ebaml_kernels::row_means]:
-    Source: 'rust/kernels/src/lib.rs', lines 910:0-918:1
+    Source: 'rust/kernels/src/lib.rs', lines 940:0-948:1
     Visibility: public -/
 @[reducible]
 def row_means
@@ -1438,7 +1447,7 @@ def row_means
   row_means_loop scores width count (alloc.vec.Vec.new Float) 0#usize
 
 /-- [ebaml_kernels::centre_rows]: loop 0:
-    Source: 'rust/kernels/src/lib.rs', lines 928:4-931:5
+    Source: 'rust/kernels/src/lib.rs', lines 958:4-961:5
     Visibility: public -/
 @[rust_loop]
 def centre_rows_loop
@@ -1459,7 +1468,7 @@ def centre_rows_loop
 partial_fixpoint
 
 /-- [ebaml_kernels::centre_rows]:
-    Source: 'rust/kernels/src/lib.rs', lines 925:0-933:1
+    Source: 'rust/kernels/src/lib.rs', lines 955:0-963:1
     Visibility: public -/
 @[reducible]
 def centre_rows
@@ -1469,7 +1478,7 @@ def centre_rows
   centre_rows_loop scores means width (alloc.vec.Vec.new Float) 0#usize
 
 /-- [ebaml_kernels::centre_scores]:
-    Source: 'rust/kernels/src/lib.rs', lines 938:0-941:1
+    Source: 'rust/kernels/src/lib.rs', lines 968:0-971:1
     Visibility: public -/
 def centre_scores
   (scores : Slice Float) (width : Std.Usize) (count : Float) :
@@ -1480,7 +1489,7 @@ def centre_scores
   centre_rows scores s width
 
 /-- [ebaml_kernels::MarginChoice]
-    Source: 'rust/kernels/src/lib.rs', lines 944:0-951:1
+    Source: 'rust/kernels/src/lib.rs', lines 974:0-981:1
     Visibility: public -/
 structure MarginChoice where
   found : Bool
@@ -1488,7 +1497,7 @@ structure MarginChoice where
   certified : Bool
 
 /-- [ebaml_kernels::smallest_margin]: loop 0:
-    Source: 'rust/kernels/src/lib.rs', lines 1:0-969:5
+    Source: 'rust/kernels/src/lib.rs', lines 1:0-999:5
     Visibility: public -/
 @[rust_loop]
 def smallest_margin_loop
@@ -1522,7 +1531,7 @@ def smallest_margin_loop
 partial_fixpoint
 
 /-- [ebaml_kernels::smallest_margin]:
-    Source: 'rust/kernels/src/lib.rs', lines 959:0-971:1
+    Source: 'rust/kernels/src/lib.rs', lines 989:0-1001:1
     Visibility: public -/
 def smallest_margin
   (found : Slice Bool) (counts : Slice Std.Usize) (certified : Slice Bool)

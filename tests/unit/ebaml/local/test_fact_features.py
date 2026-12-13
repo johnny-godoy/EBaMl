@@ -214,9 +214,9 @@ def test_features_trim_by_the_type_of_the_feature(
     assert feature.bin_index == 2
 
 
-def test_robust_scores_move_by_z_standard_deviations() -> None:
+def test_robust_scores_move_by_the_deviation_weight() -> None:
     feature = hand("f", [1.0, -1.0, 4.0], stds=[0.5, 0.25, 1.0], plausible=[True, True, False])
-    # z is 2, so the scores move by 1, 0.5 and 2; the unplausible bin is inf
+    # deviation_weight is 2, so the scores move by 1, 0.5 and 2; the unplausible bin is inf
     lowered = fact_features_module.robust_scores(feature, 1, 2.0, towards_outcome=True)
     raised = fact_features_module.robust_scores(feature, 1, 2.0, towards_outcome=False)
     assert lowered.tolist() == [0.0, -1.5, np.inf]

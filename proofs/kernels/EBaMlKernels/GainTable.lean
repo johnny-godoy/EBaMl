@@ -34,8 +34,9 @@ structure Table (α : Type) where
 
 /-- Kernel K6: the worst case and the gains of one margin, and the largest size of a value of the run. -/
 def gainTable [Inhabited α] (zero : α) (scores deviations : List α) (allowed : List Bool)
-    (starts instanceBins : List Nat) (featureCount : Nat) (sign z offset : α) : Table α :=
-  let features := featureValues zero sign z true scores deviations allowed starts instanceBins featureCount
+    (starts instanceBins : List Nat) (featureCount : Nat) (sign deviationWeight offset : α) : Table α :=
+  let features := featureValues zero sign deviationWeight true scores deviations allowed starts instanceBins
+      featureCount
   let signedOffset := sign * offset
   let worst := signedOffset + features.total
   ⟨worst, features.values, widen zero (widen zero features.largest signedOffset) worst⟩

@@ -52,11 +52,11 @@ term per feature.
   derives the claims above from the claims with limits. The sufficient reason does not read the limits. The limits are
   `LocalOptions.recourse` (see [Recourse limits](local-explanations.md#recourse-limits)).
 
-- **The robust scores in floating point.** The score of each bin moved by `z` standard deviations runs as compiled
-  Rust code (kernel K2). A Lean proof shows that the Rust code computes the robust score of the Lean model, and that
-  each score is within two roundings of the exact value: half a unit in the last place of the product `z * σ`, plus
-  half a unit in the last place of the result. The proof needs finite inputs, and the explanation rejects a model
-  with a NaN or an infinite score.
+- **The robust scores in floating point.** The score of each bin moved by `deviation_weight` standard deviations runs as
+  compiled Rust code (kernel K2). A Lean proof shows that the Rust code computes the robust score of the Lean model, and
+  that each score is within two roundings of the exact value: half a unit in the last place of the product
+  `deviation_weight * σ`, plus half a unit in the last place of the result. The proof needs finite inputs, and the
+  explanation rejects a model with a NaN or an infinite score.
 
 - **The stable sort of the kernels.** The Rust kernels sort features from the largest key to the smallest with the
   Rust function `sort_descending`, because Aeneas does not translate the sorts of the standard library. A Lean proof
@@ -159,8 +159,8 @@ the *gains*.
   cites them as stated, and it proves none of them. `GreedyCover` is a greedy of the kind of Chvátal, with no proved ratio.
 - A fixed number of margins that is larger than one. The reduction needs one margin for each element, so a classifier
   needs one rival class for each element.
-- The confidence level of the counterfactual. Only the features that the counterfactual changes move by `z` standard
-  deviations. The other features keep their mean scores, and the proof covers this behavior.
+- The confidence level of the counterfactual. Only the features that the counterfactual changes move by
+  `deviation_weight` standard deviations. The other features keep their mean scores, and the proof covers this behavior.
 
 ## Definitions for every model kind
 
@@ -224,10 +224,10 @@ only a test of the decision. It is an estimate, so it makes no exact claim.
 
 ### Confidence
 
-Each margin moves by `z` standard deviations against the claim, as for the binary case. EBMs store no covariance
-between the scores of two classes. The standard deviation of a margin `s_c - s_j` therefore uses the sum of the two
-standard deviations. For any correlation, the sum is an upper bound of the true value. The proofs of 1.2.0 must check
-this bound.
+Each margin moves by `deviation_weight` standard deviations against the claim, as for the binary case. EBMs store no
+covariance between the scores of two classes. The standard deviation of a margin `s_c - s_j` therefore uses the sum of
+the two standard deviations. For any correlation, the sum is an upper bound of the true value. The proofs of 1.2.0 must
+check this bound.
 
 ### Result types
 

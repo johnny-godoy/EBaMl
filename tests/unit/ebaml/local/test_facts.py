@@ -435,18 +435,18 @@ def test_facts_of_a_negative_prediction(monkeypatch: pytest.MonkeyPatch) -> None
         fact_types_module.LocalOptions(confidence_level=0.9, seed=3),
     )
     prediction = facts.prediction
-    logit, std, z = -0.25 - 1.0 - 0.5, math.hypot(0.3, 0.3), 1.6448536269514722
+    logit, std, deviation_weight = -0.25 - 1.0 - 0.5, math.hypot(0.3, 0.3), 1.6448536269514722
     assert prediction.decision == "no"
     assert prediction.output == pytest.approx(1 - sig(logit))
     # the margin is the log-odds of the predicted class, so it is positive for the negative class too
     assert prediction.margin == pytest.approx(-logit)
-    assert prediction.lower == pytest.approx(1 - sig(logit + z * std))
-    assert prediction.upper == pytest.approx(1 - sig(logit - z * std))
+    assert prediction.lower == pytest.approx(1 - sig(logit + deviation_weight * std))
+    assert prediction.upper == pytest.approx(1 - sig(logit - deviation_weight * std))
     expected = one_margin_counterfactual(
         features,
         -0.25,
         -1,
-        z,
+        deviation_weight,
         after=lambda margin, _replaced: Outcome("yes", probability_after(margin, _replaced).output),
     )
     assert facts.counterfactuals == ([] if expected is None else [expected])
@@ -470,9 +470,9 @@ def test_facts_use_the_confidence_level_as_a_two_sided_interval(monkeypatch: pyt
         {},
         fact_types_module.LocalOptions(confidence_level=0.5),
     ).prediction
-    z = 0.6744897501960817  # the 75th percentile of the normal distribution
-    assert prediction.lower == pytest.approx(sig(1.25 - z))
-    assert prediction.upper == pytest.approx(sig(1.25 + z))
+    deviation_weight = 0.6744897501960817  # the 75th percentile of the normal distribution
+    assert prediction.lower == pytest.approx(sig(1.25 - deviation_weight))
+    assert prediction.upper == pytest.approx(sig(1.25 + deviation_weight))
 
 
 @pytest.mark.parametrize("confidence_level", [-0.5, 1.5])

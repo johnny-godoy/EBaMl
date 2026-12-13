@@ -11,7 +11,7 @@ than the bin of the instance is an alternative (`_alternatives`), and each rival
 (the integer program) applies to it with costs, a cap and exclusions.
 
 * `rivalMargin` is the robust margin of `τ` against a rival after a change: the changed features take the score of the
-  new bin moved by `z` deviations against `τ`, and the other features keep their scores.
+  new bin moved by `deviationWeight` deviations against `τ`, and the other features keep their scores.
 * `margin_targetProblem` and `valid_targetProblem_iff` are Lemma 3: a plan is valid iff its change makes every
   margin of `τ` positive.
 * `plan_of_reaching` and `exists_plan_iff` are Theorem 7: every change that reaches `τ` gives a valid plan with at most
@@ -32,10 +32,11 @@ variable (M : LocalExplanations.Multiclass ι B κ) (A : ∀ i, Finset (B i)) (�
 /-- The alternatives of feature `i`: its allowed bins other than the bin of the instance. -/
 abbrev TargetAlt (i : ι) : Type := ↥((A i).filter fun v => v ≠ M.c i)
 
-/-- The term of feature `i` in the margin of `τ` against `j` when it takes the bin `v`, moved by `z` deviations
-against `τ`, as `view.scores - z * view.stds` in `_alternatives`. -/
+/-- The term of feature `i` in the margin of `τ` against `j` when it takes the bin `v`, moved by `deviationWeight`
+deviations
+against `τ`, as `view.scores - deviationWeight * view.stds` in `_alternatives`. -/
 noncomputable def movedTerm (j : κ) (i : ι) (v : B i) : ℝ :=
-  M.s τ i v - M.s j i v - M.z * (M.sd τ i v + M.sd j i v)
+  M.s τ i v - M.s j i v - M.deviationWeight * (M.sd τ i v + M.sd j i v)
 
 /-- The term of feature `i` in the margin of `τ` against `j` at the bin of the instance (`view.current`). -/
 noncomputable def keptTerm (j : κ) (i : ι) : ℝ := M.s τ i (M.c i) - M.s j i (M.c i)
@@ -112,7 +113,7 @@ noncomputable def planOf (S : Finset ι) (w : ∀ i, B i) (hw : ∀ i ∈ S, w i
   else none
 
 /-- Theorem 7 (a): a change that reaches `τ` gives a valid plan with at most as many changes. A changed feature that
-keeps the bin of the instance only lowers each margin, because `z` and the deviations are not negative. -/
+keeps the bin of the instance only lowers each margin, because `deviationWeight` and the deviations are not negative. -/
 theorem plan_of_reaching (cost : ∀ i, TargetAlt M A i → ℝ) (hcost : ∀ i a, 0 < cost i a) {S : Finset ι}
     {w : ∀ i, B i} (h : Reaches M A τ S w) :
     (targetProblem M A τ cost hcost).Valid ⟨none, fun _ _ => False⟩ (planOf M A S w h.1) ∧
@@ -133,8 +134,8 @@ theorem plan_of_reaching (cost : ∀ i, TargetAlt M A i → ℝ) (hcost : ∀ i 
     · have hb : targetBins M A (planOf M A S w h.1) i = M.c i := by simp [targetBins, planOf, hi]
       by_cases hS : i ∈ S
       · have hc : w i = M.c i := by tauto
-        have hz : 0 ≤ M.z * (M.sd τ i (M.c i) + M.sd j i (M.c i)) :=
-          mul_nonneg M.z_nonneg (add_nonneg (M.sd_nonneg _ _ _) (M.sd_nonneg _ _ _))
+        have hweight : 0 ≤ M.deviationWeight * (M.sd τ i (M.c i) + M.sd j i (M.c i)) :=
+          mul_nonneg M.deviationWeight_nonneg (add_nonneg (M.sd_nonneg _ _ _) (M.sd_nonneg _ _ _))
         simp only [hS, ite_true, Finset.mem_filter, true_and, hc, ne_eq, not_true_eq_false, ite_false,
           movedTerm, keptTerm]
         linarith

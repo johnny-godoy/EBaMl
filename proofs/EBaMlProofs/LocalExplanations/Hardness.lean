@@ -122,7 +122,7 @@ variable [Fintype ι] [DecidableEq ι]
 model has two bins for each feature. The bin of the instance scores `a i`, the other bin scores `0`, and the
 intercept is `-1/2`. -/
 theorem sufficient_of_shape (m : Model ι fun _ => Bool) (a : ι → ℝ) (ha : ∀ i, 0 ≤ a i)
-    (hb : m.b = -1 / 2) (hz : m.z = 0) (hP : ∀ i, m.P i = Finset.univ) (hc : ∀ i, m.c i = true)
+    (hb : m.b = -1 / 2) (hweight : m.deviationWeight = 0) (hP : ∀ i, m.P i = Finset.univ) (hc : ∀ i, m.c i = true)
     (hs1 : ∀ i, m.s i true = a i) (hs0 : ∀ i, m.s i false = 0) (hpos : 1 / 2 < ∑ i, a i) (F : Finset ι) :
     m.Sufficient F ↔ (1 / 2 : ℝ) < ∑ i ∈ F, a i := by
   have hlogit : 0 < m.logit := by
@@ -132,7 +132,7 @@ theorem sufficient_of_shape (m : Model ι fun _ => Bool) (a : ι → ℝ) (ha : 
   have heps : m.eps = 1 := by simp [Model.eps, hlogit]
   have hg : ∀ i v, m.g i v = m.s i v := by
     intro i v
-    simp [Model.g, Model.t, heps, hz]
+    simp [Model.g, Model.t, heps, hweight]
   have hpmin : ∀ i, m.pmin m.g i = 0 := by
     intro i
     refine le_antisymm ?_ ?_
@@ -161,12 +161,12 @@ and the feature `i` raises it by `1` if the set `i` holds `k`. The deviations ar
 noncomputable def multiclass (I : SetCover ι κ) : Multiclass ι (fun _ => Bool) (Option κ) where
   w := none
   b j := j.elim 0 fun _ => 1 / 2
-  z := 0
+  deviationWeight := 0
   s j i v := j.elim 0 fun k => if v then -I.gain k i else 0
   sd _ _ _ := 0
   P _ := Finset.univ
   c _ := true
-  z_nonneg := le_rfl
+  deviationWeight_nonneg := le_rfl
   sd_nonneg _ _ _ := le_rfl
   c_mem _ := Finset.mem_univ _
 

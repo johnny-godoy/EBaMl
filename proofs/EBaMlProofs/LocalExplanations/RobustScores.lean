@@ -10,7 +10,8 @@ The robust score `robustScore` of kernel K2 is generic over the number type. Thi
 
 * that at `ℝ` it is the guaranteed score `g` and the pessimistic score `p` of `Model` (`robustScore_real_g`,
   `robustScore_real_p`), when `sign` is the sign `eps` of the logit;
-* that at `Float` it is the exact value with two roundings: the product `z * deviation` is rounded, then the sum or
+* that at `Float` it is the exact value with two roundings: the product `deviationWeight * deviation` is rounded, then
+the sum or
   the difference is rounded (`robustScore_float_value`). The product `sign * score` is exact, because `sign` is `1` or
   `-1`;
 * the error bound of the `Float` value: at most half a unit in the last place of each of the two rounded results
@@ -39,12 +40,12 @@ variable {ι : Type} [Fintype ι] {B : ι → Type} (m : Model ι B)
 
 /-- At `ℝ`, the robust score towards the outcome is the guaranteed score `g`. -/
 theorem robustScore_real_g (i : ι) (v : B i) :
-    robustScore m.eps m.z true (m.s i v) (m.sd i v) = m.g i v := by
+    robustScore m.eps m.deviationWeight true (m.s i v) (m.sd i v) = m.g i v := by
   simp [robustScore, Model.g, Model.t]
 
 /-- At `ℝ`, the robust score against the outcome is the pessimistic score `p`. -/
 theorem robustScore_real_p (i : ι) (v : B i) :
-    robustScore m.eps m.z false (m.s i v) (m.sd i v) = m.p i v := by
+    robustScore m.eps m.deviationWeight false (m.s i v) (m.sd i v) = m.p i v := by
   simp [robustScore, Model.p, Model.t]
 
 /-- The sign of the logit is `1` or `-1`. -/
@@ -61,8 +62,9 @@ def combine (towardsOutcome : Bool) (signed moved : ℝ) : ℝ :=
   if towardsOutcome then signed - moved else signed + moved
 
 /-- The robust score at `ℝ` is `combine` of the two products. -/
-theorem robustScore_real_eq (sign z : ℝ) (towardsOutcome : Bool) (score deviation : ℝ) :
-    robustScore sign z towardsOutcome score deviation = combine towardsOutcome (sign * score) (z * deviation) := by
+theorem robustScore_real_eq (sign deviationWeight : ℝ) (towardsOutcome : Bool) (score deviation : ℝ) :
+    robustScore sign deviationWeight towardsOutcome score deviation = combine towardsOutcome (sign * score)
+        (deviationWeight * deviation) := by
   cases towardsOutcome <;> rfl
 
 /-- The product of a finite `Float` value and a sign `1` or `-1` is exact. -/
@@ -80,69 +82,73 @@ theorem sign_mul_value {sign score : Float} {signValue scoreValue : ℝ} (hsign 
   rw [mul_value hsign hscore (abs_lt_overflow_of_representable hrepresentable'),
     FP.IEEE.Format.roundFinite_exact _ hrepresentable']
 
-/-- The `Float` value of the robust score: the product `z * deviation` is rounded, then the sum or the difference
+/-- The `Float` value of the robust score: the product `deviationWeight * deviation` is rounded, then the sum or the
+difference
 with the exact product `sign * score` is rounded. -/
-theorem robustScore_float_value {sign z score deviation : Float} {signValue zValue scoreValue deviationValue : ℝ}
+theorem robustScore_float_value {sign deviationWeight score deviation : Float}
+    {signValue deviationWeightValue scoreValue deviationValue : ℝ}
     (towardsOutcome : Bool)
     (hsign : floatValue sign = some signValue) (hcases : signValue = 1 ∨ signValue = -1)
-    (hz : floatValue z = some zValue) (hscore : floatValue score = some scoreValue)
+    (hweight : floatValue deviationWeight = some deviationWeightValue) (hscore : floatValue score = some scoreValue)
     (hdeviation : floatValue deviation = some deviationValue)
-    (hproduct : |zValue * deviationValue| < binary64.overflowThreshold)
+    (hproduct : |deviationWeightValue * deviationValue| < binary64.overflowThreshold)
     (hresult : |combine towardsOutcome (signValue * scoreValue)
-      (binary64.roundFinite (zValue * deviationValue))| < binary64.overflowThreshold) :
-    floatValue (robustScore sign z towardsOutcome score deviation) =
+      (binary64.roundFinite (deviationWeightValue * deviationValue))| < binary64.overflowThreshold) :
+    floatValue (robustScore sign deviationWeight towardsOutcome score deviation) =
       some (binary64.roundFinite (combine towardsOutcome (signValue * scoreValue)
-        (binary64.roundFinite (zValue * deviationValue)))) := by
+        (binary64.roundFinite (deviationWeightValue * deviationValue)))) := by
   have hsigned := sign_mul_value hsign hcases hscore
-  have hmoved := mul_value hz hdeviation hproduct
+  have hmoved := mul_value hweight hdeviation hproduct
   cases towardsOutcome
   · exact add_value hsigned hmoved hresult
   · exact sub_value hsigned hmoved hresult
 
 /-- The `Float` robust score is within half a unit in the last place of each of its two rounded results of the robust
 score at `ℝ`. -/
-theorem robustScore_float_error {sign z score deviation : Float} {signValue zValue scoreValue deviationValue : ℝ}
+theorem robustScore_float_error {sign deviationWeight score deviation : Float}
+    {signValue deviationWeightValue scoreValue deviationValue : ℝ}
     (towardsOutcome : Bool)
     (hsign : floatValue sign = some signValue) (hcases : signValue = 1 ∨ signValue = -1)
-    (hz : floatValue z = some zValue) (hscore : floatValue score = some scoreValue)
+    (hweight : floatValue deviationWeight = some deviationWeightValue) (hscore : floatValue score = some scoreValue)
     (hdeviation : floatValue deviation = some deviationValue)
-    (hproduct : |zValue * deviationValue| < binary64.overflowThreshold)
+    (hproduct : |deviationWeightValue * deviationValue| < binary64.overflowThreshold)
     (hresult : |combine towardsOutcome (signValue * scoreValue)
-      (binary64.roundFinite (zValue * deviationValue))| < binary64.overflowThreshold) :
-    ∃ result, floatValue (robustScore sign z towardsOutcome score deviation) = some result ∧
-      |result - robustScore signValue zValue towardsOutcome scoreValue deviationValue| ≤
-        binary64.quantum (zValue * deviationValue) / 2 +
+      (binary64.roundFinite (deviationWeightValue * deviationValue))| < binary64.overflowThreshold) :
+    ∃ result, floatValue (robustScore sign deviationWeight towardsOutcome score deviation) = some result ∧
+      |result - robustScore signValue deviationWeightValue towardsOutcome scoreValue deviationValue| ≤
+        binary64.quantum (deviationWeightValue * deviationValue) / 2 +
           binary64.quantum (combine towardsOutcome (signValue * scoreValue)
-            (binary64.roundFinite (zValue * deviationValue))) / 2 := by
-  refine ⟨_, robustScore_float_value towardsOutcome hsign hcases hz hscore hdeviation hproduct hresult, ?_⟩
+            (binary64.roundFinite (deviationWeightValue * deviationValue))) / 2 := by
+  refine ⟨_, robustScore_float_value towardsOutcome hsign hcases hweight hscore hdeviation hproduct hresult, ?_⟩
   rw [robustScore_real_eq]
-  have hproductError := binary64.roundFinite_abs_error (zValue * deviationValue)
+  have hproductError := binary64.roundFinite_abs_error (deviationWeightValue * deviationValue)
   have hresultError := binary64.roundFinite_abs_error (combine towardsOutcome (signValue * scoreValue)
-    (binary64.roundFinite (zValue * deviationValue)))
+    (binary64.roundFinite (deviationWeightValue * deviationValue)))
   rw [abs_le] at hproductError hresultError ⊢
   cases towardsOutcome <;> simp only [combine, Bool.false_eq_true, ite_true, ite_false] at hresultError ⊢ <;>
     constructor <;> linarith [hproductError.1, hproductError.2, hresultError.1, hresultError.2]
 
 /-- The `Float` robust score is within `u` times the size of each of its two rounded results, plus the smallest
 subnormal, of the robust score at `ℝ`. -/
-theorem robustScore_float_mixed_error {sign z score deviation : Float}
-    {signValue zValue scoreValue deviationValue : ℝ} (towardsOutcome : Bool)
+theorem robustScore_float_mixed_error {sign deviationWeight score deviation : Float}
+    {signValue deviationWeightValue scoreValue deviationValue : ℝ} (towardsOutcome : Bool)
     (hsign : floatValue sign = some signValue) (hcases : signValue = 1 ∨ signValue = -1)
-    (hz : floatValue z = some zValue) (hscore : floatValue score = some scoreValue)
+    (hweight : floatValue deviationWeight = some deviationWeightValue) (hscore : floatValue score = some scoreValue)
     (hdeviation : floatValue deviation = some deviationValue)
-    (hproduct : |zValue * deviationValue| < binary64.overflowThreshold)
+    (hproduct : |deviationWeightValue * deviationValue| < binary64.overflowThreshold)
     (hresult : |combine towardsOutcome (signValue * scoreValue)
-      (binary64.roundFinite (zValue * deviationValue))| < binary64.overflowThreshold) :
-    ∃ result, floatValue (robustScore sign z towardsOutcome score deviation) = some result ∧
-      |result - robustScore signValue zValue towardsOutcome scoreValue deviationValue| ≤
-        binary64.unitRoundoff * (|zValue * deviationValue| +
-          |combine towardsOutcome (signValue * scoreValue) (binary64.roundFinite (zValue * deviationValue))|) +
+      (binary64.roundFinite (deviationWeightValue * deviationValue))| < binary64.overflowThreshold) :
+    ∃ result, floatValue (robustScore sign deviationWeight towardsOutcome score deviation) = some result ∧
+      |result - robustScore signValue deviationWeightValue towardsOutcome scoreValue deviationValue| ≤
+        binary64.unitRoundoff * (|deviationWeightValue * deviationValue| +
+          |combine towardsOutcome (signValue * scoreValue) (binary64.roundFinite
+              (deviationWeightValue * deviationValue))|) +
           binary64.minSubnormal := by
-  refine ⟨_, robustScore_float_value towardsOutcome hsign hcases hz hscore hdeviation hproduct hresult, ?_⟩
+  refine ⟨_, robustScore_float_value towardsOutcome hsign hcases hweight hscore hdeviation hproduct hresult, ?_⟩
   rw [robustScore_real_eq]
-  have hproductError := binary64.roundFinite_mixed_error (zValue * deviationValue)
+  have hproductError := binary64.roundFinite_mixed_error (deviationWeightValue * deviationValue)
   have hresultError := binary64.roundFinite_mixed_error (combine towardsOutcome (signValue * scoreValue)
-    (binary64.roundFinite (zValue * deviationValue)))
+    (binary64.roundFinite (deviationWeightValue * deviationValue)))
   rw [abs_le] at hproductError hresultError ⊢
   cases towardsOutcome <;> simp only [combine, Bool.false_eq_true, ite_true, ite_false] at hresultError ⊢ <;>
     constructor <;> nlinarith [hproductError.1, hproductError.2, hresultError.1, hresultError.2]

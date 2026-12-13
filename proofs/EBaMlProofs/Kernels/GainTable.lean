@@ -37,11 +37,11 @@ open ebaml_kernels
 /-- The Rust kernel K6 refines the Lean kernel K6. If the bins of the features are in bounds, the Rust function
 `gain_table` does not fail, and it returns the worst case, the gains and the largest size of `gainTable` at `Float`. -/
 theorem gain_table_spec (scores deviations : Slice Float) (allowed : Slice Bool) (starts instance_bins : Slice Usize)
-    (feature_count : Usize) (sign z offset : Float)
+    (feature_count : Usize) (sign deviationWeight offset : Float)
     (hbounds : Bounds scores deviations allowed starts instance_bins feature_count) :
-    gain_table scores deviations allowed starts instance_bins feature_count sign z offset ⦃ result =>
+    gain_table scores deviations allowed starts instance_bins feature_count sign deviationWeight offset ⦃ result =>
       let table := gainTable FeatureValues.zero scores.val deviations.val allowed.val (starts.val.map (·.val))
-        (instance_bins.val.map (·.val)) feature_count.val sign z offset
+        (instance_bins.val.map (·.val)) feature_count.val sign deviationWeight offset
       result.worst = table.worst ∧ result.gains.val = table.gains ∧ result.largest = table.largest ⦄ := by
   unfold gain_table
   step as ⟨features, hvalues, _hbins, htotal, hlargest⟩
@@ -61,7 +61,7 @@ variable (input : Inputs)
 abbrev table : Table RoundedRun.Rounded :=
   gainTable RoundedRun.zero input.scores input.deviations input.allowed input.starts input.instanceBins
       input.featureCount
-    input.sign input.z input.offset
+    input.sign input.deviationWeight input.offset
 
 /-- The largest size of a value of the gain table at `Rounded`. -/
 abbrev tableLargest : RoundedRun.Rounded :=
@@ -91,7 +91,8 @@ end
 open AtRounded
 
 variable (scores deviations : Slice Float) (allowed : Slice Bool) (starts instance_bins : Slice Usize)
-  (feature_count : Usize) (sign z offset : Float) {input : Inputs} {exactOffset : ℝ} {lowestScore : Nat → ℝ}
+  (feature_count : Usize) (sign deviationWeight offset : Float) {input : Inputs} {exactOffset : ℝ}
+      {lowestScore : Nat → ℝ}
 
 /-- The inputs at `Rounded` have the bins, the flags and the count of the call, and they ask for the guaranteed
 scores. -/
@@ -110,10 +111,10 @@ the worst case is within `3 n + 2` units of the exact worst case, where a unit i
 theorem rust_gain_table_error
     (hbounds : Bounds scores deviations allowed starts instance_bins feature_count)
     (hshape : SameShape allowed starts instance_bins feature_count input) (hproper : input.Proper)
-    (hmatch : ValuesMatch ⟨scores.val, deviations.val, sign, z, offset, floatZero, floatZero⟩ input)
+    (hmatch : ValuesMatch ⟨scores.val, deviations.val, sign, deviationWeight, offset, floatZero, floatZero⟩ input)
     (hsmall : (tableLargest input).val ≤ 2 ^ 1000) (hoffset : input.offset.val = RoundedRun.round exactOffset)
     (hlowest : input.ExactLowest lowestScore) :
-    gain_table scores deviations allowed starts instance_bins feature_count sign z offset ⦃ result =>
+    gain_table scores deviations allowed starts instance_bins feature_count sign deviationWeight offset ⦃ result =>
       floatValue result.largest = some (tableLargest input).val ∧
         (∃ worst, floatValue result.worst = some worst ∧
           |worst - input.exactBase exactOffset lowestScore| ≤
@@ -121,7 +122,8 @@ theorem rust_gain_table_error
         result.gains.length = feature_count.val ∧
         ∀ feature < feature_count.val, ∃ gain, floatValue result.gains.val[feature]! = some gain ∧
           |gain - (input.exactAnchor feature - lowestScore feature)| ≤ 5 * errorUnit (tableLargest input).val ⦄ :=
-  WP.spec_mono (gain_table_spec scores deviations allowed starts instance_bins feature_count sign z offset hbounds)
+  WP.spec_mono (gain_table_spec scores deviations allowed starts instance_bins feature_count sign deviationWeight offset
+      hbounds)
     fun result hresult => by
     obtain ⟨hworst, hgains, hlargest⟩ := hresult
     have hcovers := covers_table hsmall
@@ -129,8 +131,10 @@ theorem rust_gain_table_error
     have hbase := agrees_base_of hcovers hmatch
     have hsigned := agrees_signed hmatch.inputs_agree.sign_agrees hmatch.offset_agrees hmatch.inputs_agree.sign_unit
     rw [← hshape.allowed, ← hshape.starts, ← hshape.instance_bins, ← hshape.feature_count] at hworst hgains hlargest
-    have hfloat_values : (floatFeatures ⟨scores.val, deviations.val, sign, z, offset, floatZero, floatZero⟩ input) =
-        featureValues floatZero sign z true scores.val deviations.val input.allowed input.starts input.instanceBins
+    have hfloat_values : (floatFeatures ⟨scores.val, deviations.val, sign, deviationWeight, offset, floatZero,
+        floatZero⟩ input) =
+        featureValues floatZero sign deviationWeight true scores.val deviations.val input.allowed input.starts
+            input.instanceBins
           input.featureCount := by
       simp only [floatFeatures, hshape.towards_outcome]
     rw [← hshape.feature_count]

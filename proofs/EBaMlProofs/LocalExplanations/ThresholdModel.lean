@@ -38,11 +38,12 @@ abbrev entryOf (feature : Fin input.featureCount) (bin : Fin (width input featur
 def allowedBins (feature : Fin input.featureCount) : Finset (Fin (width input feature)) :=
   Finset.univ.filter fun bin => input.allowed[entryOf input feature bin]! = true
 
-/-- The inputs describe a model with the exact offset `exactOffset`: `z` and each deviation are not negative, the bin
+/-- The inputs describe a model with the exact offset `exactOffset`: `deviationWeight` and each deviation are not
+negative, the bin
 of each instance is allowed, and the offset of the inputs is within one unit of `exactOffset`
 (`RoundedSearch.Inputs.offset_close_of_round` gives this for a rounded offset). -/
 structure Describes (exactOffset : ℝ) : Prop where
-  z_nonneg : 0 ≤ input.z.val
+  deviationWeight_nonneg : 0 ≤ input.deviationWeight.val
   deviations_nonneg : ∀ feature bin, 0 ≤ input.deviations[entryOf input feature bin]!.val
   instance_allowed : ∀ feature : Fin input.featureCount,
     input.allowed[instanceOf input.starts input.instanceBins feature.val]! = true
@@ -66,12 +67,12 @@ theorem starts_le (hvalid : input.Valid) (feature : Fin input.featureCount) :
 def model (hvalid : input.Valid) (hdescribes : Describes input exactOffset) :
     Model (Fin input.featureCount) (fun feature => Fin (width input feature)) where
   b := exactOffset
-  z := input.z.val
+  deviationWeight := input.deviationWeight.val
   s feature bin := input.scores[entryOf input feature bin]!.val
   sd feature bin := input.deviations[entryOf input feature bin]!.val
   P := allowedBins input
   c feature := ⟨input.instanceBins[feature.val]!, instance_lt_width hvalid feature⟩
-  z_nonneg := hdescribes.z_nonneg
+  deviationWeight_nonneg := hdescribes.deviationWeight_nonneg
   sd_nonneg := hdescribes.deviations_nonneg
   c_mem feature := by
     simp only [allowedBins, Finset.mem_filter, Finset.mem_univ, true_and]

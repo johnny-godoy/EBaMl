@@ -46,7 +46,7 @@ structure Inputs where
   instanceBins : List Nat
   featureCount : Nat
   sign : Rounded
-  z : Rounded
+  deviationWeight : Rounded
   offset : Rounded
   towardsOutcome : Bool
 
@@ -56,7 +56,8 @@ variable (input : Inputs)
 
 /-- The values of the features. -/
 abbrev features : Values Rounded :=
-  featureValues zero input.sign input.z input.towardsOutcome input.scores input.deviations input.allowed input.starts
+  featureValues zero input.sign input.deviationWeight input.towardsOutcome input.scores input.deviations input.allowed
+      input.starts
     input.instanceBins input.featureCount
 
 /-- The signed offset `sign * offset`. -/
@@ -83,23 +84,26 @@ abbrev unit : ℝ := errorUnit input.largest.val
 
 /-- The lowest search of the feature `feature`. -/
 abbrev lowest (feature : Nat) : Lowest Rounded :=
-  lowestOf input.sign input.z input.towardsOutcome input.scores input.deviations input.allowed input.starts feature
+  lowestOf input.sign input.deviationWeight input.towardsOutcome input.scores input.deviations input.allowed
+      input.starts feature
 
 /-- The anchor of the feature `feature`. -/
 abbrev anchor (feature : Nat) : Rounded :=
-  anchorOf input.sign input.z input.towardsOutcome input.scores input.deviations input.starts input.instanceBins feature
+  anchorOf input.sign input.deviationWeight input.towardsOutcome input.scores input.deviations input.starts
+      input.instanceBins feature
 
 /-- The exact anchor of the feature `feature`: the exact guaranteed score of K4, or the signed score of K3, at the bin
 of the instance. -/
 def exactAnchor (feature : Nat) : ℝ :=
   let bin := instanceOf input.starts input.instanceBins feature
   if input.towardsOutcome then
-    exactRobust input.sign.val input.z.val true input.scores[bin]!.val input.deviations[bin]!.val
+    exactRobust input.sign.val input.deviationWeight.val true input.scores[bin]!.val input.deviations[bin]!.val
   else input.sign.val * input.scores[bin]!.val
 
 /-- The exact robust score of the bin `bin`. -/
 def exactAt (bin : Nat) : ℝ :=
-  exactRobust input.sign.val input.z.val input.towardsOutcome input.scores[bin]!.val input.deviations[bin]!.val
+  exactRobust input.sign.val input.deviationWeight.val input.towardsOutcome input.scores[bin]!.val
+      input.deviations[bin]!.val
 
 /-- The exact term of the feature `feature` in the sum of the threshold. -/
 def exactSummand (lowestScore : Nat → ℝ) (feature : Nat) : ℝ :=
@@ -138,7 +142,7 @@ structure Covers (bound : ℝ) : Prop where
 /-- `lowestScore` gives the exact lowest robust score of each feature. -/
 def ExactLowest (lowestScore : Nat → ℝ) : Prop :=
   ∀ feature < input.featureCount,
-    IsExactLowest input.sign input.z input.towardsOutcome input.scores input.deviations input.allowed
+    IsExactLowest input.sign input.deviationWeight input.towardsOutcome input.scores input.deviations input.allowed
       input.starts[feature]! input.starts[feature + 1]! (lowestScore feature)
 
 /-! ## The bounds of the run -/
@@ -147,7 +151,8 @@ theorem features_le : input.features.largest.val ≤ input.largest.val :=
   ((le_widen _ _).trans (le_widen _ _)).trans (le_widen _ _)
 
 theorem features_nonneg : 0 ≤ input.features.largest.val :=
-  values_mono input.sign input.z input.towardsOutcome input.scores input.deviations input.allowed input.starts
+  values_mono input.sign input.deviationWeight input.towardsOutcome input.scores input.deviations input.allowed
+      input.starts
     input.instanceBins (List.range input.featureCount) ⟨[], [], zero, zero⟩
 
 theorem largest_nonneg : 0 ≤ input.largest.val := input.features_nonneg.trans input.features_le
@@ -196,13 +201,16 @@ theorem base_bounds (hvalid : input.Valid) : Fixed input.base ∧ |input.base.va
 /-- The bounds of each feature and of the partial totals. -/
 theorem feature_bounds (hcovers : input.Covers bound) :
     (∀ feature < input.featureCount,
-      FeatureBounds input.sign input.z input.towardsOutcome input.scores input.deviations input.allowed input.starts
+      FeatureBounds input.sign input.deviationWeight input.towardsOutcome input.scores input.deviations input.allowed
+          input.starts
         input.instanceBins feature input.features.largest.val) ∧
       ∀ count ≤ input.featureCount,
-        |(partialAt zero ((List.range input.featureCount).map (summandOf input.sign input.z input.towardsOutcome
+        |(partialAt zero ((List.range input.featureCount).map
+            (summandOf input.sign input.deviationWeight input.towardsOutcome
           input.scores input.deviations input.allowed input.starts input.instanceBins)) count).val| ≤
           input.features.largest.val := by
-  have hbounds := values_bounds input.sign input.z input.towardsOutcome input.scores input.deviations input.allowed
+  have hbounds := values_bounds input.sign input.deviationWeight input.towardsOutcome input.scores input.deviations
+      input.allowed
     input.starts input.instanceBins (List.range input.featureCount) ⟨[], [], zero, zero⟩ (by simp)
     (hcovers.features_le.trans hcovers.small)
   refine ⟨fun feature hfeature => hbounds.1 feature (List.mem_range.2 hfeature), fun count hcount => ?_⟩
@@ -210,15 +218,18 @@ theorem feature_bounds (hcovers : input.Covers bound) :
 
 theorem values_get {feature : Nat} (hfeature : feature < input.featureCount) :
     input.features.values[feature]! =
-      valueOf input.sign input.z input.towardsOutcome input.scores input.deviations input.allowed input.starts
+      valueOf input.sign input.deviationWeight input.towardsOutcome input.scores input.deviations input.allowed
+          input.starts
         input.instanceBins feature := by
-  have hvalues := (values_eq input.sign input.z input.towardsOutcome input.scores input.deviations input.allowed
+  have hvalues :=
+      (values_eq input.sign input.deviationWeight input.towardsOutcome input.scores input.deviations input.allowed
     input.starts input.instanceBins (List.range input.featureCount) ⟨[], [], zero, zero⟩).1
   rw [show input.features.values = _ from hvalues]
   simp [hfeature]
 
 theorem values_length : input.features.values.length = input.featureCount := by
-  have hvalues := (values_eq input.sign input.z input.towardsOutcome input.scores input.deviations input.allowed
+  have hvalues :=
+      (values_eq input.sign input.deviationWeight input.towardsOutcome input.scores input.deviations input.allowed
     input.starts input.instanceBins (List.range input.featureCount) ⟨[], [], zero, zero⟩).1
   rw [show input.features.values = _ from hvalues]
   simp
@@ -234,7 +245,8 @@ theorem lowest_facts (hproper : input.Proper) (hcovers : input.Covers bound) {lo
     input.starts[feature]! ≤ chosen ∧ chosen < input.starts[feature + 1]! ∧ input.allowed[chosen]! = true ∧
       |(input.lowest feature).score.val - lowestScore feature| ≤ 2 * errorUnit bound ∧
       |(input.lowest feature).score.val - input.exactAt chosen| ≤ 2 * errorUnit bound :=
-  lowest_error input.sign input.z input.towardsOutcome input.scores input.deviations input.allowed _ _ hproper.sign
+  lowest_error input.sign input.deviationWeight input.towardsOutcome input.scores input.deviations input.allowed _ _
+      hproper.sign
     hproper.scores (hlowest feature hfeature)
     (((input.feature_bounds hcovers).1 feature hfeature).lowest.trans hcovers.features_le) hcovers.small
 
@@ -247,7 +259,8 @@ theorem anchor_error (hproper : input.Proper) (hcovers : input.Covers bound) {fe
   unfold exactAnchor
   by_cases htowards : input.towardsOutcome = true
   · have hstart := hproper.instance_lt feature hfeature
-    have hproducts := lowest_bounds input.sign input.z input.towardsOutcome input.scores input.deviations input.allowed
+    have hproducts := lowest_bounds input.sign input.deviationWeight input.towardsOutcome input.scores input.deviations
+        input.allowed
       (List.range' input.starts[feature]! (input.starts[feature + 1]! - input.starts[feature]!))
       ⟨input.starts[feature]!, zero, false, zero⟩ (hbounds.lowest.trans (hcovers.features_le.trans hcovers.small))
       _ (List.mem_range'_1.2 ⟨hstart.1, by omega⟩)
@@ -285,7 +298,8 @@ theorem value_error (hproper : input.Proper) (hcovers : input.Covers bound) {low
 /-- The term of each feature in the sum of the threshold is within two units of its exact term. -/
 theorem summand_error (hproper : input.Proper) (hcovers : input.Covers bound) {lowestScore : Nat → ℝ}
     (hlowest : input.ExactLowest lowestScore) {feature : Nat} (hfeature : feature < input.featureCount) :
-    |(summandOf input.sign input.z input.towardsOutcome input.scores input.deviations input.allowed input.starts
+    |(summandOf input.sign input.deviationWeight input.towardsOutcome input.scores input.deviations input.allowed
+        input.starts
       input.instanceBins feature).val - input.exactSummand lowestScore feature| ≤ 2 * errorUnit bound := by
   unfold exactSummand
   by_cases htowards : input.towardsOutcome = true
@@ -298,9 +312,10 @@ theorem summand_error (hproper : input.Proper) (hcovers : input.Covers bound) {l
 
 theorem total_eq :
     input.features.total =
-      ((List.range input.featureCount).map (summandOf input.sign input.z input.towardsOutcome input.scores
+      ((List.range input.featureCount).map (summandOf input.sign input.deviationWeight input.towardsOutcome input.scores
         input.deviations input.allowed input.starts input.instanceBins)).foldl (· + ·) zero :=
-  (values_eq input.sign input.z input.towardsOutcome input.scores input.deviations input.allowed input.starts
+  (values_eq input.sign input.deviationWeight input.towardsOutcome input.scores input.deviations input.allowed
+      input.starts
     input.instanceBins (List.range input.featureCount) ⟨[], [], zero, zero⟩).2.2
 
 /-- The offset of the inputs is within one unit of the exact offset that it rounds. -/
@@ -323,7 +338,8 @@ term for any `lowestScore`. -/
 theorem summand_error_of_anchor (hproper : input.Proper) (hcovers : input.Covers bound)
     (htowards : input.towardsOutcome = false) (lowestScore : Nat → ℝ) {feature : Nat}
     (hfeature : feature < input.featureCount) :
-    |(summandOf input.sign input.z input.towardsOutcome input.scores input.deviations input.allowed input.starts
+    |(summandOf input.sign input.deviationWeight input.towardsOutcome input.scores input.deviations input.allowed
+        input.starts
       input.instanceBins feature).val - input.exactSummand lowestScore feature| ≤ 2 * errorUnit bound := by
   have hanchor := input.anchor_error hproper hcovers hfeature
   simp only [Inputs.anchor, htowards] at hanchor
@@ -334,10 +350,11 @@ the term of each feature is within two units of its exact term. -/
 theorem base_error_of_summands (hproper : input.Proper) (hcovers : input.Covers bound) {exactOffset : ℝ}
     (hoffset : |input.offset.val - exactOffset| ≤ errorUnit bound) {lowestScore : Nat → ℝ}
     (hsummand : ∀ feature < input.featureCount,
-      |(summandOf input.sign input.z input.towardsOutcome input.scores input.deviations input.allowed input.starts
+      |(summandOf input.sign input.deviationWeight input.towardsOutcome input.scores input.deviations input.allowed
+          input.starts
         input.instanceBins feature).val - input.exactSummand lowestScore feature| ≤ 2 * errorUnit bound) :
     |input.base.val - input.exactBase exactOffset lowestScore| ≤ (3 * input.featureCount + 2) * errorUnit bound := by
-  set summands := (List.range input.featureCount).map (summandOf input.sign input.z input.towardsOutcome
+  set summands := (List.range input.featureCount).map (summandOf input.sign input.deviationWeight input.towardsOutcome
     input.scores input.deviations input.allowed input.starts input.instanceBins) with hsummands
   have hlength : summands.length = input.featureCount := by simp [hsummands]
   have hpartial := (input.feature_bounds hcovers).2
@@ -345,7 +362,8 @@ theorem base_error_of_summands (hproper : input.Proper) (hcovers : input.Covers 
     (hpartial count (hlength ▸ hcount)).trans hcovers.features_le
   rw [hlength, ← input.total_eq] at hsum
   have hterms := list_sum_sub_le (List.range input.featureCount)
-    (fun feature => (summandOf input.sign input.z input.towardsOutcome input.scores input.deviations input.allowed
+    (fun feature =>
+        (summandOf input.sign input.deviationWeight input.towardsOutcome input.scores input.deviations input.allowed
       input.starts input.instanceBins feature).val) (input.exactSummand lowestScore)
     fun feature hfeature => hsummand feature (List.mem_range.1 hfeature)
   rw [List.length_range] at hterms

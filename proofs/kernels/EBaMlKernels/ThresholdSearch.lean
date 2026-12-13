@@ -51,10 +51,11 @@ structure Lowest (α : Type) where
 
 /-- One step of the search for the lowest bin: the bin `bin` replaces the lowest bin if it is allowed and its robust
 score is lower, or if it is the first allowed bin. -/
-def lowestStep (zero sign z : α) (towardsOutcome : Bool) (scores deviations : List α) (allowed : List Bool)
+def lowestStep (zero sign deviationWeight : α) (towardsOutcome : Bool) (scores deviations : List α)
+    (allowed : List Bool)
     [Inhabited α] (state : Lowest α) (bin : Nat) : Lowest α :=
-  let robust := robustScore sign z towardsOutcome scores[bin]! deviations[bin]!
-  let largest := widen zero (widen zero state.largest (z * deviations[bin]!)) robust
+  let robust := robustScore sign deviationWeight towardsOutcome scores[bin]! deviations[bin]!
+  let largest := widen zero (widen zero state.largest (deviationWeight * deviations[bin]!)) robust
   if allowed[bin]! then
     if state.found then
       if state.score ≤ robust then { state with largest } else ⟨bin, robust, true, largest⟩
@@ -62,9 +63,10 @@ def lowestStep (zero sign z : α) (towardsOutcome : Bool) (scores deviations : L
   else { state with largest }
 
 /-- The search for the lowest bin over the bins `start` to `stop - 1`, from the first to the last. -/
-def lowestBin [Inhabited α] (zero sign z : α) (towardsOutcome : Bool) (scores deviations : List α)
+def lowestBin [Inhabited α] (zero sign deviationWeight : α) (towardsOutcome : Bool) (scores deviations : List α)
     (allowed : List Bool) (start stop : Nat) : Lowest α :=
-  (List.range' start (stop - start)).foldl (lowestStep zero sign z towardsOutcome scores deviations allowed)
+  (List.range' start (stop - start)).foldl
+      (lowestStep zero sign deviationWeight towardsOutcome scores deviations allowed)
     ⟨start, zero, false, zero⟩
 
 /-- The values of the features so far, their lowest bins counted from the first bin of each feature, the sum that the
@@ -76,11 +78,13 @@ structure Values (α : Type) where
   largest : α
 
 /-- The value of the feature `feature` and its lowest bin, added to the state. -/
-def featureStep [Inhabited α] (zero sign z : α) (towardsOutcome : Bool) (scores deviations : List α)
+def featureStep [Inhabited α] (zero sign deviationWeight : α) (towardsOutcome : Bool) (scores deviations : List α)
     (allowed : List Bool) (starts instanceBins : List Nat) (state : Values α) (feature : Nat) : Values α :=
-  let lowest := lowestBin zero sign z towardsOutcome scores deviations allowed starts[feature]! starts[feature + 1]!
+  let lowest := lowestBin zero sign deviationWeight towardsOutcome scores deviations allowed starts[feature]!
+      starts[feature + 1]!
   let instanceBin := starts[feature]! + instanceBins[feature]!
-  let anchor := if towardsOutcome then robustScore sign z true scores[instanceBin]! deviations[instanceBin]!
+  let anchor := if towardsOutcome then robustScore sign deviationWeight true scores[instanceBin]!
+      deviations[instanceBin]!
     else sign * scores[instanceBin]!
   let value := anchor - lowest.score
   let summand := if towardsOutcome then lowest.score else anchor
@@ -89,9 +93,10 @@ def featureStep [Inhabited α] (zero sign z : α) (towardsOutcome : Bool) (score
   ⟨state.values ++ [value], state.bins ++ [lowest.bin - starts[feature]!], state.total + summand, largest⟩
 
 /-- The values of the first `featureCount` features, in order. -/
-def featureValues [Inhabited α] (zero sign z : α) (towardsOutcome : Bool) (scores deviations : List α)
+def featureValues [Inhabited α] (zero sign deviationWeight : α) (towardsOutcome : Bool) (scores deviations : List α)
     (allowed : List Bool) (starts instanceBins : List Nat) (featureCount : Nat) : Values α :=
-  (List.range featureCount).foldl (featureStep zero sign z towardsOutcome scores deviations allowed starts instanceBins)
+  (List.range featureCount).foldl
+      (featureStep zero sign deviationWeight towardsOutcome scores deviations allowed starts instanceBins)
     ⟨[], [], zero, zero⟩
 
 /-- `index` inserted before the first index of `sorted` whose value is at most the value of `index`, or at the end. -/
@@ -150,9 +155,10 @@ structure Answer (α : Type) where
 
 /-- Kernels K3 and K4: the threshold search. -/
 def thresholdSearch [Inhabited α] (zero : α) (scores deviations : List α)
-    (allowed : List Bool) (starts instanceBins : List Nat) (featureCount : Nat) (sign z offset : α)
+    (allowed : List Bool) (starts instanceBins : List Nat) (featureCount : Nat) (sign deviationWeight offset : α)
     (towardsOutcome : Bool) (first : Nat) (slack floor : α) : Answer α :=
-  let features := featureValues zero sign z towardsOutcome scores deviations allowed starts instanceBins featureCount
+  let features := featureValues zero sign deviationWeight towardsOutcome scores deviations allowed starts instanceBins
+      featureCount
   let base := sign * offset + features.total
   let threshold := if towardsOutcome then zero - base else base
   let order := sortByValue features.values featureCount

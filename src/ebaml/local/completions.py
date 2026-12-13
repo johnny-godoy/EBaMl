@@ -109,7 +109,7 @@ def _by_smallest_gain(gains: Sequence[Sequence[float]]) -> list[int]:
     return sorted(range(feature_count), key=lambda feature: -min(margin_gains[feature] for margin_gains in gains))
 
 
-def reveal_order(features: Sequence[Feature], bounds: Sequence[Bound], z: float) -> list[Feature]:
+def reveal_order(features: Sequence[Feature], bounds: Sequence[Bound], deviation_weight: float) -> list[Feature]:
     """Order the features by how much knowing their value guarantees, largest first.
 
     Parameters
@@ -118,7 +118,7 @@ def reveal_order(features: Sequence[Feature], bounds: Sequence[Bound], z: float)
         The features to order.
     bounds : Sequence[Bound]
         The margins of the decision. A feature ranks by its smallest gain over these margins.
-    z : float
+    deviation_weight : float
         The number of standard deviations that each score moves against the claim.
 
     Returns
@@ -130,5 +130,5 @@ def reveal_order(features: Sequence[Feature], bounds: Sequence[Bound], z: float)
     if len(bounds) == 1:
         views = [f.against(bounds[0].columns) for f in features]
         by_name = {f.name: f for f in features}
-        return [by_name[step.feature.name] for step in fixing_order(views, bounds[0].sign, z)]
-    return [features[index] for index in _by_smallest_gain(gain_table(features, bounds, z).gains)]
+        return [by_name[step.feature.name] for step in fixing_order(views, bounds[0].sign, deviation_weight)]
+    return [features[index] for index in _by_smallest_gain(gain_table(features, bounds, deviation_weight).gains)]

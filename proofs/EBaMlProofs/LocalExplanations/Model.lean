@@ -26,12 +26,12 @@ namespace EBaMlProofs.LocalExplanations
 
 /-- A binary EBM without interactions, the instance to explain, and the confidence level.
 Feature `i` has the bins `B i`. The plausible bins `P i` are a finite set that holds the bin `c i` of the
-instance. The field `z` is the number of standard deviations. -/
+instance. The field `deviationWeight` is the number of standard deviations. -/
 structure Model (ι : Type) (B : ι → Type) where
   /-- The intercept `b`. -/
   b : ℝ
-  /-- The number of standard deviations `z`. -/
-  z : ℝ
+  /-- The number of standard deviations `deviationWeight`. -/
+  deviationWeight : ℝ
   /-- The mean score `s_i` of each bin. -/
   s : ∀ i, B i → ℝ
   /-- The standard deviation `σ_i` of the score of each bin. -/
@@ -40,7 +40,7 @@ structure Model (ι : Type) (B : ι → Type) where
   P : ∀ i, Finset (B i)
   /-- The bin `c_i` of the instance. -/
   c : ∀ i, B i
-  z_nonneg : 0 ≤ z
+  deviationWeight_nonneg : 0 ≤ deviationWeight
   sd_nonneg : ∀ i v, 0 ≤ sd i v
   c_mem : ∀ i, c i ∈ P i
 
@@ -60,11 +60,11 @@ noncomputable def t (i : ι) (v : B i) : ℝ := m.eps * m.s i v
 /-- The margin `M = ε b + Σ t_i(c_i)`. -/
 noncomputable def margin : ℝ := m.eps * m.b + ∑ i, m.t i (m.c i)
 
-/-- The pessimistic score `p_i(v) = t_i(v) + z σ_i(v)`. -/
-noncomputable def p (i : ι) (v : B i) : ℝ := m.t i v + m.z * m.sd i v
+/-- The pessimistic score `p_i(v) = t_i(v) + deviationWeight σ_i(v)`. -/
+noncomputable def p (i : ι) (v : B i) : ℝ := m.t i v + m.deviationWeight * m.sd i v
 
-/-- The guaranteed score `g_i(v) = t_i(v) - z σ_i(v)`. -/
-noncomputable def g (i : ι) (v : B i) : ℝ := m.t i v - m.z * m.sd i v
+/-- The guaranteed score `g_i(v) = t_i(v) - deviationWeight σ_i(v)`. -/
+noncomputable def g (i : ι) (v : B i) : ℝ := m.t i v - m.deviationWeight * m.sd i v
 
 /-- The minimum of a score over the plausible bins of feature `i`. -/
 noncomputable def pmin (f : ∀ i, B i → ℝ) (i : ι) : ℝ :=
@@ -256,7 +256,7 @@ theorem chosen_bin_differsOn {n : ℕ} {e : Fin n ≃ ι} (he : Antitone (m.drop
     intro heq
     have h1 := (hw (e j)).2
     rw [heq] at h1
-    have h2 : 0 ≤ m.z * m.sd (e j) (m.c (e j)) := mul_nonneg m.z_nonneg (m.sd_nonneg _ _)
+    have h2 : 0 ≤ m.deviationWeight * m.sd (e j) (m.c (e j)) := mul_nonneg m.deviationWeight_nonneg (m.sd_nonneg _ _)
     simp only [dropOn] at hpos
     simp only [p] at h1
     linarith

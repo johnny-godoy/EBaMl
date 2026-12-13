@@ -36,7 +36,7 @@ omit [Fintype ι] in
 omit [Fintype ι] in
 @[simp] theorem shift_c (τ : ℝ) : (m.shift τ).c = m.c := rfl
 omit [Fintype ι] in
-@[simp] theorem shift_z (τ : ℝ) : (m.shift τ).z = m.z := rfl
+@[simp] theorem shift_deviationWeight (τ : ℝ) : (m.shift τ).deviationWeight = m.deviationWeight := rfl
 
 /-- Lemma 7, the logit: the logit of the shifted model is the predicted value minus `τ`. -/
 theorem shift_logit (τ : ℝ) : (m.shift τ).logit = m.logit - τ := by
@@ -67,11 +67,12 @@ noncomputable def newScore (S : Finset ι) (w : ∀ i, B i) : ℝ :=
 /-- Lemma 8 (a flip is a crossing of the threshold). With no confidence margin, the robust margin of the shifted
 model is the sign times the new predicted value minus `τ`. So it is negative iff the new value is below `τ`
 when the value of the instance is above `τ`, and above `τ` otherwise. -/
-theorem shift_robustMargin_neg_iff (hz : m.z = 0) (τ : ℝ) (S : Finset ι) (w : ∀ i, B i) :
+theorem shift_robustMargin_neg_iff (hweight : m.deviationWeight = 0) (τ : ℝ) (S : Finset ι) (w : ∀ i, B i) :
     (m.shift τ).robustMargin S w < 0 ↔
       (if τ < m.logit then m.newScore S w < τ else τ < m.newScore S w) := by
   have h : (m.shift τ).robustMargin S w = (m.shift τ).eps * (m.newScore S w - τ) := by
-    simp only [robustMargin, newScore, p, t, shift_s, shift_sd, shift_z, shift_c, hz, zero_mul, add_zero]
+    simp only [robustMargin, newScore, p, t, shift_s, shift_sd, shift_deviationWeight, shift_c, hweight, zero_mul,
+        add_zero]
     have hb : (m.shift τ).b = m.b - τ := rfl
     have key : ∑ i, (if i ∈ S then (m.shift τ).eps * m.s i (w i) else (m.shift τ).eps * m.s i (m.c i)) =
         (m.shift τ).eps * ∑ i, (if i ∈ S then m.s i (w i) else m.s i (m.c i)) := by

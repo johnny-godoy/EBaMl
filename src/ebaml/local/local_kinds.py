@@ -179,7 +179,7 @@ def _reject_decision(decision: Decision | None) -> None:
         raise OptionRangeError(msg)
 
 
-def _z(confidence_level: float) -> float:
+def _deviation_weight(confidence_level: float) -> float:
     return statistics.NormalDist().inv_cdf((1 + confidence_level) / 2)
 
 
@@ -211,9 +211,12 @@ class BinaryLocal(LocalKind):
         _reject_decision(decision)
         score, score_std = scores[0], score_stds[0]
         sign = 1 if score > 0 else -1
-        z = _z(confidence_level)
+        deviation_weight = _deviation_weight(confidence_level)
         # the probability of the predicted class is the sigmoid of the logit seen from that class, which is sign * logit
-        lower, upper = sorted((_sigmoid(sign * (score - z * score_std)), _sigmoid(sign * (score + z * score_std))))
+        lower, upper = sorted((
+            _sigmoid(sign * (score - deviation_weight * score_std)),
+            _sigmoid(sign * (score + deviation_weight * score_std)),
+        ))
         return PredictionFrame(
             side=Side(self.classes[int(score > 0)], (Margin(sign, 0.0, self.classes[int(score <= 0)]),)),
             column=0,
@@ -250,7 +253,7 @@ class RegressorLocal(LocalKind):
     ) -> PredictionFrame:
         score = scores[0]
         side = (decision or Threshold(intercepts[0])).side(score)
-        spread = _z(confidence_level) * score_stds[0]
+        spread = _deviation_weight(confidence_level) * score_stds[0]
         return PredictionFrame(
             side=side,
             column=0,
@@ -309,7 +312,7 @@ class MulticlassLocal(LocalKind):
     ) -> PredictionFrame:
         _reject_decision(decision)
         winner = int(np.argmax(scores))  # the first class on a tie
-        spread = _z(confidence_level) * np.asarray(score_stds, dtype=float)
+        spread = _deviation_weight(confidence_level) * np.asarray(score_stds, dtype=float)
         against = np.asarray(scores, dtype=float) + spread
         against[winner] = scores[winner] - spread[winner]
         towards = np.asarray(scores, dtype=float) - spread

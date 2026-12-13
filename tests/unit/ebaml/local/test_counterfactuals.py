@@ -83,7 +83,7 @@ def test_counterfactual_is_none_when_no_change_flips() -> None:
             features,
             intercept=0.0,
             sign=1,
-            z=0.0,
+            deviation_weight=0.0,
             after=probability_after,
         )
         is None
@@ -96,7 +96,7 @@ def test_counterfactual_skips_unplausible_bins() -> None:
         features,
         intercept=0.0,
         sign=1,
-        z=0.0,
+        deviation_weight=0.0,
         after=probability_after,
     )
     assert counterfactual is not None
@@ -369,7 +369,7 @@ def test_counterfactual_changes_the_biggest_drop_first() -> None:
         features,
         intercept=0.5,
         sign=1,
-        z=0.0,
+        deviation_weight=0.0,
         after=probability_after,
     )
     assert counterfactual is not None
@@ -384,7 +384,7 @@ def test_counterfactual_of_the_negative_class() -> None:
         features,
         intercept=-0.5,
         sign=-1,
-        z=0.0,
+        deviation_weight=0.0,
         after=probability_after,
     )
     assert counterfactual is not None
@@ -399,7 +399,7 @@ def test_counterfactual_uses_as_many_changes_as_it_takes() -> None:
         features,
         intercept=0.0,
         sign=1,
-        z=0.0,
+        deviation_weight=0.0,
         after=probability_after,
     )
     assert counterfactual is not None
@@ -414,7 +414,7 @@ def test_counterfactual_with_two_changes() -> None:
             features,
             intercept=0.0,
             sign=1,
-            z=0.0,
+            deviation_weight=0.0,
             after=probability_after,
         )
         is None
@@ -425,7 +425,7 @@ def test_counterfactual_with_two_changes() -> None:
         features,
         intercept=1.5,
         sign=1,
-        z=0.0,
+        deviation_weight=0.0,
         after=probability_after,
     )
     assert counterfactual is not None
@@ -438,7 +438,7 @@ def test_counterfactual_probability_of_the_new_class() -> None:
         [hand("f", [1.0, -3.0])],
         intercept=1.5,
         sign=1,
-        z=0.0,
+        deviation_weight=0.0,
         after=probability_after,
     )
     assert counterfactual is not None
@@ -451,7 +451,7 @@ def test_counterfactual_is_none_for_a_tie() -> None:
             [hand("f", [1.0, 0.0])],
             intercept=0.0,
             sign=1,
-            z=0.0,
+            deviation_weight=0.0,
             after=probability_after,
         )
         is None
@@ -462,7 +462,7 @@ def test_counterfactual_is_none_for_a_tie() -> None:
             [hand("f", [2.0, 0.0])],
             intercept=0.0,
             sign=1,
-            z=0.0,
+            deviation_weight=0.0,
             after=probability_after,
         )
         is None
@@ -471,24 +471,25 @@ def test_counterfactual_is_none_for_a_tie() -> None:
 
 def test_counterfactual_asks_for_the_worst_case_of_the_other_class() -> None:
     feature = hand("f", [1.0, -2.0], stds=[0.5, 0.5])
-    # with z = 1 the scores are raised by 0.5, so the drop is 1 + 1.5 = 2.5, and the margin 2.8 is not enough
+    # with deviation_weight = 1 the scores are raised by 0.5, so the drop is 1 + 1.5 = 2.5, and the margin 2.8 is not
+    # enough
     assert (
         one_margin_counterfactual(
             [feature],
             intercept=1.8,
             sign=1,
-            z=1.0,
+            deviation_weight=1.0,
             after=probability_after,
         )
         is None
     )
 
 
-@given(parts=FEATURES, intercept=INTERCEPT, z=Z)
+@given(parts=FEATURES, intercept=INTERCEPT, deviation_weight=Z)
 def test_the_changes_of_a_counterfactual_flip_the_prediction(
     parts: list[FeatureParts],
     intercept: float,
-    z: float,
+    deviation_weight: float,
 ) -> None:
     features = build(parts)
     sign = sign_of(features, intercept)
@@ -496,7 +497,7 @@ def test_the_changes_of_a_counterfactual_flip_the_prediction(
         features,
         intercept,
         sign,
-        z,
+        deviation_weight,
         after=probability_after,
     )
     assume(counterfactual is not None)
@@ -508,7 +509,7 @@ def test_the_changes_of_a_counterfactual_flip_the_prediction(
         if feature.name in new_bins:
             new = new_bins[feature.name]
             assert feature.plausible[new]
-            margin += sign * float(feature.scores[new]) + z * float(feature.stds[new])
+            margin += sign * float(feature.scores[new]) + deviation_weight * float(feature.stds[new])
         else:
             margin += sign * feature.current
     assert margin < TOLERANCE

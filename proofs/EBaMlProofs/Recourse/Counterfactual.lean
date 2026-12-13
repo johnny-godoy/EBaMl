@@ -136,20 +136,26 @@ theorem sorting_cheapest {n : ℕ} {e : Fin n ≃ ι} (he : Antitone (m.dropOn A
 
 /-! ### Monotonicity in the confidence level and in the allowed bins (contract 7) -/
 
-/-- The same model with another number of deviations `z'`. -/
-def withZ (z' : ℝ) (hz : 0 ≤ z') : Model ι B := { m with z := z', z_nonneg := hz }
+/-- The same model with another number of deviations `deviationWeight'`. -/
+def withDeviationWeight (deviationWeight' : ℝ) (hweight : 0 ≤ deviationWeight') : Model ι B :=
+    { m with deviationWeight := deviationWeight', deviationWeight_nonneg := hweight }
 
 omit [DecidableEq ι] in
-/-- Theorem 6 (a): a higher confidence level never makes a plan valid. A valid plan at `z'` is valid at `z`, with the
+/-- Theorem 6 (a): a higher confidence level never makes a plan valid. A valid plan at `deviationWeight'` is valid at
+`deviationWeight`, with the
 same cost, so the cheapest cost never goes down and an impossible plan never becomes possible. -/
-theorem valid_of_higher_confidence {z' : ℝ} (hz : 0 ≤ z') (hle : m.z ≤ z') (cost : ∀ i, Alt m A i → ℝ)
+theorem valid_of_higher_confidence {deviationWeight' : ℝ} (hweight : 0 ≤ deviationWeight')
+    (hle : m.deviationWeight ≤ deviationWeight') (cost : ∀ i, Alt m A i → ℝ)
     (hcost : ∀ i a, 0 < cost i a) {L : Limits ι (Alt m A)} {p : Plan ι (Alt m A)}
-    (h : (cfProblem (withZ m z' hz) A cost hcost).Valid L p) : (cfProblem m A cost hcost).Valid L p := by
-  refine Problem.valid_of_gain_le (cfProblem m A cost hcost) (P' := cfProblem (withZ m z' hz) A cost hcost) rfl
+    (h : (cfProblem (withDeviationWeight m deviationWeight' hweight) A cost hcost).Valid L p) :
+        (cfProblem m A cost hcost).Valid L p := by
+  refine Problem.valid_of_gain_le (cfProblem m A cost hcost) (P' := cfProblem
+      (withDeviationWeight m deviationWeight' hweight) A cost hcost) rfl
     (fun i a _ => ?_) h
   have hsd := m.sd_nonneg i a.1
-  have : m.z * m.sd i a.1 ≤ z' * m.sd i a.1 := mul_le_mul_of_nonneg_right hle hsd
-  change m.t i (m.c i) - (m.t i a.1 + z' * m.sd i a.1) ≤ m.t i (m.c i) - (m.t i a.1 + m.z * m.sd i a.1)
+  have : m.deviationWeight * m.sd i a.1 ≤ deviationWeight' * m.sd i a.1 := mul_le_mul_of_nonneg_right hle hsd
+  change m.t i (m.c i) - (m.t i a.1 + deviationWeight' * m.sd i a.1) ≤ m.t i (m.c i) -
+      (m.t i a.1 + m.deviationWeight * m.sd i a.1)
   linarith
 
 /-- An alternative over a smaller allowed set is an alternative over a larger one. -/
@@ -221,12 +227,12 @@ theorem sorting_not_cheapest (p : Plan Unit fun _ => Bool) (hp : twoBins.Cheapes
 `true` (the instance, score `v_i`) and `false` (score `0`), the margin is `V`, and no score moves. -/
 noncomputable def knapsackModel (v : ι → ℝ) (V : ℝ) : Model ι fun _ => Bool where
   b := V - ∑ i, v i
-  z := 0
+  deviationWeight := 0
   s i x := if x then v i else 0
   sd _ _ := 0
   P _ := univ
   c _ := true
-  z_nonneg := le_rfl
+  deviationWeight_nonneg := le_rfl
   sd_nonneg _ _ := le_rfl
   c_mem _ := mem_univ _
 

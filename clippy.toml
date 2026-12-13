@@ -6,10 +6,8 @@ too-many-lines-threshold = 100
 
 # .claude/rules/naming.md: no single letter, and no name that a new reader must guess.
 min-ident-chars-threshold = 1
-# reason: `z` is the number of standard deviations in the Python callers (`kernels.robust_scores(..., z)`), in the Lean
-# kernels and in the proof papers. One value keeps one name across the boundary (.claude/rules/renames.md), so its
-# rename is a change of every layer at once, and not a change of the Rust code alone.
-allowed-idents-below-min-chars = ["z"]
+# The default list of clippy allows `i`, `j`, `n`, `w`, `x`, `y` and `z`. The empty list allows no single letter.
+allowed-idents-below-min-chars = []
 disallowed-names = ["alpha", "beta", "gamma", "idx", "rng", "tmp", "val", "foo", "bar", "baz", "quux"]
 
 # reason: a Rust test fails by a panic, so a test may unwrap, index and panic where the code of a crate may not.

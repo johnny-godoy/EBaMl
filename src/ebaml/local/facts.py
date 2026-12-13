@@ -19,8 +19,9 @@ The proof that the sorting algorithms are exact is in ``proofs/papers/local-expl
 classifier, a multiclass classifier and a regressor, which use the same algorithms on the margin of their decision. For
 a covering problem, the paper states what a result of a solver proves and what it does not.
 
-The confidence of the model enters through ``confidence_level``, as a number ``z`` of standard deviations. Each claim
-names the scores that move by ``z`` deviations, always in the direction that makes the claim harder to prove:
+The confidence of the model enters through ``confidence_level``, as a number ``deviation_weight`` of standard
+deviations. Each claim names the scores that move by ``deviation_weight`` deviations, always in the direction that makes
+the claim harder to prove:
 
 - A counterfactual moves the score of the new bin of each changed feature against the flip. The features that do not
   change keep their fitted scores.
@@ -30,7 +31,7 @@ names the scores that move by ``z`` deviations, always in the direction that mak
 - A margin of a multiclass classifier is the difference of two class scores. Its deviation is the sum of the two
   deviations, because an EBM stores no covariance between two classes.
 
-A claim holds under its own model only. ``confidence_level=0`` gives ``z = 0``, so no score moves.
+A claim holds under its own model only. ``confidence_level=0`` gives ``deviation_weight = 0``, so no score moves.
 """
 
 import statistics
@@ -121,7 +122,7 @@ def compute_local_facts(
     if not 0 <= options.confidence_level < 1:
         msg = f"confidence_level must be in [0, 1). Got {options.confidence_level}."
         raise OptionRangeError(msg)
-    z = statistics.NormalDist().inv_cdf((1 + options.confidence_level) / 2)
+    deviation_weight = statistics.NormalDist().inv_cdf((1 + options.confidence_level) / 2)
     kind = _local_kind(ebm)
     features = options.recourse.restrict(read_features(ebm, instance, options.min_support))
     intercepts = np.ravel(ebm.intercept_).tolist()
@@ -149,11 +150,11 @@ def compute_local_facts(
         threshold=binding.limit(scores),
         output_kind=kind.output_kind,
     )
-    order = reveal_order(features, bounds, z)
+    order = reveal_order(features, bounds, deviation_weight)
     counterfactuals = choose_counterfactuals(
         features,
         frame,
-        Totals(scores, intercepts, z),
+        Totals(scores, intercepts, deviation_weight),
         kind=kind,
         options=options,
     )
@@ -173,7 +174,7 @@ def compute_local_facts(
             reverse=True,
         ),
         counterfactuals=counterfactuals,
-        sufficient_reason=find_reason(features, bounds, z, options),
+        sufficient_reason=find_reason(features, bounds, deviation_weight, options),
         completions=sample_completions(features, order, bounds, options),
         confidence_level=options.confidence_level,
         min_support=options.min_support,

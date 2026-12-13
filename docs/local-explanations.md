@@ -126,11 +126,12 @@ that input. The sampling error of a share `p` is about `sqrt(p * (1 - p) / n_sam
 
 ## Confidence
 
-The EBM stores a standard deviation for every score. `confidence_level` (default `0.95`) gives a number `z` of
-standard deviations. Each claim has its own uncertainty model: it names the scores that move by `z` deviations
+The EBM stores a standard deviation for every score. `confidence_level` (default `0.95`) gives a number
+`deviation_weight` of standard deviations. Each claim has its own uncertainty model: it names the scores that move by
+`deviation_weight` deviations
 **against the claim being made**.
 
-| Claim | What moves by `z` deviations |
+| Claim | What moves by `deviation_weight` deviations |
 | --- | --- |
 | Counterfactual | The effect of the new value of each changed feature, against the flip. The other features keep their fitted effects. |
 | Sufficient reason | Every effect, against the prediction: a fixed feature at its value, and a free feature at its worst value. |

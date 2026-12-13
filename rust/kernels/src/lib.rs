@@ -13,9 +13,10 @@
 //! closeness test `rowsClose`: the first bin opens a group, and each next bin joins the open group if it is close to
 //! the first bin of the group.
 //!
-//! Kernel K2 is `robust_scores`. It moves the score of each bin by `z` standard deviations, in the direction of the
-//! outcome: `sign * score - z * deviation` for the scores that are guaranteed in favour of the outcome, and
-//! `sign * score + z * deviation` for the pessimistic scores. It is `EBaMlKernels.RobustScores.robustScores`.
+//! Kernel K2 is `robust_scores`. It moves the score of each bin by `deviation_weight` standard deviations, in the
+//! direction of the outcome: `sign * score - deviation_weight * deviation` for the scores that are guaranteed in favour
+//! of the outcome, and `sign * score + deviation_weight * deviation` for the pessimistic scores. It is
+//! `EBaMlKernels.RobustScores.robustScores`.
 //!
 //! `sort_descending` is the stable sort of the kernels K3 and K4. It sorts the indices of the first `count` keys from
 //! the largest key to the smallest, and keeps the order of the indices of equal keys. It is the insertion sort of
@@ -87,14 +88,15 @@ pub fn group_starts(scores: &[f64], bin_count: usize, width: usize, threshold: f
     starts
 }
 
-/// The score of one bin moved by `z` standard deviations: `sign * score - z * deviation` with `towards_outcome`, and
-/// `sign * score + z * deviation` without it.
+/// The score of one bin moved by `deviation_weight` standard deviations.
 ///
-/// The two products are rounded first, then the sum or the difference.
+/// The score is `sign * score - deviation_weight * deviation` with `towards_outcome`, and
+/// `sign * score + deviation_weight * deviation` without it. The two products are rounded first, then the sum or the
+/// difference.
 #[must_use]
-pub fn robust_score(sign: f64, z: f64, towards_outcome: bool, score: f64, deviation: f64) -> f64 {
+pub fn robust_score(sign: f64, deviation_weight: f64, towards_outcome: bool, score: f64, deviation: f64) -> f64 {
     let signed = sign * score;
-    let moved = z * deviation;
+    let moved = deviation_weight * deviation;
     if towards_outcome {
         signed - moved
     } else {
@@ -109,13 +111,13 @@ pub fn robust_scores(
     deviations: &[f64],
     bin_count: usize,
     sign: f64,
-    z: f64,
+    deviation_weight: f64,
     towards_outcome: bool,
 ) -> Vec<f64> {
     let mut robust = Vec::with_capacity(bin_count);
     let mut bin = 0;
     while bin < bin_count {
-        robust.push(robust_score(sign, z, towards_outcome, scores[bin], deviations[bin]));
+        robust.push(robust_score(sign, deviation_weight, towards_outcome, scores[bin], deviations[bin]));
         bin += 1;
     }
     robust
@@ -189,7 +191,7 @@ pub struct LowestBin {
     pub bin: usize,
     /// The robust score of `bin`, or `0` if no bin is allowed.
     pub score: f64,
-    /// The largest size of a product `z * deviation` and of a robust score of the bins.
+    /// The largest size of a product `deviation_weight * deviation` and of a robust score of the bins.
     pub largest: f64,
 }
 
@@ -203,7 +205,7 @@ pub fn lowest_bin(
     start: usize,
     end: usize,
     sign: f64,
-    z: f64,
+    deviation_weight: f64,
     towards_outcome: bool,
 ) -> LowestBin {
     let mut bin_of_lowest = start;
@@ -212,8 +214,8 @@ pub fn lowest_bin(
     let mut largest = 0.0;
     let mut bin = start;
     while bin < end {
-        let robust = robust_score(sign, z, towards_outcome, scores[bin], deviations[bin]);
-        largest = widen(widen(largest, z * deviations[bin]), robust);
+        let robust = robust_score(sign, deviation_weight, towards_outcome, scores[bin], deviations[bin]);
+        largest = widen(widen(largest, deviation_weight * deviations[bin]), robust);
         if allowed[bin] && (!found || !(lowest <= robust)) {
             bin_of_lowest = bin;
             lowest = robust;
@@ -251,7 +253,7 @@ pub fn feature_values(
     instance_bins: &[usize],
     feature_count: usize,
     sign: f64,
-    z: f64,
+    deviation_weight: f64,
     towards_outcome: bool,
 ) -> FeatureValues {
     let mut values = Vec::new();
@@ -260,11 +262,19 @@ pub fn feature_values(
     let mut largest = 0.0;
     let mut feature = 0;
     while feature < feature_count {
-        let lowest =
-            lowest_bin(scores, deviations, allowed, starts[feature], starts[feature + 1], sign, z, towards_outcome);
+        let lowest = lowest_bin(
+            scores,
+            deviations,
+            allowed,
+            starts[feature],
+            starts[feature + 1],
+            sign,
+            deviation_weight,
+            towards_outcome,
+        );
         let instance_bin = starts[feature] + instance_bins[feature];
         let anchor = if towards_outcome {
-            robust_score(sign, z, true, scores[instance_bin], deviations[instance_bin])
+            robust_score(sign, deviation_weight, true, scores[instance_bin], deviations[instance_bin])
         } else {
             sign * scores[instance_bin]
         };
@@ -379,15 +389,24 @@ pub fn threshold_search(
     instance_bins: &[usize],
     feature_count: usize,
     sign: f64,
-    z: f64,
+    deviation_weight: f64,
     offset: f64,
     towards_outcome: bool,
     first: usize,
     slack: f64,
     floor: f64,
 ) -> ThresholdSearch {
-    let features =
-        feature_values(scores, deviations, allowed, starts, instance_bins, feature_count, sign, z, towards_outcome);
+    let features = feature_values(
+        scores,
+        deviations,
+        allowed,
+        starts,
+        instance_bins,
+        feature_count,
+        sign,
+        deviation_weight,
+        towards_outcome,
+    );
     let signed_offset = sign * offset;
     let base = signed_offset + features.total;
     let threshold = if towards_outcome { 0.0 - base } else { base };
@@ -425,10 +444,11 @@ pub fn gain_table(
     instance_bins: &[usize],
     feature_count: usize,
     sign: f64,
-    z: f64,
+    deviation_weight: f64,
     offset: f64,
 ) -> GainTable {
-    let features = feature_values(scores, deviations, allowed, starts, instance_bins, feature_count, sign, z, true);
+    let features =
+        feature_values(scores, deviations, allowed, starts, instance_bins, feature_count, sign, deviation_weight, true);
     let signed_offset = sign * offset;
     let worst = signed_offset + features.total;
     let largest = widen(widen(features.largest, signed_offset), worst);
@@ -458,7 +478,7 @@ pub fn bin_gains(
     instance_bin: usize,
     anchor: f64,
     sign: f64,
-    z: f64,
+    deviation_weight: f64,
     towards_outcome: bool,
     gains: Vec<f64>,
     largest: f64,
@@ -468,9 +488,9 @@ pub fn bin_gains(
     let mut bin = start;
     while bin < end {
         if allowed[bin] && bin != instance_bin {
-            let robust = robust_score(sign, z, towards_outcome, scores[bin], deviations[bin]);
+            let robust = robust_score(sign, deviation_weight, towards_outcome, scores[bin], deviations[bin]);
             let gain = if towards_outcome { robust - anchor } else { anchor - robust };
-            largest = widen(widen(widen(largest, z * deviations[bin]), robust), gain);
+            largest = widen(widen(widen(largest, deviation_weight * deviations[bin]), robust), gain);
             gains.push(gain);
         }
         bin += 1;
@@ -503,11 +523,21 @@ pub fn alternative_gains(
     instance_bins: &[usize],
     feature_count: usize,
     sign: f64,
-    z: f64,
+    deviation_weight: f64,
     offset: f64,
     towards_outcome: bool,
 ) -> AlternativeGains {
-    let features = feature_values(scores, deviations, allowed, starts, instance_bins, feature_count, sign, z, false);
+    let features = feature_values(
+        scores,
+        deviations,
+        allowed,
+        starts,
+        instance_bins,
+        feature_count,
+        sign,
+        deviation_weight,
+        false,
+    );
     let signed_offset = sign * offset;
     let base = signed_offset + features.total;
     let worst = if towards_outcome { base } else { 0.0 - base };
@@ -526,7 +556,7 @@ pub fn alternative_gains(
             instance_bin,
             anchor,
             sign,
-            z,
+            deviation_weight,
             towards_outcome,
             gains,
             largest,
@@ -991,7 +1021,7 @@ mod tests {
     }
 
     #[test]
-    fn the_robust_scores_move_by_z_deviations() {
+    fn the_robust_scores_move_by_the_deviation_weight() {
         let scores = [1.0, -1.0];
         let deviations = [0.5, 0.25];
         assert_eq!(robust_scores(&scores, &deviations, 2, 1.0, 2.0, true), vec![0.0, -1.5]);
@@ -1098,7 +1128,7 @@ mod tests {
 
     #[test]
     fn the_gain_table_has_the_worst_case_and_the_gain_of_each_feature() {
-        // two features of two bins; z = 0, so the guaranteed score is the signed score
+        // two features of two bins; deviation_weight = 0, so the guaranteed score is the signed score
         let table = gain_table(&[1.0, 3.0, -2.0, 0.5], &[0.0; 4], &[true; 4], &[0, 2, 4], &[1, 1], 2, 1.0, 0.0, 0.25);
         assert_eq!(table.worst, 0.25 + 1.0 - 2.0);
         assert_eq!(table.gains, vec![2.0, 2.5]);
@@ -1114,7 +1144,8 @@ mod tests {
 
     #[test]
     fn the_alternatives_of_a_target_class_gain_the_guaranteed_score_minus_the_instance() {
-        // two features of two bins, the instance in bin 1 of each; z = 1 moves each score down by its deviation
+        // two features of two bins, the instance in bin 1 of each; deviation_weight = 1 moves each score down by its
+        // deviation
         let table = alternative_gains(
             &[1.0, 3.0, -2.0, 0.5],
             &[0.5, 0.0, 0.25, 0.0],
