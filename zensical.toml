@@ -43,6 +43,7 @@ nav = [
     { "Async API" = "async-notebook.md" },
   ] },
   { Proofs = [
+    { "Float kernels" = "float-kernels.md" },
     { "Graph simplification" = "graph-simplification-proof.md" },
     { "Local explanations" = "local-explanations-proof.md" },
     { "Multiclass scores" = "multiclass-scores-proof.md" },

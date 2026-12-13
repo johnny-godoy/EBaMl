@@ -66,7 +66,7 @@ The boundary between the two languages is the generated `baml_sdk` package.
   functions of `llm/descriptors.py` and their `_async` twins in `llm/async_descriptors.py` share each pipeline, so a
   fix in one form reaches the other. `llm/ebm_description.py` holds `EBMDescription` and the partial results.
 - `rust/kernels` holds the kernels: Rust functions whose Lean translation (Charon, Aeneas) a theorem of
-  `proofs/EBaMlProofs/Kernels/` proves equal to the Lean kernel of `proofs/kernels`. `docs/plans/lean-kernels.md` has
+  `proofs/EBaMlProofs/Kernels/` proves equal to the Lean kernel of `proofs/kernels`. `docs/float-kernels.md` has
   the steps for a new kernel.
 - `src/ebaml/benchmark.py` and `benchmark/` follow the TalkToEBM benchmark. `is_correct` parses and compares
   values.
