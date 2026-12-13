@@ -3,7 +3,7 @@
 import textwrap
 from pathlib import Path
 
-import orjson
+import msgspec
 import pytest
 from scripts.architecture import abstractions, abstractions_index, abstractions_registry
 
@@ -271,7 +271,7 @@ def test_importable_by(owner: str, expected: str) -> None:
 def test_main_check_prints_json_and_fails(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     root = make_repo(tmp_path, registry_of(entry(symbol="ebaml.graphs.terms:zzz")))
     assert abstractions.main(["--check", "--format", "json", "--root", str(root)]) == 1
-    [row] = orjson.loads(capsys.readouterr().out)
+    [row] = msgspec.json.decode(capsys.readouterr().out)
     assert set(row) == {"rule_id", "path", "line", "capability_id", "candidate", "suggestion", "severity"}
     assert row["rule_id"] == "missing-symbol"
 
@@ -296,7 +296,7 @@ def test_main_search_text_and_no_match(tmp_path: Path, capsys: pytest.CaptureFix
 
 def test_main_search_json(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     abstractions.main(["--search", "term", "--format", "json", "--root", str(make_repo(tmp_path))])
-    assert orjson.loads(capsys.readouterr().out)[0]["name"] == "term-lookup"
+    assert msgspec.json.decode(capsys.readouterr().out)[0]["name"] == "term-lookup"
 
 
 def test_the_registry_of_this_repository_is_right() -> None:

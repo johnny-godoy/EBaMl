@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-import orjson
+import msgspec
 import pytest
 from scripts.docs import figures
 
@@ -64,8 +64,8 @@ def test_the_applicant_is_denied_with_a_counterfactual_of_one_change_and_a_suffi
 
 
 def test_the_facts_files_are_the_json_that_the_llm_reads(written: dict[str, Path]) -> None:
-    counterfactual = orjson.loads(written["counterfactual.json"].read_bytes())
-    sufficient_reason = orjson.loads(written["sufficient-reason.json"].read_bytes())
+    counterfactual = msgspec.json.decode(written["counterfactual.json"].read_bytes())
+    sufficient_reason = msgspec.json.decode(written["sufficient-reason.json"].read_bytes())
     assert counterfactual["flip_possible"] is True
     assert sufficient_reason["exists"] is True
 

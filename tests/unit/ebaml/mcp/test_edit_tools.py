@@ -1,6 +1,6 @@
 """Tests of the edit tools, called as functions on a store."""
 
-import orjson
+import msgspec
 import pytest
 
 from ebaml.core.custom_types import JSONMapping
@@ -284,7 +284,7 @@ def test_list_edits_gives_the_commits_the_undone_edits_and_on_request_the_replay
     assert listing.replay_json is None
     replay = edit_tools.list_edits(store, include_replay_json=True).replay_json
     assert replay is not None
-    assert orjson.loads(replay) == orjson.loads(store.editing().to_json())
+    assert msgspec.json.decode(replay) == msgspec.json.decode(store.editing().to_json())
     assert edit_tools.list_edits(ModelStore(ebm=store.original)).commits == []
 
 

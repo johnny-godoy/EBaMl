@@ -21,7 +21,7 @@ from typing import Annotated
 
 import attrs
 import cyclopts
-import orjson
+import msgspec
 import structlog
 from baml_bridge.errors import BamlError
 
@@ -82,7 +82,7 @@ def question_graph(question: str) -> EBMGraph:
     graph_line = _GRAPH_LINE.search(question)
     if graph_line is None:
         return EBMGraph.from_text(question)
-    values: dict[str, float] = orjson.loads(graph_line.group(1))
+    values: dict[str, float] = msgspec.json.decode(graph_line.group(1))
     block = _DATA_BLOCK.search(question)
     if block is None:
         msg = "The question has a graph line but no feature name."
@@ -343,5 +343,7 @@ def run(options: RunOptions | None = None) -> int:
     sys.stdout.write(format_results(results) + "\n")
     if options.output:
         output = options.output
-        output.write_bytes(orjson.dumps([attrs.asdict(result) for result in results], option=orjson.OPT_INDENT_2))
+        output.write_bytes(
+            msgspec.json.format(msgspec.json.encode([attrs.asdict(result) for result in results]), indent=2),
+        )
     return 0

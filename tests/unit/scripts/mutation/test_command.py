@@ -3,7 +3,7 @@
 import sys
 from pathlib import Path
 
-import orjson
+import msgspec
 import pytest
 from scripts.mutation import command as command_script
 from scripts.mutation import covering_tests
@@ -78,7 +78,7 @@ def test_covering_from_environment_reads_the_tests_of_the_changed_statements(tmp
         (root / "src").mkdir(parents=True)
         (root / "src" / "m.py").write_text(text)
     coverage = tmp_path / "coverage.json"
-    coverage.write_bytes(orjson.dumps({"src/m.py": {"1": ["t.py::a"], "2": ["t.py::b"]}}))
+    coverage.write_bytes(msgspec.json.encode({"src/m.py": {"1": ["t.py::a"], "2": ["t.py::b"]}}))
     environ = {"MUTATION_MODULE": "src/m.py", "MUTATION_ORIGINAL": str(original), "MUTATION_COVERAGE": str(coverage)}
     assert covering_tests.covering_from_environment(shard, environ) == {"t.py::b"}
     assert covering_tests.covering_from_environment(shard, {}) == set()

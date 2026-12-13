@@ -3,8 +3,8 @@
 import itertools
 from collections.abc import Callable
 
+import msgspec
 import numpy as np
-import orjson
 import pytest
 from hypothesis import assume, given
 
@@ -246,7 +246,7 @@ def test_each_way_to_find_a_sufficient_reason_reports_the_guarantee_that_it_has(
     assert (len(reason.features), reason.lower_bound, reason.minimality) == expected
     _, lower_bound, status = expected
     assert reason.guaranteed_margin > 0
-    expert = orjson.loads(facts_to_texts(facts, DataScientist()).sufficient_reason)
+    expert = msgspec.json.decode(facts_to_texts(facts, DataScientist()).sufficient_reason)
     assert expert["is_optimal"] is status.is_optimal
     assert expert["smallest_possible_number_of_features"] == lower_bound
-    assert orjson.loads(facts_to_texts(facts).sufficient_reason)["is_optimal"] is status.is_optimal
+    assert msgspec.json.decode(facts_to_texts(facts).sufficient_reason)["is_optimal"] is status.is_optimal

@@ -12,8 +12,8 @@ def _():
 
     import attrs
     import marimo as mo
+    import msgspec
     import numpy as np
-    import orjson
     import polars as pl
     from interpret.glassbox import ExplainableBoostingClassifier
 
@@ -50,7 +50,7 @@ def _():
         facts_to_texts,
         mo,
         np,
-        orjson,
+        msgspec,
         os,
         pl,
         propose_difficulties,
@@ -302,10 +302,10 @@ def _(DataCost, LocalOptions, applicant, attrs, compute_local_facts, ebm, limits
 
 
 @app.cell
-def _(diverse_facts, facts_to_texts, mo, orjson):
-    counterfactual_text = orjson.dumps(
-        orjson.loads(facts_to_texts(diverse_facts).counterfactual),
-        option=orjson.OPT_INDENT_2,
+def _(diverse_facts, facts_to_texts, mo, msgspec):
+    counterfactual_text = msgspec.json.format(
+        msgspec.json.encode(msgspec.json.decode(facts_to_texts(diverse_facts).counterfactual)),
+        indent=2,
     )
     mo.md(f"""
     ## 5. What the LLM reads

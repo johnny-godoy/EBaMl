@@ -1,6 +1,6 @@
 """Tests for the textual representation of graphs."""
 
-import orjson
+import msgspec
 import pytest
 import scipy
 
@@ -48,7 +48,7 @@ def test_xy_to_json_escapes_quotes_and_backslashes_in_keys() -> None:
     # regression: a key with a quote or a backslash made the line invalid JSON
     keys = ['Master "B"', "a\\b"]
     text = xy_to_json(keys, ["0.1", "0.2"])
-    assert list(orjson.loads(text)) == keys
+    assert list(msgspec.json.decode(text)) == keys
 
 
 def series(means: str, label: str | None = None) -> str:

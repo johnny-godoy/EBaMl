@@ -3,7 +3,7 @@
 from pathlib import Path
 
 import anyio
-import orjson
+import msgspec
 import pytest
 import skops.io
 from mcp import Client, types
@@ -118,7 +118,7 @@ def test_a_confirmed_save_writes_the_model_and_the_history_and_marks_the_edits_r
     assert _names(tmp_path) == [result.model_file, result.history_file]
     assert (result.commit.kind, result.commit.reason, result.commit.reviewed) == ("save", "Cap the lowest bins", True)
     assert [(row.reason, row.reviewed) for row in result.edits_saved] == [("Low values are rare", True)]
-    history = orjson.loads((tmp_path / result.history_file).read_bytes())
+    history = msgspec.json.decode((tmp_path / result.history_file).read_bytes())
     assert [entry["reviewed"] for entry in history["entries"]] == [True, True]
     file = tmp_path / result.model_file
     saved = skops.io.load(file, trusted=skops.io.get_untrusted_types(file=file))
@@ -146,7 +146,7 @@ def test_a_client_that_cannot_ask_gets_a_save_and_an_unreviewed_history(
     result = _save(store, "Cap the lowest bins", confirmed=None)
     assert result.confirmation == "client_cannot_ask"
     assert not result.commit.reviewed
-    history = orjson.loads((tmp_path / result.history_file).read_bytes())
+    history = msgspec.json.decode((tmp_path / result.history_file).read_bytes())
     assert [entry["reviewed"] for entry in history["entries"]] == [False, False]
 
 
@@ -261,14 +261,14 @@ async def test_the_save_tool_asks_the_person_through_the_elicitation_of_the_clie
         elicitation_callback=person,
         mode=mode,
     )
-    result = orjson.loads(text)
+    result = msgspec.json.decode(text)
     assert not is_error
     assert result["confirmation"] == "person_confirmed"
     assert result["commit"]["reviewed"]
     assert len(person.questions) == 1
     assert "Low values are rare" in person.questions[0]
     assert _exists(tmp_path / result["model_file"])
-    listing = orjson.loads((await _text(server, "list_edits", {}))[1])
+    listing = msgspec.json.decode((await _text(server, "list_edits", {}))[1])
     assert [commit["reviewed"] for commit in listing["commits"]] == [True, True]
 
 
@@ -312,12 +312,12 @@ async def test_the_save_tool_of_a_client_without_elicitation_marks_the_edits_unr
     server = create_server(_store(continuous_ebm, tmp_path))
     await _text(server, "apply_edit", {"edit": LOW_BINS, "reason": "Low values are rare"})
     is_error, text = await _text(server, "save_model", {"message": "Cap the lowest bins"}, mode=mode)
-    result = orjson.loads(text)
+    result = msgspec.json.decode(text)
     assert not is_error
     assert result["confirmation"] == "client_cannot_ask"
-    history = orjson.loads(_read(tmp_path / result["history_file"]))
+    history = msgspec.json.decode(_read(tmp_path / result["history_file"]))
     assert [entry["reviewed"] for entry in history["entries"]] == [False, False]
-    listing = orjson.loads((await _text(server, "list_edits", {}))[1])
+    listing = msgspec.json.decode((await _text(server, "list_edits", {}))[1])
     assert [commit["reviewed"] for commit in listing["commits"]] == [False, False]
 
 
@@ -332,7 +332,7 @@ async def test_a_save_with_no_edit_to_confirm_asks_nobody(
     person = Person()
     is_error, text = await _text(server, "save_model", {"message": "Keep"}, elicitation_callback=person, mode=mode)
     assert not is_error
-    assert orjson.loads(text)["confirmation"] == "no_edits_to_confirm"
+    assert msgspec.json.decode(text)["confirmation"] == "no_edits_to_confirm"
     assert person.questions == []
 
 
@@ -394,7 +394,7 @@ async def test_an_edit_between_the_rounds_makes_the_person_answer_the_new_questi
     assert len(person.questions) == 2
     assert "An edit while the person decides" not in person.questions[0]
     assert "An edit while the person decides" in person.questions[1]
-    assert [row["reviewed"] for row in orjson.loads(text)["edits_saved"]] == [True, True]
+    assert [row["reviewed"] for row in msgspec.json.decode(text)["edits_saved"]] == [True, True]
 
 
 @pytest.mark.anyio
@@ -450,7 +450,7 @@ async def test_two_saves_at_once_get_two_names(continuous_ebm: FittedClassifier,
 
     async def save(number: int) -> None:
         _, text = await _text(server, "save_model", {"message": f"Save {number}"})
-        names.append(orjson.loads(text)["model_file"])
+        names.append(msgspec.json.decode(text)["model_file"])
 
     async with anyio.create_task_group() as group:
         group.start_soon(save, 1)

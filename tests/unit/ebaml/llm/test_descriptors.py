@@ -11,7 +11,7 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any, ClassVar, override
 
-import orjson
+import msgspec
 import pytest
 from baml_bridge.errors import BamlError
 from structlog.testing import capture_logs
@@ -1425,7 +1425,7 @@ def _learner(tmp_path: Path, *, learning: bool = False, spread: float = 0.0) -> 
 
 
 def _sampled(text: str = "prompt g prompt", tokens: int = 33) -> baml_sdk.Counted:
-    body = orjson.dumps({"messages": [{"role": "user", "content": text}]}).decode()
+    body = msgspec.json.encode({"messages": [{"role": "user", "content": text}]}).decode()
     sample = baml_sdk.TokenSample(provider=LUNA.provider, model=LUNA.model, body=body, input_tokens=tokens)
     return baml_sdk.Counted(text="answer", usage=baml_sdk.TokenUsage(input_tokens=1, output_tokens=2, samples=[sample]))
 

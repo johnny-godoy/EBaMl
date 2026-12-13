@@ -14,7 +14,7 @@ expected and the found score, and each audit that lost points in a category with
 import re
 from pathlib import Path
 
-import orjson
+import msgspec
 from scripts.fixed_command import run_fixed
 
 from tests.site.conftest import Site, node_tool
@@ -79,7 +79,7 @@ def _audits_below_full_score(directory: Path) -> list[str]:
     """
     lines: list[str] = []
     for report_path in sorted((directory / ".lighthouseci").glob("lhr-*.json")):
-        report = orjson.loads(report_path.read_bytes())
+        report = msgspec.json.decode(report_path.read_bytes())
         for category in FULL_SCORE_CATEGORIES:
             for reference in report["categories"][category]["auditRefs"]:
                 audit = report["audits"][reference["id"]]
@@ -90,7 +90,7 @@ def _audits_below_full_score(directory: Path) -> list[str]:
 
 def test_the_scores_of_lighthouse_meet_the_budgets(site: Site, chromium_path: str, tmp_path: Path) -> None:
     config = tmp_path / "lighthouserc.json"
-    config.write_bytes(orjson.dumps(_configuration(site, chromium_path)))
+    config.write_bytes(msgspec.json.encode(_configuration(site, chromium_path)))
     lhci = node_tool(".bin", "lhci")
     run_fixed([lhci, "collect", f"--config={config}"], cwd=tmp_path, check=True)
     result = run_fixed([lhci, "assert", f"--config={config}"], cwd=tmp_path)

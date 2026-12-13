@@ -374,7 +374,7 @@ reason of each edit names the GAM Changer commit and holds its description. An e
 confirmed in GAM Changer is marked as reviewed.
 
 <!-- invisible-code-block: python
-import orjson
+import msgspec
 from pathlib import Path
 from tempfile import mkdtemp
 
@@ -398,7 +398,7 @@ commit = {
 }
 document = {"modelData": model_data, "sampleData": None, "historyList": [commit]}
 path = Path(mkdtemp()) / "edit-11-14-2026.gamchanger"
-path.write_bytes(orjson.dumps(document))
+path.write_bytes(msgspec.json.encode(document))
 -->
 
 ```python

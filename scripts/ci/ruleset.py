@@ -18,7 +18,7 @@ from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import Any
 
-import orjson
+import msgspec
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -142,7 +142,7 @@ def main() -> int:
         The process exit code: 0 if every required check can report, 1 otherwise.
 
     """
-    ruleset = orjson.loads(RULESET.read_bytes())
+    ruleset = msgspec.json.decode(RULESET.read_bytes())
     workflows = {
         path.name: yaml.safe_load(path.read_text(encoding="utf-8")) for path in sorted(WORKFLOWS.glob("*.yml"))
     }

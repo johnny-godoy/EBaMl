@@ -8,7 +8,7 @@ sides; this test reads both sources of truth.
 import re
 from pathlib import Path
 
-import orjson
+import msgspec
 
 from ebaml.core.custom_types import JSONValue
 from ebaml.local.audience import DataScientist, Layperson
@@ -96,7 +96,7 @@ def test_each_key_that_a_prompt_reads_is_a_key_of_the_facts() -> None:
             for recourse in RECOURSE_OPTIONS:
                 texts = facts_to_texts(_facts(confidence_level, recourse), audience)
                 for text in (texts.prediction, texts.counterfactual, texts.sufficient_reason, texts.completions):
-                    emitted |= _keys(orjson.loads(text))
+                    emitted |= _keys(msgspec.json.decode(text))
     read = set(QUOTED_KEY.findall(PROMPTS.read_text()))
     assert read - emitted == set()
 
@@ -104,6 +104,6 @@ def test_each_key_that_a_prompt_reads_is_a_key_of_the_facts() -> None:
 def test_each_claim_key_has_the_name_of_the_field_that_it_renders() -> None:
     texts = facts_to_texts(_facts(0.95, RECOURSE_OPTIONS[0]), DataScientist())
     for text in (texts.counterfactual, texts.sufficient_reason):
-        claims = {key for key in orjson.loads(text) if key.startswith("is_")}
+        claims = {key for key in msgspec.json.decode(text) if key.startswith("is_")}
         assert claims == {"is_optimal"}
         assert all(isinstance(getattr(MinimalityStatus, claim), property) for claim in claims)

@@ -16,8 +16,8 @@ def _():
     from pathlib import Path
 
     import marimo as mo
+    import msgspec
     import numpy as np
-    import orjson
     import polars as pl
     import skops.io
     from interpret.glassbox import ExplainableBoostingClassifier
@@ -27,7 +27,7 @@ def _():
         Path,
         mo,
         np,
-        orjson,
+        msgspec,
         os,
         pl,
         shutil,
@@ -190,7 +190,7 @@ def _(mo) -> None:
 
 
 @app.cell
-def _(Path, data_file, mo, model_file, orjson, run_baml, sys):
+def _(Path, data_file, mo, model_file, msgspec, run_baml, sys):
     # the ebaml-mcp script that `pip install "ebaml[mcp]"` puts next to the Python of this notebook
     server_command = str(Path(sys.executable).parent / "ebaml-mcp")
     server_arguments = ["--model", str(model_file), "--data", str(data_file)]
@@ -211,8 +211,8 @@ def _(Path, data_file, mo, model_file, orjson, run_baml, sys):
 
         """
         return (
-            f"root.explain_with_mcp({orjson.dumps(question).decode()}, {orjson.dumps(command).decode()}, "
-            f"{orjson.dumps(arguments).decode()}, model = {model_literal}, max_steps = {max_steps})"
+            f"root.explain_with_mcp({msgspec.json.encode(question).decode()}, {msgspec.json.encode(command).decode()}, "
+            f"{msgspec.json.encode(arguments).decode()}, model = {model_literal}, max_steps = {max_steps})"
         )
 
     missing_key_output = run_baml(
@@ -283,7 +283,7 @@ def _(
     explain_expression,
     mo,
     model_input,
-    orjson,
+    msgspec,
     os,
     question_input,
     run_baml,
@@ -300,7 +300,8 @@ def _(
     chosen_model = model_input.value.strip()
     provider, _, model_name = chosen_model.partition("/")
     model_literal = (
-        f"ModelSpec {{ provider: {orjson.dumps(provider).decode()}, model: {orjson.dumps(model_name).decode()} }}"
+        f"ModelSpec {{ provider: {msgspec.json.encode(provider).decode()}, "
+        f"model: {msgspec.json.encode(model_name).decode()} }}"
         if model_name
         else "null"
     )
@@ -321,10 +322,10 @@ def _(
 
 
 @app.cell
-def _(agent_output, mo, orjson):
+def _(agent_output, mo, msgspec):
     try:
-        agent_result = orjson.loads(agent_output[agent_output.index("{") :])
-    except (ValueError, orjson.JSONDecodeError):
+        agent_result = msgspec.json.decode(agent_output[agent_output.index("{") :])
+    except (ValueError, msgspec.DecodeError):
         mo.stop(
             predicate=True,
             output=mo.callout(mo.md(f"The agent failed:\n\n```text\n{agent_output}\n```"), kind="danger"),

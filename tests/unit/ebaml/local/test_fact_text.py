@@ -3,7 +3,7 @@
 from typing import override
 
 import attrs
-import orjson
+import msgspec
 import pytest
 
 from ebaml.core.custom_types import JSONObject
@@ -37,7 +37,7 @@ def test_texts_hide_numbers_from_layperson(continuous_ebm: FittedClassifier) -> 
     assert "score" in expert.prediction
     assert "flip_holds_at_confidence" in expert.counterfactual
     assert "confidence_interval" in expert.prediction
-    assert orjson.loads(expert.completions)["steps"][0]["share_with_same_prediction"] <= 1
+    assert msgspec.json.decode(expert.completions)["steps"][0]["share_with_same_prediction"] <= 1
 
 
 def test_texts_without_counterfactual_or_sufficient_reason() -> None:
@@ -45,13 +45,13 @@ def test_texts_without_counterfactual_or_sufficient_reason() -> None:
     facts = local.LocalFacts(prediction, [], [], None, [], 0.95, min_support=0.01, n_samples=10_000)
     texts = local_text.facts_to_texts(facts, DataScientist())
     # a search that found nothing still names its conditions, because the result holds under them only
-    assert orjson.loads(texts.counterfactual) == {
+    assert msgspec.json.decode(texts.counterfactual) == {
         "flip_possible": False,
         "flip_holds_at_confidence": 0.95,
         "rare_values_left_out": True,
         "min_support": 0.01,
     }
-    assert orjson.loads(texts.sufficient_reason) == {
+    assert msgspec.json.decode(texts.sufficient_reason) == {
         "exists": False,
         "guarantee_holds_at_confidence": 0.95,
         "rare_values_left_out": True,
@@ -104,13 +104,13 @@ def test_layperson_effects_point_towards_or_against_the_prediction(
     effects: list[str],
 ) -> None:
     texts = local_text.facts_to_texts(_text_facts(logit, scores))
-    found = [entry["effect"] for entry in orjson.loads(texts.prediction)["contributions_largest_first"]]
+    found = [entry["effect"] for entry in msgspec.json.decode(texts.prediction)["contributions_largest_first"]]
     assert found == [f"{effect} this prediction" for effect in effects]
 
 
 def test_layperson_text_of_a_prediction() -> None:
     texts = local_text.facts_to_texts(_text_facts(1.4, [0.6]))
-    assert orjson.loads(texts.prediction) == {
+    assert msgspec.json.decode(texts.prediction) == {
         "predicted_class": "y",
         "contributions_largest_first": [{"feature": "f0", "value": "0", "effect": "strongly towards this prediction"}],
         "likelihood": "likely",
@@ -167,7 +167,7 @@ class _Marker(Layperson):
 
 def test_a_custom_audience_decides_the_keys_of_every_fact() -> None:
     texts = local_text.facts_to_texts(_text_facts_with_everything(0.95), _Marker())
-    assert orjson.loads(texts.prediction) == {
+    assert msgspec.json.decode(texts.prediction) == {
         "predicted_class": "y",
         "contributions_largest_first": [
             {"feature": "f0", "value": "0", "c": "f0", "of": "y"},
@@ -176,7 +176,7 @@ def test_a_custom_audience_decides_the_keys_of_every_fact() -> None:
         "p": "y",
         "level": 0.95,
     }
-    assert orjson.loads(texts.counterfactual) == {
+    assert msgspec.json.decode(texts.counterfactual) == {
         "flip_possible": True,
         "changes": [{"feature": "f0", "from": "1", "to": "[2, 3)", "ch": "f0"}],
         "number_of_changes": 1,
@@ -186,7 +186,7 @@ def test_a_custom_audience_decides_the_keys_of_every_fact() -> None:
         "fl": True,
         "su": 0.01,
     }
-    assert orjson.loads(texts.sufficient_reason) == {
+    assert msgspec.json.decode(texts.sufficient_reason) == {
         "exists": True,
         "features": ["f0"],
         "is_optimal": True,
@@ -196,14 +196,14 @@ def test_a_custom_audience_decides_the_keys_of_every_fact() -> None:
         "g": 0.95,
         "su": 0.01,
     }
-    completions = orjson.loads(texts.completions)
+    completions = msgspec.json.decode(texts.completions)
     assert [step["share_with_same_prediction"] for step in completions["steps"]] == ["s0.5", "s0.12351"]
     assert completions["sa"] == 10_000
 
 
 def test_data_scientist_text_of_a_prediction() -> None:
     texts = local_text.facts_to_texts(_text_facts(1.4, [0.6123]), DataScientist())
-    assert orjson.loads(texts.prediction) == {
+    assert msgspec.json.decode(texts.prediction) == {
         "predicted_class": "y",
         "contributions_largest_first": [{"feature": "f0", "value": "0", "score": 0.612, "std": 0.1}],
         "probability": 0.7,
@@ -240,7 +240,7 @@ def _text_facts_with_everything(confidence_level: float) -> local.LocalFacts:
 
 def test_layperson_text_of_the_explanations() -> None:
     texts = local_text.facts_to_texts(_text_facts_with_everything(0.95))
-    assert orjson.loads(texts.counterfactual) == {
+    assert msgspec.json.decode(texts.counterfactual) == {
         "flip_possible": True,
         "changes": [{"feature": "f0", "from": "1", "to": "[2, 3)"}],
         "number_of_changes": 1,
@@ -249,7 +249,7 @@ def test_layperson_text_of_the_explanations() -> None:
         "flip_holds_even_if_the_model_is_somewhat_off": True,
         "rare_values_left_out": True,
     }
-    assert orjson.loads(texts.sufficient_reason) == {
+    assert msgspec.json.decode(texts.sufficient_reason) == {
         "exists": True,
         "features": ["f0"],
         "is_optimal": True,
@@ -257,7 +257,7 @@ def test_layperson_text_of_the_explanations() -> None:
         "guarantee_holds_even_if_the_model_is_somewhat_off": True,
         "rare_values_left_out": True,
     }
-    assert orjson.loads(texts.completions) == {
+    assert msgspec.json.decode(texts.completions) == {
         "steps": [
             {"known_features": [], "share_with_same_prediction": "about as likely as not"},
             {"known_features": ["f0"], "share_with_same_prediction": "very unlikely"},
@@ -268,7 +268,7 @@ def test_layperson_text_of_the_explanations() -> None:
 
 def test_data_scientist_text_of_the_explanations() -> None:
     texts = local_text.facts_to_texts(_text_facts_with_everything(0.95), DataScientist())
-    assert orjson.loads(texts.counterfactual) == {
+    assert msgspec.json.decode(texts.counterfactual) == {
         "flip_possible": True,
         "changes": [{"feature": "f0", "from": "1", "to": "[2, 3)", "score_change": -0.123}],
         "number_of_changes": 1,
@@ -279,7 +279,7 @@ def test_data_scientist_text_of_the_explanations() -> None:
         "rare_values_left_out": True,
         "min_support": 0.01,
     }
-    assert orjson.loads(texts.sufficient_reason) == {
+    assert msgspec.json.decode(texts.sufficient_reason) == {
         "exists": True,
         "features": ["f0"],
         "is_optimal": True,
@@ -290,7 +290,7 @@ def test_data_scientist_text_of_the_explanations() -> None:
         "rare_values_left_out": True,
         "min_support": 0.01,
     }
-    assert orjson.loads(texts.completions) == {
+    assert msgspec.json.decode(texts.completions) == {
         "steps": [
             {"known_features": [], "share_with_same_prediction": 0.5},
             {"known_features": ["f0"], "share_with_same_prediction": 0.124},
@@ -315,7 +315,7 @@ def test_counterfactual_text_puts_the_new_class_and_its_probability_together(aud
             ),
         ],
     )
-    counterfactual = orjson.loads(local_text.facts_to_texts(facts, audience).counterfactual)
+    counterfactual = msgspec.json.decode(local_text.facts_to_texts(facts, audience).counterfactual)
     after = counterfactual["after_the_changes"]
     assert after["predicted_class"] == "loan approved"
     assert set(after) == {"predicted_class", key}
@@ -324,7 +324,7 @@ def test_counterfactual_text_puts_the_new_class_and_its_probability_together(aud
 @pytest.mark.parametrize(("confidence_level", "holds"), [(-0.5, False), (0.0, False), (0.5, True), (2.0, True)])
 def test_layperson_is_told_whether_the_flip_survives_model_error(confidence_level: float, *, holds: bool) -> None:
     texts = local_text.facts_to_texts(_text_facts_with_everything(confidence_level))
-    assert orjson.loads(texts.counterfactual)["flip_holds_even_if_the_model_is_somewhat_off"] is holds
+    assert msgspec.json.decode(texts.counterfactual)["flip_holds_even_if_the_model_is_somewhat_off"] is holds
 
 
 @pytest.mark.parametrize("audience", [Layperson(), DataScientist()], ids=repr)
@@ -335,24 +335,24 @@ def test_the_facts_claim_no_condition_that_the_options_turn_off(audience: Audien
     without_results = _text_facts(1.4, [0.6], 0.0, min_support=0.0, n_samples=50)
     for facts in (with_results, without_results):
         texts = local_text.facts_to_texts(facts, audience)
-        counterfactual = orjson.loads(texts.counterfactual)
-        sufficient = orjson.loads(texts.sufficient_reason)
+        counterfactual = msgspec.json.decode(texts.counterfactual)
+        sufficient = msgspec.json.decode(texts.sufficient_reason)
         assert counterfactual | audience.flip(0.0) | audience.support(0.0) == counterfactual
         assert sufficient | audience.guarantee(0.0) | audience.support(0.0) == sufficient
         assert counterfactual["rare_values_left_out"] is False
         assert sufficient["rare_values_left_out"] is False
-        assert orjson.loads(texts.completions) | audience.sample(50) == orjson.loads(texts.completions)
+        assert msgspec.json.decode(texts.completions) | audience.sample(50) == msgspec.json.decode(texts.completions)
 
 
 def test_the_conditions_of_the_facts_follow_the_options() -> None:
     facts = attrs.evolve(_text_facts_with_everything(0.5), min_support=0.2, n_samples=500)
     texts = local_text.facts_to_texts(facts, DataScientist())
-    assert orjson.loads(texts.counterfactual)["flip_holds_at_confidence"] == pytest.approx(0.5)
-    assert orjson.loads(texts.counterfactual)["min_support"] == pytest.approx(0.2)
-    assert orjson.loads(texts.sufficient_reason)["guarantee_holds_at_confidence"] == pytest.approx(0.5)
-    assert orjson.loads(texts.sufficient_reason)["min_support"] == pytest.approx(0.2)
-    assert orjson.loads(texts.completions)["number_of_samples"] == 500
-    assert orjson.loads(local_text.facts_to_texts(facts).completions)["sample_size"] == "small"
+    assert msgspec.json.decode(texts.counterfactual)["flip_holds_at_confidence"] == pytest.approx(0.5)
+    assert msgspec.json.decode(texts.counterfactual)["min_support"] == pytest.approx(0.2)
+    assert msgspec.json.decode(texts.sufficient_reason)["guarantee_holds_at_confidence"] == pytest.approx(0.5)
+    assert msgspec.json.decode(texts.sufficient_reason)["min_support"] == pytest.approx(0.2)
+    assert msgspec.json.decode(texts.completions)["number_of_samples"] == 500
+    assert msgspec.json.decode(local_text.facts_to_texts(facts).completions)["sample_size"] == "small"
 
 
 def test_a_counterfactual_that_is_not_proved_is_not_called_the_smallest() -> None:
@@ -362,8 +362,8 @@ def test_a_counterfactual_that_is_not_proved_is_not_called_the_smallest() -> Non
         facts,
         counterfactuals=[attrs.evolve(facts.counterfactuals[0], minimality=MinimalityStatus.UNPROVED)],
     )
-    assert orjson.loads(local_text.facts_to_texts(facts).counterfactual)["is_optimal"] is True
-    assert orjson.loads(local_text.facts_to_texts(target).counterfactual)["is_optimal"] is False
+    assert msgspec.json.decode(local_text.facts_to_texts(facts).counterfactual)["is_optimal"] is True
+    assert msgspec.json.decode(local_text.facts_to_texts(target).counterfactual)["is_optimal"] is False
 
 
 def test_a_minimal_set_is_not_called_the_smallest() -> None:
@@ -372,7 +372,7 @@ def test_a_minimal_set_is_not_called_the_smallest() -> None:
         facts,
         sufficient_reason=local.SufficientReason(["f0"], 0.5, minimality=MinimalityStatus.UNPROVED, lower_bound=1),
     )
-    assert orjson.loads(local_text.facts_to_texts(minimal).sufficient_reason)["is_optimal"] is False
+    assert msgspec.json.decode(local_text.facts_to_texts(minimal).sufficient_reason)["is_optimal"] is False
 
 
 @pytest.mark.parametrize(
@@ -398,8 +398,8 @@ def test_only_a_data_scientist_gets_the_lower_bound_of_a_set(audience: Audience,
         ),
     )
     texts = local_text.facts_to_texts(unproved, audience)
-    counterfactual = orjson.loads(texts.counterfactual)
-    sufficient = orjson.loads(texts.sufficient_reason)
+    counterfactual = msgspec.json.decode(texts.counterfactual)
+    sufficient = msgspec.json.decode(texts.sufficient_reason)
     found = (set(counterfactual) | set(sufficient)) & {
         "smallest_possible_number_of_changes",
         "smallest_possible_number_of_features",
@@ -415,13 +415,13 @@ def test_the_counterfactual_names_the_limits_of_the_person(audience: Audience) -
     # contract 3: "smallest" holds only among the changes that the limits allow, so the facts name the limits
     recourse = RecourseOptions(immutable=["b", "a"], allowed={"x": ValueRange(high=3), "f": Levels(["p"])})
     facts = attrs.evolve(_text_facts_with_everything(0.5), recourse=recourse)
-    counterfactual = orjson.loads(local_text.facts_to_texts(facts, audience).counterfactual)
+    counterfactual = msgspec.json.decode(local_text.facts_to_texts(facts, audience).counterfactual)
     assert counterfactual["features_kept_unchanged"] == ["a", "b"]
     assert counterfactual["allowed_values"] == {"f": "one of p", "x": "from -inf to 3, bins that overlap the range"}
 
 
 def test_the_counterfactual_names_no_limit_without_recourse_options() -> None:
-    counterfactual = orjson.loads(local_text.facts_to_texts(_text_facts_with_everything(0.5)).counterfactual)
+    counterfactual = msgspec.json.decode(local_text.facts_to_texts(_text_facts_with_everything(0.5)).counterfactual)
     assert "features_kept_unchanged" not in counterfactual
     assert "allowed_values" not in counterfactual
 
@@ -432,7 +432,7 @@ def test_the_counterfactual_names_the_costs_and_the_cap(audience: Audience) -> N
     recourse = RecourseOptions(costs=UserCost(per_feature={"f0": 2.5}), max_changes=2)
     facts = attrs.evolve(_text_facts_with_everything(0.5), recourse=recourse)
     facts = attrs.evolve(facts, counterfactuals=[attrs.evolve(facts.counterfactuals[0], cost=2.5)])
-    counterfactual = orjson.loads(local_text.facts_to_texts(facts, audience).counterfactual)
+    counterfactual = msgspec.json.decode(local_text.facts_to_texts(facts, audience).counterfactual)
     assert counterfactual["costs_of_the_changes"] == "each change costs what the caller gave"
     assert counterfactual["total_cost"] == pytest.approx(2.5)
     assert counterfactual["max_changes"] == 2
@@ -444,14 +444,14 @@ def test_the_counterfactual_names_the_costs_when_no_plan_exists() -> None:
         counterfactuals=[],
         recourse=RecourseOptions(costs=DataCost()),
     )
-    counterfactual = orjson.loads(local_text.facts_to_texts(facts).counterfactual)
+    counterfactual = msgspec.json.decode(local_text.facts_to_texts(facts).counterfactual)
     assert counterfactual["costs_of_the_changes"] == "each change costs its distance in the training data"
     assert "total_cost" not in counterfactual
     assert "max_changes" not in counterfactual
 
 
 def test_the_counterfactual_names_no_cost_with_equal_costs() -> None:
-    counterfactual = orjson.loads(local_text.facts_to_texts(_text_facts_with_everything(0.5)).counterfactual)
+    counterfactual = msgspec.json.decode(local_text.facts_to_texts(_text_facts_with_everything(0.5)).counterfactual)
     assert "costs_of_the_changes" not in counterfactual
 
 
@@ -461,7 +461,7 @@ def test_the_counterfactual_lists_the_other_plans_with_their_own_claim(costs: Co
     first = facts.counterfactuals[0]
     other = attrs.evolve(first, minimality=MinimalityStatus.UNPROVED, cost=3.0)
     facts = attrs.evolve(facts, counterfactuals=[first, other], recourse=RecourseOptions(costs=costs, plans=2))
-    counterfactual = orjson.loads(local_text.facts_to_texts(facts).counterfactual)
+    counterfactual = msgspec.json.decode(local_text.facts_to_texts(facts).counterfactual)
     (plan,) = counterfactual["other_plans"]
     assert plan["number_of_changes"] == 1
     assert plan["is_cheapest_without_the_changes_of_earlier_plans"] is False
@@ -469,5 +469,5 @@ def test_the_counterfactual_lists_the_other_plans_with_their_own_claim(costs: Co
 
 
 def test_the_counterfactual_lists_no_other_plan_for_one_plan() -> None:
-    counterfactual = orjson.loads(local_text.facts_to_texts(_text_facts_with_everything(0.5)).counterfactual)
+    counterfactual = msgspec.json.decode(local_text.facts_to_texts(_text_facts_with_everything(0.5)).counterfactual)
     assert "other_plans" not in counterfactual

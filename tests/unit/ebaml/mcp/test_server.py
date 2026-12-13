@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 import anyio
-import orjson
+import msgspec
 import pytest
 import skops.io
 import structlog
@@ -83,7 +83,7 @@ def binary_server(continuous_ebm: FittedClassifier) -> MCPServer:
 
 async def test_summary_of_a_binary_classifier(binary_server: MCPServer) -> None:
     is_error, text = await _call(binary_server, "get_model_summary")
-    summary = orjson.loads(text)
+    summary = msgspec.json.decode(text)
     assert not is_error
     assert summary["kind"] == "BinaryClassifier"
     assert summary["classes"] == [0, 1]
@@ -93,7 +93,7 @@ async def test_summary_of_a_binary_classifier(binary_server: MCPServer) -> None:
 
 async def test_features_are_sorted_by_importance(binary_server: MCPServer) -> None:
     _, text = await _call(binary_server, "list_features")
-    features = orjson.loads(text)["features"]
+    features = msgspec.json.decode(text)["features"]
     importances = [feature["importance"] for feature in features]
     assert importances == sorted(importances, reverse=True)
     assert {feature["name"] for feature in features} == {"a", "b", "c"}
@@ -130,8 +130,8 @@ async def test_explain_prediction_by_instance_and_by_row(
     instance = {key: (value.item() if hasattr(value, "item") else value) for key, value in instance_of(data, 0).items()}
     _, by_instance = await _call(server, "explain_prediction", {"instance": instance})
     _, by_row = await _call(server, "explain_prediction", {"row": 0})
-    assert orjson.loads(by_instance) == orjson.loads(by_row)
-    result = orjson.loads(by_row)
+    assert msgspec.json.decode(by_instance) == msgspec.json.decode(by_row)
+    result = msgspec.json.decode(by_row)
     assert set(result) == {"facts", "texts", "session"}
     assert result["session"] == {"revision": "original", "head": "original", "edit_count": 0}
     assert result["facts"]["prediction"]["decision"] in {0, 1}
@@ -152,7 +152,7 @@ async def test_explain_prediction_of_a_regressor_gives_the_facts(regression_ebm:
     server = create_server(ModelStore(ebm=regression_ebm))
     is_error, text = await _call(server, "explain_prediction", {"instance": {"a": 0.5, "c": "x"}})
     assert not is_error
-    assert orjson.loads(text)["facts"]["prediction"]["output_kind"] == "value"
+    assert msgspec.json.decode(text)["facts"]["prediction"]["output_kind"] == "value"
 
 
 async def test_explain_prediction_of_a_multiclass_classifier_gives_the_facts(
@@ -161,15 +161,19 @@ async def test_explain_prediction_of_a_multiclass_classifier_gives_the_facts(
     server = create_server(ModelStore(ebm=multiclass_ebm))
     is_error, text = await _call(server, "explain_prediction", {"instance": {"a": 2.0, "c": "x"}})
     assert not is_error
-    assert orjson.loads(text)["facts"]["prediction"]["output_kind"] == "class_probability"
+    assert msgspec.json.decode(text)["facts"]["prediction"]["output_kind"] == "class_probability"
 
 
 async def test_summary_of_a_regressor_and_a_multiclass_classifier(
     regression_ebm: ExplainableBoostingRegressor,
     multiclass_ebm: ExplainableBoostingClassifier,
 ) -> None:
-    regressor = orjson.loads((await _call(create_server(ModelStore(ebm=regression_ebm)), "get_model_summary"))[1])
-    multiclass = orjson.loads((await _call(create_server(ModelStore(ebm=multiclass_ebm)), "get_model_summary"))[1])
+    regressor = msgspec.json.decode(
+        (await _call(create_server(ModelStore(ebm=regression_ebm)), "get_model_summary"))[1],
+    )
+    multiclass = msgspec.json.decode(
+        (await _call(create_server(ModelStore(ebm=multiclass_ebm)), "get_model_summary"))[1],
+    )
     assert regressor["kind"] == "Regressor"
     assert regressor["classes"] == []
     assert multiclass["kind"] == "MulticlassClassifier"
@@ -179,7 +183,7 @@ async def test_summary_of_a_regressor_and_a_multiclass_classifier(
 
 async def test_features_and_graphs_of_a_regressor(regression_ebm: ExplainableBoostingRegressor) -> None:
     server = create_server(ModelStore(ebm=regression_ebm))
-    features = orjson.loads((await _call(server, "list_features"))[1])["features"]
+    features = msgspec.json.decode((await _call(server, "list_features"))[1])["features"]
     is_error, graph = await _call(server, "get_graph", {"feature": "a"})
     assert {feature["name"]: feature["type"] for feature in features} == {"a": "continuous", "c": "nominal"}
     assert features[0]["name"] == "a"
@@ -189,7 +193,7 @@ async def test_features_and_graphs_of_a_regressor(regression_ebm: ExplainableBoo
 
 async def test_features_and_graphs_of_a_multiclass_classifier(multiclass_ebm: ExplainableBoostingClassifier) -> None:
     server = create_server(ModelStore(ebm=multiclass_ebm))
-    features = orjson.loads((await _call(server, "list_features"))[1])["features"]
+    features = msgspec.json.decode((await _call(server, "list_features"))[1])["features"]
     is_error, graph = await _call(server, "get_graph", {"feature": "c"})
     assert {feature["name"] for feature in features} == {"a", "c"}
     assert not is_error
@@ -202,8 +206,8 @@ async def test_a_model_with_an_interaction_names_it_and_the_tools_skip_it(
     interaction_ebm: ExplainableBoostingClassifier,
 ) -> None:
     server = create_server(ModelStore(ebm=interaction_ebm))
-    summary = orjson.loads((await _call(server, "get_model_summary"))[1])
-    features = orjson.loads((await _call(server, "list_features"))[1])["features"]
+    summary = msgspec.json.decode((await _call(server, "get_model_summary"))[1])
+    features = msgspec.json.decode((await _call(server, "list_features"))[1])["features"]
     interaction_graph = await _call(server, "get_graph", {"feature": "p x q"})
     assert summary["skipped_terms"] == ["p x q"]
     assert summary["feature_count"] == 2
@@ -215,7 +219,7 @@ async def test_a_model_with_an_interaction_names_it_and_the_tools_skip_it(
 def _described_text(result: tuple[bool, str]) -> str:
     is_error, output = result
     assert not is_error
-    text: str = orjson.loads(output)["text"]
+    text: str = msgspec.json.decode(output)["text"]
     return text
 
 
@@ -305,11 +309,11 @@ async def test_explain_prediction_takes_the_recourse_arguments(binary_server: MC
     }
     is_error, text = await _call(binary_server, "explain_prediction", arguments)
     assert not is_error
-    facts = orjson.loads(text)["facts"]
+    facts = msgspec.json.decode(text)["facts"]
     assert facts["recourse"]["immutable"] == ["a"]
     assert all(change["feature"] != "a" for plan in facts["counterfactuals"] for change in plan["changes"])
     assert all(len(plan["changes"]) <= 2 for plan in facts["counterfactuals"])
-    counterfactual = orjson.loads(orjson.loads(text)["texts"]["counterfactual"])
+    counterfactual = msgspec.json.decode(msgspec.json.decode(text)["texts"]["counterfactual"])
     assert counterfactual["costs_of_the_changes"].endswith("that the user gave")
 
 
@@ -323,7 +327,7 @@ async def test_propose_difficulties_returns_the_advice_of_the_llm(
     server = create_server(ModelStore(ebm=ebm), ModelOptions(provider="ollama", model="llama3"))
     is_error, text = await _call(server, "propose_difficulties", {"instance": {"a": 0.0, "b": 0.0, "c": "x"}})
     assert not is_error
-    assert orjson.loads(text) == {
+    assert msgspec.json.decode(text) == {
         "difficulties": [],
         "difficulty": {"a": 0.5},
         "cost_strategy": "unit",
@@ -363,7 +367,7 @@ async def test_llm_tools_reach_the_llm_once_through_the_client(
         second = await session.call_tool("describe_model", {})
     texts = [result.content[0].text for result in (feature, first, second)]  # pyrefly: ignore[missing-attribute] -- the tools return text content
     assert texts[0] == "words about feature 1"
-    assert [orjson.loads(text)["text"] for text in texts[1:]] == ["words about the model, call 1"] * 2
+    assert [msgspec.json.decode(text)["text"] for text in texts[1:]] == ["words about the model, call 1"] * 2
     assert missing.is_error
     assert graph_calls == [(1, options)]
     assert model_calls == [options]
@@ -383,7 +387,7 @@ async def test_describe_model_gives_json_with_the_failed_features(
     server = create_server(ModelStore(ebm=continuous_ebm[0]), ModelOptions(provider="ollama", model="llama3"))
     is_error, output = await _call(server, "describe_model")
     assert not is_error
-    assert orjson.loads(output) == {
+    assert msgspec.json.decode(output) == {
         "text": "partial",
         "skipped_terms": ["a x b"],
         "skipped_features": [],
@@ -410,7 +414,7 @@ async def test_tool_schemas_match_the_snapshot(
         "tools": {tool.name: tool.input_schema for tool in sorted(tools, key=lambda tool: tool.name)},
         "resource_templates": [template.uri_template for template in templates],
     }
-    expected = orjson.loads(SNAPSHOT.read_bytes())
+    expected = msgspec.json.decode(SNAPSHOT.read_bytes())
     assert current == expected
 
 
@@ -606,10 +610,10 @@ async def test_the_real_command_serves_the_tools_over_stdio(saved_files: tuple[P
         *EDIT_TOOL_NAMES,
     }
     assert not any(result.is_error for result in (summary, features, graph, explanation))
-    assert orjson.loads(texts[0])["kind"] == "BinaryClassifier"
-    assert orjson.loads(texts[1])["features"][0]["name"] == "a"
+    assert msgspec.json.decode(texts[0])["kind"] == "BinaryClassifier"
+    assert msgspec.json.decode(texts[1])["features"][0]["name"] == "a"
     assert "Feature Name: a" in texts[2]
-    assert set(orjson.loads(texts[3])) == {"facts", "texts", "session"}
+    assert set(msgspec.json.decode(texts[3])) == {"facts", "texts", "session"}
 
 
 async def test_the_real_command_listens_with_streamable_http_on_the_given_port(saved_files: tuple[Path, Path]) -> None:
@@ -655,8 +659,8 @@ async def test_the_tools_name_or_reject_a_model_that_they_cover_in_part(
     # the explain tool gives an error and no partial answer
     ebm, data = partial_models[kind, case]
     server = create_server(ModelStore(ebm=ebm))
-    summary = orjson.loads((await _call(server, "get_model_summary"))[1])
-    features = orjson.loads((await _call(server, "list_features"))[1])["features"]
+    summary = msgspec.json.decode((await _call(server, "get_model_summary"))[1])
+    features = msgspec.json.decode((await _call(server, "list_features"))[1])["features"]
     names = list(ebm.feature_names_in_)
     interactions = [" x ".join(names[index] for index in term) for term in ebm.term_features_ if len(term) > 1]
     with_graph = {names[term[0]] for term in ebm.term_features_ if len(term) == 1}
@@ -671,11 +675,11 @@ async def test_the_tools_name_or_reject_a_model_that_they_cover_in_part(
 
 
 async def test_an_agent_edits_the_model_from_the_bins_to_the_history(binary_server: MCPServer) -> None:
-    bins = orjson.loads((await _call(binary_server, "list_bins", {"feature": "a"}))[1])
+    bins = msgspec.json.decode((await _call(binary_server, "list_bins", {"feature": "a"}))[1])
     assert bins["bins"][0]["number"] == 0
     assert bins["session"] == {"revision": "original", "head": "original", "edit_count": 0}
     before = await _call(binary_server, "get_graph", {"feature": "a"})
-    preview = orjson.loads((await _call(binary_server, "preview_edit", {"edit": LOW_BINS}))[1])
+    preview = msgspec.json.decode((await _call(binary_server, "preview_edit", {"edit": LOW_BINS}))[1])
     assert not preview["applied"]
     assert preview["effect_on_data"]["row_count"] == 600
     assert await _call(binary_server, "get_graph", {"feature": "a"}) == before
@@ -684,7 +688,7 @@ async def test_an_agent_edits_the_model_from_the_bins_to_the_history(binary_serv
         "apply_edit",
         {"edit": LOW_BINS, "reason": "Low values are rare", "expected_revision": "original"},
     )
-    applied = orjson.loads(applied_text)
+    applied = msgspec.json.decode(applied_text)
     head = applied["session"]["head"]
     assert not applied_error
     assert applied["applied"]
@@ -694,15 +698,15 @@ async def test_an_agent_edits_the_model_from_the_bins_to_the_history(binary_serv
     assert (await _call(binary_server, "get_graph", {"feature": "a", "revision": "original"}))[1].split("\n", 1)[1] == (
         before[1].split("\n", 1)[1]
     )
-    listing = orjson.loads((await _call(binary_server, "list_edits", {"include_replay_json": True}))[1])
+    listing = msgspec.json.decode((await _call(binary_server, "list_edits", {"include_replay_json": True}))[1])
     assert [commit["reason"] for commit in listing["commits"]] == ["Low values are rare"]
-    assert orjson.loads(listing["replay_json"])["head"] == head
-    undone = orjson.loads((await _call(binary_server, "undo_edit", {"expected_revision": head}))[1])
+    assert msgspec.json.decode(listing["replay_json"])["head"] == head
+    undone = msgspec.json.decode((await _call(binary_server, "undo_edit", {"expected_revision": head}))[1])
     assert undone["session"] == {"revision": "original", "head": "original", "edit_count": 0}
-    assert orjson.loads((await _call(binary_server, "list_edits"))[1])["undone"] == [head]
-    redone = orjson.loads((await _call(binary_server, "redo_edit"))[1])
+    assert msgspec.json.decode((await _call(binary_server, "list_edits"))[1])["undone"] == [head]
+    redone = msgspec.json.decode((await _call(binary_server, "redo_edit"))[1])
     assert redone["session"]["head"] == head
-    moved = orjson.loads((await _call(binary_server, "checkout_edit", {"revision": "original"}))[1])
+    moved = msgspec.json.decode((await _call(binary_server, "checkout_edit", {"revision": "original"}))[1])
     assert moved["action"] == "checkout"
     assert moved["session"]["edit_count"] == 0
 
@@ -710,14 +714,14 @@ async def test_an_agent_edits_the_model_from_the_bins_to_the_history(binary_serv
 async def test_an_agent_checks_a_constraint_and_applies_its_repair(binary_server: MCPServer) -> None:
     constraint = {"kind": "FixedScore", "feature": "a", "selection": {"kind": "MissingBin"}, "value": 1.0}
     error, text = await _call(binary_server, "check_constraints", {"constraints": [constraint]})
-    check = orjson.loads(text)
+    check = msgspec.json.decode(text)
     assert not error
     assert check["constraint_count"] == 1
     (violation,) = check["violations"]
     assert violation["bins"] == ["missing"]
     applied_error, _ = await _call(binary_server, "apply_edit", {"edit": violation["repair"], "reason": "Test"})
     assert not applied_error
-    after = orjson.loads((await _call(binary_server, "check_constraints", {"constraints": [constraint]}))[1])
+    after = msgspec.json.decode((await _call(binary_server, "check_constraints", {"constraints": [constraint]}))[1])
     assert after["violations"] == []
 
 
@@ -730,11 +734,11 @@ async def test_check_constraints_reports_an_unknown_kind_as_a_tool_error(binary_
 async def test_an_agent_reads_the_effect_of_an_edit_and_the_subgroups_that_it_reaches(binary_server: MCPServer) -> None:
     await _call(binary_server, "apply_edit", {"edit": LOW_BINS, "reason": "Low values are rare"})
     error, text = await _call(binary_server, "get_edit_effect", {"subgroup_feature": "c", "subgroup_value": "x"})
-    effect = orjson.loads(text)
+    effect = msgspec.json.decode(text)
     assert not error
     assert [scope["scope"] for scope in effect["effect"]["scopes"]] == ["all rows", "affected rows", "subgroup"]
     assert "no label column" in effect["note"]
-    profile = orjson.loads((await _call(binary_server, "get_affected_profile"))[1])
+    profile = msgspec.json.decode((await _call(binary_server, "get_affected_profile"))[1])
     assert profile["profile"]["edited_feature"] == "a"
     half_error, half_text = await _call(binary_server, "get_edit_effect", {"subgroup_feature": "c"})
     assert half_error
@@ -762,11 +766,11 @@ async def test_the_edit_tools_report_a_bad_call_as_a_tool_error_that_says_how_to
     assert "The features are ['a', 'b', 'c']" in unknown_feature[1]
     assert "The revisions are ['original', 'current']" in unknown_revision[1]
     assert "no edit to undo" in nothing_to_undo[1]
-    assert orjson.loads((await _call(binary_server, "list_edits"))[1])["commits"] == []
+    assert msgspec.json.decode((await _call(binary_server, "list_edits"))[1])["commits"] == []
 
 
 async def test_a_stale_expected_revision_fails_and_tells_the_agent_the_current_head(binary_server: MCPServer) -> None:
-    head = orjson.loads((await _call(binary_server, "apply_edit", {"edit": LOW_BINS, "reason": "First"}))[1])[
+    head = msgspec.json.decode((await _call(binary_server, "apply_edit", {"edit": LOW_BINS, "reason": "First"}))[1])[
         "session"
     ]["head"]
     stale_calls: tuple[tuple[str, dict[str, object]], ...] = (
@@ -779,7 +783,7 @@ async def test_a_stale_expected_revision_fails_and_tells_the_agent_the_current_h
         is_error, text = await _call(binary_server, name, arguments)
         assert is_error
         assert f"The head of the session is {head!r}, and the call expected 'original'" in text
-    assert orjson.loads((await _call(binary_server, "list_edits"))[1])["session"]["edit_count"] == 1
+    assert msgspec.json.decode((await _call(binary_server, "list_edits"))[1])["session"]["edit_count"] == 1
 
 
 async def test_two_clients_that_edit_at_once_lose_no_edit(binary_server: MCPServer) -> None:
@@ -795,7 +799,7 @@ async def test_two_clients_that_edit_at_once_lose_no_edit(binary_server: MCPServ
     async with anyio.create_task_group() as group:
         group.start_soon(edit_five_times, 1)
         group.start_soon(edit_five_times, 2)
-    listing = orjson.loads((await _call(binary_server, "list_edits"))[1])
+    listing = msgspec.json.decode((await _call(binary_server, "list_edits"))[1])
     reasons = {commit["reason"] for commit in listing["commits"]}
     assert listing["session"]["edit_count"] == 10
     assert reasons == {f"client {number}, step {step}" for number in (1, 2) for step in range(5)}
@@ -830,19 +834,19 @@ async def test_every_read_tool_and_the_explain_tool_use_the_edited_copy_after_an
     server = create_server(ModelStore(ebm=ebm, data=as_frame(data)))
     zero_a = {"kind": "SetScores", "feature": "a", "selection": {"kind": "WholeGraph"}, "value": 0.0}
     explain: dict[str, object] = {"row": 0}
-    before_explain = orjson.loads((await _call(server, "explain_prediction", explain))[1])
-    before_features = orjson.loads((await _call(server, "list_features"))[1])
+    before_explain = msgspec.json.decode((await _call(server, "explain_prediction", explain))[1])
+    before_features = msgspec.json.decode((await _call(server, "list_features"))[1])
     await _call(server, "apply_edit", {"edit": zero_a, "reason": "The model must not use a"})
-    after_explain = orjson.loads((await _call(server, "explain_prediction", explain))[1])
-    after_features = orjson.loads((await _call(server, "list_features"))[1])
-    original_features = orjson.loads((await _call(server, "list_features", {"revision": "original"}))[1])
+    after_explain = msgspec.json.decode((await _call(server, "explain_prediction", explain))[1])
+    after_features = msgspec.json.decode((await _call(server, "list_features"))[1])
+    original_features = msgspec.json.decode((await _call(server, "list_features", {"revision": "original"}))[1])
     assert after_explain["facts"] != before_explain["facts"]
     assert after_features["features"][0]["name"] != "a"
     assert before_features["features"][0]["name"] == "a"
     assert original_features["features"] == before_features["features"]
     assert after_features["session"]["edit_count"] == 1
-    assert orjson.loads((await _call(server, "get_model_summary"))[1])["session"]["edit_count"] == 1
-    earlier = orjson.loads((await _call(server, "explain_prediction", {**explain, "revision": "original"}))[1])
+    assert msgspec.json.decode((await _call(server, "get_model_summary"))[1])["session"]["edit_count"] == 1
+    earlier = msgspec.json.decode((await _call(server, "explain_prediction", {**explain, "revision": "original"}))[1])
     assert earlier["facts"] == before_explain["facts"]
 
 
@@ -878,21 +882,21 @@ async def test_a_session_of_edits_and_saves_leaves_the_model_file_as_it_was_and_
     assert output.is_dir()
     for reason in ("Low values are rare", "The effect of a is capped"):
         assert not (await _call(server, "apply_edit", {"edit": LOW_BINS, "reason": reason}))[0]
-    saved = orjson.loads((await _call(server, "save_model", {"message": "Cap a"}))[1])
+    saved = msgspec.json.decode((await _call(server, "save_model", {"message": "Cap a"}))[1])
     assert model.read_bytes() == before
     history = output / saved["history_file"]
     assert history.exists()
     started.clear()
     main(["--model", str(model), "--output-dir", str(output), "--edits", str(history)])
     (continued,) = started
-    listing = orjson.loads((await _call(continued, "list_edits"))[1])
+    listing = msgspec.json.decode((await _call(continued, "list_edits"))[1])
     assert [commit["reason"] for commit in listing["commits"]] == [
         "Low values are rare",
         "The effect of a is capped",
         "Cap a",
     ]
     assert listing["session"]["edit_count"] == 2
-    more = orjson.loads((await _call(continued, "apply_edit", {"edit": LOW_BINS, "reason": "A third edit"}))[1])
+    more = msgspec.json.decode((await _call(continued, "apply_edit", {"edit": LOW_BINS, "reason": "A third edit"}))[1])
     assert more["session"]["edit_count"] == 3
     assert model.read_bytes() == before
 
@@ -910,7 +914,7 @@ def test_a_history_of_another_model_stops_the_server_at_start(
     main(["--model", str(model), "--output-dir", str(tmp_path / "out")])
     session = started[0]
     asyncio.run(_call(session, "apply_edit", {"edit": LOW_BINS, "reason": "Low values are rare"}))
-    saved = orjson.loads(asyncio.run(_call(session, "save_model", {"message": "Cap a"}))[1])
+    saved = msgspec.json.decode(asyncio.run(_call(session, "save_model", {"message": "Cap a"}))[1])
     history = tmp_path / "out" / saved["history_file"]
     with pytest.raises(HistoryError, match="not the model that the history started from"):
         main(["--model", str(other), "--edits", str(history)])

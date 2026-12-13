@@ -6,7 +6,7 @@ import tomllib
 from pathlib import Path
 from types import ModuleType
 
-import orjson
+import msgspec
 import pytest
 from benchmark.run import KINDS
 from benchmark.run import main as benchmark_main
@@ -109,7 +109,7 @@ def test_the_performance_benchmark_runs_by_path_and_writes_the_summary_of_its_wo
         cwd=tmp_path,
     )
     assert result.returncode == 0, result.stdout + result.stderr
-    summary = orjson.loads(output.read_bytes())
+    summary = msgspec.json.decode(output.read_bytes())
     (timing,) = summary["workloads"]
     assert timing["name"] == "local.facts.diabetes"
     assert timing["median_seconds"] > 0

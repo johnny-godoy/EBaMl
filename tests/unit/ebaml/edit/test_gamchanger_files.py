@@ -10,8 +10,8 @@ from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 
+import msgspec
 import numpy as np
-import orjson
 import pytest
 
 from ebaml.core.custom_types import JSONValue
@@ -134,7 +134,7 @@ def _document(ebm: ExplainableBoostingClassifier, *entries: Document) -> Documen
 
 def _write(tmp_path: Path, document: Document) -> Path:
     path = tmp_path / "edit.gamchanger"
-    path.write_bytes(orjson.dumps(document))
+    path.write_bytes(msgspec.json.encode(document))
     return path
 
 

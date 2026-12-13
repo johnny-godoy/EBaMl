@@ -1,6 +1,6 @@
 """Tests for the records of the edits and the selections."""
 
-import orjson
+import msgspec
 import pytest
 
 from ebaml.core.custom_types import JSONValue
@@ -82,8 +82,8 @@ def test_every_constraint_class_is_in_the_registry() -> None:
 
 @pytest.mark.parametrize("constraint", CONSTRAINT_EXAMPLES, ids=lambda constraint: type(constraint).__name__)
 def test_a_constraint_survives_a_round_trip_through_json_text(constraint: Constraint) -> None:
-    text = orjson.dumps(to_record(constraint))
-    assert constraint_from_record(orjson.loads(text)) == constraint
+    text = msgspec.json.encode(to_record(constraint))
+    assert constraint_from_record(msgspec.json.decode(text)) == constraint
 
 
 def test_a_constraint_record_holds_its_selection_as_a_record_and_an_unknown_name_fails() -> None:
@@ -101,8 +101,8 @@ def test_a_constraint_record_holds_its_selection_as_a_record_and_an_unknown_name
 
 @pytest.mark.parametrize("edit", EXAMPLES, ids=lambda edit: type(edit).__name__)
 def test_an_edit_survives_a_round_trip_through_json_text(edit: Edit) -> None:
-    text = orjson.dumps(to_record(edit))
-    assert edit_from_record(orjson.loads(text)) == edit
+    text = msgspec.json.encode(to_record(edit))
+    assert edit_from_record(msgspec.json.decode(text)) == edit
 
 
 def test_a_record_names_the_class_and_holds_a_selection_as_a_record() -> None:

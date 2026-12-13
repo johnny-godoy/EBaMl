@@ -15,7 +15,7 @@ from contextlib import contextmanager
 from typing import cast, override
 
 import attrs
-import orjson
+import msgspec
 import pytest
 
 from ebaml import DescribeEBMRequest, ModelOptions
@@ -132,7 +132,9 @@ class Reply:
 
         """
         if self.status != 200:
-            return orjson.dumps({"error": {"message": self.error_message, "type": "fake_error", "code": self.status}})
+            return msgspec.json.encode({
+                "error": {"message": self.error_message, "type": "fake_error", "code": self.status},
+            })
         body: dict[str, object] = {
             "id": "fake-completion",
             "object": "chat.completion",
@@ -153,7 +155,7 @@ class Reply:
                 "completion_tokens": output_tokens,
                 "total_tokens": input_tokens + output_tokens,
             }
-        return orjson.dumps({**body, **self.extra_fields})
+        return msgspec.json.encode({**body, **self.extra_fields})
 
 
 Handler = Callable[[RecordedRequest], Reply]
@@ -198,7 +200,7 @@ class FakeLLM:
 def _handler_class(state: FakeLLM) -> type[http.server.BaseHTTPRequestHandler]:
     class ChatHandler(http.server.BaseHTTPRequestHandler):
         def do_POST(self) -> None:
-            body = orjson.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            body = msgspec.json.decode(self.rfile.read(int(self.headers["Content-Length"])))
             request = RecordedRequest(
                 path=self.path,
                 headers={name.lower(): value for name, value in self.headers.items()},
