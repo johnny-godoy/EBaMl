@@ -63,7 +63,8 @@ theorem prefix_sums_loop_spec (values : Slice Float) (order : Slice Usize) (sums
       rw [hvalue]; exact getElem!_pos (↑values : List Float) index.val _
     simp only [sumsFrom, hdrop, List.foldl_cons, sumStep, hvalue', hlargest1] at hresult ⊢
     simpa [hsums1] using hresult
-  · have hdone : (order.val.map (·.val)).drop position.val = [] := by simp; scalar_tac
+  · have hdone : (order.val.map (·.val)).drop position.val = [] := by
+      simp only [List.drop_eq_nil_iff, List.length_map]; scalar_tac
     simp [sumsFrom, hdone]
 termination_by order.length - position.val
 decreasing_by all_goals scalar_tac

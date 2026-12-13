@@ -59,7 +59,8 @@ variable (input : Inputs)
 
 /-- The gain table of the inputs at `Rounded`. -/
 abbrev table : Table RoundedRun.Rounded :=
-  gainTable RoundedRun.zero input.scores input.deviations input.allowed input.starts input.instanceBins input.featureCount
+  gainTable RoundedRun.zero input.scores input.deviations input.allowed input.starts input.instanceBins
+      input.featureCount
     input.sign input.z input.offset
 
 /-- The largest size of a value of the gain table at `Rounded`. -/

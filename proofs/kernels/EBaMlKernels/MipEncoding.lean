@@ -13,7 +13,8 @@ Kernel K11 computes the numbers of the linear model of a covering problem, and r
 4. `picked`: the positions of the values of a solution that are not at most `threshold`.
 
 The definitions are generic over the number type. Their instances at `Float` are the Rust functions
-`scaled_coefficient`, `scaled_rows`, `scaled_needs` and `picked` of `rust/kernels`, and `EBaMlProofs.Kernels.MipEncoding`
+`scaled_coefficient`, `scaled_rows`, `scaled_needs` and `picked` of `rust/kernels`, and
+`EBaMlProofs.Kernels.MipEncoding`
 says that the Aeneas translation computes them.
 -/
 

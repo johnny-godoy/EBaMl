@@ -123,7 +123,7 @@ structure Proper : Prop where
       instanceOf input.starts input.instanceBins feature < input.starts[feature + 1]!
 
 /-- The inputs of the search are valid: they are proper, and the run does not overflow. -/
-structure Valid extends Proper input : Prop where
+structure Valid : Prop extends Proper input where
   largest : input.largest.val ≤ 2 ^ 1000
 
 /-- The size `bound` covers the largest size of the values of the features, the size of the signed offset and the
@@ -227,7 +227,8 @@ theorem values_length : input.features.values.length = input.featureCount := by
 
 /-- The search for the lowest bin of the feature `feature` chooses an allowed bin of the feature, whose score is within
 two units of the exact lowest score and of the exact robust score of the bin. -/
-theorem lowest_facts (hproper : input.Proper) (hcovers : input.Covers bound) {lowestScore : Nat → ℝ} (hlowest : input.ExactLowest lowestScore)
+theorem lowest_facts (hproper : input.Proper) (hcovers : input.Covers bound) {lowestScore : Nat → ℝ}
+    (hlowest : input.ExactLowest lowestScore)
     {feature : Nat} (hfeature : feature < input.featureCount) :
     let chosen := (input.lowest feature).bin
     input.starts[feature]! ≤ chosen ∧ chosen < input.starts[feature + 1]! ∧ input.allowed[chosen]! = true ∧

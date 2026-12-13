@@ -162,19 +162,25 @@ theorem ofPlan_toPlan {x : Point ι α} (h1 : ∀ i, (picks x i).card ≤ 1) : o
   · push Not at h
     simp [ofPlan, toPlan, h]
 
+omit [∀ i, DecidableEq (α i)] in
 /-- Theorem 1, the points: the plan of a feasible point is valid. -/
 theorem toPlan_valid {L : Limits ι α} {x : Point ι α} (hx : P.Feasible L x) : P.Valid L (toPlan x) := by
+  classical
   rw [← ofPlan_feasible_iff, ofPlan_toPlan hx.1]
   exact hx
 
+omit [∀ i, DecidableEq (α i)] in
 /-- Theorem 1, the points: the cost of the plan of a feasible point is its objective. -/
 theorem objective_toPlan {L : Limits ι α} {x : Point ι α} (hx : P.Feasible L x) :
     P.cost' (toPlan x) = P.objective x := by
+  classical
   rw [← objective_ofPlan, ofPlan_toPlan hx.1]
 
+omit [∀ i, DecidableEq (α i)] in
 /-- Corollary 1: an optimum of the integer program is a cheapest plan. -/
 theorem cheapest_of_optimum {L : Limits ι α} {x : Point ι α} (hx : P.Feasible L x)
     (hopt : ∀ y, P.Feasible L y → P.objective x ≤ P.objective y) : P.Cheapest L (toPlan x) := by
+  classical
   refine ⟨P.toPlan_valid hx, fun q hq => ?_⟩
   rw [P.objective_toPlan hx, ← objective_ofPlan]
   exact hopt _ ((ofPlan_feasible_iff P L q).2 hq)

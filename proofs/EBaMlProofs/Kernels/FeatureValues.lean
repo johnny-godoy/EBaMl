@@ -216,8 +216,10 @@ theorem feature_values_loop_spec (scores deviations : Slice Float) (allowed : Sl
       step as ⟨values1, hvalues1⟩
       step as ⟨bins1, hbins1⟩
       refine WP.spec_mono (feature_values_loop_spec scores deviations allowed starts instance_bins feature_count sign
-        z false values1 bins1 _ largest1 next hbounds (by scalar_tac) (by simp [hvalues1]; scalar_tac)
-        (by simp [hbins1]; scalar_tac)) ?_
+        z false values1 bins1 _ largest1 next hbounds (by scalar_tac) (by simp only [alloc.vec.Vec.length, hvalues1,
+            float_mul_eq, float_sub_eq, List.length_append, List.length_cons, List.length_nil, zero_add]; scalar_tac)
+        (by simp only [alloc.vec.Vec.length, hbins1, List.length_append, List.length_cons, List.length_nil,
+            zero_add]; scalar_tac)) ?_
       intro result hresult
       have hstep : featureStep zero sign z false scores.val deviations.val allowed.val
           (starts.val.map fun value : Usize => value.val) (instance_bins.val.map fun value : Usize => value.val)
@@ -239,8 +241,10 @@ theorem feature_values_loop_spec (scores deviations : Slice Float) (allowed : Sl
       step as ⟨values1, hvalues1⟩
       step as ⟨bins1, hbins1⟩
       refine WP.spec_mono (feature_values_loop_spec scores deviations allowed starts instance_bins feature_count sign
-        z true values1 bins1 _ largest1 next hbounds (by scalar_tac) (by simp [hvalues1]; scalar_tac)
-        (by simp [hbins1]; scalar_tac)) ?_
+        z true values1 bins1 _ largest1 next hbounds (by scalar_tac) (by simp only [alloc.vec.Vec.length, hvalues1,
+            float_sub_eq, List.length_append, List.length_cons, List.length_nil, zero_add]; scalar_tac)
+        (by simp only [alloc.vec.Vec.length, hbins1, List.length_append, List.length_cons, List.length_nil,
+            zero_add]; scalar_tac)) ?_
       intro result hresult
       have hstep : featureStep zero sign z true scores.val deviations.val allowed.val
           (starts.val.map fun value : Usize => value.val) (instance_bins.val.map fun value : Usize => value.val)
@@ -260,7 +264,8 @@ decreasing_by all_goals scalar_tac
 /-- The number of values is the number of features. -/
 theorem featureValues_length (sign z : Float) (towardsOutcome : Bool) (scores deviations : List Float)
     (allowed : List Bool) (starts instanceBins : List Nat) (featureCount : Nat) :
-    (featureValues zero sign z towardsOutcome scores deviations allowed starts instanceBins featureCount).values.length =
+    (featureValues zero sign z towardsOutcome scores deviations allowed starts instanceBins featureCount).values.length
+        =
       featureCount := by
   unfold featureValues
   suffices hfold : ∀ (features : List Nat) (state : Values Float),

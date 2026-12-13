@@ -68,7 +68,8 @@ theorem row_close {ι : Type} (choices : Finset ι) (coefficient exact picked : 
 
 /-- The real value of a coefficient of the Rust code: the quotient rounded once, or zero below `noise`. -/
 def coefficientValue (gain scale noise : ℝ) : ℝ :=
-  if noise ≤ |LocalExplanations.RoundedRun.round (gain / scale)| then LocalExplanations.RoundedRun.round (gain / scale) else 0
+  if noise ≤ |LocalExplanations.RoundedRun.round (gain / scale)| then LocalExplanations.RoundedRun.round
+      (gain / scale) else 0
 
 /-- The hypotheses of the division of a gain by its scale: a scale that is not zero, and a quotient that is zero or at
 least the smallest subnormal number, and at most `2 ^ 1000` in size. -/
@@ -80,7 +81,8 @@ structure QuotientFits (gain scale : ℝ) : Prop where
 theorem agrees_quotient {gainFloat scaleFloat : Float} {gain scale : ℝ} (hgain : floatValue gainFloat = some gain)
     (hscale : floatValue scaleFloat = some scale) (hfits : QuotientFits gain scale) :
     Agrees (gainFloat / scaleFloat) (mk (LocalExplanations.RoundedRun.round (gain / scale))) :=
-  div_value hgain hscale hfits.scale_ne hfits.small (abs_lt_overflow_of_le (hfits.large.trans (pow_le_pow_right₀ (by norm_num) (by norm_num))))
+  div_value hgain hscale hfits.scale_ne hfits.small (abs_lt_overflow_of_le (hfits.large.trans (pow_le_pow_right₀
+      (by norm_num) (by norm_num))))
 
 /-- A coefficient of the Rust code has the value `coefficientValue`. -/
 theorem coefficient_value {gainFloat scaleFloat noiseFloat : Float} {gain scale noise : ℝ}
@@ -116,7 +118,8 @@ theorem coefficient_error (gain scale noise : ℝ) (hnoise : 0 ≤ noise) :
   split_ifs with hkeep
   · linarith
   · have hdrop : |LocalExplanations.RoundedRun.round (gain / scale)| < noise := lt_of_not_ge hkeep
-    have htriangle : |gain / scale| ≤ |LocalExplanations.RoundedRun.round (gain / scale)| + |LocalExplanations.RoundedRun.round (gain / scale) - gain / scale| := by
+    have htriangle : |gain / scale| ≤ |LocalExplanations.RoundedRun.round
+        (gain / scale)| + |LocalExplanations.RoundedRun.round (gain / scale) - gain / scale| := by
       have := abs_sub_abs_le_abs_sub (gain / scale) (LocalExplanations.RoundedRun.round (gain / scale))
       rw [abs_sub_comm (gain / scale)] at this
       linarith
@@ -161,10 +164,12 @@ theorem rust_scaled_needs_value (worst scales : Slice Float) (epsilon : Float) (
     (hepsilon : floatValue epsilon = some epsilonValue)
     (hfits : ∀ margin < worst.length, QuotientFits worstValues[margin]! scaleValues[margin]!)
     (hover : ∀ margin < worst.length,
-      |epsilonValue - LocalExplanations.RoundedRun.round (worstValues[margin]! / scaleValues[margin]!)| < binary64.overflowThreshold) :
+      |epsilonValue - LocalExplanations.RoundedRun.round
+          (worstValues[margin]! / scaleValues[margin]!)| < binary64.overflowThreshold) :
     scaled_needs worst scales epsilon ⦃ result => result.val.length = worst.length ∧
       ∀ margin < worst.length, floatValue result.val[margin]! =
-        some (LocalExplanations.RoundedRun.round (epsilonValue - LocalExplanations.RoundedRun.round (worstValues[margin]! / scaleValues[margin]!))) ⦄ := by
+        some (LocalExplanations.RoundedRun.round (epsilonValue - LocalExplanations.RoundedRun.round
+            (worstValues[margin]! / scaleValues[margin]!))) ⦄ := by
   apply WP.spec_mono (scaled_needs_spec worst scales epsilon hscales)
   intro result hresult
   refine ⟨by simp [hresult, scaledNeeds], fun margin hmargin => ?_⟩

@@ -72,6 +72,7 @@ theorem rivalMargin_cover (I : SetCover ι κ) (w : κ) (p : Plan ι (TargetAlt 
   simp [coverMulticlass]
   ring
 
+omit [DecidableEq ι] in
 /-- Theorem 8 (a). A plan of the counterfactual of the target class is valid iff the sets of its changed
 features cover every element, whatever the positive costs. -/
 theorem target_valid_iff_cover (I : SetCover ι κ) (w : κ)
@@ -79,6 +80,7 @@ theorem target_valid_iff_cover (I : SetCover ι κ) (w : κ)
     (p : Plan ι (TargetAlt (coverMulticlass I w) allBins)) :
     (targetProblem (coverMulticlass I w) allBins none cost hcost).Valid ⟨none, fun _ _ => False⟩ p ↔
       I.IsCover (Problem.changed p) := by
+  classical
   rw [valid_targetProblem_iff]
   constructor
   · intro h k
@@ -102,11 +104,13 @@ theorem changed_coverPlan (I : SetCover ι κ) (w : κ) (S : Finset ι) :
   ext i
   by_cases hi : i ∈ S <;> simp [Problem.changed, coverPlan, hi]
 
+omit [DecidableEq ι] in
 /-- The sets of changes of the valid plans are the covers, as one property of sets. -/
 theorem target_changed_eq_cover (I : SetCover ι κ) (w : κ)
     (cost : ∀ i, TargetAlt (coverMulticlass I w) allBins i → ℝ) (hcost : ∀ i a, 0 < cost i a) :
     (fun S => ∃ p, (targetProblem (coverMulticlass I w) allBins none cost hcost).Valid ⟨none, fun _ _ => False⟩ p ∧
       Problem.changed p = S) = I.IsCover := by
+  classical
   funext S
   apply propext
   constructor
@@ -117,6 +121,7 @@ theorem target_changed_eq_cover (I : SetCover ι κ) (w : κ)
     rw [target_valid_iff_cover, changed_coverPlan]
     exact h
 
+omit [DecidableEq ι] in
 /-- Theorem 8 (b), the optimum: the fewest changes of the target class equal the size of a smallest cover. -/
 theorem target_isOptimum_iff (I : SetCover ι κ) (w : κ)
     (cost : ∀ i, TargetAlt (coverMulticlass I w) allBins i → ℝ) (hcost : ∀ i a, 0 < cost i a) (opt : ℕ) :
@@ -124,6 +129,7 @@ theorem target_isOptimum_iff (I : SetCover ι κ) (w : κ)
       ⟨none, fun _ _ => False⟩ p ∧ Problem.changed p = S) opt ↔ IsOptimum I.IsCover opt := by
   rw [target_changed_eq_cover]
 
+omit [DecidableEq ι] in
 /-- Theorem 8 (b), the approximate sets: a `ρ`-approximate set of changes is a `ρ`-approximate cover. -/
 theorem target_isApprox_iff (I : SetCover ι κ) (w : κ)
     (cost : ∀ i, TargetAlt (coverMulticlass I w) allBins i → ℝ) (hcost : ∀ i a, 0 < cost i a) (ρ : ℝ) (opt : ℕ)

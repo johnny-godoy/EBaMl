@@ -87,7 +87,8 @@ theorem exclude_bins_loop_spec (reachable : Slice Bool) (used : Slice Usize) (ke
       step as ⟨pushed, hpushed⟩
       step as ⟨next_bin, hnext_bin⟩
       step as ⟨result, hresult⟩
-      · simp [hpushed]
+      · simp only [hpushed, Bool.not_eq_true, Bool.decide_eq_false, List.length_append, List.length_cons,
+          List.length_nil, zero_add, Order.add_one_le_iff]
         scalar_tac
       rw [hresult, hpushed, hnext_bin]
       simp only [binsFrom, hcount_rest, List.range'_succ, List.map_cons, List.append_assoc,
@@ -98,7 +99,7 @@ theorem exclude_bins_loop_spec (reachable : Slice Bool) (used : Slice Usize) (ke
       step as ⟨pushed, hpushed⟩
       step as ⟨next_bin, hnext_bin⟩
       step as ⟨result, hresult⟩
-      · simp [hpushed]
+      · simp only [hpushed, List.length_append, List.length_cons, List.length_nil, zero_add, Order.add_one_le_iff]
         scalar_tac
       rw [hresult, hpushed, hnext_bin]
       simp only [binsFrom, hcount_rest, List.range'_succ, List.map_cons, List.append_assoc,

@@ -81,7 +81,7 @@ theorem copy_picks_loop_spec (choices : Slice Usize) (copy : alloc.vec.Vec Usize
     step as ⟨pushed, hpushed⟩
     step as ⟨next_position, hnext_position⟩
     step as ⟨result, hresult⟩
-    · simp [hpushed, hlength]
+    · simp only [hpushed, List.length_append, hlength, List.length_cons, List.length_nil, zero_add]
       scalar_tac
     have hposition : position.val < choices.val.length := by scalar_tac
     rw [hresult, hpushed, hnext_position, List.drop_eq_getElem_cons hposition, hchoice]
@@ -120,7 +120,7 @@ theorem without_pick_loop_spec (choices : Slice Usize) (pick : Usize) (kept : al
       step as ⟨pushed, hpushed⟩
       step as ⟨next_position, hnext_position⟩
       step as ⟨result, hresult⟩
-      · simp [hpushed]
+      · simp only [hpushed, List.length_append, List.length_cons, List.length_nil, zero_add, Order.add_one_le_iff]
         scalar_tac
       rw [hresult, hpushed, hnext_position, hdrop, List.filter_cons]
       simp [hother]

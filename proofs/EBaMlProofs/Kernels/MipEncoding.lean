@@ -70,7 +70,7 @@ theorem scaled_rows_loop_spec (gains scales : Slice Float) (noise : Float) (marg
     step as ⟨pushed, hpushed⟩
     step as ⟨next_index, hnext_index⟩
     step as ⟨result, hresult⟩
-    · simp [hpushed]
+    · simp only [hpushed, List.length_append, List.length_cons, List.length_nil, zero_add, Order.add_one_le_iff]
       scalar_tac
     rw [hresult, hpushed, hnext_index]
     simp only [rowsFrom, hcount_rest, List.range'_succ, List.map_cons, List.append_assoc,
@@ -121,7 +121,8 @@ theorem scaled_needs_loop_spec (worst scales : Slice Float) (epsilon : Float) (n
     step as ⟨pushed, hpushed⟩
     step as ⟨next_margin, hnext_margin⟩
     step as ⟨result, hresult⟩
-    · simp [hpushed]
+    · simp only [hpushed, FeatureValues.float_sub_eq, List.length_append, List.length_cons, List.length_nil, zero_add,
+        Order.add_one_le_iff]
       scalar_tac
     rw [hresult, hpushed, hnext_margin]
     simp only [needsFrom, hcount_rest, List.range'_succ, List.map_cons, List.append_assoc,
@@ -166,16 +167,16 @@ theorem picked_loop_spec (values : Slice Float) (threshold : Float) (picks : all
       step as ⟨result, hresult, hresult_length⟩
       refine ⟨?_, hresult_length⟩
       rw [hresult, hnext_index, hcount_rest, List.range'_succ, List.filter_cons]
-      simp_all [List.getElem?_eq_getElem hlt]
+      simp_all
     · rename_i hle
       step as ⟨pushed, hpushed⟩
       step as ⟨next_index, hnext_index⟩
       step as ⟨result, hresult, hresult_length⟩
-      · simp [hpushed]
+      · simp only [hpushed, List.length_append, List.length_cons, List.length_nil, zero_add, Order.add_one_le_iff]
         scalar_tac
       refine ⟨?_, hresult_length⟩
       rw [hresult, hpushed, hnext_index, hcount_rest, List.range'_succ, List.filter_cons]
-      simp_all [List.getElem?_eq_getElem hlt]
+      simp_all
   · have hempty : values.length - index.val = 0 := by scalar_tac
     simp only [hempty, List.range'_zero, List.filter_nil, List.append_nil, WP.spec_ok, true_and]
     scalar_tac

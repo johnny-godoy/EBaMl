@@ -57,7 +57,8 @@ theorem margin_view_loop_spec (winner_scores rival_scores winner_deviations riva
     margin_view_loop winner_scores rival_scores winner_deviations rival_deviations bin_count scores deviations bin
       ⦃ result =>
         result.1.val = scores.val ++ differencesFrom winner_scores.val rival_scores.val bin.val bin_count.val ∧
-        result.2.val = deviations.val ++ sumsFrom winner_deviations.val rival_deviations.val bin.val bin_count.val ⦄ := by
+        result.2.val = deviations.val ++ sumsFrom winner_deviations.val rival_deviations.val bin.val bin_count.val ⦄ :=
+            by
   unfold margin_view_loop
   split
   · step as ⟨winner_score, hwinner_score⟩
@@ -68,9 +69,11 @@ theorem margin_view_loop_spec (winner_scores rival_scores winner_deviations riva
     step as ⟨pushed_deviations, hpushed_deviations⟩
     step as ⟨next_bin, hnext_bin⟩
     step as ⟨result, hresult_scores, hresult_deviations⟩
-    · simp [hpushed_scores]
+    · simp only [alloc.vec.Vec.length, hpushed_scores, float_sub_eq, List.length_append, List.length_cons,
+        List.length_nil, zero_add]
       scalar_tac
-    · simp [hpushed_deviations]
+    · simp only [alloc.vec.Vec.length, hpushed_deviations, float_add_eq, List.length_append, List.length_cons,
+        List.length_nil, zero_add]
       scalar_tac
     · have hcount : bin_count.val - bin.val = (bin_count.val - (bin.val + 1)) + 1 := by scalar_tac
       have hwinner_score_get : (↑winner_scores : List Float)[bin.val]! = winner_score :=

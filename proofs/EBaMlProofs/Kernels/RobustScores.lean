@@ -43,7 +43,8 @@ theorem robust_scores_loop_spec (scores deviations : Slice Float) (bin_count : U
     (hscores : bin_count.val ≤ scores.length) (hdeviations : bin_count.val ≤ deviations.length)
     (hbin : bin.val ≤ bin_count.val) (hrobust : robust.length = bin.val) :
     robust_scores_loop scores deviations bin_count sign z towards_outcome robust bin ⦃ result =>
-      result.val = robust.val ++ scoresFrom sign z towards_outcome scores.val deviations.val bin.val bin_count.val ⦄ := by
+      result.val = robust.val ++ scoresFrom sign z towards_outcome scores.val deviations.val bin.val bin_count.val ⦄ :=
+          by
   unfold robust_scores_loop
   split
   · step as ⟨score, hscore⟩
@@ -52,7 +53,7 @@ theorem robust_scores_loop_spec (scores deviations : Slice Float) (bin_count : U
     step as ⟨pushed, hpushed⟩
     step as ⟨next_bin, hnext_bin⟩
     step as ⟨result, hresult⟩
-    · simp [hpushed]
+    · simp only [alloc.vec.Vec.length, hpushed, List.length_append, List.length_cons, List.length_nil, zero_add]
       scalar_tac
     · rw [hresult, hpushed, hnext_bin]
       have hcount : bin_count.val - bin.val = (bin_count.val - (bin.val + 1)) + 1 := by scalar_tac
@@ -86,7 +87,8 @@ theorem robust_scores_spec (scores deviations : Slice Float) (bin_count : Usize)
 /-- When both lists have `binCount` values, the robust scores from the first bin are `robustScores` of the lists. -/
 theorem scoresFrom_eq (sign z : Float) (towardsOutcome : Bool) (scores deviations : List Float) (binCount : Nat)
     (hscores : scores.length = binCount) (hdeviations : deviations.length = binCount) :
-    scoresFrom sign z towardsOutcome scores deviations 0 binCount = robustScores sign z towardsOutcome scores deviations := by
+    scoresFrom sign z towardsOutcome scores deviations 0 binCount = robustScores sign z towardsOutcome scores deviations
+        := by
   apply List.ext_getElem
   · simp [scoresFrom, robustScores, hscores, hdeviations]
   · intro index hleft hright

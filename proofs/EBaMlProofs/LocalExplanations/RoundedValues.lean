@@ -41,9 +41,11 @@ theorem sum_error (terms : List Rounded) (start : Rounded) {largest : ℝ}
       simpa [partialAt] using hbound (count + 1) (by simp; omega) (by omega)
     simp only [val_add] at hrest hround
     have := abs_sub_le ((rest.foldl (· + ·) (start + term)).val)
-      (RoundedRun.round (start.val + term.val) + (rest.map Rounded.val).sum) (start.val + (term.val + (rest.map Rounded.val).sum))
+      (RoundedRun.round (start.val + term.val) + (rest.map Rounded.val).sum) (start.val + (term.val +
+          (rest.map Rounded.val).sum))
     have hsplit : |RoundedRun.round (start.val + term.val) + (rest.map Rounded.val).sum -
-        (start.val + (term.val + (rest.map Rounded.val).sum))| = |RoundedRun.round (start.val + term.val) - (start.val + term.val)|
+        (start.val + (term.val + (rest.map Rounded.val).sum))| = |RoundedRun.round (start.val + term.val) -
+            (start.val + term.val)|
       := by ring_nf
     linarith
 
@@ -53,7 +55,7 @@ theorem nonneg_le_widen (largest : Rounded) {value : Rounded} (hvalue : 0 ≤ va
     value.val ≤ (widen zero largest value).val := by
   have hmagnitude : (magnitude zero value).val = value.val := by
     unfold magnitude
-    rw [if_pos (show zero ≤ value by simpa using hvalue)]
+    rw [ite_eq_left (show zero ≤ value by simpa using hvalue)]
   rw [← hmagnitude]
   exact magnitude_le_widen _ _
 
@@ -71,7 +73,8 @@ abbrev instanceOf (feature : Nat) : Nat := starts[feature]! + instanceBins[featu
 instance. -/
 abbrev anchorOf (feature : Nat) : Rounded :=
   if towardsOutcome then
-    robustScore sign z true scores[instanceOf starts instanceBins feature]! deviations[instanceOf starts instanceBins feature]!
+    robustScore sign z true scores[instanceOf starts instanceBins feature]! deviations[instanceOf starts instanceBins
+        feature]!
   else sign * scores[instanceOf starts instanceBins feature]!
 
 /-- The value of the feature `feature`. -/
@@ -91,7 +94,8 @@ abbrev valuesStep : Values Rounded → Nat → Values Rounded :=
 theorem valuesStep_eq (state : Values Rounded) (feature : Nat) :
     valuesStep sign z towardsOutcome scores deviations allowed starts instanceBins state feature =
       ⟨state.values ++ [valueOf sign z towardsOutcome scores deviations allowed starts instanceBins feature],
-        state.bins ++ [(lowestOf sign z towardsOutcome scores deviations allowed starts feature).bin - starts[feature]!],
+        state.bins ++ [(lowestOf sign z towardsOutcome scores deviations allowed starts feature).bin -
+            starts[feature]!],
         state.total + summandOf sign z towardsOutcome scores deviations allowed starts instanceBins feature,
         widen zero (widen zero (widen zero (widen zero state.largest
           (lowestOf sign z towardsOutcome scores deviations allowed starts feature).largest)
@@ -119,7 +123,8 @@ theorem values_eq (features : List Nat) (state : Values Rounded) :
 
 theorem values_mono (features : List Nat) (state : Values Rounded) :
     state.largest.val ≤
-      (features.foldl (valuesStep sign z towardsOutcome scores deviations allowed starts instanceBins) state).largest.val
+      (features.foldl
+          (valuesStep sign z towardsOutcome scores deviations allowed starts instanceBins) state).largest.val
   := by
   induction features generalizing state with
   | nil => exact le_rfl
@@ -141,7 +146,8 @@ structure FeatureBounds (feature : Nat) (largest : ℝ) : Prop where
   value_le : |(valueOf sign z towardsOutcome scores deviations allowed starts instanceBins feature).val| ≤ largest
 
 theorem anchorOf_eq_round (feature : Nat) :
-    ∃ exact : ℝ, anchorOf sign z towardsOutcome scores deviations starts instanceBins feature = mk (RoundedRun.round exact) := by
+    ∃ exact : ℝ, anchorOf sign z towardsOutcome scores deviations starts instanceBins feature = mk
+        (RoundedRun.round exact) := by
   unfold anchorOf
   split
   · exact ⟨_, robustScore_eq_round sign z true _ _⟩
@@ -152,7 +158,8 @@ theorem values_bounds (features : List Nat) (state : Values Rounded)
     (hlast : (features.foldl (valuesStep sign z towardsOutcome scores deviations allowed starts instanceBins)
       state).largest.val ≤ 2 ^ 1000) :
     let largest :=
-      (features.foldl (valuesStep sign z towardsOutcome scores deviations allowed starts instanceBins) state).largest.val
+      (features.foldl
+          (valuesStep sign z towardsOutcome scores deviations allowed starts instanceBins) state).largest.val
     (∀ feature ∈ features,
       FeatureBounds sign z towardsOutcome scores deviations allowed starts instanceBins feature largest) ∧
       ∀ count ≤ features.length,
