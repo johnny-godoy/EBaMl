@@ -1,6 +1,6 @@
 """The difficulty proposal from an EBM to the cost strategy, with the real ``baml_sdk`` and a local LLM server."""
 
-import orjson
+import msgspec
 
 from ebaml import Difficulty, ModelOptions, ProposeDifficultiesRequest, propose_difficulties
 from ebaml.core.ebm_classes import ExplainableBoostingClassifier
@@ -20,7 +20,7 @@ def test_one_request_carries_every_input_with_its_current_value(
     fake_llm: FakeLLM,
 ) -> None:
     _, ebm = binary_data_and_model
-    fake_llm.handler = lambda _request: Reply(text=orjson.dumps(RATINGS).decode())
+    fake_llm.handler = lambda _request: Reply(text=msgspec.json.encode(RATINGS).decode())
     propose_difficulties(ProposeDifficultiesRequest(ebm, INSTANCE, model=llm_model))
     (prompt,) = fake_llm.prompts
     assert all(f'- "{name}" (continuous), current value {value}' in prompt for name, value in INSTANCE.items())
@@ -32,7 +32,7 @@ def test_the_reply_becomes_a_scaled_cost_that_a_language_model_proposed(
     fake_llm: FakeLLM,
 ) -> None:
     _, ebm = binary_data_and_model
-    fake_llm.handler = lambda _request: Reply(text=orjson.dumps(RATINGS).decode())
+    fake_llm.handler = lambda _request: Reply(text=msgspec.json.encode(RATINGS).decode())
     proposal = propose_difficulties(ProposeDifficultiesRequest(ebm, INSTANCE, model=llm_model))
     assert [(item.feature, item.difficulty) for item in proposal.difficulties] == [
         ("fare", Difficulty.EASY),

@@ -20,7 +20,7 @@ from pathlib import Path
 from types import ModuleType
 from typing import Any
 
-import orjson
+import msgspec
 import yaml
 
 from scripts.ci.ruleset import PATH_FILTERS, job_names, pull_request_trigger, required_checks
@@ -133,7 +133,7 @@ def main() -> int:
         The process exit code: 0 if the report covers every job, 1 otherwise.
 
     """
-    ruleset = orjson.loads(RULESET.read_bytes())
+    ruleset = msgspec.json.decode(RULESET.read_bytes())
     workflows = {
         path.name: yaml.safe_load(path.read_text(encoding="utf-8")) for path in sorted(WORKFLOWS.glob("*.yml"))
     }

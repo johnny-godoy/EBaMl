@@ -6,7 +6,7 @@ every tool obeys.
 
 from pathlib import Path
 
-import orjson
+import msgspec
 import pytest
 from mcp import Client
 from mcp_types import CallToolResult, TextContent, Tool
@@ -114,9 +114,9 @@ def test_each_tool_name_is_snake_case_and_starts_with_a_verb_of_the_set() -> Non
 @pytest.mark.parametrize("name", sorted(READ_ONLY))
 async def test_a_read_tool_leaves_the_revision_of_the_session_as_it_is(store: ModelStore, name: str) -> None:
     async with Client(create_server(store)) as session:
-        before = orjson.loads(_text(await session.call_tool("list_edits", {})))
+        before = msgspec.json.decode(_text(await session.call_tool("list_edits", {})))
         result = await session.call_tool(name, READ_ONLY[name])
-        after = orjson.loads(_text(await session.call_tool("list_edits", {})))
+        after = msgspec.json.decode(_text(await session.call_tool("list_edits", {})))
     assert not result.is_error, result.content
     assert before == after
 
@@ -161,5 +161,5 @@ async def test_an_edit_that_the_agent_applies_then_undoes_returns_the_session_to
         assert not applied.is_error, applied.content
         undone = await session.call_tool("undo_edit", {})
         assert not undone.is_error, undone.content
-        summary = orjson.loads(_text(await session.call_tool("get_model_summary", {})))
+        summary = msgspec.json.decode(_text(await session.call_tool("get_model_summary", {})))
     assert summary["session"]["revision"] == "original"

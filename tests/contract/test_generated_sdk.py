@@ -10,7 +10,7 @@ import importlib.metadata
 import tomllib
 from pathlib import Path
 
-import orjson
+import msgspec
 
 import baml_sdk
 
@@ -34,7 +34,7 @@ def test_the_sdk_embeds_each_baml_source_file_unchanged() -> None:
 
 def test_the_sdk_has_the_files_that_the_generator_recorded() -> None:
     directory = Path(baml_sdk.__file__).parent
-    record = orjson.loads((directory / ".baml-generator-output.json").read_bytes())
+    record = msgspec.json.decode((directory / ".baml-generator-output.json").read_bytes())
     missing = [
         entry["relative_path"] for entry in record["files"] if not (directory / entry["relative_path"]).is_file()
     ]

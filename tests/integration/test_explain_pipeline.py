@@ -1,6 +1,6 @@
 """The path of ``explain_instance``: exact facts from the EBM, three prompts, three replies."""
 
-import orjson
+import msgspec
 import pytest
 import structlog.testing
 
@@ -90,7 +90,7 @@ def test_the_facts_in_the_prompts_are_the_facts_that_python_computed(
     texts = facts_to_texts(explanation.facts, Layperson())
     by_name = {_which(request): request.prompt for request in fake_llm.requests}
     for name in QUESTION_KEYS:
-        fact = orjson.loads(getattr(texts, name))
+        fact = msgspec.json.decode(getattr(texts, name))
         for key in fact:
             assert f'"{key}"' in by_name[name], f"the key {key!r} of the {name} facts is missing from its prompt"
     for prompt in by_name.values():

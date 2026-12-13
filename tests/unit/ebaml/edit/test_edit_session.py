@@ -10,8 +10,8 @@ from contextlib import AbstractContextManager
 from pathlib import Path
 
 import attrs
+import msgspec
 import numpy as np
-import orjson
 import pytest
 import skops.io
 from hypothesis import given, settings
@@ -481,10 +481,10 @@ def test_replay_refuses_a_model_with_other_bins_or_scores(edit_ebm: ExplainableB
 def test_replay_refuses_a_head_that_is_not_a_revision(edit_ebm: ExplainableBoostingClassifier) -> None:
     session = _session(edit_ebm)
     session.apply(Shift("score", Bins(2, 4), 0.5), "One")
-    document = orjson.loads(session.to_json())
+    document = msgspec.json.decode(session.to_json())
     document["head"] = str(uuid.UUID(int=5))
     with pytest.raises(HistoryError, match="is not a revision of its edits"):
-        EditSession.replay(edit_ebm, orjson.dumps(document))
+        EditSession.replay(edit_ebm, msgspec.json.encode(document))
 
 
 def test_replay_refuses_text_that_is_not_a_history(edit_ebm: ExplainableBoostingClassifier) -> None:
@@ -495,7 +495,7 @@ def test_replay_refuses_text_that_is_not_a_history(edit_ebm: ExplainableBoosting
 def test_the_json_of_a_session_names_the_head_and_the_entries(edit_ebm: ExplainableBoostingClassifier) -> None:
     session = _session(edit_ebm)
     session.apply(Shift("score", Bins(2, 4), 0.5), "One")
-    document = orjson.loads(session.to_json())
+    document = msgspec.json.decode(session.to_json())
     assert document["head"] == session.revision
     assert [entry["message"] for entry in document["entries"]] == ["One"]
     assert document["entries"][0]["edit"]["type"] == "Shift"

@@ -11,8 +11,8 @@ and it gives an applicant whose local explanation is short. The figures say that
 from pathlib import Path
 
 import attrs
+import msgspec
 import numpy as np
-import orjson
 import polars as pl
 
 from ebaml import DataScientist, EBMGraph, GraphImageOptions, compute_local_facts, facts_to_texts, graph_svg, model_kind
@@ -136,7 +136,7 @@ def write_figures(output_dir: Path = OUTPUT_DIR) -> list[Path]:
             GraphImageOptions(title=GRAPH_TITLE, score_axis=model_kind(model).score_axis),
         ),
         "income-graph.txt": graph.simplify(SIMPLIFICATION).to_text(),
-        "applicant.json": orjson.dumps(applicant, option=orjson.OPT_INDENT_2).decode(),
+        "applicant.json": msgspec.json.format(msgspec.json.encode(applicant), indent=2).decode(),
         "counterfactual.json": facts.counterfactual,
         "sufficient-reason.json": facts.sufficient_reason,
     }

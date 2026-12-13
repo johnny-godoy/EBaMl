@@ -27,9 +27,9 @@ from typing import Annotated
 
 import attrs
 import cyclopts
+import msgspec
 import numpy as np
 import numpy.typing as npt
-import orjson
 import progressbar
 from sklearn.datasets import load_breast_cancer, load_diabetes, load_wine
 
@@ -348,7 +348,7 @@ def write_records(records: Sequence[GraphRecord], path: Path) -> None:
     """
     with path.open("ab") as file:
         for record in records:
-            file.write(orjson.dumps(attrs.asdict(record)) + b"\n")
+            file.write(msgspec.json.encode(attrs.asdict(record)) + b"\n")
 
 
 def read_records(path: Path, key: ModelKey) -> list[GraphRecord]:
@@ -367,7 +367,7 @@ def read_records(path: Path, key: ModelKey) -> list[GraphRecord]:
         The records of the model.
 
     """
-    records = (GraphRecord(**orjson.loads(line)) for line in path.read_bytes().splitlines() if line.strip())
+    records = (GraphRecord(**msgspec.json.decode(line)) for line in path.read_bytes().splitlines() if line.strip())
     return [record for record in records if record.key == key]
 
 

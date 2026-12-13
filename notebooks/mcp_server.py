@@ -16,8 +16,8 @@ def _():
     from pathlib import Path
 
     import marimo as mo
+    import msgspec
     import numpy as np
-    import orjson
     import polars as pl
     import skops.io
     from interpret.glassbox import ExplainableBoostingClassifier, ExplainableBoostingRegressor
@@ -34,7 +34,7 @@ def _():
         asyncio,
         mo,
         np,
-        orjson,
+        msgspec,
         os,
         pl,
         skops,
@@ -172,12 +172,12 @@ def _(mo) -> None:
 
 
 @app.cell
-async def _(data_file, model_file, open_session, orjson):
+async def _(data_file, model_file, open_session, msgspec):
     async with open_session("--model", str(model_file), "--data", str(data_file)) as read_session:
         summary_result = await read_session.call_tool("get_model_summary", {})
         features_result = await read_session.call_tool("list_features", {})
-    summary = orjson.loads(summary_result.content[0].text)
-    features = orjson.loads(features_result.content[0].text)["features"]
+    summary = msgspec.json.decode(summary_result.content[0].text)
+    features = msgspec.json.decode(features_result.content[0].text)["features"]
     summary
     return features, summary
 
@@ -241,13 +241,13 @@ def _(mo, people):
 
 
 @app.cell
-async def _(confidence_slider, data_file, model_file, open_session, orjson, row_slider):
+async def _(confidence_slider, data_file, model_file, open_session, msgspec, row_slider):
     async with open_session("--model", str(model_file), "--data", str(data_file)) as explain_session:
         explain_result = await explain_session.call_tool(
             "explain_prediction",
             {"row": row_slider.value, "confidence_level": confidence_slider.value},
         )
-    explanation = orjson.loads(explain_result.content[0].text)
+    explanation = msgspec.json.decode(explain_result.content[0].text)
     facts = explanation["facts"]
     return explanation, facts
 
@@ -308,7 +308,7 @@ def _(mo) -> None:
 
 
 @app.cell
-async def _(ElicitationFnT, data_file, model_file, open_session, orjson, types, workdir):
+async def _(ElicitationFnT, data_file, model_file, open_session, msgspec, types, workdir):
     edit_output = workdir / "edited"
     questions_of_the_server: list[str] = []
 
@@ -355,9 +355,9 @@ async def _(ElicitationFnT, data_file, model_file, open_session, orjson, types, 
             for tool in (await edit_session.list_tools()).tools
             if "edit" in tool.name or tool.name in {"list_bins", "save_model"}
         ]
-        edit_steps["bins"] = orjson.loads((await edit_call("list_bins", {"feature": "age"}))[1])
-        edit_steps["preview"] = orjson.loads((await edit_call("preview_edit", {"edit": monotone_age}))[1])
-        edit_steps["apply"] = orjson.loads(
+        edit_steps["bins"] = msgspec.json.decode((await edit_call("list_bins", {"feature": "age"}))[1])
+        edit_steps["preview"] = msgspec.json.decode((await edit_call("preview_edit", {"edit": monotone_age}))[1])
+        edit_steps["apply"] = msgspec.json.decode(
             (
                 await edit_call(
                     "apply_edit",
@@ -369,7 +369,7 @@ async def _(ElicitationFnT, data_file, model_file, open_session, orjson, types, 
                 )
             )[1],
         )
-        edit_steps["apply_second"] = orjson.loads(
+        edit_steps["apply_second"] = msgspec.json.decode(
             (
                 await edit_call(
                     "apply_edit",
@@ -391,10 +391,10 @@ async def _(ElicitationFnT, data_file, model_file, open_session, orjson, types, 
         )
         edit_steps["graph_original"] = (await edit_call("get_graph", {"feature": "city", "revision": "original"}))[1]
         edit_steps["graph_current"] = (await edit_call("get_graph", {"feature": "city"}))[1]
-        edit_steps["undo"] = orjson.loads((await edit_call("undo_edit", {}))[1])
-        edit_steps["redo"] = orjson.loads((await edit_call("redo_edit", {}))[1])
-        edit_steps["history"] = orjson.loads((await edit_call("list_edits", {}))[1])
-        edit_steps["save"] = orjson.loads(
+        edit_steps["undo"] = msgspec.json.decode((await edit_call("undo_edit", {}))[1])
+        edit_steps["redo"] = msgspec.json.decode((await edit_call("redo_edit", {}))[1])
+        edit_steps["history"] = msgspec.json.decode((await edit_call("list_edits", {}))[1])
+        edit_steps["save"] = msgspec.json.decode(
             (await edit_call("save_model", {"message": "Approval rules of the lending policy"}))[1],
         )
     return edit_output, edit_steps, questions_of_the_server
@@ -509,7 +509,7 @@ def _(mo) -> None:
 
 
 @app.cell
-async def _(data_file, model_file, open_session, orjson, workdir):
+async def _(data_file, model_file, open_session, msgspec, workdir):
     unasked_output = workdir / "unasked"
     async with open_session(
         "--model",
@@ -523,10 +523,10 @@ async def _(data_file, model_file, open_session, orjson, workdir):
             "apply_edit",
             {"edit": {"kind": "ZeroTerm", "feature": "income"}, "reason": "The model must not use the income."},
         )
-        unasked_save = orjson.loads(
+        unasked_save = msgspec.json.decode(
             (await unasked_session.call_tool("save_model", {"message": "No income"})).content[0].text,
         )
-    unasked_history = orjson.loads((unasked_output / unasked_save["history_file"]).read_bytes())
+    unasked_history = msgspec.json.decode((unasked_output / unasked_save["history_file"]).read_bytes())
     unasked_reviewed = [entry["reviewed"] for entry in unasked_history["entries"]]
     unasked_save["confirmation"], unasked_reviewed
 
@@ -641,12 +641,12 @@ def _(
 
 
 @app.cell
-async def _(mo, open_session, orjson, other_files, other_instances):
+async def _(mo, open_session, msgspec, other_files, other_instances):
     kind_rows = []
     for row_label, row_file in other_files.items():
         async with open_session("--model", str(row_file)) as kind_session:
-            kind_summary = orjson.loads((await kind_session.call_tool("get_model_summary", {})).content[0].text)
-            kind_features = orjson.loads((await kind_session.call_tool("list_features", {})).content[0].text)[
+            kind_summary = msgspec.json.decode((await kind_session.call_tool("get_model_summary", {})).content[0].text)
+            kind_features = msgspec.json.decode((await kind_session.call_tool("list_features", {})).content[0].text)[
                 "features"
             ]
             kind_explain = await kind_session.call_tool(

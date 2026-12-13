@@ -12,7 +12,7 @@ import difflib
 from collections.abc import Collection, Mapping, Sequence
 from pathlib import Path
 
-import orjson
+import msgspec
 
 
 def mutated_lines(original: str, mutated: str) -> set[int]:
@@ -118,6 +118,6 @@ def covering_from_environment(root: Path, environ: Mapping[str, str]) -> set[str
     path = environ.get("MUTATION_MODULE")
     if not (path and "MUTATION_ORIGINAL" in environ and "MUTATION_COVERAGE" in environ):
         return set()
-    coverage = orjson.loads(Path(environ["MUTATION_COVERAGE"]).read_bytes()).get(path, {})
+    coverage = msgspec.json.decode(Path(environ["MUTATION_COVERAGE"]).read_bytes()).get(path, {})
     original = (Path(environ["MUTATION_ORIGINAL"]) / path).read_text()
     return covering_tests(coverage, original, (root / path).read_text())

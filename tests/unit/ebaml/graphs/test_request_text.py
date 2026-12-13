@@ -1,13 +1,13 @@
 """Tests for the text of the messages in the body of a request."""
 
-import orjson
+import msgspec
 import pytest
 
 from ebaml.graphs.request_text import message_text
 
 
 def _body(**fields: object) -> str:
-    return orjson.dumps(fields).decode()
+    return msgspec.json.encode(fields).decode()
 
 
 def test_message_text_reads_the_messages_of_an_openai_body_and_leaves_out_the_parameters() -> None:

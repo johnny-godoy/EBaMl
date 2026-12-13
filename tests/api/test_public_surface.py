@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import TypeAliasType
 
 import attrs
-import orjson
+import msgspec
 import pytest
 
 import ebaml
@@ -121,14 +121,14 @@ def public_api() -> Mapping[str, dict[str, object]]:
 
 
 def _current() -> bytes:
-    return orjson.dumps(public_api(), option=orjson.OPT_INDENT_2 | orjson.OPT_SORT_KEYS) + b"\n"
+    return msgspec.json.format(msgspec.json.encode(public_api(), order="sorted"), indent=2) + b"\n"
 
 
 def test_the_public_surface_matches_the_snapshot() -> None:
     if os.environ.get("EBAML_UPDATE_SNAPSHOTS"):
         SNAPSHOT.write_bytes(_current())
-    expected = orjson.loads(SNAPSHOT.read_bytes())
-    current = orjson.loads(_current())
+    expected = msgspec.json.decode(SNAPSHOT.read_bytes())
+    current = msgspec.json.decode(_current())
     assert sorted(current) == sorted(expected), "an exported name was added or removed"
     changed = [name for name in current if current[name] != expected[name]]
     assert not changed, f"the API of {changed} changed: review it, then update the snapshot (see the module docstring)"

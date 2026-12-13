@@ -3,7 +3,7 @@
 from pathlib import Path
 from typing import Any
 
-import orjson
+import msgspec
 import pytest
 import yaml
 from scripts.ci import ruleset
@@ -75,14 +75,14 @@ def test_main_checks_the_files(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    (tmp_path / "main.json").write_bytes(orjson.dumps(ruleset_with("prek", "docs build")))
+    (tmp_path / "main.json").write_bytes(msgspec.json.encode(ruleset_with("prek", "docs build")))
     (tmp_path / "workflows").mkdir()
     (tmp_path / "workflows" / "ci.yml").write_text(yaml.safe_dump({"on": {"pull_request": None}, "jobs": {"prek": {}}}))
     monkeypatch.setattr(ruleset, "RULESET", tmp_path / "main.json")
     monkeypatch.setattr(ruleset, "WORKFLOWS", tmp_path / "workflows")
     assert ruleset.main() == 1
     assert "'docs build' is not the name of a job" in capsys.readouterr().err
-    (tmp_path / "main.json").write_bytes(orjson.dumps(ruleset_with("prek")))
+    (tmp_path / "main.json").write_bytes(msgspec.json.encode(ruleset_with("prek")))
     assert ruleset.main() == 0
 
 

@@ -11,7 +11,7 @@ applies.
 
 from pathlib import Path
 
-import orjson
+import msgspec
 from scripts.fixed_command import run_fixed
 
 from tests.site.conftest import Site, node_tool
@@ -34,7 +34,7 @@ RULES = {
 
 def test_the_pages_of_the_project_are_valid_html(site: Site, tmp_path: Path) -> None:
     config = tmp_path / "htmlvalidate.json"
-    config.write_bytes(orjson.dumps({"root": True, "extends": list(PRESETS), "rules": RULES}))
+    config.write_bytes(msgspec.json.encode({"root": True, "extends": list(PRESETS), "rules": RULES}))
     command = [node_tool(".bin", "html-validate"), "--config", config, "--formatter", "text", *site.project_pages()]
     result = run_fixed(command)
     assert result.returncode == 0, result.stdout + result.stderr

@@ -10,7 +10,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import attrs
-import orjson
+import msgspec
 
 # Raise SCHEMA_VERSION when a field changes, so that a comparison of two runs of different shapes fails clearly.
 SCHEMA_VERSION = 1
@@ -153,7 +153,7 @@ def write_summary(summary: RunSummary, path: Path) -> None:
         The file to write.
 
     """
-    path.write_bytes(orjson.dumps(attrs.asdict(summary), option=orjson.OPT_INDENT_2) + b"\n")
+    path.write_bytes(msgspec.json.format(msgspec.json.encode(attrs.asdict(summary)), indent=2) + b"\n")
 
 
 def read_summary(path: Path) -> RunSummary:
@@ -175,7 +175,7 @@ def read_summary(path: Path) -> RunSummary:
         If the file has another version of the shape.
 
     """
-    data = orjson.loads(path.read_bytes())
+    data = msgspec.json.decode(path.read_bytes())
     if data.get("schema_version") != SCHEMA_VERSION:
         msg = f"{path} has the summary version {data.get('schema_version')}, and this code reads {SCHEMA_VERSION}."
         raise ValueError(msg)

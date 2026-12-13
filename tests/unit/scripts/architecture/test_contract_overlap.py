@@ -4,7 +4,7 @@ import ast
 import textwrap
 from pathlib import Path
 
-import orjson
+import msgspec
 import pytest
 from scripts.architecture import abstractions_registry, contract_overlap
 
@@ -235,7 +235,7 @@ def test_main_exit_code_follows_the_errors_only(tmp_path: Path, capsys: pytest.C
         registry,
     )
     assert contract_overlap.main(["--root", str(failing), "--format", "json"]) == 1
-    assert orjson.loads(capsys.readouterr().out)[0]["rule_id"] == "duplicate-contract"
+    assert msgspec.json.decode(capsys.readouterr().out)[0]["rule_id"] == "duplicate-contract"
 
 
 def test_main_with_no_overlap_says_so(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:

@@ -6,7 +6,7 @@ Each test answers one question about the requests that reach the local server, s
 import base64
 from typing import cast
 
-import orjson
+import msgspec
 import pytest
 from benchmark.accuracy.command import DATA_DIR, ModeAsker, question_graph, question_view
 
@@ -104,7 +104,7 @@ def test_every_question_of_the_data_has_a_graph_that_the_image_shows(task: Task)
 
 def test_the_graph_of_the_graph_format_has_the_values_of_the_question() -> None:
     line = next(line for line in FUNCTION.splitlines() if line.startswith("Graph: "))
-    values: dict[str, float] = orjson.loads(line.removeprefix("Graph: "))
+    values: dict[str, float] = msgspec.json.decode(line.removeprefix("Graph: "))
     graph = question_graph(FUNCTION)
     assert list(graph.scores) == list(values.values())
     assert graph.x_vals[0] == tuple(float(end) for end in next(iter(values))[1:-1].split(","))

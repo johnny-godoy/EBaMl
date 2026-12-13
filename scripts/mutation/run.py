@@ -34,7 +34,7 @@ from typing import Annotated
 
 import attrs
 import cyclopts
-import orjson
+import msgspec
 import structlog
 from coverage import CoverageData
 
@@ -318,7 +318,7 @@ def make_shard(workdir: Path, module: str, index: int, shards: int) -> Shard:
     config.write_text(
         re.sub(
             r"^test-command = .*$",
-            lambda _: f"test-command = {orjson.dumps(f'{sys.executable} -m scripts.mutation.command').decode()}",
+            lambda _: f"test-command = {msgspec.json.encode(f'{sys.executable} -m scripts.mutation.command').decode()}",
             config.read_text(),
             flags=re.MULTILINE,
         ),
@@ -424,7 +424,7 @@ def run_baseline(workdir: Path, modules: Collection[str]) -> int:
         logger.error("Baseline failed", output=baseline.stdout[-5000:] + baseline.stderr[-5000:])
         return baseline.returncode
     coverage = build_coverage_map(data, ROOT, modules)
-    (workdir / "coverage.json").write_bytes(orjson.dumps(coverage))
+    (workdir / "coverage.json").write_bytes(msgspec.json.encode(coverage))
     return 0
 
 

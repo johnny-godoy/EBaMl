@@ -238,7 +238,7 @@ branch. Each class says in its docstring which GAM Changer tool it follows.
 - A history entry holds the edit, a generated description ("Set 6 bins of age (95.5 to 105) to 0.4574"), the message
   of the person (the reason, as the paper asks), the time, an id and `reviewed`. A new `apply` after an `undo` drops
   the redo stack, as GAM Changer does.
-- `history` is replayable JSON, written with `orjson`, with a format version and a fingerprint of the original model
+- `history` is replayable JSON, written with `msgspec`, with a format version and a fingerprint of the original model
   (feature names, bin edges, a hash of the scores). `EditSession.replay(ebm, history)` refuses a model with another
   fingerprint, because bins that moved make a selection mean other rows.
 - **Save is a commit.** `save(path, message, *, author=None, allow_unreviewed=False)` needs a `message`: the

@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Protocol
 
 import attrs
-import orjson
+import msgspec
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st
@@ -55,7 +55,7 @@ def counted(text: str, input_tokens: int = 3, output_tokens: int = 5) -> FakeRep
 
 
 def write_questions(tmp_path: Path, task: Task, records: list[list[str]]) -> None:
-    (tmp_path / f"{task}.json").write_bytes(orjson.dumps(records))
+    (tmp_path / f"{task}.json").write_bytes(msgspec.json.encode(records))
 
 
 def test_every_task_has_one_spec() -> None:

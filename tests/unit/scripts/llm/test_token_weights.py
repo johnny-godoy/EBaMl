@@ -5,8 +5,8 @@ import io
 from pathlib import Path
 
 import attrs
+import msgspec
 import numpy as np
-import orjson
 import pytest
 from scripts.llm import token_weights as script
 
@@ -47,7 +47,7 @@ PROSE: str = "p" * 880  # 880 bytes of template, which the model counts as 200 t
 
 
 def body_of(text: str) -> str:
-    return orjson.dumps({"model": "m", "messages": [{"role": "user", "content": PROSE + text}]}).decode()
+    return msgspec.json.encode({"model": "m", "messages": [{"role": "user", "content": PROSE + text}]}).decode()
 
 
 def fake_sampler(key: ModelKey = LUNA, *, calls: list[str] | None = None) -> script.Sampler:
@@ -465,7 +465,10 @@ def test_fit_writes_the_entry_of_the_model_into_the_table(capsys: pytest.Capture
     assert entry.update_allowed is False
     assert entry.weights.estimate(TextFeatures.of(records()[7].graph)) == pytest.approx(records()[7].tokens, rel=0.03)
     assert f"wrote {table}" in capsys.readouterr().out
-    assert orjson.loads(table.read_bytes())["default"] == orjson.loads(script.TABLE_PATH.read_bytes())["default"]
+    assert (
+        msgspec.json.decode(table.read_bytes())["default"]
+        == msgspec.json.decode(script.TABLE_PATH.read_bytes())["default"]
+    )
 
 
 def test_fit_with_set_default_also_changes_the_default_entry_and_the_constants(

@@ -17,7 +17,7 @@ from typing import Annotated
 
 import attrs
 import cyclopts
-import orjson
+import msgspec
 import pytest
 from scripts.fixed_command import run_fixed
 
@@ -116,7 +116,7 @@ def run(
         code = int(pytest.main(_pytest_arguments(report, workload or [], models_dir, progress=progress)))
         if code != 0:
             return code
-        summary = summarize(orjson.loads(report.read_bytes()), _commit())
+        summary = summarize(msgspec.json.decode(report.read_bytes()), _commit())
     write_summary(summary, output)
     sys.stdout.write(f"Wrote the timing of {len(summary.workloads)} workloads to {output}.\n")
     return 0

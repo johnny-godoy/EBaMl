@@ -8,7 +8,7 @@ import asyncio
 import time
 from collections.abc import Callable, Mapping, Sequence
 
-import orjson
+import msgspec
 from tests.conftest import RecordedRequest, Reply
 
 import ebaml
@@ -93,7 +93,7 @@ def difficulty_reply(_request: RecordedRequest) -> Reply:
         The JSON list that ``propose_difficulties`` reads.
 
     """
-    return Reply(text=orjson.dumps(DIFFICULTY_REPLY).decode())
+    return Reply(text=msgspec.json.encode(DIFFICULTY_REPLY).decode())
 
 
 def _round[R](*, is_async: bool, sync: Callable[[], R], coroutine: Callable[[], object]) -> Round:

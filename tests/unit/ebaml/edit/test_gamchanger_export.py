@@ -7,8 +7,8 @@ The expected fields follow a file that GAM Changer 0.1.13 saved: ``get_model_dat
 import warnings
 from pathlib import Path
 
+import msgspec
 import numpy as np
-import orjson
 import pytest
 
 from ebaml.core.custom_types import JSONValue
@@ -37,7 +37,7 @@ def _session(ebm: ExplainableBoostingClassifier) -> EditSession:
 
 
 def _read(path: Path) -> Document:
-    document = orjson.loads(path.read_bytes())
+    document = msgspec.json.decode(path.read_bytes())
     assert isinstance(document, dict)
     return document
 

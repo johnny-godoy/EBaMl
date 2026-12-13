@@ -36,7 +36,7 @@ from typing import Annotated, Any, Literal
 
 import attrs
 import cyclopts
-import orjson
+import msgspec
 
 from scripts.architecture.abstractions_index import SourceIndex, build_index
 from scripts.architecture.abstractions_registry import (
@@ -580,7 +580,9 @@ def emit(rows: Sequence[Any], output_format: str, empty_text: str) -> None:
 
     """
     if output_format == "json":
-        sys.stdout.write(orjson.dumps([attrs.asdict(row) for row in rows], option=orjson.OPT_INDENT_2).decode() + "\n")
+        sys.stdout.write(
+            msgspec.json.format(msgspec.json.encode([attrs.asdict(row) for row in rows]), indent=2).decode() + "\n",
+        )
     else:
         sys.stdout.write("\n".join(row.render() for row in rows) + "\n" if rows else f"{empty_text}\n")
 

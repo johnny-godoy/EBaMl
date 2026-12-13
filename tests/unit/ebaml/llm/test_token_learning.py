@@ -3,7 +3,7 @@
 from pathlib import Path
 
 import attrs
-import orjson
+import msgspec
 import pytest
 from structlog.testing import capture_logs
 
@@ -29,7 +29,7 @@ def _sample(
     text: str = GRAPH,
     tokens: int = 40,
 ) -> baml_sdk.TokenSample:
-    body = orjson.dumps({"model": key.model, "messages": [{"role": "user", "content": text}]}).decode()
+    body = msgspec.json.encode({"model": key.model, "messages": [{"role": "user", "content": text}]}).decode()
     return baml_sdk.TokenSample(provider=key.provider, model=key.model, body=body, input_tokens=tokens)
 
 
@@ -222,7 +222,7 @@ def test_the_file_keeps_the_models_that_this_learner_did_not_touch(tmp_path: Pat
     _learner(tmp_path, learning=True).observe([_sample(LUNA, tokens=400)], GRAPH)
     models = {
         (record["provider"], record["model"])
-        for record in orjson.loads((tmp_path / "learned.json").read_bytes())["models"]
+        for record in msgspec.json.decode((tmp_path / "learned.json").read_bytes())["models"]
     }
     assert models == {(OTHER.provider, OTHER.model), (LUNA.provider, LUNA.model)}
 
@@ -232,7 +232,7 @@ def test_a_learner_with_persistence_off_writes_no_file_and_reads_none(tmp_path: 
     quiet = _learner(tmp_path, learning=True, persist=False)
     assert quiet.estimator_for(LUNA).samples_seen == 0
     quiet.observe([_sample(LUNA, tokens=100)], GRAPH)
-    saved = orjson.loads((tmp_path / "learned.json").read_bytes())["models"]
+    saved = msgspec.json.decode((tmp_path / "learned.json").read_bytes())["models"]
     assert saved[0]["samples_seen"] == 1
 
 
@@ -263,7 +263,7 @@ def test_a_file_that_cannot_be_read_gives_a_warning_and_a_fresh_start(tmp_path: 
     ],
 )
 def test_a_file_with_a_wrong_record_gives_a_warning(tmp_path: Path, document: dict[str, object]) -> None:
-    (tmp_path / "learned.json").write_bytes(orjson.dumps(document))
+    (tmp_path / "learned.json").write_bytes(msgspec.json.encode(document))
     with capture_logs() as logs:
         _learner(tmp_path, learning=True).estimator_for(LUNA)
     assert [logged["event"] for logged in logs] == ["token_weights_unreadable"]

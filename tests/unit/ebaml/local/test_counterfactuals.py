@@ -4,8 +4,8 @@ import itertools
 from collections.abc import Callable, Sequence
 
 import attrs
+import msgspec
 import numpy as np
-import orjson
 import pytest
 from hypothesis import assume, given, settings
 from hypothesis import strategies as st
@@ -571,7 +571,7 @@ def test_a_counterfactual_of_a_target_class_reports_the_guarantee_of_its_search(
         lower_bound,
         status,
     )
-    expert = orjson.loads(facts_to_texts(facts, DataScientist()).counterfactual)
+    expert = msgspec.json.decode(facts_to_texts(facts, DataScientist()).counterfactual)
     assert expert["is_optimal"] is status.is_optimal
     assert expert["smallest_possible_number_of_changes"] == lower_bound
     # the default counterfactual of the same instance is one margin at a time, so sorting proves it
