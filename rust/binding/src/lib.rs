@@ -3,21 +3,37 @@
 //! This crate is not translated to Lean, so it does no arithmetic: it only passes the shape and the scores of an array
 //! to a kernel. The checks of the inputs and the loops that cut the output of a kernel into rows are in `ebaml-guards`,
 //! whose contracts Verus proves. `ebaml.core.kernels` is the one Python module that calls this crate.
+// PyO3 extracts each argument of a Python function as an owned value (`PyReadonlyArray1`, `PyRef`, `Vec`), and it
+// accepts no reference to such a value, so the arguments of the functions below must stay owned.
+#![expect(
+    clippy::needless_pass_by_value,
+    reason = "PyO3 extracts each argument of a Python function as an owned value"
+)]
 
 use ebaml_guards::FeatureBoundError;
+use numpy::ndarray::{CowArray, Dimension};
 use numpy::{PyArray1, PyReadonlyArray1, PyReadonlyArray2};
 use pyo3::prelude::*;
+
+/// The values of an array in the standard layout, as one slice. An array in the standard layout is contiguous, so the
+/// error is a defect of this crate, and it reaches Python as a `ValueError` with a message, not as a panic.
+fn contiguous<'array, Element, Shape: Dimension>(
+    array: &'array CowArray<'_, Element, Shape>,
+) -> PyResult<&'array [Element]> {
+    array.as_slice().ok_or_else(|| {
+        pyo3::exceptions::PyValueError::new_err("The binding of the kernels got an array that is not contiguous.")
+    })
+}
 
 /// Kernel K1: the index of the first bin of each group of the greedy merge, for rows of scores of shape
 /// `(bin_count, width)`. The slice that the kernel reads holds `bin_count * width` scores, which is the precondition
 /// of the refinement theorem `group_starts_spec`.
 #[pyfunction]
-fn group_starts(score_rows: PyReadonlyArray2<'_, f64>, threshold: f64) -> Vec<usize> {
+fn group_starts(score_rows: PyReadonlyArray2<'_, f64>, threshold: f64) -> PyResult<Vec<usize>> {
     let array = score_rows.as_array();
     let (bin_count, width) = array.dim();
     let rows = array.as_standard_layout();
-    let scores = rows.as_slice().expect("an array in standard layout is contiguous");
-    ebaml_kernels::group_starts(scores, bin_count, width, threshold)
+    Ok(ebaml_kernels::group_starts(contiguous(&rows)?, bin_count, width, threshold))
 }
 
 /// Kernel K2: the score of each bin moved by `z` standard deviations, `sign * score - z * deviation` with
@@ -37,7 +53,8 @@ fn robust_scores<'py>(
     let bin_count = score_array.len();
     if deviation_array.len() != bin_count {
         return Err(pyo3::exceptions::PyValueError::new_err(format!(
-            "The kernel of the robust scores needs one deviation for each score, but it got {} scores and {} deviations.",
+            "The kernel of the robust scores needs one deviation for each score, but it got {} scores and {} \
+             deviations.",
             bin_count,
             deviation_array.len()
         )));
@@ -45,8 +62,8 @@ fn robust_scores<'py>(
     let score_values = score_array.as_standard_layout();
     let deviation_values = deviation_array.as_standard_layout();
     let robust = ebaml_kernels::robust_scores(
-        score_values.as_slice().expect("an array in standard layout is contiguous"),
-        deviation_values.as_slice().expect("an array in standard layout is contiguous"),
+        contiguous(&score_values)?,
+        contiguous(&deviation_values)?,
         bin_count,
         sign,
         z,
@@ -60,7 +77,7 @@ fn robust_scores<'py>(
 type ThresholdAnswer = (Vec<usize>, Vec<usize>, bool, usize, f64, bool);
 
 /// Fail with a `ValueError` that names the broken bound of the inputs.
-fn bound_error(message: String) -> PyErr {
+fn bound_error(message: &str) -> PyErr {
     pyo3::exceptions::PyValueError::new_err(format!("The kernel {message}"))
 }
 
@@ -78,16 +95,16 @@ fn check_bounds(
     ebaml_guards::check_feature_bounds(bin_count, deviation_count, allowed_count, starts, instance_bins).map_err(
         |error| match error {
             FeatureBoundError::NoStart => {
-                bound_error("needs the first bin of each feature and the end, but it got no start.".to_string())
+                bound_error("needs the first bin of each feature and the end, but it got no start.")
             }
-            FeatureBoundError::InstanceCount { feature_count, instance_count } => bound_error(format!(
+            FeatureBoundError::InstanceCount { feature_count, instance_count } => bound_error(&format!(
                 "needs one bin of the instance for each of the {feature_count} features, but it got {instance_count}."
             )),
-            FeatureBoundError::ReadsPast { last } => bound_error(format!(
+            FeatureBoundError::ReadsPast { last } => bound_error(&format!(
                 "reads {last} bins, but it got {bin_count} scores, {deviation_count} deviations and {allowed_count} \
                  flags."
             )),
-            FeatureBoundError::InstanceOutside { feature, start, end, instance_bin } => bound_error(format!(
+            FeatureBoundError::InstanceOutside { feature, start, end, instance_bin } => bound_error(&format!(
                 "needs the bin of the instance inside each feature, but feature {feature} starts at {start} and ends \
                  at {end} and the bin of the instance is {instance_bin}."
             )),
@@ -100,10 +117,15 @@ fn check_bounds(
 /// bounds that the refinement theorems assume, so a kernel that reads the arrays reads no entry out of bounds.
 #[pyclass(frozen)]
 struct Features {
+    /// The score of each bin of each feature.
     scores: Vec<f64>,
+    /// The standard deviation of the score of each bin.
     deviations: Vec<f64>,
+    /// Whether each bin may be the bin of a change.
     allowed: Vec<bool>,
+    /// The index of the first bin of each feature, and then the count of all bins.
     starts: Vec<usize>,
+    /// The bin of the instance in each feature, counted from the first bin of the feature.
     instance_bins: Vec<usize>,
 }
 
@@ -118,7 +140,7 @@ impl Features {
         starts: PyReadonlyArray1<'_, usize>,
         instance_bins: PyReadonlyArray1<'_, usize>,
     ) -> PyResult<Self> {
-        let features = Features {
+        let features = Self {
             scores: scores.as_array().as_standard_layout().to_vec(),
             deviations: deviations.as_array().as_standard_layout().to_vec(),
             allowed: allowed.as_array().as_standard_layout().to_vec(),
@@ -138,7 +160,7 @@ impl Features {
 
 /// Kernels K3 and K4: the threshold search of the minimum change (K3) and of the minimum sufficient reason (K4).
 /// `Features` holds the bounds of the refinement theorem `threshold_search_spec`.
-#[allow(clippy::too_many_arguments)] // reason: one argument for each input of the kernel, as the theorem names them
+#[expect(clippy::too_many_arguments, reason = "one argument for each input of the kernel, as the theorem names them")]
 #[pyfunction]
 fn threshold_search(
     features: PyRef<'_, Features>,
@@ -149,7 +171,7 @@ fn threshold_search(
     first: usize,
     slack: f64,
     floor: f64,
-) -> PyResult<ThresholdAnswer> {
+) -> ThresholdAnswer {
     let answer = ebaml_kernels::threshold_search(
         &features.scores,
         &features.deviations,
@@ -165,13 +187,13 @@ fn threshold_search(
         slack,
         floor,
     );
-    Ok((answer.order, answer.bins, answer.found, answer.count, answer.total, answer.certified))
+    (answer.order, answer.bins, answer.found, answer.count, answer.total, answer.certified)
 }
 
 /// Kernel K6: the worst case, the gains and the largest size of one margin of the covering problem of a sufficient
 /// reason. `Features` holds the bounds of the refinement theorem `gain_table_spec`.
 #[pyfunction]
-fn gain_table(features: PyRef<'_, Features>, sign: f64, z: f64, offset: f64) -> PyResult<(f64, Vec<f64>, f64)> {
+fn gain_table(features: PyRef<'_, Features>, sign: f64, z: f64, offset: f64) -> (f64, Vec<f64>, f64) {
     let table = ebaml_kernels::gain_table(
         &features.scores,
         &features.deviations,
@@ -183,7 +205,7 @@ fn gain_table(features: PyRef<'_, Features>, sign: f64, z: f64, offset: f64) -> 
         z,
         offset,
     );
-    Ok((table.worst, table.gains, table.largest))
+    (table.worst, table.gains, table.largest)
 }
 
 /// Kernel K6 of a counterfactual: the worst case of one margin, and the gain of each allowed bin other than the bin
@@ -195,7 +217,7 @@ fn alternative_gains(
     z: f64,
     offset: f64,
     towards_outcome: bool,
-) -> PyResult<(f64, Vec<f64>, f64)> {
+) -> (f64, Vec<f64>, f64) {
     let table = ebaml_kernels::alternative_gains(
         &features.scores,
         &features.deviations,
@@ -208,7 +230,7 @@ fn alternative_gains(
         offset,
         towards_outcome,
     );
-    Ok((table.worst, table.gains, table.largest))
+    (table.worst, table.gains, table.largest)
 }
 
 /// The view of a margin of kernel K6: the difference of the scores and the sum of the deviations of each bin.
@@ -225,12 +247,8 @@ fn margin_view<'py>(
     winner_deviations: PyReadonlyArray1<'py, f64>,
     rival_deviations: PyReadonlyArray1<'py, f64>,
 ) -> PyResult<MarginView<'py>> {
-    let arrays = [
-        winner_scores.as_array(),
-        rival_scores.as_array(),
-        winner_deviations.as_array(),
-        rival_deviations.as_array(),
-    ];
+    let arrays =
+        [winner_scores.as_array(), rival_scores.as_array(), winner_deviations.as_array(), rival_deviations.as_array()];
     let bin_count = arrays[0].len();
     if arrays.iter().any(|array| array.len() != bin_count) {
         return Err(pyo3::exceptions::PyValueError::new_err(format!(
@@ -242,9 +260,15 @@ fn margin_view<'py>(
             arrays[3].len()
         )));
     }
-    let values = arrays.map(|array| array.as_standard_layout().into_owned());
-    let slices = values.each_ref().map(|array| array.as_slice().expect("an array in standard layout is contiguous"));
-    let view = ebaml_kernels::margin_view(slices[0], slices[1], slices[2], slices[3], bin_count);
+    let [winner_score_values, rival_score_values, winner_deviation_values, rival_deviation_values] =
+        arrays.each_ref().map(|array| array.as_standard_layout());
+    let view = ebaml_kernels::margin_view(
+        contiguous(&winner_score_values)?,
+        contiguous(&rival_score_values)?,
+        contiguous(&winner_deviation_values)?,
+        contiguous(&rival_deviation_values)?,
+        bin_count,
+    );
     Ok((PyArray1::from_vec(python, view.scores), PyArray1::from_vec(python, view.deviations)))
 }
 
@@ -271,11 +295,15 @@ fn smallest_margin(found: Vec<bool>, counts: Vec<usize>, certified: Vec<bool>) -
 /// preconditions of the refinement theorems of kernels K7 and K8: `worst` holds one value for each column of the gains,
 /// and each choice is a row of the gains.
 struct CoverInputs {
+    /// The worst case of each margin.
     worst: Vec<f64>,
+    /// The gains of each choice in each margin, one row for each choice.
     gains: Vec<f64>,
+    /// The count of the margins, which is the width of a row of the gains.
     margin_count: usize,
 }
 
+/// Read the worst cases and the gains of a covering problem, and check the preconditions of kernels K7 and K8.
 fn cover_inputs(
     worst: &PyReadonlyArray1<'_, f64>,
     gains: &PyReadonlyArray2<'_, f64>,
@@ -294,9 +322,8 @@ fn cover_inputs(
     }
     if let Some(choice) = ebaml_guards::first_choice_outside(choices, row_count) {
         return Err(pyo3::exceptions::PyValueError::new_err(format!(
-            "A kernel of a cover needs a row of the gains for each choice, but the choice {} is not one of the {} \
-             rows.",
-            choice, row_count
+            "A kernel of a cover needs a row of the gains for each choice, but the choice {choice} is not one of \
+             the {row_count} rows."
         )));
     }
     Ok(CoverInputs {
@@ -345,9 +372,8 @@ fn reduce_cover(gains: PyReadonlyArray2<'_, f64>, bounds: Vec<usize>) -> PyResul
     let (row_count, margin_count) = gain_rows.dim();
     if !ebaml_guards::group_bounds_valid(&bounds, row_count) {
         return Err(pyo3::exceptions::PyValueError::new_err(format!(
-            "The kernel of the reduction needs bounds of the groups that do not decrease and that are at most the {} \
-             rows, but it got {:?}.",
-            row_count, bounds
+            "The kernel of the reduction needs bounds of the groups that do not decrease and that are at most the \
+             {row_count} rows, but it got {bounds:?}."
         )));
     }
     let values: Vec<f64> = gain_rows.as_standard_layout().iter().copied().collect();
@@ -358,7 +384,7 @@ fn reduce_cover(gains: PyReadonlyArray2<'_, f64>, bounds: Vec<usize>) -> PyResul
 /// solver. `2`: no proof. `3`: kernel K7 did not certify the check of the set.
 #[pyfunction]
 #[pyo3(signature = (size, lower_bound, *, by_size, proved, certified))]
-fn cover_status(size: usize, lower_bound: usize, by_size: bool, proved: bool, certified: bool) -> u8 {
+const fn cover_status(size: usize, lower_bound: usize, by_size: bool, proved: bool, certified: bool) -> u8 {
     ebaml_kernels::cover_status(size, lower_bound, by_size, proved, certified)
 }
 
@@ -430,7 +456,14 @@ fn centre_scores(scores: PyReadonlyArray2<'_, f64>) -> PyResult<Vec<Vec<f64>>> {
         ));
     }
     let values: Vec<f64> = score_rows.as_standard_layout().iter().copied().collect();
-    let centred = ebaml_kernels::centre_scores(&values, width, width as f64);
+    // The count of the classes as a float, which the mean of a row divides by. `f64` holds every `u32` exactly.
+    let class_count = u32::try_from(width).map_err(|_| {
+        pyo3::exceptions::PyValueError::new_err(format!(
+            "The kernel of the centring takes at most {} classes, but the scores have {width} columns.",
+            u32::MAX
+        ))
+    })?;
+    let centred = ebaml_kernels::centre_scores(&values, width, f64::from(class_count));
     ebaml_guards::rows(&centred, bin_count, width).ok_or_else(|| {
         pyo3::exceptions::PyValueError::new_err(format!(
             "The kernel of the centring returned {} scores for {} bins and {} classes.",
@@ -441,6 +474,7 @@ fn centre_scores(scores: PyReadonlyArray2<'_, f64>) -> PyResult<Vec<Vec<f64>>> {
     })
 }
 
+/// The Python module `ebaml.core._kernels`, with the class `Features` and one function for each kernel.
 #[pymodule]
 fn _kernels(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<Features>()?;
