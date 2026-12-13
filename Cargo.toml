@@ -13,3 +13,44 @@ lto = true
 # The module ships in the wheels. Symbols make it larger and give users nothing, and pydistcheck in release.yml fails
 # on a compiled object with debug symbols.
 strip = "symbols"
+
+# The lints of every crate: the Rust form of the ruff configuration in pyproject.toml, which selects all rules. Each
+# group is on, and each crate takes the table with `[lints] workspace = true`. The levels are warnings, so a plain build
+# (maturin, Charon, Verus) does not stop on a lint of a newer toolchain. The checks turn each warning into an error:
+# `cargo clippy --workspace --all-targets -- -D warnings` in the prek hook and in CI. `.claude/rules/rust.md` has the
+# rules. A workaround is `#[expect(<lint>, reason = "...")]` on the item: `#[allow]` is a lint error, and an `expect`
+# that no longer matches is one too.
+[workspace.lints.rust]
+# The proofs (Verus and Lean) assume safe Rust, and PyO3 wraps every unsafe call of the binding.
+unsafe_code = "forbid"
+missing_docs = "warn"
+unreachable_pub = "warn"
+unused_qualifications = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+nursery = { level = "warn", priority = -1 }
+cargo = { level = "warn", priority = -1 }
+# Lints of the restriction group, which clippy turns off by default. Each one carries a rule of the Python code.
+# A workaround needs a written reason (.claude/rules/prek-and-ignores.md).
+allow_attributes = "warn"
+allow_attributes_without_reason = "warn"
+# A name says what the value is (.claude/rules/naming.md). clippy.toml lists the banned names.
+min_ident_chars = "warn"
+# A library does not write to the console, and domain code does no I/O (.claude/rules/architecture.md).
+dbg_macro = "warn"
+print_stderr = "warn"
+print_stdout = "warn"
+# A failure reaches Python as an exception with a message, not as a panic. The kernels and the guards keep panics out
+# by proof, and they say so with an `expect` at the top of their crate.
+arithmetic_side_effects = "warn"
+expect_used = "warn"
+indexing_slicing = "warn"
+panic = "warn"
+todo = "warn"
+unimplemented = "warn"
+unwrap_used = "warn"
+# A conversion with `as` can lose bits without a sign. Use `From` or `TryFrom`.
+as_conversions = "warn"
+missing_docs_in_private_items = "warn"
