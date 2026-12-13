@@ -1497,7 +1497,7 @@ structure MarginChoice where
   certified : Bool
 
 /-- [ebaml_kernels::smallest_margin]: loop 0:
-    Source: 'rust/kernels/src/lib.rs', lines 1:0-999:5
+    Source: 'rust/kernels/src/lib.rs', lines 1:0-1004:5
     Visibility: public -/
 @[rust_loop]
 def smallest_margin_loop
@@ -1531,7 +1531,7 @@ def smallest_margin_loop
 partial_fixpoint
 
 /-- [ebaml_kernels::smallest_margin]:
-    Source: 'rust/kernels/src/lib.rs', lines 989:0-1001:1
+    Source: 'rust/kernels/src/lib.rs', lines 989:0-1006:1
     Visibility: public -/
 def smallest_margin
   (found : Slice Bool) (counts : Slice Std.Usize) (certified : Slice Bool)

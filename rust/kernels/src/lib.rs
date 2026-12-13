@@ -893,7 +893,7 @@ pub fn picked(values: &[f64], threshold: f64) -> Vec<usize> {
 
 /// Whether the plan moves the feature to the bin `bin`: `used` holds the bins of the changes of the feature.
 #[must_use]
-pub fn uses_bin(used: &[usize], bin: usize) -> bool {
+pub const fn uses_bin(used: &[usize], bin: usize) -> bool {
     let mut found = false;
     let mut index = 0;
     while index < used.len() {
@@ -986,7 +986,12 @@ pub struct MarginChoice {
 /// The loop runs from the last margin to the first, and a margin replaces the choice when its count is at most the
 /// count of the choice, so the first margin wins on a tie.
 #[must_use]
-pub fn smallest_margin(found: &[bool], counts: &[usize], certified: &[bool], margin_count: usize) -> MarginChoice {
+pub const fn smallest_margin(
+    found: &[bool],
+    counts: &[usize],
+    certified: &[bool],
+    margin_count: usize,
+) -> MarginChoice {
     let mut choice = MarginChoice { found: false, margin: 0, certified: true };
     let mut margin = margin_count;
     while margin > 0 {
@@ -1001,7 +1006,6 @@ pub fn smallest_margin(found: &[bool], counts: &[usize], certified: &[bool], mar
 }
 
 #[cfg(test)]
-#[expect(clippy::float_cmp, reason = "each expected value is a sum of binary fractions, which is exact")]
 mod tests {
     use super::{
         alternative_gains, centre_rows, centre_scores, cost_bound, cover_check, cover_status, cover_sufficient,

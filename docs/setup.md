@@ -14,7 +14,8 @@ description: Install EBaMl from PyPI or from a source checkout, set the API key 
   paid plan. You can use another provider instead: see [Choosing the model](providers.md).
 - The BAML toolchain 0.26, only in a source checkout (step 1).
 - A [Rust](https://rustup.rs) toolchain, only in a source checkout or for an install from the sdist (step 2). The
-  build compiles the Rust kernels of `rust/kernels`.
+  build compiles the Rust kernels of `rust/kernels`. In a source checkout, rustup installs the release that
+  `rust-toolchain.toml` pins.
 
 ## Install from PyPI
 

@@ -9,8 +9,11 @@ version:
 - the ``vstd`` requirement of ``rust/guards/Cargo.toml`` selects the crate for the build,
 - the ``vstd`` entry of ``Cargo.lock`` is the crate that the build reads.
 
+The release needs the Rust toolchain ``RUST_TOOLCHAIN``, and ``rust-toolchain.toml`` pins the same toolchain for every
+build, test and lint of the repository, so Verus reads the code that the rest of the checks read.
+
 The command checks the pins, then runs ``cargo verus verify -p ebaml-guards``. Put the ``cargo-verus`` of the release
-on the path, with its ``z3`` or with ``VERUS_Z3_PATH`` set. The release needs the Rust toolchain ``RUST_TOOLCHAIN``.
+on the path, with its ``z3`` or with ``VERUS_Z3_PATH`` set.
 
 Run it from the repo root: ``uv run python -m scripts.verification.verus``. ``--pins-only`` checks the pins and runs
 no proof, so it needs no Verus. ``--print-pins`` prints the versions that the workflow installs.
@@ -30,6 +33,7 @@ from scripts.fixed_command import run_fixed
 ROOT = Path(__file__).resolve().parents[2]
 GUARDS_MANIFEST = ROOT / "rust" / "guards" / "Cargo.toml"
 LOCKFILE = ROOT / "Cargo.lock"
+TOOLCHAIN_FILE = ROOT / "rust-toolchain.toml"
 VERUS_RELEASE = "0.2026.12.06.d8ac11a"
 VSTD_VERSION = "0.0.0-2026-12-06-0432"
 RUST_TOOLCHAIN = "1.100.1"
@@ -75,8 +79,26 @@ def locked_vstd_versions(lockfile: str) -> list[str]:
     return [str(package["version"]) for package in tomllib.loads(lockfile)["package"] if package["name"] == "vstd"]
 
 
-def pin_problems(*, manifest: str, lockfile: str) -> list[str]:
-    """List the places that do not name the ``vstd`` of the Verus release.
+def pinned_toolchain(toolchain_file: str) -> str | None:
+    """Read the channel of a ``rust-toolchain.toml``.
+
+    Parameters
+    ----------
+    toolchain_file : str
+        The text of ``rust-toolchain.toml``.
+
+    Returns
+    -------
+    str | None
+        The channel, or ``None`` if the file names no channel.
+
+    """
+    channel = tomllib.loads(toolchain_file).get("toolchain", {}).get("channel")
+    return channel if isinstance(channel, str) else None
+
+
+def pin_problems(*, manifest: str, lockfile: str, toolchain_file: str) -> list[str]:
+    """List the places that do not name the ``vstd`` or the Rust toolchain of the Verus release.
 
     Parameters
     ----------
@@ -84,11 +106,14 @@ def pin_problems(*, manifest: str, lockfile: str) -> list[str]:
         The text of ``rust/guards/Cargo.toml``.
     lockfile : str
         The text of ``Cargo.lock``.
+    toolchain_file : str
+        The text of ``rust-toolchain.toml``.
 
     Returns
     -------
     list[str]
-        One message for each place that differs. The list is empty if every place names ``VSTD_VERSION``.
+        One message for each place that differs. The list is empty if every place names ``VSTD_VERSION`` and
+        ``RUST_TOOLCHAIN``.
 
     """
     problems = []
@@ -100,6 +125,11 @@ def pin_problems(*, manifest: str, lockfile: str) -> list[str]:
     locked = locked_vstd_versions(lockfile)
     if locked != [VSTD_VERSION]:
         problems.append(f"Cargo.lock holds vstd {locked}, and Verus {VERUS_RELEASE} has {VSTD_VERSION}")
+    channel = pinned_toolchain(toolchain_file)
+    if channel != RUST_TOOLCHAIN:
+        problems.append(
+            f"rust-toolchain.toml pins Rust {channel}, and Verus {VERUS_RELEASE} needs Rust {RUST_TOOLCHAIN}",
+        )
     return problems
 
 
@@ -134,6 +164,7 @@ def verus(*, pins_only: bool = False, print_pins: bool = False) -> int:
     problems = pin_problems(
         manifest=GUARDS_MANIFEST.read_text(encoding="utf-8"),
         lockfile=LOCKFILE.read_text(encoding="utf-8"),
+        toolchain_file=TOOLCHAIN_FILE.read_text(encoding="utf-8"),
     )
     for problem in problems:
         sys.stderr.write(f"{problem}\n")
