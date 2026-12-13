@@ -49,7 +49,8 @@ def usedBins (binOf : ∀ group, α group → Nat) (p : Plan ι α) (group : ι)
 
 /-- If the masks are the limits `L`, the masks after the plan `p` are the limits `excludeUsed L [p]`. -/
 theorem exclude_bins_limits (binOf : ∀ group, α group → Nat) (hinjective : ∀ group, Function.Injective (binOf group))
-    (masks : ι → List Bool) (L : Limits ι α) (hlength : ∀ group alternative, binOf group alternative < (masks group).length)
+    (masks : ι → List Bool) (L : Limits ι α) (hlength : ∀ group alternative, binOf group alternative <
+        (masks group).length)
     (hlimits : ∀ group alternative, L.excluded group alternative ↔ (masks group)[binOf group alternative]! = false)
     (p : Plan ι α) (group : ι) (alternative : α group) :
     (Problem.excludeUsed L [p]).excluded group alternative ↔
@@ -62,14 +63,16 @@ theorem exclude_bins_limits (binOf : ∀ group, α group → Nat) (hinjective : 
     | some picked =>
       simp only [Option.map_some, Option.toList_some, List.mem_singleton, Option.some.injEq]
       exact ⟨fun hequal => (hinjective group hequal).symm, fun hequal => hequal ▸ rfl⟩
-  simp only [Problem.excludeUsed, List.mem_singleton, exists_eq_left, hlimits, Bool.and_eq_false_iff, Bool.not_eq_false',
+  simp only [Problem.excludeUsed, List.mem_singleton, exists_eq_left, hlimits, Bool.and_eq_false_iff,
+      Bool.not_eq_false',
     huses]
 
 /-- The limits after the plans `ps` and then the plan `p` are the limits after `ps ++ [p]`. -/
 theorem excludeUsed_append (L : Limits ι α) (ps : List (Plan ι α)) (p : Plan ι α) (group : ι) (alternative : α group) :
     (Problem.excludeUsed (Problem.excludeUsed L ps) [p]).excluded group alternative ↔
       (Problem.excludeUsed L (ps ++ [p])).excluded group alternative := by
-  simp only [Problem.excludeUsed, List.mem_singleton, exists_eq_left, List.mem_append, or_and_right, exists_or, or_assoc]
+  simp only [Problem.excludeUsed, List.mem_singleton, exists_eq_left, List.mem_append, or_and_right, exists_or,
+      or_assoc]
 
 /-! ## The Rust function -/
 

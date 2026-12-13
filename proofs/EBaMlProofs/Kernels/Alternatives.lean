@@ -87,7 +87,7 @@ theorem bin_gains_loop_spec (scores deviations : Slice Float) (allowed : Slice B
               FeatureValues.zero (EBaMlKernels.ThresholdSearch.widen FeatureValues.zero largest (z * deviation))
               robust) (if towards_outcome then robust - anchor else anchor - robust)⟩ := by
         simp only [gainStep, hallowed', hisTrue, ↓reduceIte, hscore', hdeviation', ← hrobust]
-        rw [if_pos hother']
+        rw [ite_eq_left hother']
       rw [hstep]
       cases towards_outcome <;> simp only [Bool.false_eq_true, ↓reduceIte] at hstep ⊢ <;>
       · step as ⟨widened1, hwidened1⟩
@@ -96,7 +96,8 @@ theorem bin_gains_loop_spec (scores deviations : Slice Float) (allowed : Slice B
         step as ⟨pushed, hpushed⟩
         step as ⟨next, hnext⟩
         refine WP.spec_mono (bin_gains_loop_spec scores deviations allowed stop instance_bin anchor sign z _
-          pushed largest1 next hscores hdeviations hallowed (by simp [hpushed]; scalar_tac)) ?_
+          pushed largest1 next hscores hdeviations hallowed (by simp only [alloc.vec.Vec.length, hpushed, float_sub_eq,
+              List.length_append, List.length_cons, List.length_nil, zero_add, Order.add_one_le_iff]; scalar_tac)) ?_
         intro result hresult
         simp_all
     · have hstep : gainStep FeatureValues.zero sign z towards_outcome scores.val deviations.val allowed.val
@@ -104,7 +105,7 @@ theorem bin_gains_loop_spec (scores deviations : Slice Float) (allowed : Slice B
         by_cases hisTrue : isAllowed = true
         · have hsame : bin.val = instance_bin.val := by
             by_contra hother; exact hchosen ⟨hisTrue, fun hsame => hother (by rw [hsame])⟩
-          simp [gainStep, hallowed', hisTrue, hsame]
+          simp [gainStep, hsame]
         · simp [gainStep, hallowed', hisTrue]
       rw [hstep]
       have hbranch : (if isAllowed then (if bin != instance_bin then (do
@@ -122,7 +123,7 @@ theorem bin_gains_loop_spec (scores deviations : Slice Float) (allowed : Slice B
             by_contra hother; exact hchosen ⟨hisTrue, hother⟩
           simp [hisTrue, hsame]
         · simp [hisTrue]
-      simp only [hbranch, bind_tc_ok]
+      simp only [hbranch]
       step as ⟨next, hnext⟩
       refine WP.spec_mono (bin_gains_loop_spec scores deviations allowed stop instance_bin anchor sign z _
         gains largest next hscores hdeviations hallowed (by scalar_tac)) ?_

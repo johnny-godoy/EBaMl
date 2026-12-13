@@ -202,7 +202,7 @@ theorem kept_rows_loop_spec (gains : Slice Float) (margin_count start stop : Usi
       step as ⟨pushed, hpushed⟩
       step as ⟨next_row, hnext_row⟩
       step as ⟨result, hresult, hresult_length⟩
-      · simp [hpushed]
+      · simp only [hpushed, List.length_append, List.length_cons, List.length_nil, zero_add, Order.add_one_le_iff]
         scalar_tac
       refine ⟨?_, hresult_length⟩
       rw [hresult, hpushed, hnext_row, hcount, List.range'_succ, List.filter_cons]
@@ -301,7 +301,8 @@ bound have their gains inside the slice, `reduce_cover` does not fail, and it re
 theorem reduce_cover_spec (gains : Slice Float) (margin_count : Usize) (bounds : Slice Usize)
     (hsorted : Sorted bounds) (hfit : BoundsFit gains margin_count bounds) :
     reduce_cover gains margin_count bounds ⦃ result =>
-      result.val.map (·.val) = reduceCover FeatureValues.zero gains.val margin_count.val (bounds.val.map (·.val)) ⦄ := by
+      result.val.map (·.val) = reduceCover FeatureValues.zero gains.val margin_count.val (bounds.val.map
+          (·.val)) ⦄ := by
   unfold reduce_cover
   step as ⟨result, hresult⟩
   rw [hresult]

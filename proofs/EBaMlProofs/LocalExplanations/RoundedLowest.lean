@@ -124,7 +124,6 @@ theorem lowest_le (bins : List Nat) (state : Lowest Rounded) :
       all_goals first
         | exact le_rfl
         | exact (lt_of_not_ge ‹¬_›).le
-        | simp_all
     have hstep_robust : allowed[bin]! = true →
         (step sign z towardsOutcome scores deviations allowed state bin).score.val ≤
           (robustAt sign z towardsOutcome scores deviations bin).val := by
@@ -135,7 +134,6 @@ theorem lowest_le (bins : List Nat) (state : Lowest Rounded) :
       all_goals first
         | exact le_rfl
         | assumption
-        | simp_all
     refine ⟨fun hfound => (hstate (hstep_found (Or.inr hfound))).trans (hstep_le hfound), ?_⟩
     intro other hother hallowed
     rcases List.mem_cons.1 hother with rfl | hrest

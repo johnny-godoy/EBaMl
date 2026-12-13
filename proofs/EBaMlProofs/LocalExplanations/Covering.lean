@@ -97,8 +97,8 @@ theorem prune_minimal [DecidableEq ι] {l : List ι} {cur : Finset ι} (hs : P.S
       ∀ f ∈ P.prune l cur, ¬ P.Sufficient ((P.prune l cur).erase f) :=
   P.prune_invariant l cur hs fun f hf => Or.inl (hall f hf)
 
-/-- Theorem 12 (the exact search). It describes no function of the code. If `F` is sufficient and no set with fewer features than `F` is sufficient, then `F` is a minimum: no
-sufficient set has fewer features. -/
+/-- Theorem 12 (the exact search). It describes no function of the code. If `F` is sufficient and no set with fewer
+features than `F` is sufficient, then `F` is a minimum: no sufficient set has fewer features. -/
 theorem exact_minimum {F : Finset ι} (hF : P.Sufficient F)
     (hnone : ∀ G : Finset ι, G.card < F.card → ¬ P.Sufficient G) :
     P.Sufficient F ∧ ∀ G : Finset ι, P.Sufficient G → F.card ≤ G.card := by
@@ -106,14 +106,14 @@ theorem exact_minimum {F : Finset ι} (hF : P.Sufficient F)
   by_contra hlt
   exact hnone G (not_le.1 hlt) hG
 
-/-- The cost of a search by size, as the oracle of the tests does it. The search visits the subsets of the features, so for `n` features it
-visits at most `2 ^ n` sets. -/
-theorem card_search_space [Fintype ι] [DecidableEq ι] :
+/-- The cost of a search by size, as the oracle of the tests does it. The search visits the subsets of the features, so
+for `n` features it visits at most `2 ^ n` sets. -/
+theorem card_search_space [Fintype ι] :
     (Finset.univ : Finset ι).powerset.card = 2 ^ Fintype.card ι := by
   simp
 
-/-- Corollary 6 (a set of at most one feature). It describes no function of the code. A set `R` of at most one feature is the minimum when the empty set is not
-sufficient, or when `R` is empty. -/
+/-- Corollary 6 (a set of at most one feature). It describes no function of the code. A set `R` of at most one feature
+is the minimum when the empty set is not sufficient, or when `R` is empty. -/
 theorem minimum_of_card_le_one {R : Finset ι} (hR : P.Sufficient R) (hcard : R.card ≤ 1)
     (hempty : R.Nonempty → ¬ P.Sufficient ∅) :
     P.Sufficient R ∧ ∀ G : Finset ι, P.Sufficient G → R.card ≤ G.card := by

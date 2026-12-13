@@ -147,7 +147,8 @@ theorem fold_total_congr {α : Type} [Add α] [Sub α] [Mul α] [LE α] [Decidab
 theorem totals_margins {α : Type} [Add α] [Sub α] [Mul α] [LE α] [DecidableRel (α := α) (· ≤ ·)] [Inhabited α]
     (zero : α) (worst gains : List α) (marginCount : Nat) (choices margins : List Nat) (state : Totals α) :
     (margins.foldl (totalsStep zero worst gains marginCount choices) state).margins =
-      state.margins ++ margins.map fun margin => (marginTotal zero worst gains marginCount choices margin zero).total := by
+      state.margins ++ margins.map fun margin =>
+          (marginTotal zero worst gains marginCount choices margin zero).total := by
   induction margins generalizing state with
   | nil => simp
   | cons margin rest ih =>

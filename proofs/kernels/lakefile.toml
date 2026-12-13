@@ -2,5 +2,8 @@ name = "ebaml_kernels"
 defaultTargets = ["EBaMlKernels"]
 
 # The kernels import only core Lean, so that the build of the Python extension needs no Mathlib.
+# The kernels import no Mathlib, so the style linters of Mathlib do not exist here. The core linters stay on, and no
+# name is bound as an implicit argument by accident (.claude/rules/lean.md).
 [[lean_lib]]
 name = "EBaMlKernels"
+leanOptions = {autoImplicit = false}

@@ -91,7 +91,9 @@ theorem unpacked_le_iff {S : Float.Model.Format} {a b : UnpackedFloat} {x y : �
     | finite s₂ m₂ e₂ h₂ =>
       have hyv : y = (s₂.apply (m₂ : ℤ) : ℝ) * (2 : ℝ) ^ e₂ := by simpa [unpackedValue] using hy.symm
       have := hpos m₂ e₂ h₂
-      cases s₂ <;> simp_all [UnpackedFloat.le, UnpackedFloat.compare, Sign.apply]
+      cases s₂ <;> simp_all only [Nat.cast_pos, mul_pos_iff_of_pos_left, Sign.apply, Int.cast_neg, Int.cast_natCast,
+          neg_mul, UnpackedFloat.le, UnpackedFloat.compare, Option.any_some, Ordering.isLE_gt, Bool.false_eq_true,
+          Left.nonneg_neg_iff, false_iff, not_le, Ordering.isLE_lt, mul_nonneg_iff_of_pos_left, true_iff, ge_iff_le]
       positivity
   | finite s₁ m₁ e₁ h₁ =>
     have hxv : x = (s₁.apply (m₁ : ℤ) : ℝ) * (2 : ℝ) ^ e₁ := by simpa [unpackedValue] using hx.symm
@@ -102,7 +104,9 @@ theorem unpacked_le_iff {S : Float.Model.Format} {a b : UnpackedFloat} {x y : �
     | zero s₂ =>
       have hy0 : y = 0 := by simpa [unpackedValue] using hy.symm
       subst hy0
-      cases s₁ <;> simp_all [UnpackedFloat.le, UnpackedFloat.compare, Sign.apply]
+      cases s₁ <;> simp_all only [Nat.cast_pos, mul_pos_iff_of_pos_left, Sign.apply, Int.cast_neg, Int.cast_natCast,
+          neg_mul, UnpackedFloat.le, UnpackedFloat.compare, Option.any_some, Ordering.isLE_lt, Left.neg_nonpos_iff,
+          mul_nonneg_iff_of_pos_left, true_iff, ge_iff_le, Ordering.isLE_gt, Bool.false_eq_true, false_iff, not_le]
       positivity
     | finite s₂ m₂ e₂ h₂ =>
       have hyv : y = (s₂.apply (m₂ : ℤ) : ℝ) * (2 : ℝ) ^ e₂ := by simpa [unpackedValue] using hy.symm

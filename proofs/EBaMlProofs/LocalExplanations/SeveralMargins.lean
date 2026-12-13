@@ -147,7 +147,8 @@ variable {found : List Bool} {counts : List Nat} {marginCount : Nat} {property :
 /-- If the answer of each margin is its minimum, the chosen margin has the minimum over the margins: some set of at
 most its `count` features has its property, and each set with the property of some margin has at least `count`
 features. Without a choice, no set has the property of any margin. -/
-theorem smallest_minimum (hminimum : ∀ margin < marginCount, MinimumOf (property margin) found[margin]! counts[margin]!) :
+theorem smallest_minimum (hminimum : ∀ margin < marginCount, MinimumOf
+    (property margin) found[margin]! counts[margin]!) :
     (∀ margin, smallestMargin found counts marginCount = some margin →
       (∃ features, property margin features ∧ features.card ≤ counts[margin]!) ∧
         ∀ other < marginCount, ∀ features, property other features → counts[margin]! ≤ features.card) ∧

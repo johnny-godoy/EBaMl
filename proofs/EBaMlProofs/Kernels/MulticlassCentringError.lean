@@ -9,11 +9,11 @@ This file says how far the centred scores of the Rust code are from the scores o
 matters to the explanations: the difference of the scores of two classes in one bin (Theorem 4 (b) of the paper of the
 multiclass scores).
 
-1. `centred_difference_error`: let `c = rd(x - m)` and `d = rd(y - m)`, with the same number `m`. Then `(c - d) - (x - y)`
-   is the sum of two rounding errors, because `m` cancels. So it is at most `u (|x - m| + |y - m|) + η`, whatever the
-   value of the mean. The proof needs no division and no sum of the Rust code.
-2. `centreRows_value`, `rust_centre_rows_value`: each centred score of the Rust function `centre_rows` is `rd(x - m)` for the score `x` and
-   the mean `m` of its bin, when the difference does not overflow.
+1. `centred_difference_error`: let `c = rd(x - m)` and `d = rd(y - m)`, with the same number `m`. Then
+   `(c - d) - (x - y)` is the sum of two rounding errors, because `m` cancels. So it is at most
+   `u (|x - m| + |y - m|) + η`, whatever the value of the mean. The proof needs no division and no sum of the Rust code.
+2. `centreRows_value`, `rust_centre_rows_value`: each centred score of the Rust function `centre_rows` is `rd(x - m)`
+   for the score `x` and the mean `m` of its bin, when the difference does not overflow.
 3. `centreRows_difference`, `rust_centre_scores_difference`: the two together, for any two classes of one bin. The
    means are those of `row_means`, and the theorem takes their finiteness as a hypothesis.
 -/
@@ -39,7 +39,8 @@ theorem centred_difference_error (first second mean : ℝ) :
       binary64.unitRoundoff * (|first - mean| + |second - mean|) + binary64.minSubnormal := by
   have hfirst := round_error (first - mean)
   have hsecond := round_error (second - mean)
-  have hsplit : (LocalExplanations.RoundedRun.round (first - mean) - LocalExplanations.RoundedRun.round (second - mean)) -
+  have hsplit : (LocalExplanations.RoundedRun.round (first - mean) -
+      LocalExplanations.RoundedRun.round (second - mean)) -
         (first - second) =
       (LocalExplanations.RoundedRun.round (first - mean) - (first - mean)) -
         (LocalExplanations.RoundedRun.round (second - mean) - (second - mean)) := by ring

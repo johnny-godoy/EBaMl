@@ -37,7 +37,7 @@ noncomputable def cfProblem (m : Model ι B) (A : ∀ i, Finset (B i)) (cost : �
   cost_pos := hcost
 
 /-- No cap and no exclusion. -/
-def noLimits : Limits ι α := ⟨none, fun _ _ => False⟩
+def noLimits {α : ι → Type} : Limits ι α := ⟨none, fun _ _ => False⟩
 
 variable (m : Model ι B) (A : ∀ i, Finset (B i))
 
@@ -56,7 +56,7 @@ theorem margin_cfProblem (cost : ∀ i, Alt m A i → ℝ) (hcost : ∀ i a, 0 <
     rw [Problem.changed, Finset.sum_filter]
     exact Finset.sum_congr rfl fun i _ => this i
   rw [m.robustMargin_eq, ← hsum]
-  show -m.margin + _ = _
+  change -m.margin + _ = _
   ring
 
 /-- Lemma 1: with no cap and no exclusion, a plan is valid iff its change flips the prediction. -/
@@ -92,6 +92,7 @@ theorem cost_unit (p : Plan ι (Alt m A)) :
   refine Finset.sum_congr rfl fun i _ => ?_
   cases p i <;> simp
 
+omit [DecidableEq ι] in
 /-- Theorem 4 (unit costs). Let `e` sort the drops over `A`, and let `k` be the first position where the sum of the
 first `k` drops passes the margin. Then a valid plan with `k` changes exists, and each valid plan costs at least `k`.
 So the sorting search of `_counterfactual` returns a cheapest plan. -/
@@ -101,6 +102,7 @@ theorem sorting_cheapest {n : ℕ} {e : Fin n ≃ ι} (he : Antitone (m.dropOn A
     (∃ p, (cfProblem m A (fun _ _ => 1) fun _ _ => one_pos).Valid noLimits p ∧ Problem.changed p = prefixSet e hk) ∧
       ∀ q, (cfProblem m A (fun _ _ => 1) fun _ _ => one_pos).Valid noLimits q →
         (k : ℝ) ≤ (cfProblem m A (fun _ _ => 1) fun _ _ => one_pos).cost' q := by
+  classical
   obtain ⟨w, hw⟩ := m.exists_isLowest A
   obtain ⟨⟨_, hR⟩, hmin⟩ := m.min_changeOn A he hk hflip (fun j _ hj => hbefore j hj) hw
   have hmem : ∀ i ∈ prefixSet e hk, w i ∈ (A i).filter fun v => v ≠ m.c i := by
@@ -147,7 +149,7 @@ theorem valid_of_higher_confidence {z' : ℝ} (hz : 0 ≤ z') (hle : m.z ≤ z')
     (fun i a _ => ?_) h
   have hsd := m.sd_nonneg i a.1
   have : m.z * m.sd i a.1 ≤ z' * m.sd i a.1 := mul_le_mul_of_nonneg_right hle hsd
-  show m.t i (m.c i) - (m.t i a.1 + z' * m.sd i a.1) ≤ m.t i (m.c i) - (m.t i a.1 + m.z * m.sd i a.1)
+  change m.t i (m.c i) - (m.t i a.1 + z' * m.sd i a.1) ≤ m.t i (m.c i) - (m.t i a.1 + m.z * m.sd i a.1)
   linarith
 
 /-- An alternative over a smaller allowed set is an alternative over a larger one. -/
@@ -172,12 +174,14 @@ theorem planBins_embed {A' : ∀ i, Finset (B i)} (hA : ∀ i, A' i ⊆ A i) (p 
   funext i
   cases hp : p i <;> simp [planBins, embed, hp, inclAlt]
 
+omit [DecidableEq ι] in
 /-- Theorem 6 (b): a smaller allowed set, for example one more immutable feature, never gives a cheaper plan. A valid
 plan over `A'` is a valid plan over `A`, and it has the same cost when the costs over `A'` are those over `A`. -/
 theorem valid_embed {A' : ∀ i, Finset (B i)} (hA : ∀ i, A' i ⊆ A i) (cost : ∀ i, Alt m A i → ℝ)
     (hcost : ∀ i a, 0 < cost i a) (cost' : ∀ i, Alt m A' i → ℝ) (hcost' : ∀ i a, 0 < cost' i a)
     (p : Plan ι (Alt m A')) (h : (cfProblem m A' cost' hcost').Valid noLimits p) :
     (cfProblem m A cost hcost).Valid noLimits (embed m A hA p) := by
+  classical
   rw [valid_cfProblem_iff] at h ⊢
   rw [changed_embed, planBins_embed]
   exact h

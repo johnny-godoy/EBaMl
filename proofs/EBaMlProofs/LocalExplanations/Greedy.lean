@@ -33,8 +33,9 @@ def IsTopSet (d : ι → ℝ) (T : Finset ι) : Prop :=
 /-- Lemma 1 (top-set bound). A top set has the largest sum among the sets of its size.
 The size condition cannot be dropped: with `d = (5, -1)` and `T = {both}`,
 the set `S = {first}` has a larger sum than `T`. -/
-theorem topSet_sum_le [DecidableEq ι] {d : ι → ℝ} {T S : Finset ι} (hT : IsTopSet d T) (hcard : S.card = T.card) :
+theorem topSet_sum_le {d : ι → ℝ} {T S : Finset ι} (hT : IsTopSet d T) (hcard : S.card = T.card) :
     ∑ i ∈ S, d i ≤ ∑ i ∈ T, d i := by
+  classical
   have h1 := Finset.card_sdiff_add_card_inter S T
   have h2 := Finset.card_sdiff_add_card_inter T S
   rw [Finset.inter_comm T S] at h2
@@ -116,12 +117,15 @@ theorem sum_prefixSet (d : ι → ℝ) (e : Fin n ≃ ι) {k : ℕ} (hk : k ≤ 
 
 variable [Fintype ι] [DecidableEq ι]
 
+omit [DecidableEq ι] [Fintype ι] in
 /-- Theorem 1 (greedy threshold). Let the ordering be antitone, let `Π_k` pass `τ`, and let no earlier
 `Π_j` pass it. Then (a) the first `k` elements have a sum above `τ`, and (b) every set with a sum above
 `τ` has at least `k` elements. -/
 theorem threshold_minimal {d : ι → ℝ} {e : Fin n ≃ ι} (he : Antitone (d ∘ e)) {τ : ℝ} {k : ℕ}
     (hk : k ≤ n) (hgt : τ < partialSum d e k) (hbefore : ∀ j < k, partialSum d e j ≤ τ) :
     τ < ∑ i ∈ prefixSet e hk, d i ∧ ∀ S : Finset ι, τ < ∑ i ∈ S, d i → k ≤ S.card := by
+  classical
+  have : Fintype ι := Fintype.ofEquiv _ e
   refine ⟨by rw [sum_prefixSet]; exact hgt, fun S hS => ?_⟩
   by_contra hlt
   replace hlt := not_le.1 hlt
@@ -131,9 +135,12 @@ theorem threshold_minimal {d : ι → ℝ} {e : Fin n ≃ ι} (he : Antitone (d 
   have := hbefore S.card hlt
   linarith
 
+omit [DecidableEq ι] [Fintype ι] in
 /-- Corollary 1 (no answer). If no `Π_k` passes `τ`, then no set has a sum above `τ`. -/
 theorem no_answer {d : ι → ℝ} {e : Fin n ≃ ι} (he : Antitone (d ∘ e)) {τ : ℝ}
     (h : ∀ k ≤ n, partialSum d e k ≤ τ) (S : Finset ι) : ∑ i ∈ S, d i ≤ τ := by
+  classical
+  have : Fintype ι := Fintype.ofEquiv _ e
   have hSn : S.card ≤ n := (Finset.card_le_univ S).trans (card_eq e).le
   have hb := topSet_sum_le (isTopSet_prefixSet he hSn) (card_prefixSet e hSn).symm
   rw [sum_prefixSet] at hb

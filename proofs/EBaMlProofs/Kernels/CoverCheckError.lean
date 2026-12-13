@@ -79,7 +79,8 @@ theorem fold_error (gains : List Rounded) (marginCount margin : Nat) (choices : 
     have hstep := ih next hfinal hfixed hbound (exact := exact + gain.val)
       (error := error + errorUnit largest) (by
         simp only [next, addStep, val_add]
-        have := abs_sub_le (RoundedRun.round (state.total.val + gain.val)) (state.total.val + gain.val) (exact + gain.val)
+        have := abs_sub_le (RoundedRun.round (state.total.val + gain.val)) (state.total.val + gain.val)
+            (exact + gain.val)
         have hsame : |state.total.val + gain.val - (exact + gain.val)| = |state.total.val - exact| := by ring_nf
         unfold errorUnit
         linarith)
@@ -104,7 +105,8 @@ structure TotalAgrees (floatState : Total Float) (state : Total Rounded) : Prop 
 /-- The picks of one margin keep the two runs in agreement, if the rounded run stays at most `2 ^ 1000` in size. -/
 theorem agrees_fold (floatGains : List Float) (gains : List Rounded) (marginCount margin : Nat) (choices : List Nat)
     (floatState : Total Float) (state : Total Rounded) (hstate : TotalAgrees floatState state)
-    (hgains : ∀ choice ∈ choices, Agrees floatGains[choice * marginCount + margin]! gains[choice * marginCount + margin]!)
+    (hgains : ∀ choice ∈ choices,
+        Agrees floatGains[choice * marginCount + margin]! gains[choice * marginCount + margin]!)
     (hfinal : (choices.foldl (addStep zero gains marginCount margin) state).largest.val ≤ 2 ^ 1000) :
     TotalAgrees (choices.foldl (addStep FeatureValues.zero floatGains marginCount margin) floatState)
       (choices.foldl (addStep zero gains marginCount margin) state) := by
@@ -114,7 +116,8 @@ theorem agrees_fold (floatGains : List Float) (gains : List Rounded) (marginCoun
     simp only [List.foldl_cons] at hfinal ⊢
     apply ih _ _ _ (fun other hother => hgains other (List.mem_cons_of_mem _ hother)) hfinal
     have hgain := hgains choice List.mem_cons_self
-    have hnext_le : (magnitude zero (mk (RoundedRun.round (state.total.val + (gains[choice * marginCount + margin]!).val)))).val ≤
+    have hnext_le : (magnitude zero (mk (RoundedRun.round (state.total.val +
+        (gains[choice * marginCount + margin]!).val)))).val ≤
         2 ^ 1000 :=
       (magnitude_le_widen state.largest _).trans
         ((fold_largest_ge gains marginCount margin rest _).trans hfinal)
@@ -277,6 +280,7 @@ theorem agrees_totals (floatWorst floatGains : List Float) (worst gains : List R
       hmargin_final
     exact ⟨List.rel_append hstate.margins (List.Forall₂.cons hrun.total List.Forall₂.nil), hrun.largest⟩
 
+set_option exponentiation.threshold 1024 in -- the arithmetic tactics evaluate the overflow bound 2 ^ 1000
 /-- The tolerance `slack * largest + floor` at `Float` agrees with the tolerance at `Rounded`, if the slack and the
 floor are in `[0, 1]` and the largest size is at most `2 ^ 1000`. -/
 theorem agrees_cover_tolerance {floatSlack floatFloor floatLargest : Float} {slack floor largest : Rounded}

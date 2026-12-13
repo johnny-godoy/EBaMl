@@ -47,7 +47,8 @@ def gainStep [Inhabited α] (zero sign z : α) (towardsOutcome : Bool) (scores d
 /-- The gains of the bins `start` to `stop - 1` of one feature, appended to the state. -/
 def binGains [Inhabited α] (zero sign z : α) (towardsOutcome : Bool) (scores deviations : List α)
     (allowed : List Bool) (start stop instanceBin : Nat) (anchor : α) (state : Gains α) : Gains α :=
-  (List.range' start (stop - start)).foldl (gainStep zero sign z towardsOutcome scores deviations allowed instanceBin anchor)
+  (List.range' start (stop - start)).foldl
+      (gainStep zero sign z towardsOutcome scores deviations allowed instanceBin anchor)
     state
 
 /-- The gains of the feature `feature`, appended to the state. -/

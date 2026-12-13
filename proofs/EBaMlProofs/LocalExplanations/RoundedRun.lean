@@ -165,6 +165,7 @@ theorem abs_lt_overflow_of_le {value : ℝ} (hle : |value| ≤ 2 ^ 1001) : |valu
   generalize (2 : ℝ) ^ 1002 = bound' at *
   linarith
 
+set_option exponentiation.threshold 1024 in -- the arithmetic tactics evaluate the overflow bound 2 ^ 1000
 /-- A rounding whose result is at most `2 ^ 1001` in size does not overflow. -/
 theorem abs_lt_overflow_of_round_le {value : ℝ} (hle : |round value| ≤ 2 ^ 1001) :
     |value| < binary64.overflowThreshold := by
@@ -228,6 +229,7 @@ theorem abs_le_widen {largest value : Rounded} (hvalue : Fixed value) :
     |value.val| ≤ (widen zero largest value).val :=
   (magnitude_val hvalue).symm.le.trans (magnitude_le_widen largest value)
 
+set_option exponentiation.threshold 1024 in -- the arithmetic tactics evaluate the overflow bound 2 ^ 1000
 /-- A rounded result whose size, as `magnitude` computes it, is at most `2 ^ 1000` is fixed. -/
 theorem fixed_of_magnitude_le {value : ℝ} (hle : (magnitude zero (mk (round value))).val ≤ 2 ^ 1000) :
     Fixed (mk (round value)) := by

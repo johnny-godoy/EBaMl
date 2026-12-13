@@ -91,7 +91,7 @@ theorem row_means_loop_spec (scores : Slice Float) (width : Usize) (count : Floa
     step as ⟨pushed, hpushed⟩
     step as ⟨next_row, hnext_row⟩
     step as ⟨result, hresult⟩
-    · simp [hpushed]
+    · simp only [hpushed, List.length_append, List.length_cons, List.length_nil, zero_add, Order.add_one_le_iff]
       scalar_tac
     rw [hresult, hpushed, hnext_row]
     simp only [meansFrom, hrest, List.range'_succ, List.map_cons, List.append_assoc, List.singleton_append]
@@ -133,7 +133,8 @@ theorem centre_rows_loop_spec (scores means : Slice Float) (width : Usize) (cent
     have hlt : index.val < scores.val.length := by scalar_tac
     have hrest : scores.length - index.val = (scores.length - (index.val + 1)) + 1 := by scalar_tac
     have hrow : index.val / width.val < means.length := by
-      have hmul : scores.length / width.val * width.val = scores.length := Nat.div_mul_cancel (Nat.dvd_of_mod_eq_zero hdivides)
+      have hmul : scores.length / width.val * width.val = scores.length := Nat.div_mul_cancel
+          (Nat.dvd_of_mod_eq_zero hdivides)
       have : index.val / width.val < scores.length / width.val := by
         rw [Nat.div_lt_iff_lt_mul hwidth, hmul]
         scalar_tac
@@ -144,7 +145,8 @@ theorem centre_rows_loop_spec (scores means : Slice Float) (width : Usize) (cent
     step as ⟨pushed, hpushed⟩
     step as ⟨next_index, hnext_index⟩
     step as ⟨result, hresult⟩
-    · simp [hpushed]
+    · simp only [hpushed, FeatureValues.float_sub_eq, List.length_append, List.length_cons, List.length_nil, zero_add,
+        Order.add_one_le_iff]
       scalar_tac
     rw [hresult, hpushed, hnext_index]
     simp only [centredFrom, hrest, List.range'_succ, List.map_cons, List.append_assoc, List.singleton_append]

@@ -156,7 +156,8 @@ theorem float_groups {limit : Float} {bound : ℝ} (hlimit : floatValue limit = 
           (index ∉ groupStarts (rowsClose limit) rowFloats →
             ∀ pair ∈ List.zip rowReals[anchor] rowReals[index],
               |pair.1 - pair.2| ≤ bound + binary64.quantum (pair.1 - pair.2) / 2) ∧
-          (index ∈ groupStarts (rowsClose limit) rowFloats → rowsClose bound rowReals[anchor] rowReals[index] = false) := by
+          (index ∈ groupStarts
+              (rowsClose limit) rowFloats → rowsClose bound rowReals[anchor] rowReals[index] = false) := by
   have hlength := hrows.length_eq
   have hvalues : ∀ (position : ℕ) (hreal : position < rowReals.length),
       Values (rowFloats[position]'(by omega)) rowReals[position] :=

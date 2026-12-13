@@ -125,7 +125,8 @@ theorem agrees_lowestStep
     {bin : Nat} (hscores : bin < floatScores.length) (hdeviations : bin < floatDeviations.length)
     (hproduct : |(productAt z deviations bin).val| ≤ 2 ^ 1000)
     (hrobust : |(robustAt sign z towardsOutcome scores deviations bin).val| ≤ 2 ^ 1000) :
-    LowestAgrees (lowestStep floatZero floatSign floatZ towardsOutcome floatScores floatDeviations allowed floatState bin)
+    LowestAgrees (lowestStep floatZero floatSign floatZ towardsOutcome floatScores floatDeviations allowed floatState
+        bin)
       (step sign z towardsOutcome scores deviations allowed state bin) := by
   have hrobust_agrees := agrees_robustAt towardsOutcome hinputs hscores hdeviations hproduct hrobust
   have hproduct_agrees := agrees_mul_of_le hinputs.z_agrees (hinputs.deviations_agree.get bin hdeviations) hproduct

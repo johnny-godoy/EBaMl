@@ -128,7 +128,8 @@ theorem rust_no_sufficient (htowards : towards_outcome = true) :
 theorem rust_minimum (htowards : towards_outcome = false) :
     threshold_search scores deviations allowed starts instance_bins feature_count sign z offset towards_outcome first
       slack floor ⦃ result => result.certified = true →
-        EBaMlProofs.LocalExplanations.SeveralMargins.MinimumOf (model hvalid hdescribes).CanFlip result.found result.count.val ⦄ :=
+        EBaMlProofs.LocalExplanations.SeveralMargins.MinimumOf
+            (model hvalid hdescribes).CanFlip result.found result.count.val ⦄ :=
   WP.spec_mono (rust_follows_rounded scores deviations allowed starts instance_bins feature_count sign z offset
     towards_outcome first slack floor hbounds hshape hvalid hmatch)
     fun result ⟨_, hpassing, hcertified⟩ hresult => by

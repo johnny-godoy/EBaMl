@@ -176,6 +176,7 @@ theorem dominates_trans {i : ι} {a b c : α i} (hcb : P.Dominates pos i c b) (h
     · exact Or.inl ⟨k, (hba.1 k).trans_lt hk⟩
     · exact Or.inr (hpos'.trans hpos)
 
+set_option linter.unusedFintypeInType false in -- the proof counts the alternatives of a group
 omit [Fintype ι] [DecidableEq ι] [∀ i, DecidableEq (α i)] in
 /-- Each useful alternative has a kept alternative in its group with a gain at least as large for every margin. The
 proof follows the useful alternatives that dominate it: each step has fewer dominating alternatives. -/
@@ -250,6 +251,7 @@ theorem kept_of_reducePlan (p : Plan ι α) (i : ι) (b : α i) (hb : P.reducePl
       exact hb ▸ (Classical.choose_spec (P.exists_kept pos i a ha)).1
     · simp [reducePlan, hpi, reduceAlt, ha] at hb
 
+set_option linter.unusedFintypeInType false in -- the proof counts the alternatives of a group
 omit [DecidableEq ι] [∀ i, DecidableEq (α i)] in
 /-- Corollary 5, the construction. For a problem with a cap and no exclusion, as `reduce_problem` receives it, each
 valid plan gives a valid plan that picks only kept alternatives and changes no more groups. -/
@@ -261,6 +263,7 @@ theorem exists_kept_plan (cap : Option ℕ) {p : Plan ι α} (hp : P.Valid ⟨ca
     P.kept_of_reducePlan pos p, hcard⟩
   exact lt_of_lt_of_le (hp.1 k) (add_le_add le_rfl (Finset.sum_le_sum fun i _ => P.pickGain_le_reducePlan pos p i k))
 
+set_option linter.unusedFintypeInType false in -- the proof counts the alternatives of a group
 omit [DecidableEq ι] [∀ i, DecidableEq (α i)] in
 /-- Corollary 5, existence: a valid plan exists iff a valid plan of kept alternatives exists. -/
 theorem exists_plan_iff_kept (cap : Option ℕ) :
@@ -273,6 +276,7 @@ theorem exists_plan_iff_kept (cap : Option ℕ) :
   · rintro ⟨q, hq, _⟩
     exact ⟨q, hq⟩
 
+set_option linter.unusedFintypeInType false in -- the proof counts the alternatives of a group
 omit [DecidableEq ι] [∀ i, DecidableEq (α i)] in
 /-- Corollary 5, size: a valid plan of at most `n` changes exists iff a valid plan of kept alternatives with at most
 `n` changes exists. So the smallest size is the same before and after the reduction. -/

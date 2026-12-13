@@ -70,19 +70,24 @@ theorem relaxOf_feasible {L : Limits ι α} {p : Plan ι α} (hp : P.Valid L p) 
     linarith
 
 omit [DecidableEq ι] in
+omit [(i : ι) → DecidableEq (α i)] in
 /-- Lemma 17. If `bound` is at most the sum of every feasible point of the relaxation, each valid plan changes at
 least `⌈bound⌉` groups, whatever the cap and the exclusions. -/
 theorem lp_lower_bound {L : Limits ι α} {bound : ℝ}
     (hbound : ∀ x, P.RelaxedFeasible x → bound ≤ ∑ i, ∑ a, x i a) {p : Plan ι α} (hp : P.Valid L p) :
     ⌈bound⌉ ≤ ((changed p).card : ℤ) := by
+  classical
   have h := hbound _ (P.relaxOf_feasible hp)
   rw [sum_relaxOf] at h
   exact Int.ceil_le.2 (by exact_mod_cast h)
 
 omit [DecidableEq ι] in
+omit [(i : ι) → DecidableEq (α i)] in
 /-- Lemma 17, the infeasible case: if the relaxation has no feasible point, no plan is valid. -/
 theorem no_plan_of_relaxation_infeasible (h : ∀ x, ¬ P.RelaxedFeasible x) (L : Limits ι α) (p : Plan ι α) :
-    ¬ P.Valid L p := fun hp => h _ (P.relaxOf_feasible hp)
+    ¬ P.Valid L p := by
+  classical
+  exact fun hp => h _ (P.relaxOf_feasible hp)
 
 /-! ### The cost bound of `_cost_lower_bound` -/
 

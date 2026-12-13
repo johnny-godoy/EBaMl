@@ -54,7 +54,7 @@ theorem instance_lt_width (hvalid : input.Valid) (feature : Fin input.featureCou
     input.instanceBins[feature.val]! < width input feature := by
   have := hvalid.instance_lt feature.val feature.2
   unfold instanceOf at this
-  show input.instanceBins[feature.val]! < input.starts[feature.val + 1]! - input.starts[feature.val]!
+  change input.instanceBins[feature.val]! < input.starts[feature.val + 1]! - input.starts[feature.val]!
   omega
 
 theorem starts_le (hvalid : input.Valid) (feature : Fin input.featureCount) :
@@ -122,7 +122,7 @@ theorem exactLowest (hsign : input.sign.val = (model hvalid hdescribes).eps) :
     exact (exactAt_entry hvalid hdescribes hsign feature bin).symm
   · intro entry hstart hstop hallowed
     have hwidth : entry - input.starts[feature.val]! < width input feature := by
-      show _ < input.starts[feature.val + 1]! - input.starts[feature.val]!
+      change _ < input.starts[feature.val + 1]! - input.starts[feature.val]!
       omega
     have hentry : entryOf input feature ⟨entry - input.starts[feature.val]!, hwidth⟩ = entry := by
       simp only [entryOf]
@@ -191,33 +191,38 @@ abbrev modelThreshold : ℝ :=
 include hsign in
 theorem values_close (feature : Fin input.featureCount) :
     |approx input feature - modelValue hvalid hdescribes feature| ≤ 5 * input.unit := by
-  have herror := (input.value_error hvalid.toProper (input.covers_largest hvalid) (exactLowest hvalid hdescribes hsign) feature.2).1
+  have herror := (input.value_error hvalid.toProper (input.covers_largest hvalid)
+      (exactLowest hvalid hdescribes hsign) feature.2).1
   rw [exact_value_eq hvalid hdescribes hsign] at herror
   exact herror
 
 include hsign in
 theorem threshold_close :
     |input.threshold.val - modelThreshold hvalid hdescribes| ≤ (3 * input.featureCount + 2) * input.unit := by
-  have herror := input.threshold_error hvalid.toProper (input.covers_largest hvalid) hdescribes.offset_close (exactLowest hvalid hdescribes hsign)
+  have herror := input.threshold_error hvalid.toProper (input.covers_largest hvalid) hdescribes.offset_close
+      (exactLowest hvalid hdescribes hsign)
   rw [exact_threshold_eq hvalid hdescribes hsign] at herror
   exact herror
 
 /-- The bin that the search chose for the feature `feature`. -/
 def chosenBin (feature : Fin input.featureCount) : Fin (width input feature) :=
   ⟨(input.lowest feature.val).bin - input.starts[feature.val]!, by
-    obtain ⟨hstart, hstop, -⟩ := input.lowest_facts hvalid.toProper (input.covers_largest hvalid) (exactLowest hvalid hdescribes hsign) feature.2
-    show _ < input.starts[feature.val + 1]! - input.starts[feature.val]!
+    obtain ⟨hstart, hstop, -⟩ := input.lowest_facts hvalid.toProper (input.covers_largest hvalid)
+        (exactLowest hvalid hdescribes hsign) feature.2
+    change _ < input.starts[feature.val + 1]! - input.starts[feature.val]!
     omega⟩
 
 theorem entryOf_chosenBin (feature : Fin input.featureCount) :
     entryOf input feature (chosenBin hvalid hdescribes hsign feature) = (input.lowest feature.val).bin := by
-  obtain ⟨hstart, -, -⟩ := input.lowest_facts hvalid.toProper (input.covers_largest hvalid) (exactLowest hvalid hdescribes hsign) feature.2
+  obtain ⟨hstart, -, -⟩ := input.lowest_facts hvalid.toProper (input.covers_largest hvalid)
+      (exactLowest hvalid hdescribes hsign) feature.2
   simp only [entryOf, chosenBin]
   omega
 
 theorem chosenBin_mem (feature : Fin input.featureCount) :
     chosenBin hvalid hdescribes hsign feature ∈ (model hvalid hdescribes).P feature := by
-  obtain ⟨-, -, hallowed, -⟩ := input.lowest_facts hvalid.toProper (input.covers_largest hvalid) (exactLowest hvalid hdescribes hsign) feature.2
+  obtain ⟨-, -, hallowed, -⟩ := input.lowest_facts hvalid.toProper (input.covers_largest hvalid)
+      (exactLowest hvalid hdescribes hsign) feature.2
   simp only [model, allowedBins, Finset.mem_filter, Finset.mem_univ, true_and, entryOf_chosenBin]
   exact hallowed
 
@@ -245,7 +250,8 @@ theorem certified_change (htowards : input.towardsOutcome = false) {count : Nat}
       |approx input feature - ((model hvalid hdescribes).t feature ((model hvalid hdescribes).c feature) -
         (model hvalid hdescribes).p feature (chosenBin hvalid hdescribes hsign feature))| ≤ 5 * input.unit := by
     intro feature
-    have herror := (input.value_error hvalid.toProper (input.covers_largest hvalid) (exactLowest hvalid hdescribes hsign) feature.2).2
+    have herror := (input.value_error hvalid.toProper (input.covers_largest hvalid)
+        (exactLowest hvalid hdescribes hsign) feature.2).2
     rw [exactAnchor_eq hvalid hdescribes hsign, ← entryOf_chosenBin hvalid hdescribes hsign,
       exactAt_entry hvalid hdescribes hsign, robustOf_eq] at herror
     simp only [htowards, Bool.false_eq_true, ↓reduceIte] at herror
@@ -259,7 +265,8 @@ theorem certified_change (htowards : input.towardsOutcome = false) {count : Nat}
 
 /-- K3 with no answer: if the run certifies that no answer exists, no change flips the prediction. -/
 theorem certified_no_change (htowards : input.towardsOutcome = false)
-    (hpassing : firstPassing input.sums.sums input.threshold first = none) (features : Finset (Fin input.featureCount)) :
+    (hpassing : firstPassing input.sums.sums input.threshold first = none) (features : Finset
+        (Fin input.featureCount)) :
     ¬(model hvalid hdescribes).CanFlip features := by
   have hτ := threshold_close hvalid hdescribes hsign
   simp only [modelThreshold, htowards, Bool.false_eq_true, ↓reduceIte] at hτ
@@ -285,7 +292,8 @@ theorem certified_sufficient (htowards : input.towardsOutcome = true) {count : N
 
 /-- K4 with no answer: if the run certifies that no answer exists, no set of features is sufficient. -/
 theorem certified_no_sufficient (htowards : input.towardsOutcome = true)
-    (hpassing : firstPassing input.sums.sums input.threshold first = none) (features : Finset (Fin input.featureCount)) :
+    (hpassing : firstPassing input.sums.sums input.threshold first = none) (features : Finset
+        (Fin input.featureCount)) :
     ¬(model hvalid hdescribes).Sufficient features := by
   have hτ := threshold_close hvalid hdescribes hsign
   simp only [modelThreshold, htowards, ↓reduceIte] at hτ

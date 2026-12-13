@@ -80,7 +80,8 @@ theorem rust_cost_bound_error {count cheapest : Float} {countValue cheapestValue
   apply WP.spec_mono (cost_bound_spec count cheapest)
   intro result hresult
   rw [hresult]
-  exact ⟨agrees_mul hcount hcheapest (abs_lt_overflow_of_le (hsize.trans (pow_le_pow_right₀ (by norm_num) (by norm_num)))),
+  exact ⟨agrees_mul hcount hcheapest (abs_lt_overflow_of_le (hsize.trans (pow_le_pow_right₀ (by norm_num)
+      (by norm_num)))),
     round_error _⟩
 
 /-- If the exact product is a binary64 number, the Rust bound is at most the cost of every valid plan. -/

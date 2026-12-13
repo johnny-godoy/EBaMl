@@ -55,7 +55,7 @@ theorem margin_total_loop_spec (gains : Slice Float) (margin_count : Usize) (cho
     step as ⟨next_size, hnext_size⟩
     step as ⟨next_position, hnext_position⟩
     step as ⟨result, hresult⟩
-    have hposition : position.val < (choices.val.map (·.val)).length := by simp; scalar_tac
+    have hposition : position.val < (choices.val.map (·.val)).length := by simp only [List.length_map]; scalar_tac
     have hdrop : (choices.val.map (·.val)).drop position.val =
         choice.val :: (choices.val.map (·.val)).drop (position.val + 1) := by
       rw [List.drop_eq_getElem_cons hposition]
@@ -77,7 +77,7 @@ theorem margin_total_loop_spec (gains : Slice Float) (margin_count : Usize) (cho
     simp
   · have hempty : (choices.val.map (·.val)).drop position.val = [] := by
       apply List.drop_eq_nil_of_le
-      simp; scalar_tac
+      simp only [List.length_map]; scalar_tac
     simp [totalFrom, hempty]
 termination_by choices.length - position.val
 decreasing_by scalar_decr_tac
@@ -149,7 +149,7 @@ theorem cover_check_loop0_spec (worst gains : Slice Float) (margin_count : Usize
     step as ⟨pushed, hpushed⟩
     step as ⟨next_margin, hnext_margin⟩
     step as ⟨result, hresult_margins, hresult_largest⟩
-    · simp [hpushed]
+    · simp only [alloc.vec.Vec.length, hpushed, List.length_append, List.length_cons, List.length_nil, zero_add]
       scalar_tac
     have hstep := totalsFrom_step worst.val gains.val margin_count.val (choices.val.map (·.val))
       ⟨margins.val, largest⟩ (show margin.val < margin_count.val by scalar_tac)

@@ -180,6 +180,7 @@ theorem agrees_features (hvalid : input.Valid) (hmatch : Matches floats input sl
     ValuesAgree (floatFeatures floats input) input.features :=
   agrees_features_of (input.covers_largest hvalid) hmatch.toValuesMatch
 
+set_option exponentiation.threshold 1024 in -- the arithmetic tactics evaluate the overflow bound 2 ^ 1000
 theorem agrees_tolerance (hvalid : input.Valid) (hmatch : Matches floats input slack floor) {floatLargest : Float}
     (hlargest : Agrees floatLargest input.largest) :
     Agrees (floats.slack * floatLargest + floats.floor) (tolerance input slack floor) := by
@@ -228,12 +229,14 @@ abbrev floatBase : Float := floats.sign * floats.offset + (floatFeatures floats 
 
 variable (floats input) in
 /-- The threshold at `Float`. -/
-abbrev floatThreshold : Float := if input.towardsOutcome then floatZero - floatBase floats input else floatBase floats input
+abbrev floatThreshold : Float := if input.towardsOutcome then floatZero - floatBase floats input else floatBase floats
+    input
 
 variable (floats input) in
 /-- The largest size of a value of the run at `Float`. -/
 abbrev floatLargest : Float :=
-  widen floatZero (widen floatZero (widen floatZero (floatFeatures floats input).largest (floatSums floats input).largest)
+  widen floatZero (widen floatZero (widen floatZero (floatFeatures floats input).largest
+      (floatSums floats input).largest)
     (floats.sign * floats.offset)) (floatBase floats input)
 
 theorem agrees_order (hvalid : input.Valid) (hmatch : Matches floats input slack floor) :
