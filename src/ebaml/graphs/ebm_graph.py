@@ -684,7 +684,8 @@ class EBMGraph:
             Estimates the tokens of a text and compares them with ``max_tokens`` and ``overbudget_percent``, for
             example ``ebaml.graphs.token_budget.check_token_budget``. If not provided, the text is not checked: the
             function writes it once, at the first simplification level, and ``max_tokens`` and ``overbudget_percent``
-            have no effect.
+            have no effect. The check must give one answer for one text, because a level with the bins of the level
+            before it is not checked again.
         on_render: Callable[[EBMGraph], None], optional
             Called once with the graph that the returned text renders: the graph after the simplification. An image of
             that graph agrees with the text bin for bin.
@@ -713,12 +714,19 @@ class EBMGraph:
 
         # simplify the graph until it fits into the max_tokens limit
         simplification_step = 0
+        previous_bins: XValues | None = None
         while True:
             simplified_graph = (
                 self.simplify(min_variation_per_cent=simplification_step * _SIMPLIFICATION_STEP)
                 if simplifiable
                 else self
             )
+            # equal bins come from equal groups, so the level repeats the text and the verdict of the level before it.
+            # The last level still renders, so that its verdict raises the error.
+            if simplified_graph.x_vals == previous_bins and simplification_step < _MAX_SIMPLIFICATION_STEPS:
+                simplification_step += 1
+                continue
+            previous_bins = simplified_graph.x_vals
             prompt = simplified_graph.to_body_text(
                 feature_format=feature_format,
                 x_axis_precision=x_axis_precision,
