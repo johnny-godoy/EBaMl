@@ -459,7 +459,7 @@ def rust() -> str:
 
     """
     log = read(LOGS / "rust.log")
-    findings: list[str] = re.findall(r"^test \S+ \.\.\. FAILED$|^(?:error|warning)(?:\[\w+\])?: .+$", log, re.MULTILINE)
+    findings: list[str] = re.findall(r"^test .+ \.\.\. FAILED$|^(?:error|warning)(?:\[\w+\])?: .+$", log, re.MULTILINE)
     if not findings:
         tail = block(log[-MAX_LOG_TAIL:])
         return f"The Rust job failed outside the tests and the docs (toolchain install?). Last output:\n{tail}"

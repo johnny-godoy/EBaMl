@@ -208,6 +208,19 @@ def test_a_failed_rust_job_reports_its_failing_tests_and_warnings(
     assert "tests::sums" not in report
 
 
+def test_a_failed_doctest_of_the_rust_job_is_reported(
+    ci_report: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    # a doctest is named by its file, its item and its line, with spaces in the name
+    (tmp_path / "rust.log").write_text("test rust/kernels/src/lib.rs - rows_close (line 12) ... FAILED\n")
+    monkeypatch.setattr(ci_report, "LOGS", tmp_path)
+    report = ci_report.rust()
+    assert "**Rust findings**" in report
+    assert "test rust/kernels/src/lib.rs - rows_close (line 12) ... FAILED" in report
+
+
 def test_a_rust_job_without_findings_shows_the_end_of_its_log(
     ci_report: ModuleType,
     monkeypatch: pytest.MonkeyPatch,
