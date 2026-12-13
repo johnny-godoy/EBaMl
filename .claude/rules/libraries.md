@@ -86,3 +86,5 @@ a banned import. An exception is an inline `# ruff: ignore[banned-api] -- <reaso
 
 - `.github/scripts/ci_report.py` runs under the runner's bare `python3` with no project environment, so it stays
   standard-library only (`json`).
+- `scripts/ci/lean_axioms.py` runs under the same bare `python3` in `proofs.yml`, so it imports the standard library
+  only.

@@ -2,7 +2,7 @@ name: Proofs
 
 # The Lean proofs do not import the Python code, so only a change to the proofs, their pins or the Rust kernels can
 # break them. The drift between facts.py and the model of the proof is guarded by the unit tests, not by this workflow.
-#   lake build:        check every proof and its axioms.
+#   lake build:        check every proof, and check its axioms with scripts/ci/lean_axioms.py.
 #   rust translation:  translate rust/kernels to Lean again, and fail if the result differs from the committed file.
 on:
   push:
@@ -18,6 +18,7 @@ on:
       - "proofs/translate.sh"
       - "rust/kernels/**"
       - ".github/workflows/proofs.yml"
+      - "scripts/ci/lean_axioms.py"
   pull_request:
     paths:
       - "proofs/EBaMlProofs/**"
@@ -30,6 +31,7 @@ on:
       - "proofs/translate.sh"
       - "rust/kernels/**"
       - ".github/workflows/proofs.yml"
+      - "scripts/ci/lean_axioms.py"
   workflow_dispatch:
 
 concurrency:
@@ -62,22 +64,9 @@ jobs:
         working-directory: proofs
         run: lake build 2>&1 | tee "$RUNNER_TEMP/lake-build.log"
       - name: Check the axioms
-        # `lake build` exits 0 for a theorem that uses `sorry`. Each main theorem must depend on these three axioms only.
-        run: |
-          log="$RUNNER_TEMP/lake-build.log"
-          grep -q "Build completed successfully" "$log" || { echo "::error::the build did not complete"; exit 1; }
-          if grep -qE "declaration uses .sorry." "$log"; then
-            echo "::error::a declaration uses sorry"; exit 1
-          fi
-          # Lean wraps a long line, so join the log into one line before it is searched.
-          axioms=$(tr '\n' ' ' < "$log" | sed 's/  */ /g' | grep -oE "depends on axioms: \[[^]]*\]" || true)
-          test -n "$axioms" || { echo "::error::Axioms.lean printed no axioms"; exit 1; }
-          expected="depends on axioms: [propext, Classical.choice, Quot.sound]"
-          if [ -n "$(printf '%s\n' "$axioms" | grep -vxF "$expected" || true)" ]; then
-            echo "::error::a theorem depends on an axiom other than propext, Classical.choice and Quot.sound"
-            printf '%s\n' "$axioms"
-            exit 1
-          fi
+        # `lake build` exits 0 for a theorem that uses `sorry`. Each main theorem may depend on propext,
+        # Classical.choice and Quot.sound only. The check runs with the bare python3 of the runner.
+        run: python3 -m scripts.ci.lean_axioms "$RUNNER_TEMP/lake-build.log"
 
   rust-translation:
     name: rust translation
