@@ -1,8 +1,10 @@
 //! The Python module `ebaml.core._kernels`. It reads the NumPy arrays and calls the kernels of `ebaml-kernels`.
 //!
 //! This crate is not translated to Lean, so it does no arithmetic: it only passes the shape and the scores of an array
-//! to a kernel. `ebaml.core.kernels` is the one Python module that calls it.
+//! to a kernel. The checks of the inputs and the loops that cut the output of a kernel into rows are in `ebaml-guards`,
+//! whose contracts Verus proves. `ebaml.core.kernels` is the one Python module that calls this crate.
 
+use ebaml_guards::FeatureBoundError;
 use numpy::{PyArray1, PyReadonlyArray1, PyReadonlyArray2};
 use pyo3::prelude::*;
 
@@ -64,6 +66,8 @@ fn bound_error(message: String) -> PyErr {
 
 /// Check the bounds that the refinement theorems of K3, K4 and K6 assume (`Bounds` of
 /// `EBaMlProofs.Kernels.FeatureValues`), so that a kernel reads no entry out of bounds and does not fail.
+/// `ebaml_guards::check_feature_bounds` does the check, and Verus proves that it accepts exactly the inputs that meet
+/// `Bounds`.
 fn check_bounds(
     bin_count: usize,
     deviation_count: usize,
@@ -71,31 +75,24 @@ fn check_bounds(
     starts: &[usize],
     instance_bins: &[usize],
 ) -> PyResult<()> {
-    let Some((&last, _)) = starts.split_last() else {
-        return Err(bound_error("needs the first bin of each feature and the end, but it got no start.".to_string()));
-    };
-    let feature_count = starts.len() - 1;
-    if instance_bins.len() != feature_count {
-        return Err(bound_error(format!(
-            "needs one bin of the instance for each of the {feature_count} features, but it got {}.",
-            instance_bins.len()
-        )));
-    }
-    if last > bin_count || last > deviation_count || last > allowed_count {
-        return Err(bound_error(format!(
-            "reads {last} bins, but it got {bin_count} scores, {deviation_count} deviations and {allowed_count} flags."
-        )));
-    }
-    for (feature, (window, &instance_bin)) in starts.windows(2).zip(instance_bins).enumerate() {
-        if window[0] > window[1] || instance_bin >= window[1] - window[0] {
-            return Err(bound_error(format!(
-                "needs the bin of the instance inside each feature, but feature {feature} starts at {} and ends at {} \
-                 and the bin of the instance is {instance_bin}.",
-                window[0], window[1]
-            )));
-        }
-    }
-    Ok(())
+    ebaml_guards::check_feature_bounds(bin_count, deviation_count, allowed_count, starts, instance_bins).map_err(
+        |error| match error {
+            FeatureBoundError::NoStart => {
+                bound_error("needs the first bin of each feature and the end, but it got no start.".to_string())
+            }
+            FeatureBoundError::InstanceCount { feature_count, instance_count } => bound_error(format!(
+                "needs one bin of the instance for each of the {feature_count} features, but it got {instance_count}."
+            )),
+            FeatureBoundError::ReadsPast { last } => bound_error(format!(
+                "reads {last} bins, but it got {bin_count} scores, {deviation_count} deviations and {allowed_count} \
+                 flags."
+            )),
+            FeatureBoundError::InstanceOutside { feature, start, end, instance_bin } => bound_error(format!(
+                "needs the bin of the instance inside each feature, but feature {feature} starts at {start} and ends \
+                 at {end} and the bin of the instance is {instance_bin}."
+            )),
+        },
+    )
 }
 
 /// The flat arrays of the features of kernels K3, K4 and K6, in the standard layout. Feature `i` has the bins
@@ -295,7 +292,7 @@ fn cover_inputs(
             margin_count
         )));
     }
-    if let Some(choice) = choices.iter().find(|choice| **choice >= row_count) {
+    if let Some(choice) = ebaml_guards::first_choice_outside(choices, row_count) {
         return Err(pyo3::exceptions::PyValueError::new_err(format!(
             "A kernel of a cover needs a row of the gains for each choice, but the choice {} is not one of the {} \
              rows.",
@@ -346,7 +343,7 @@ fn prune_cover(
 fn reduce_cover(gains: PyReadonlyArray2<'_, f64>, bounds: Vec<usize>) -> PyResult<Vec<usize>> {
     let gain_rows = gains.as_array();
     let (row_count, margin_count) = gain_rows.dim();
-    if bounds.windows(2).any(|pair| pair[0] > pair[1]) || bounds.last().is_some_and(|last| *last > row_count) {
+    if !ebaml_guards::group_bounds_valid(&bounds, row_count) {
         return Err(pyo3::exceptions::PyValueError::new_err(format!(
             "The kernel of the reduction needs bounds of the groups that do not decrease and that are at most the {} \
              rows, but it got {:?}.",
@@ -386,9 +383,14 @@ fn scaled_rows(gains: PyReadonlyArray2<'_, f64>, scales: Vec<f64>, noise: f64) -
     }
     let values: Vec<f64> = gain_rows.as_standard_layout().iter().copied().collect();
     let coefficients = ebaml_kernels::scaled_rows(&values, &scales, noise);
-    Ok((0..margin_count)
-        .map(|margin| (0..choice_count).map(|choice| coefficients[choice * margin_count + margin]).collect())
-        .collect())
+    ebaml_guards::columns(&coefficients, choice_count, margin_count).ok_or_else(|| {
+        pyo3::exceptions::PyValueError::new_err(format!(
+            "The kernel of the linear model returned {} coefficients for {} choices and {} margins.",
+            coefficients.len(),
+            choice_count,
+            margin_count
+        ))
+    })
 }
 
 /// Kernel K11: the least value of each scaled margin, `epsilon` minus the worst case divided by the scale.
@@ -429,7 +431,14 @@ fn centre_scores(scores: PyReadonlyArray2<'_, f64>) -> PyResult<Vec<Vec<f64>>> {
     }
     let values: Vec<f64> = score_rows.as_standard_layout().iter().copied().collect();
     let centred = ebaml_kernels::centre_scores(&values, width, width as f64);
-    Ok((0..bin_count).map(|bin| centred[bin * width..(bin + 1) * width].to_vec()).collect())
+    ebaml_guards::rows(&centred, bin_count, width).ok_or_else(|| {
+        pyo3::exceptions::PyValueError::new_err(format!(
+            "The kernel of the centring returned {} scores for {} bins and {} classes.",
+            centred.len(),
+            bin_count,
+            width
+        ))
+    })
 }
 
 #[pymodule]

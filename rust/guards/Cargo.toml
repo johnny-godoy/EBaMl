@@ -1,0 +1,17 @@
+[package]
+name = "ebaml-guards"
+version = "0.0.0"
+edition = "2021"
+publish = false
+description = "The checks and the index arithmetic of the binding of ebaml, with contracts that Verus proves"
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+# vstd holds the contract syntax of Verus. A plain build erases the contracts, so the binding runs the same code that
+# Verus proves. The version is the vstd of the Verus release that scripts/verification/verus.py names.
+vstd = "=0.0.0-2026-12-06-0432"
+
+[package.metadata.verus]
+verify = true
