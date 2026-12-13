@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import yaml
 from scripts.fixed_command import run_fixed
 
 import ebaml
@@ -57,6 +58,20 @@ def test_the_release_build_strips_the_symbols_of_the_compiled_module() -> None:
     # them, so the release stopped after the tag, before the GitHub release and the upload.
     cargo = tomllib.loads((ROOT / "Cargo.toml").read_text(encoding="utf-8"))
     assert cargo["profile"]["release"]["strip"] in {"symbols", True}
+
+
+def test_the_release_pushes_the_tag_only_after_the_built_files_pass_their_checks() -> None:
+    # The version job pushed the tag before the build job checked the wheels. A failed check then left tags with no
+    # GitHub release and no upload (v0.17.1, v0.17.2, v0.18.0).
+    workflow = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
+    jobs = yaml.safe_load(workflow)["jobs"]
+    makes_a_tag = {
+        name for name, job in jobs.items() for step in job.get("steps", []) if "git tag" in step.get("run", "")
+    }
+    assert makes_a_tag == {"tag"}
+    assert {"build", "smoke"} <= set(jobs["tag"]["needs"])
+    assert "tag" in jobs["github-release"]["needs"]
+    assert "tag" in jobs["publish"]["needs"]
 
 
 def test_the_wheel_build_targets_only_the_architecture_of_each_runner() -> None:
