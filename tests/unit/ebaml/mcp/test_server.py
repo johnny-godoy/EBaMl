@@ -3,6 +3,7 @@
 import ast
 import asyncio
 import base64
+import itertools
 import shutil
 import socket
 import sys
@@ -802,7 +803,7 @@ async def test_two_clients_that_edit_at_once_lose_no_edit(binary_server: MCPServ
     listing = msgspec.json.decode((await _call(binary_server, "list_edits"))[1])
     reasons = {commit["reason"] for commit in listing["commits"]}
     assert listing["session"]["edit_count"] == 10
-    assert reasons == {f"client {number}, step {step}" for number in (1, 2) for step in range(5)}
+    assert reasons == {f"client {number}, step {step}" for number, step in itertools.product((1, 2), range(5))}
     assert [commit["sequence"] for commit in listing["commits"]] == list(range(10))
 
 

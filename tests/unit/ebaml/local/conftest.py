@@ -435,7 +435,10 @@ def small_templates(fit_ebm: Callable[..., FittedModel]) -> dict[tuple[str, tupl
         The fitted model of each kind and shape.
 
     """
-    return {(kind, shape): fit_template(fit_ebm, kind, shape) for kind in MODEL_KINDS for shape in MODEL_SHAPES}
+    return {
+        (kind, shape): fit_template(fit_ebm, kind, shape)
+        for kind, shape in itertools.product(MODEL_KINDS, MODEL_SHAPES)
+    }
 
 
 def build_ebm(templates: Templates, model: SmallModel) -> FittedModel:
@@ -642,8 +645,7 @@ class OracleProblem:
         choices = itertools.product(*(self.reachable[feature] for feature in features))
         return any(
             self.robust_margin(margin, dict(zip(features, bins, strict=True))) < 0
-            for bins in choices
-            for margin in self.margins
+            for bins, margin in itertools.product(choices, self.margins)
         )
 
     def cheapest_flip(
@@ -678,8 +680,7 @@ class OracleProblem:
                 ]
                 flips = any(
                     self.robust_margin(margin, dict(zip(features, bins, strict=True))) < 0
-                    for bins in itertools.product(*ends)
-                    for margin in self.margins
+                    for bins, margin in itertools.product(itertools.product(*ends), self.margins)
                 )
                 cost = sum(costs[feature] for feature in features)
                 if flips and (best is None or cost < best):

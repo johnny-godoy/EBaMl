@@ -218,13 +218,12 @@ def _brute_force_counterfactual_size(views: Sequence[tuple[float, list[fact_feat
     for size in range(1, feature_count + 1):
         for chosen in itertools.combinations(range(feature_count), size):
             bin_choices = [np.flatnonzero(views[0][1][index].plausible) for index in chosen]
-            for bins in itertools.product(*bin_choices):
-                for intercept, feature_views in views:
-                    margin = intercept + sum(view.current for view in feature_views)
-                    for index, bin_index in zip(chosen, bins, strict=True):
-                        margin += feature_views[index].scores[bin_index] - feature_views[index].current
-                    if margin < 0:
-                        return size
+            for bins, (intercept, feature_views) in itertools.product(itertools.product(*bin_choices), views):
+                margin = intercept + sum(view.current for view in feature_views)
+                for index, bin_index in zip(chosen, bins, strict=True):
+                    margin += feature_views[index].scores[bin_index] - feature_views[index].current
+                if margin < 0:
+                    return size
     return None
 
 
@@ -243,13 +242,12 @@ def _brute_force_reason_size(views: Sequence[tuple[float, list[fact_features_mod
             free = [index for index in range(feature_count) if index not in fixed]
             bin_choices = [np.flatnonzero(views[0][1][index].plausible) for index in free]
             holds = True
-            for bins in itertools.product(*bin_choices):
-                for intercept, feature_views in views:
-                    margin = intercept + sum(feature_views[index].current for index in fixed)
-                    margin += sum(
-                        feature_views[index].scores[bin_index] for index, bin_index in zip(free, bins, strict=True)
-                    )
-                    holds = holds and margin > 0
+            for bins, (intercept, feature_views) in itertools.product(itertools.product(*bin_choices), views):
+                margin = intercept + sum(feature_views[index].current for index in fixed)
+                margin += sum(
+                    feature_views[index].scores[bin_index] for index, bin_index in zip(free, bins, strict=True)
+                )
+                holds = holds and margin > 0
             if holds:
                 return size
     return None
