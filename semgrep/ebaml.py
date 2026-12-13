@@ -1,4 +1,6 @@
 # Tests of the rules in ebaml.yml. A comment that starts with the word ruleid marks a line that must match.
+import itertools
+
 import narwhals as nw
 import numpy as np
 
@@ -536,6 +538,95 @@ def loops_over_numpy(scores: np.ndarray, rows: list[float]):
     for score in scores:  # nosemgrep: ebaml-numpy-loop-needs-reason -- each step uses the total of the step before
         total = total * score
     return total, doubled, summed
+
+
+
+def nested_loops(audiences, levels, rows, pairs, names):
+    found = []
+    # ruleid: ebaml-nested-loop-use-product
+    for audience in audiences:
+        for level in levels:
+            found.append((audience, level))
+    # ruleid: ebaml-nested-loop-use-product
+    for name, _ in pairs:
+        for level in levels:
+            found.append((name, level))
+    # ruleid: ebaml-nested-loop-use-product
+    grid = [(audience, level) for audience in audiences for level in levels]
+    # ruleid: ebaml-nested-loop-use-product
+    flags = {audience: level for audience in audiences for level in levels if level}
+    # ruleid: ebaml-nested-loop-use-product
+    hits = any(audience == level for audience in audiences for level in (levels[0], levels[1]))
+    # ok: ebaml-nested-loop-use-product
+    for row in rows:
+        for cell in row:
+            found.append(cell)
+    # ok: ebaml-nested-loop-use-product
+    for name, row in pairs:
+        for cell in row:
+            found.append((name, cell))
+    # ok: ebaml-nested-loop-use-product
+    for directory in names:
+        for path in (directory / "src").rglob("*.py"):
+            found.append(path)
+    # ok: ebaml-nested-loop-use-product
+    for audience in audiences:
+        found.append(audience)
+        for level in levels:
+            found.append(level)
+    # ok: ebaml-nested-loop-use-product
+    for audience in audiences:
+        for level in levels:
+            if level == audience:
+                break
+    # ok: ebaml-nested-loop-use-product
+    cells = [cell for row in rows for cell in row]
+    # ok: ebaml-nested-loop-use-product
+    lengths = sum(len(cell) for row in rows for cell in row)
+    # ok: ebaml-nested-loop-use-product
+    paths = {path for directory in names for path in (directory / "src").rglob("*.py") if path}
+    # ok: ebaml-nested-loop-use-product
+    for audience, level in itertools.product(audiences, levels):
+        found.append((audience, level))
+    return found, grid, flags, hits, cells, lengths, paths
+
+
+def shifted_slices(edges, weights):
+    # ruleid: ebaml-pairwise-not-shifted-slice
+    spans = list(zip(edges, edges[1:], weights, strict=False))
+    # ruleid: ebaml-pairwise-not-shifted-slice
+    widths = [right - left for left, right in zip(edges[:-1], edges[1:], strict=True)]
+    # ok: ebaml-pairwise-not-shifted-slice
+    paired = list(zip(itertools.pairwise(edges), weights, strict=True))
+    # ok: ebaml-pairwise-not-shifted-slice
+    tails = list(zip(edges[1:], weights[1:], strict=True))
+    return spans, widths, paired, tails
+
+
+def index_pairs(items, count):
+    found = []
+    # ruleid: ebaml-index-pairs-use-combinations
+    for first in range(count):
+        for second in range(first + 1, count):
+            found.append((items[first], items[second]))
+    # ruleid: ebaml-index-pairs-use-combinations
+    pairs = [(first, second) for first in range(count) for second in range(first + 1, count)]
+    # ok: ebaml-index-pairs-use-combinations
+    for first, second in itertools.combinations(items, 2):
+        found.append((first, second))
+    return found, pairs
+
+
+def chunks(items, size):
+    found = []
+    # ruleid: ebaml-chunks-use-batched
+    for start in range(0, len(items), size):
+        found.append(items[start : start + size])
+    # ruleid: ebaml-chunks-use-batched
+    parts = [items[start : start + size] for start in range(0, len(items), size)]
+    # ok: ebaml-chunks-use-batched
+    batches = list(itertools.batched(items, size))
+    return found, parts, batches
 
 
 class Compared:

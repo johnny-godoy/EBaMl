@@ -1,6 +1,6 @@
 # Loops
 
-Two loop forms hide a better one. Each has a semgrep rule that fails `prek run --all-files`.
+Some loop forms hide a better one. Each form below has a semgrep rule or a ruff rule that fails `prek run --all-files`.
 
 ## No `range(len(items))`
 
@@ -38,3 +38,31 @@ runs in compiled code, and it also shows the intent (a sum, a mask, a lookup).
   infers a type only from an annotation or a constructor, so an array of another origin escapes the rule. Check the
   loops that the rule cannot see in review.
 - Tests are in scope too.
+
+## Use `itertools`
+
+A loop that builds a combination of items by hand (a nested loop, an index pair, a shifted slice) hides a standard
+pattern. The function of `itertools` names the pattern, needs no index and gives one flat loop.
+
+| The loop makes | Write | Guard |
+| --- | --- | --- |
+| Each pair of items of two independent iterables (a nested loop, or two `for` clauses) | `for first, second in itertools.product(firsts, seconds)` | `ebaml-nested-loop-use-product` |
+| Each item and the next one | `itertools.pairwise(items)`, zipped with other sequences if needed | `ebaml-pairwise-not-shifted-slice`, ruff `RUF007` |
+| Each pair of positions once (`range(first + 1, count)` inside `range(count)`) | `itertools.combinations(items, 2)` | `ebaml-index-pairs-use-combinations` |
+| Chunks of a fixed size (`range(0, len(items), size)`) | `itertools.batched(items, size)` | `ebaml-chunks-use-batched` |
+| One list from a list of lists | `list(itertools.chain.from_iterable(lists))`, not `sum(lists, [])` | ruff `RUF017` |
+| A function call with the fields of each tuple | `itertools.starmap(function, rows)` | review |
+| A running total | `itertools.accumulate(values)` | review |
+
+- The product rule flags a `for` loop whose body is only a second `for` loop, when the inner iterable does not use the
+  outer target. A loop that iterates over the items of the outer item (`for cell in row`) is a flattening, and stays a
+  nested loop or a comprehension with two clauses.
+- Keep the nested loop when the inner loop has a `break` or either loop has an `else`, because a product changes what
+  they act on. The rule skips those loops.
+- `itertools.product` reads each iterable once, before the first item. If the inner iterable must run again for each
+  outer item (a fresh call with side effects), add
+  `# nosemgrep: ebaml-nested-loop-use-product -- <reason>`.
+- A comprehension whose first target is a tuple (`for name, row in pairs for cell in ...`) escapes the rule, because
+  semgrep cannot tell which of the names the second clause uses. Check those in review.
+- Unpack the outer tuples in the target of the product (`for path, (glob, use) in itertools.product(files,
+  banned.items())`), so that the body reads a name for each value.
