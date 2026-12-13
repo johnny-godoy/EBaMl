@@ -30,8 +30,13 @@ from scripts.architecture.size import GENERATED
 from scripts.ignores.repeats import find_repeats
 from scripts.ignores.sites import ROOT, Site
 
-SKIPPED_PARTS = frozenset({"vendor", ".lake", "target"})
-RUST_EXPECT: re.Pattern[str] = re.compile(r"#!?\[(?:expect|allow)\((?P<body>[^\]]*?)\)\]", re.DOTALL)
+# vendored code, downloads and build output, which other projects own
+SKIPPED_PARTS = frozenset({"vendor", ".lake", "target", ".venv", "node_modules"})
+# a quoted reason may hold `]` and `)`, so the body reads each string whole
+RUST_EXPECT: re.Pattern[str] = re.compile(
+    r"""#!?\[(?:expect|allow)\((?P<body>(?:"(?:[^"\\]|\\.)*"|[^\]"])*?)\)\]""",
+    re.DOTALL,
+)
 RUST_REASON: re.Pattern[str] = re.compile(r"""reason\s*=\s*"(?P<text>(?:[^"\\]|\\.)*)\"""")
 RUST_LINT: re.Pattern[str] = re.compile(r"(?P<lint>[A-Za-z_][\w:]*)\s*(?:,|$)")
 RUSTFMT_SKIP: re.Pattern[str] = re.compile(r"#!?\[rustfmt::skip\]\s*(?://\s*(?P<reason>.*))?$")
@@ -46,6 +51,7 @@ COMMENT: dict[str, re.Pattern[str]] = {
 }
 REASON_PREFIX: re.Pattern[str] = re.compile(r"^reason:\s*(?P<text>.*)$", re.IGNORECASE)
 TOML_KEY: re.Pattern[str] = re.compile(r"""^\s*["']?(?P<key>[\w.-]+)["']?\s*=""")
+TOML_HEADER: re.Pattern[str] = re.compile(r"^\s*\[\[?\s*(?P<table>[^\]]+?)\s*\]\]?\s*(?:#.*)?$")
 CLIPPY_IGNORE_KEY: re.Pattern[str] = re.compile(r"^(?:allow|allowed)-")
 RUSTFMT_IGNORE_KEYS = frozenset({"ignore", "disable_all_formatting", "skip_children"})
 LAKE_IGNORE_KEYS = frozenset({"allowNonModules"})
@@ -72,7 +78,14 @@ def _block_reason(lines: list[str], line: int, comment: re.Pattern[str], *, acro
 
     """
     index = line - 2
-    while across_group and index >= 0 and lines[index].strip() and not comment.match(lines[index]):
+    # a group ends at a blank line and at a table header, whose comment block describes the table
+    while (
+        across_group
+        and index >= 0
+        and lines[index].strip()
+        and not comment.match(lines[index])
+        and not TOML_HEADER.match(lines[index])
+    ):
         index -= 1
     block: list[str] = []
     while index >= 0 and (match := comment.match(lines[index])):
@@ -159,10 +172,12 @@ class _Leaf:
 
 @attrs.frozen
 class _IgnoreKey:
-    """An ignore-style setting of a config, and the key of the line that sets it."""
+    """An ignore-style setting of a config, and the dotted path of the key of the line that sets it."""
 
     program: str
-    line_key: str
+    # the tables and the key of the line, as ``workspace.lints.clippy.panic``, so that a key of the same name in another
+    # table does not match
+    key_path: str
     what: str
     array_table: tuple[str, int] | None
 
@@ -192,7 +207,7 @@ def _ignore_keys(name: str, data: dict[str, Any]) -> Iterator[_IgnoreKey]:
     Yields
     ------
     _IgnoreKey
-        The program, the key of the line, the setting, and the array table that holds it.
+        The program, the dotted path of the key of the line, the setting, and the array table that holds it.
 
     """
     file = Path(name).name
@@ -202,28 +217,34 @@ def _ignore_keys(name: str, data: dict[str, Any]) -> Iterator[_IgnoreKey]:
             # a lint is `name = "allow"` or `name = { level = "allow", ... }`
             lint_parts = parts[:-1] if parts[-1] == "level" else parts
             program = "clippy" if "clippy" in parts else "rustc"
-            yield _IgnoreKey(program, lint_parts[-1], ".".join(lint_parts), leaf.array_table)
+            yield _IgnoreKey(program, ".".join(lint_parts), ".".join(lint_parts), leaf.array_table)
         elif file == "clippy.toml" and CLIPPY_IGNORE_KEY.match(leaf.key) and leaf.value not in ([], False):
             # an empty allow list or `false` allows nothing, so it is no workaround
             yield _IgnoreKey("clippy", leaf.key, leaf.key, leaf.array_table)
         elif file == "rustfmt.toml" and leaf.key in RUSTFMT_IGNORE_KEYS:
             yield _IgnoreKey("rustfmt", leaf.key, leaf.key, leaf.array_table)
         elif file == "lakefile.toml" and "leanOptions" in parts and "linter" in parts and leaf.value is False:
-            option = ".".join(parts[parts.index("leanOptions") + 1 :])
-            yield _IgnoreKey("lean", "leanOptions", option, leaf.array_table)
+            options_end = parts.index("leanOptions") + 1
+            option = ".".join(parts[options_end:])
+            yield _IgnoreKey("lean", ".".join(parts[:options_end]), option, leaf.array_table)
         elif file == "lakefile.toml" and parts[-1] in LAKE_IGNORE_KEYS:
-            yield _IgnoreKey("lean", parts[-1], parts[-1], leaf.array_table)
+            yield _IgnoreKey("lean", leaf.key, parts[-1], leaf.array_table)
 
 
-def _key_line(lines: list[str], line_key: str, array_table: tuple[str, int] | None) -> int:
-    # the 1-based line that sets the key, inside its array table when it has one; 0 when no line sets it
+def _key_line(lines: list[str], key_path: str, array_table: tuple[str, int] | None) -> int:
+    # the 1-based line that sets the key in its own table, inside its array table if it has one; 0 if no line sets it
     start = 0
     if array_table is not None:
         header, index = array_table
         headers = [number for number, text in enumerate(lines) if text.strip() == f"[[{header}]]"]
         start = headers[index]
+    table = ""
     for number, text in enumerate(lines[start:], start=start + 1):
-        if (key := TOML_KEY.match(text)) and (key["key"] == line_key or key["key"].endswith(f".{line_key}")):
+        if header_match := TOML_HEADER.match(text):
+            if array_table is not None and number > start + 1 and text.strip() == f"[[{array_table[0]}]]":
+                return 0
+            table = re.sub(r"""\s*\.\s*""", ".", header_match["table"]).replace('"', "").replace("'", "")
+        elif (key := TOML_KEY.match(text)) and (f"{table}.{key['key']}" if table else key["key"]) == key_path:
             return number
     return 0
 
@@ -251,7 +272,7 @@ def config_sites(name: str, source: str) -> list[Site]:
     lines = source.splitlines()
     sites: list[Site] = []
     for ignore in _ignore_keys(name, data):
-        line = _key_line(lines, ignore.line_key, ignore.array_table)
+        line = _key_line(lines, ignore.key_path, ignore.array_table)
         reason = _block_reason(lines, line, COMMENT["toml"], across_group=True) if line else ""
         sites.append(Site(ignore.program, name, line, ignore.what, reason))
     return sites
