@@ -41,6 +41,7 @@ Repository maintenance scripts. Run them from the repo root with `uv run python 
 | `release/toolchain_pin.py` | Fails unless `baml.toml`, the `baml-bridge` requirement of `pyproject.toml` and `uv.lock` name one BAML toolchain version. |
 | `release/version.py` | Prints the version that the release workflow gives to the pending changelog fragments. |
 | `verification/nagini.py` | Runs Nagini on each module of `src/ebaml` with contract comments (`# @`), and fails if a proof fails. |
+| `verification/verus.py` | Fails unless the Verus release, `rust/guards/Cargo.toml` and `Cargo.lock` name one `vstd`, then runs Verus on `rust/guards` (`--pins-only` runs no proof). |
 
 ## `ignores/check.py` and `ignores/report.py`
 
