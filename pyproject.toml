@@ -301,6 +301,10 @@ test-command = "cd /d {project} && python -m pytest tests/unit/ebaml --no-cov -q
 # The build runs in a manylinux container, so the Rust toolchain is installed there. macOS and Windows runners have it.
 before-all = "curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal"
 environment = { PATH = "$HOME/.cargo/bin:$PATH" }
+# reason: the wheel test runs in this container, and the native library of interpret for aarch64 (libebm_linux_arm.so)
+# needs glibc 2.29. The default image manylinux_2_28 has glibc 2.28, so every test that fits an EBM failed there. The
+# x86_64 library loads on 2.28, so only aarch64 needs the newer image.
+manylinux-aarch64-image = "manylinux_2_34"
 
 [tool.pytest.ini_options]
 testpaths = ["tests/unit", "tests/integration", "tests/api", "tests/contract"]
