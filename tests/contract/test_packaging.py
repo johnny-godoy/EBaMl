@@ -106,6 +106,17 @@ def test_every_runtime_dependency_has_a_lower_bound_and_the_bridge_an_exact_pin(
     assert any(requirement.startswith("baml-bridge==") for requirement in PYPROJECT["project"]["dependencies"])
 
 
+def test_linux_on_aarch64_takes_the_ortools_release_that_has_a_wheel_for_it() -> None:
+    # OR-Tools 10.0.0rc1 ships no wheel for Linux on aarch64, so the install of the wheel job on that runner failed.
+    ortools = [req for req in PYPROJECT["project"]["dependencies"] if req.startswith("ortools")]
+    on_aarch64 = [req for req in ortools if "platform_machine == 'aarch64'" in req]
+    elsewhere = [req for req in ortools if "platform_machine != 'aarch64'" in req]
+    assert len(on_aarch64) == 1
+    assert "<10" in on_aarch64[0]
+    assert len(elsewhere) == 1
+    assert "<10" not in elsewhere[0]
+
+
 def test_the_scripts_of_the_project_are_the_commands_that_the_docs_name() -> None:
     documented = (ROOT / "README.md").read_text(encoding="utf-8") + (ROOT / "docs" / "index.md").read_text(
         encoding="utf-8",
