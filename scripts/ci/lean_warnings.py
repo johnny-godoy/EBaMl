@@ -2,7 +2,8 @@
 
 `lake build` exits 0 when a file gives a warning, so a linter of `lakefile.toml` only prints its message. This check
 makes each warning fail the job `lake build` of `proofs.yml`, as `ruff check` fails on a Python finding. The files of
-`vendor/` belong to other projects and must stay byte-identical to them, so their warnings do not count.
+`vendor/` belong to other projects and must stay byte-identical to them, and Lake downloads the packages of
+`.lake/`, so their warnings do not count.
 
 The workflow runs it with the bare `python3` of the runner, which has no project environment, so the module imports
 the standard library only. Run it from the repo root: `python3 -m scripts.ci.lean_warnings <log>`.
@@ -11,11 +12,13 @@ the standard library only. Run it from the repo root: `python3 -m scripts.ci.lea
 import re
 import sys
 from collections.abc import Sequence
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 # Lake prints `warning: <path>:<line>:<column>: <message>`, or `warning: <path>: <message>` for a whole file.
 _FINDING = re.compile(r"^(?P<level>warning|error): (?:\./)*(?P<path>[^\s:]+\.lean)\b")
-VENDOR_PREFIXES = ("vendor/", "proofs/vendor/")
+# The directories of other projects: the vendored files and the packages that Lake downloads. Lake may print a path
+# relative to the package or an absolute one, so the check looks for the directory anywhere in the path.
+FOREIGN_PARTS = frozenset({"vendor", ".lake"})
 
 
 def lean_findings(log: str) -> list[str]:
@@ -42,7 +45,7 @@ def lean_findings(log: str) -> list[str]:
     findings = []
     for line in log.splitlines():
         match = _FINDING.match(line)
-        if match and not match["path"].startswith(VENDOR_PREFIXES):
+        if match and not FOREIGN_PARTS.intersection(PurePosixPath(match["path"]).parts):
             findings.append(line)
     return findings
 
