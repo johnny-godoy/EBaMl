@@ -30,6 +30,7 @@ from ebaml.edit.data_effect import ModelPredictions, RowChanges, changes_between
 from ebaml.edit.edit_session import CURRENT, ORIGINAL, EditSession
 from ebaml.edit.history import HistoryKind
 from ebaml.edit.model_view import term_view
+from ebaml.edit.row_bins import RowBins
 from ebaml.graphs.model_kinds import BinaryClassifier, ModelKind, MulticlassClassifier, model_kind
 from ebaml.graphs.terms import main_effect_features
 
@@ -360,12 +361,13 @@ class _VersionPredictions:
 
 
 def _version_predictions(versions: _Versions, rows: Frame) -> _VersionPredictions:
-    native = rows.to_native()
+    # the three models score the same rows, and the models with equal bins share one binning of them
+    shared_rows = RowBins(rows.to_native())
     return _VersionPredictions(
         len(rows),
-        ModelPredictions(versions.original, native),
-        None if versions.last is None else ModelPredictions(versions.last, native),
-        ModelPredictions(versions.current, native),
+        ModelPredictions(versions.original, shared_rows),
+        None if versions.last is None else ModelPredictions(versions.last, shared_rows),
+        ModelPredictions(versions.current, shared_rows),
     )
 
 
