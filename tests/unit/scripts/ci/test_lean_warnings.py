@@ -29,9 +29,11 @@ def test_an_error_fails() -> None:
         "warning: vendor/lean-ieee754/FP/Native/Unpack.lean:8:2: unused variable `bits`",
         "warning: ././vendor/aeneas/Aeneas/Std.lean: imports `Mathlib.Tactic` from package `mathlib`",
         "warning: proofs/vendor/aeneas/Aeneas.lean:1:0: unused variable `x`",
+        "warning: /home/runner/work/EBaMl/EBaMl/proofs/vendor/aeneas/Aeneas.lean:1:0: unused variable `x`",
+        "warning: ././.lake/packages/batteries/Batteries/Data/List.lean:3:0: unused variable `x`",
     ],
 )
-def test_a_warning_of_a_vendored_file_passes(log: str) -> None:
+def test_a_warning_of_a_vendored_or_downloaded_file_passes(log: str) -> None:
     assert lean_findings_of(log) == []
 
 
