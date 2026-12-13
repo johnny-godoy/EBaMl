@@ -6,6 +6,7 @@ request, measure the same model. A saved model holds the EBM in ``<name>.skops``
 target in the column ``target``, in ``<name>.parquet``.
 """
 
+import itertools
 from collections.abc import Callable, Mapping
 from pathlib import Path
 
@@ -217,8 +218,7 @@ def _size_recipes() -> dict[str, Recipe]:
             _synthetic(feature_count),
             _classifier(max_bins=max_bins, outer_bags=2),
         )
-        for feature_count in (10, 100, 500)
-        for max_bins in (32, 1024)
+        for feature_count, max_bins in itertools.product((10, 100, 500), (32, 1024))
     }
 
 
