@@ -16,10 +16,10 @@ from typing import override
 
 import attrs
 import numpy as np
-import orjson
 
 from ebaml.core.custom_types import ExplainableBoostingModel, JSONMapping, JSONObject, JSONValue, coerce_enum
 from ebaml.core.exceptions import HistoryError
+from ebaml.core.json_codec import JSONDecodeError, from_json, to_json
 from ebaml.edit.edit_records import edit_from_record, to_record
 from ebaml.edit.edits import Edit
 
@@ -249,7 +249,7 @@ def fingerprint(ebm: ExplainableBoostingModel) -> Fingerprint:
     for feature_bins in ebm.bins_:
         first = feature_bins[0]
         if isinstance(first, Mapping):
-            bin_digest.update(orjson.dumps(sorted(first.items())))
+            bin_digest.update(to_json(sorted(first.items())))
         else:
             bin_digest.update(_hash_arrays([np.asarray(first)]).encode())
     bin_digest.update(_hash_arrays([np.asarray(bounds, dtype=float) for bounds in ebm.feature_bounds_]).encode())
@@ -295,8 +295,8 @@ def encode_history(model_fingerprint: Fingerprint, head: str, entries: Sequence[
         "head": head,
         "entries": [entry.to_record() for entry in entries],
     }
-    # an edit built from a model attribute can hold a numpy number, which orjson writes only with this option
-    return orjson.dumps(document, option=orjson.OPT_INDENT_2 | orjson.OPT_SERIALIZE_NUMPY)
+    # an edit built from a model attribute can hold a numpy number, which to_json writes as a JSON number
+    return to_json(document, indent=True)
 
 
 def _object(value: JSONValue, what: str) -> JSONMapping:
@@ -421,8 +421,8 @@ def decode_history(history: bytes | str) -> DecodedHistory:
 
     """
     try:
-        document = _object(orjson.loads(history), "A history")
-    except orjson.JSONDecodeError as error:
+        document = _object(from_json(history), "A history")
+    except JSONDecodeError as error:
         msg = f"The text is not JSON ({error})."
         raise HistoryError(msg) from error
     version = _field(document, "format_version")

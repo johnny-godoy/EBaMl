@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Protocol, runtime_checkable
 
 import attrs
-import orjson
+import msgspec
 import progressbar
 import structlog
 
@@ -273,7 +273,7 @@ def load_questions(task: Task, data_dir: str | os.PathLike[str]) -> list[Questio
         The questions, in the order of the file.
 
     """
-    records = orjson.loads((Path(data_dir) / f"{task}.json").read_bytes())
+    records = msgspec.json.decode((Path(data_dir) / f"{task}.json").read_bytes())
     return list(starmap(Question, records))
 
 

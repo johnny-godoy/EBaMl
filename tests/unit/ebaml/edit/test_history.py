@@ -7,8 +7,8 @@ from datetime import UTC, datetime
 from typing import Any
 
 import attrs
+import msgspec
 import numpy as np
-import orjson
 import pytest
 
 from ebaml.core.ebm_classes import ExplainableBoostingClassifier
@@ -106,7 +106,7 @@ def test_a_history_survives_a_round_trip_through_json(edit_ebm: ExplainableBoost
 
 
 def test_an_edit_with_a_numpy_number_survives_a_round_trip(edit_ebm: ExplainableBoostingClassifier) -> None:
-    """Bug: orjson refuses a numpy number, so an edit built from a model attribute could not join the history."""
+    """Bug: a numpy number in an edit built from a model attribute made the history fail to write."""
     entry = attrs.evolve(_edit_entry(), edit=Shift("age", Bins(1, 3), np.float64(0.5)))
     decoded = decode_history(encode_history(fingerprint(edit_ebm), str(EDIT_ID), [entry]))
     (edit_entry,) = decoded.edits
@@ -156,7 +156,7 @@ def test_the_fingerprint_names_the_features_and_the_terms(edit_ebm: ExplainableB
 
 
 def _valid_document(edit_ebm: ExplainableBoostingClassifier) -> dict[str, Any]:
-    document: dict[str, Any] = orjson.loads(encode_history(fingerprint(edit_ebm), "original", [_edit_entry()]))
+    document: dict[str, Any] = msgspec.json.decode(encode_history(fingerprint(edit_ebm), "original", [_edit_entry()]))
     return document
 
 
@@ -179,7 +179,7 @@ def test_a_history_with_another_format_version_names_both_versions(edit_ebm: Exp
         HistoryError,
         match=rf"format version {FORMAT_VERSION + 1}, and this version reads {FORMAT_VERSION}",
     ):
-        decode_history(orjson.dumps(document))
+        decode_history(msgspec.json.encode(document))
 
 
 def _drop(key: str) -> Callable[[dict[str, Any]], None]:
@@ -216,7 +216,7 @@ def test_an_entry_with_a_bad_field_or_kind_raises_a_history_error(
     document = _valid_document(edit_ebm)
     change(document["entries"][0])
     with pytest.raises(HistoryError, match=message):
-        decode_history(orjson.dumps(document))
+        decode_history(msgspec.json.encode(document))
 
 
 def test_a_list_field_that_is_not_a_list_of_texts_raises_a_history_error(
@@ -225,20 +225,20 @@ def test_a_list_field_that_is_not_a_list_of_texts_raises_a_history_error(
     document = _valid_document(edit_ebm)
     document["entries"] = [{**_save_entry().to_record(), "edit_ids": "abc"}]
     with pytest.raises(HistoryError, match="must be a list, but it is 'abc'"):
-        decode_history(orjson.dumps(document))
+        decode_history(msgspec.json.encode(document))
     document["entries"] = [{**_save_entry().to_record(), "edit_ids": [1]}]
     with pytest.raises(HistoryError, match="must be a list of texts"):
-        decode_history(orjson.dumps(document))
+        decode_history(msgspec.json.encode(document))
     document["fingerprint"]["features"] = "age"
     with pytest.raises(HistoryError, match="must be a list, but it is 'age'"):
-        decode_history(orjson.dumps(document))
+        decode_history(msgspec.json.encode(document))
 
 
 def test_an_entry_that_is_not_an_object_raises_a_history_error(edit_ebm: ExplainableBoostingClassifier) -> None:
     document = _valid_document(edit_ebm)
     document["entries"] = ["a text"]
     with pytest.raises(HistoryError, match="must be an object"):
-        decode_history(orjson.dumps(document))
+        decode_history(msgspec.json.encode(document))
 
 
 def test_an_edit_that_this_version_does_not_know_raises_a_history_error(
@@ -247,7 +247,7 @@ def test_an_edit_that_this_version_does_not_know_raises_a_history_error(
     document = _valid_document(edit_ebm)
     document["entries"][0]["edit"]["type"] = "Explode"
     with pytest.raises(HistoryError, match="Explode"):
-        decode_history(orjson.dumps(document))
+        decode_history(msgspec.json.encode(document))
 
 
 def test_the_kind_of_a_row_is_a_member_of_the_enum_and_a_wrong_kind_is_refused() -> None:

@@ -5,11 +5,11 @@ import re
 from collections.abc import Iterable, Sequence
 
 import attrs
-import orjson
 import scipy
 
 from ebaml.core.custom_types import FeatureType, Interval, normalize_feature_type
 from ebaml.core.exceptions import GraphTextError, InvalidOptionError, OptionRangeError
+from ebaml.core.json_codec import JSONDecodeError, from_json_as, to_json
 
 # the lines of the textual representation of a graph, as written by ``EBMGraph.to_text``
 _NAME_LINE = re.compile(r"^[ \t]*Feature Name: (.*)$", re.MULTILINE)
@@ -45,7 +45,7 @@ def xy_to_json(x_vals: Sequence[str | tuple[float | str, float | str]], y_vals: 
 
     """
     keys = [f"({x[0]}, {x[1]})" if isinstance(x, tuple) else x for x in x_vals]
-    return "{" + ", ".join(f"{orjson.dumps(key).decode()}: {y}" for key, y in zip(keys, y_vals, strict=True)) + "}"
+    return "{" + ", ".join(f"{to_json(key).decode()}: {y}" for key, y in zip(keys, y_vals, strict=True)) + "}"
 
 
 # The factor of each confidence level that a call asked for. scipy takes about 0.1 ms for one factor, and to_text asks
@@ -178,12 +178,12 @@ def _load_line(line: str, what: str) -> dict[str, float]:
     Raises
     ------
     GraphTextError
-        If the line is not valid JSON.
+        If the line is not valid JSON, or not a JSON object of numbers.
 
     """
     try:
-        values: dict[str, float] = orjson.loads(line)
-    except orjson.JSONDecodeError as error:
+        values = from_json_as(line, dict[str, float])
+    except JSONDecodeError as error:
         msg = f"The '{what}' line of the graph text is not valid JSON."
         raise GraphTextError(msg) from error
     return values

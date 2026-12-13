@@ -11,10 +11,10 @@ from collections.abc import Collection, Mapping, Sequence
 from typing import Protocol, runtime_checkable
 
 import attrs
-import orjson
 import structlog
 
 from ebaml.core.custom_types import ExplainableBoostingModel, FeatureValue
+from ebaml.core.json_codec import to_json
 from ebaml.graphs.ebm_graph import EBMGraph
 from ebaml.graphs.terms import main_effect_features
 from ebaml.local.costs import DIFFICULTY_MULTIPLIERS, CostStrategy, Difficulty, ScaledCost
@@ -103,7 +103,7 @@ def features_text(ebm: ExplainableBoostingModel, instance: Mapping[str, FeatureV
     for feature_index in main_effect_features(ebm):
         name = ebm.feature_names_in_[feature_index]
         # the name is a JSON string, so that the model sees where a name with spaces or brackets ends
-        quoted = orjson.dumps(name).decode()
+        quoted = to_json(name).decode()
         lines.append(f"- {quoted} ({_feature_type(ebm, feature_index)}), current value {instance[name]}")
     return "\n".join(lines)
 

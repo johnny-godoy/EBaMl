@@ -88,7 +88,7 @@ Rules in `.claude/rules/` load automatically. Follow them, and keep these points
 
 - Read `.claude/rules/semantic-contracts.md` before you change an explanation, a prompt or a proof-covered algorithm.
 - Run `prek run --all-files` before you report a task as done. The hooks enforce the project's quality bar.
-- Use `structlog`, `orjson` and `attrs`. The project replaces `logging`, `json` and `dataclasses` with them.
+- Use `structlog`, `msgspec` and `attrs`. The project replaces `logging`, `json` and `dataclasses` with them.
 - Return an attrs class, not a `dict` or a `tuple` of fields (`.claude/rules/types.md`). Semgrep enforces it.
 - `beartype` checks the type hints of `ebaml` at run time, so write exact hints (`.claude/rules/types.md`).
 - Keep each unit small: a file at 800 lines or fewer, a function at 100 lines or fewer, a class at 15 public and 10

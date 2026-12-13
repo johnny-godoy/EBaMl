@@ -20,7 +20,6 @@ from pathlib import Path
 import attrs
 import numpy as np
 import numpy.typing as npt
-import orjson
 
 from ebaml.core.custom_types import (
     ExplainableBoostingModel,
@@ -33,6 +32,7 @@ from ebaml.core.custom_types import (
 )
 from ebaml.core.ebm_classes import ExplainableBoostingClassifier
 from ebaml.core.exceptions import InvalidInstanceError, UnsupportedModelError
+from ebaml.core.json_codec import to_json
 from ebaml.edit.edit_session import ORIGINAL, EditSession
 from ebaml.edit.gamchanger_files import GAMCHANGER_DECIMALS, check_one_score
 from ebaml.edit.history import HistoryKind, HistoryRow
@@ -456,5 +456,5 @@ def save_gamchanger(
     document = {"modelData": model_data, "sampleData": samples.data, "historyList": history.commits}
     target = Path(path)
     with target.open("xb") as handle:
-        handle.write(orjson.dumps(document, option=orjson.OPT_SERIALIZE_NUMPY))
+        handle.write(to_json(document))
     return GamChangerExport(target, history.edit_count, samples.count, data is None, tuple(left_out))

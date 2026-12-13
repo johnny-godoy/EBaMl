@@ -29,10 +29,10 @@ from typing import cast, override
 import attrs
 import numpy as np
 import numpy.typing as npt
-import orjson
 
 from ebaml.core.custom_types import ExplainableBoostingModel, JSONMapping, JSONValue, PathLike
 from ebaml.core.exceptions import HistoryError, UnsupportedModelError
+from ebaml.core.json_codec import JSONDecodeError, from_json
 from ebaml.edit.bin_edits import ExtendRange, Rebin, SplitBin
 from ebaml.edit.edit_report import EditReport
 from ebaml.edit.edit_session import EditSession
@@ -507,8 +507,8 @@ def load_gamchanger(path: PathLike, ebm: ExplainableBoostingModel) -> list[GamCh
     """
     check_one_score(ebm)
     try:
-        document = _mapping(orjson.loads(Path(path).read_bytes()), "document")
-    except orjson.JSONDecodeError as error:
+        document = _mapping(from_json(Path(path).read_bytes()), "document")
+    except JSONDecodeError as error:
         msg = f"The file {os.fspath(path)!r} is not JSON, so it is not a .gamchanger document: {error}"
         raise HistoryError(msg) from error
     _check_model(ebm, _mapping(_field(document, "modelData", "document"), "model data"))

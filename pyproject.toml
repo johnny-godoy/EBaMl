@@ -31,7 +31,6 @@ dependencies = [
     "msgspec>=0.23.0",
     "narwhals>=2.28.0",
     "numpy>=2.5.4",
-    "orjson>=3.13.0",
     # only ebaml.core.custom_types imports it, for the type of pd.NA
     # only ebaml.local.ortools_backend imports it: the MathOpt models and their solvers HiGHS, SCIP and CP-SAT
     # 10.0.0rc1 is the first release with a wheel for Python 3.15. The maintainer chose the release candidate so that
@@ -181,7 +180,8 @@ select = ["ALL"]
 "doctest".msg = "Use sybil. See .claude/rules/libraries.md."
 "enlighten".msg = "Use progressbar2. See .claude/rules/progress-bars.md."
 "joblib".msg = "Use skops.io. See .claude/rules/libraries.md."
-"json".msg = "Use orjson. See .claude/rules/libraries.md."
+"json".msg = "Use msgspec.json (ebaml.core.json_codec in src/ebaml). See .claude/rules/libraries.md."
+"orjson".msg = "Use msgspec.json: orjson has unpatched vulnerabilities. See .claude/rules/libraries.md."
 "logging".msg = "Use structlog. See .claude/rules/libraries.md."
 "pandas".msg = "Take a frame with narwhals, or read data with polars. See .claude/rules/libraries.md."
 "pickle".msg = "Use skops.io. See .claude/rules/libraries.md."

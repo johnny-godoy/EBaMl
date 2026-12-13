@@ -23,11 +23,11 @@ from pathlib import Path
 from typing import Protocol, TypedDict, runtime_checkable
 
 import attrs
-import orjson
 import structlog
 
 from ebaml.core.custom_types import PathLike
 from ebaml.core.exceptions import TokenFitError
+from ebaml.core.json_codec import JSONDecodeError, from_json_as, to_json
 from ebaml.graphs.request_text import message_text
 from ebaml.graphs.token_budget import EstimatorState, TokenEstimator
 from ebaml.graphs.token_weights import ModelKey, TextFeatures, TokenSample, TokenWeights, WeightsTable
@@ -99,6 +99,12 @@ class _StateRecord(TypedDict):
     weights: list[float]
     covariance: list[float]
     samples_seen: int
+
+
+class _StoreRecord(TypedDict):
+    """The JSON object of the file of learned weights."""
+
+    models: list[_StateRecord]
 
 
 def _state_to_record(key: ModelKey, state: EstimatorState) -> _StateRecord:
@@ -216,17 +222,11 @@ class TokenLearner:
         if self._stored is None:
             stored: dict[ModelKey, EstimatorState] = {}
             try:
-                records = orjson.loads(self._file.read_bytes())["models"]
+                records = from_json_as(self._file.read_bytes(), _StoreRecord)["models"]
                 stored = {ModelKey(record["provider"], record["model"]): _record_to_state(record) for record in records}
             except FileNotFoundError:
                 pass
-            except (
-                OSError,
-                orjson.JSONDecodeError,
-                KeyError,
-                TypeError,
-                ValueError,
-            ) as error:  # TokenFitError is a ValueError
+            except (OSError, JSONDecodeError, ValueError) as error:  # TokenFitError is a ValueError
                 logger.warning("token_weights_unreadable", path=str(self._file), error=repr(error))
             self._stored = stored
         return self._stored
@@ -317,7 +317,7 @@ class TokenLearner:
             try:
                 target.parent.mkdir(parents=True, exist_ok=True)
                 temporary = target.with_suffix(".tmp")
-                temporary.write_bytes(orjson.dumps(document, option=orjson.OPT_INDENT_2 | orjson.OPT_APPEND_NEWLINE))
+                temporary.write_bytes(to_json(document, indent=True) + b"\n")
                 temporary.replace(target)
             except OSError as error:
                 logger.warning("token_weights_not_saved", path=str(target), error=repr(error))

@@ -82,7 +82,7 @@ def to_record(item: Edit | Constraint | Selection) -> JSONObject:
 
     """
     fields = attrs.asdict(item, recurse=False)
-    # the field "selection" of an edit holds a selection, and a tuple of texts is a valid JSON value for orjson
+    # the field "selection" of an edit holds a selection, and a tuple of texts is a valid JSON value for msgspec
     nested = {name: to_record(value) for name, value in fields.items() if name == SELECTION_FIELD}
     return {"type": type(item).__name__} | fields | nested
 
