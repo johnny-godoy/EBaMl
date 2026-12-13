@@ -74,7 +74,7 @@ def test_the_progress_comment_counts_the_gates_that_it_waits_for(
     monkeypatch.setenv("GITHUB_RUN_ID", "1")
     states = ci_report.gate_states([check_run("docs build", "completed", "failure")], "pull_request")
     text = ci_report.render_progress(states, {"docs": "the docs failed"})
-    assert "CI in progress: 1 of 14 gates finished, 1 failed" in text
+    assert "CI in progress: 1 of 15 gates finished, 1 failed" in text
     assert "### ❌ docs build" in text
     assert "not started" in text
 
@@ -94,7 +94,7 @@ def test_the_final_report_names_a_failed_gate_of_another_workflow(
     monkeypatch.setenv("GITHUB_RUN_ID", "1")
     ci_report.assemble()
     text = (tmp_path / "comment.md").read_text()
-    assert "CI failed: 1 of 14 gates" in text
+    assert "CI failed: 1 of 15 gates" in text
     assert "[job log](https://example.test/title)" in text
 
 
@@ -190,3 +190,29 @@ def test_a_failed_python_version_reports_its_failing_tests(
     assert "**Failing tests**" in report
     assert "tests/unit/ebaml/test_x.py::test_y" in report
     assert annotations[0].startswith("tests/unit/ebaml/test_x.py:1: FAILED")
+
+
+def test_a_failed_rust_job_reports_its_failing_tests_and_warnings(
+    ci_report: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    (tmp_path / "rust.log").write_text(
+        "running 2 tests\ntest tests::sums ... ok\ntest tests::bounds ... FAILED\n"
+        "warning: unresolved link to `Missing`\n",
+    )
+    monkeypatch.setattr(ci_report, "LOGS", tmp_path)
+    report = ci_report.rust()
+    assert "test tests::bounds ... FAILED" in report
+    assert "warning: unresolved link to `Missing`" in report
+    assert "tests::sums" not in report
+
+
+def test_a_rust_job_without_findings_shows_the_end_of_its_log(
+    ci_report: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    (tmp_path / "rust.log").write_text("rustup: could not download the toolchain\n")
+    monkeypatch.setattr(ci_report, "LOGS", tmp_path)
+    assert "could not download the toolchain" in ci_report.rust()
