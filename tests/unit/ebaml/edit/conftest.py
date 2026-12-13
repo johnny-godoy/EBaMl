@@ -16,6 +16,7 @@ import pytest
 import skops.io
 
 from ebaml.core.ebm_classes import ExplainableBoostingClassifier, ExplainableBoostingRegressor
+from ebaml.edit import row_bins
 from ebaml.graphs.ebm_graph import EBMGraph
 from tests.unit.ebaml.conftest import FitOptions, PandasFrame, frame_of_columns
 
@@ -337,3 +338,24 @@ def rename_categories(ebm: ExplainableBoostingClassifier, feature_index: int) ->
     """Add ``!`` to each category of a nominal feature."""
     names = cast("dict[str, int]", ebm.bins_[feature_index][0])
     vars(ebm)["bins_"][feature_index][0] = {f"{name}!": position for name, position in names.items()}
+
+
+@pytest.fixture
+def binnings(monkeypatch: pytest.MonkeyPatch) -> list[int]:
+    """Count the binnings of rows that ``RowBins`` makes, with the number of rows of each one.
+
+    Returns
+    -------
+    list[int]
+        The number of rows of each binning, in order.
+
+    """
+    counted: list[int] = []
+    bin_rows = row_bins.eval_terms
+
+    def counted_binning(*arguments: object) -> object:
+        counted.append(cast("int", arguments[1]))
+        return bin_rows(*arguments)
+
+    monkeypatch.setattr(row_bins, "eval_terms", counted_binning)
+    return counted

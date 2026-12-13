@@ -218,6 +218,14 @@ capabilities:
     keywords: [predictions, probabilities, rows, cache, effect]
     status: active
 
+  - id: shared-row-binning
+    responsibility: Bin one set of rows once for all the classifiers with equal bins, and score the rows from those bins
+    owner: ebaml.edit
+    symbol: ebaml.edit.row_bins:RowBins
+    consumers: [ebaml.edit]
+    keywords: [bins, binning, rows, scores, shared]
+    status: active
+
   - id: edit-session
     responsibility: Apply, undo, redo, review and save the edits of one model, with a history
     owner: ebaml.edit

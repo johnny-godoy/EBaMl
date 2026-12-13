@@ -14,6 +14,7 @@ from ebaml.edit.data_effect import ModelPredictions, RowChanges, row_changes
 from ebaml.edit.edit_session import EditSession
 from ebaml.edit.edits import Edit, SetScores, Shift
 from ebaml.edit.model_view import term_view
+from ebaml.edit.row_bins import RowBins
 from ebaml.edit.selections import Bins, MissingBin, WholeGraph
 from tests.unit.ebaml.conftest import PandasFrame, frame_of_columns
 
@@ -126,11 +127,11 @@ def test_the_predictions_of_one_score_pass_equal_predict_and_predict_proba_of_in
     # 0.16.0 called predict and predict_proba, which score the rows twice; one score pass must give the same arrays
     binary, binary_rows = continuous_ebm
     for classifier, rows in ((binary, binary_rows), (multiclass_ebm, _rows(1))):
-        predictions = ModelPredictions(classifier, rows)
+        predictions = ModelPredictions(classifier, RowBins(rows))
         assert np.array_equal(predictions.predicted(), classifier.predict(rows))
         assert np.array_equal(predictions.probabilities(), classifier.predict_proba(rows))
     rows = _rows(2)
-    assert np.array_equal(ModelPredictions(regression_ebm, rows).predicted(), regression_ebm.predict(rows))
+    assert np.array_equal(ModelPredictions(regression_ebm, RowBins(rows)).predicted(), regression_ebm.predict(rows))
 
 
 def test_the_predictions_score_the_rows_once(
@@ -139,14 +140,14 @@ def test_the_predictions_score_the_rows_once(
 ) -> None:
     ebm, rows = continuous_ebm
     calls: list[int] = []
-    score = ExplainableBoostingClassifier.decision_function
+    score = RowBins.classifier_scores
 
-    def counted(model: ExplainableBoostingClassifier, data: PandasFrame) -> np.ndarray:
-        calls.append(len(data))
-        return score(model, data)
+    def counted(shared_rows: RowBins, classifier: ExplainableBoostingClassifier) -> np.ndarray:
+        calls.append(len(classifier.feature_names_in_))
+        return score(shared_rows, classifier)
 
-    monkeypatch.setattr(ExplainableBoostingClassifier, "decision_function", counted)
-    predictions = ModelPredictions(ebm, rows)
+    monkeypatch.setattr(RowBins, "classifier_scores", counted)
+    predictions = ModelPredictions(ebm, RowBins(rows))
     predictions.predicted()
     predictions.probabilities()
-    assert calls == [len(rows)]
+    assert calls == [len(ebm.feature_names_in_)]

@@ -17,6 +17,7 @@ from interpret.utils._link import inv_link  # ruff: ignore[import-private-name] 
 from ebaml.core.custom_types import ClassLabel, ExplainableBoostingModel, Frame
 from ebaml.core.ebm_classes import ExplainableBoostingClassifier
 from ebaml.core.exceptions import InvalidInstanceError
+from ebaml.edit.row_bins import RowBins
 from ebaml.graphs.model_kinds import BinaryClassifier, ModelKind, MulticlassClassifier, model_kind
 
 
@@ -83,13 +84,14 @@ class ModelPredictions:
     ----------
     model: ExplainableBoostingModel
         The model.
-    rows: npt.ArrayLike
-        The rows, as the frame of the caller, with the columns in the order of the model.
+    rows: RowBins
+        The rows, with the columns in the order of the model. The predictions of several models can share one
+        ``RowBins``, so that the models with equal bins bin the rows once.
 
     """
 
     model: ExplainableBoostingModel
-    rows: npt.ArrayLike
+    rows: RowBins
     _scores: npt.NDArray[np.float64] | None = attrs.field(default=None, init=False)
     _probabilities: npt.NDArray[np.float64] | None = attrs.field(default=None, init=False)
     _predicted: npt.NDArray[np.generic] | None = attrs.field(default=None, init=False)
@@ -104,8 +106,7 @@ class ModelPredictions:
 
         """
         if self._scores is None:
-            classifier = cast(ExplainableBoostingClassifier, self.model)
-            self._scores = np.asarray(classifier.decision_function(self.rows), dtype=float)
+            self._scores = self.rows.classifier_scores(cast(ExplainableBoostingClassifier, self.model))
         return self._scores
 
     def probabilities(self) -> npt.NDArray[np.float64]:
@@ -148,7 +149,7 @@ def _predicted_of_kind(_kind: ModelKind, predictions: ModelPredictions) -> npt.N
         The value of each row. A regressor has no probabilities, so ``predict`` is its one pass of the scores.
 
     """
-    return np.asarray(predictions.model.predict(predictions.rows))
+    return np.asarray(predictions.model.predict(predictions.rows.rows))
 
 
 @_predicted_of_kind.register
@@ -276,5 +277,5 @@ def row_changes(before: ExplainableBoostingModel, after: ExplainableBoostingMode
         msg = f"The data has no column for these features: {missing}."
         raise InvalidInstanceError(msg)
     # interpret reads the columns of a frame by position, so select them in the order of the model
-    rows = data.select(names).to_native()
+    rows = RowBins(data.select(names).to_native())
     return changes_between(ModelPredictions(before, rows), ModelPredictions(after, rows))
