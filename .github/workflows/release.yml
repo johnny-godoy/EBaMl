@@ -216,6 +216,9 @@ jobs:
         with:
           ref: ${{ needs.version.outputs.commit }}
           token: ${{ secrets.RELEASE_TOKEN || github.token }}
+          # git push proves a fast-forward only from the parents of the release commit. A shallow clone lacks them,
+          # so the push to main fails with "fetch first" even when main has not moved.
+          fetch-depth: 0
       - name: Push the release commit to main and the tag
         # One atomic push: main, the tag and the deletion of the branch change together or not at all. If main moved
         # on while the jobs ran, the push is not a fast-forward and fails. The fragments then stay on main, and the

@@ -74,6 +74,15 @@ def test_the_release_pushes_the_tag_only_after_the_built_files_pass_their_checks
     assert "tag" in jobs["publish"]["needs"]
 
 
+def test_the_tag_job_has_the_history_that_proves_a_fast_forward_of_main() -> None:
+    # With the default depth of 1, the push to main failed with "fetch first" although main had not moved.
+    workflow = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
+    (checkout,) = [
+        step for step in yaml.safe_load(workflow)["jobs"]["tag"]["steps"] if "checkout" in step.get("uses", "")
+    ]
+    assert checkout["with"]["fetch-depth"] == 0
+
+
 def test_the_wheel_build_targets_only_the_architecture_of_each_runner() -> None:
     # The dependencies have no wheels for 32-bit Windows, so a win32 wheel cannot install its test extras.
     assert PYPROJECT["tool"]["cibuildwheel"]["archs"] == ["native"]
