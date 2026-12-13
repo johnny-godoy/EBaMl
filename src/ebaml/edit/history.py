@@ -6,6 +6,7 @@ number gives the order, and the id only names the entry.
 """
 
 import abc
+import collections
 import enum
 import functools
 import hashlib
@@ -171,6 +172,10 @@ class SaveEntry(HistoryEntry):
 def short_ids(ids: Sequence[uuid.UUID]) -> dict[uuid.UUID, str]:
     """Find the shortest unique prefix of the random tail of each id, with at least four characters.
 
+    Two ids of a history file can have the same random tail and differ only in the time part. No prefix of the tail
+    tells them apart, so each of them gets its whole hex form. The hex form has more characters than any tail, so it
+    differs from every prefix of a tail.
+
     Parameters
     ----------
     ids : Sequence[uuid.UUID]
@@ -183,8 +188,10 @@ def short_ids(ids: Sequence[uuid.UUID]) -> dict[uuid.UUID, str]:
 
     """
     tails = {entry_id: entry_id.hex[_TAIL_START:] for entry_id in ids}
-    shorts: dict[uuid.UUID, str] = {}
+    tail_counts = collections.Counter(tails.values())
+    shorts = {entry_id: entry_id.hex for entry_id, tail in tails.items() if tail_counts[tail] > 1}
     length = _MINIMUM_SHORT_ID
+    # each pass makes the prefixes longer, and a prefix of the whole tail is unique for an id that is left
     while len(shorts) < len(tails):
         prefixes = [tail[:length] for tail in tails.values()]
         for entry_id, tail in tails.items():
