@@ -23,12 +23,15 @@ uv run pytest tests/integration tests/api tests/contract --no-cov   # integratio
 uv run pytest tests/unit/ebaml/test_x.py::test_name --no-cov   # one test, without the coverage gate
 uv run pytest README.md docs src --no-cov   # the code examples of the docs and the docstrings; the LLM replies are fakes
 uv run --group docs pytest tests/site --no-cov   # build the docs and check the site: axe, keyboard, links, HTML, Lighthouse; needs `npm ci --prefix tests/site`
-prek run --all-files               # all hooks: ruff, marimo check, vulture, deptry, jscpd, pyrefly, import-linter, semgrep, check-layout, baml fmt, check-ignores, check-ignore-repeats, uv lock --check
+prek run --all-files               # all hooks: ruff, marimo check, vulture, deptry, jscpd, pyrefly, import-linter, semgrep, check-layout, baml fmt, cargo fmt, cargo clippy, check-ignores, check-native-ignores, check-ignore-repeats, check-line-length, uv lock --check
 uv run python -m scripts.architecture.abstractions --search graph text   # find a shared contract before you add one; --check validates architecture/abstractions.yml
 uv run --only-group dist python -m scripts.release.smoke_install dist/ebaml-X.Y.Z-py3-none-any.whl X.Y.Z --extras mcp   # install a built file in a clean environment; the release workflow runs it
 uv run python -m scripts.release.api_breaks --base origin/main   # a break of ebaml.__all__ needs a **BREAKING:** fragment
 uv run python scripts/mutation/run.py [--base origin/main | --module src/ebaml/<package>/x.py]  # cosmic-ray; mutates only the changed lines or the named modules; CI requires zero survivors
+cargo clippy --workspace --all-targets -- -D warnings   # lint the Rust crates; prek runs it with cargo fmt, see .claude/rules/rust.md
+cargo test --workspace && RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps   # the gate `cargo test + doc`
 (cd proofs && lake build)          # check the Lean proofs; needs elan, CI runs it when proofs/ changes, see .claude/rules/proofs.md
+python3 -m scripts.ci.lean_warnings <log of lake build>   # a warning of a Lean file fails CI, see .claude/rules/lean.md
 uv run --only-group nagini python -m scripts.verification.nagini   # prove the "# @" contracts of src/ebaml with Nagini; needs Java
 uv run python -m scripts.verification.verus   # prove rust/guards with Verus; needs the pinned cargo-verus on PATH
 CHARON=… AENEAS=… proofs/translate.sh   # after a change of rust/kernels: write proofs/EBaMlProofs/Kernels/Rust.lean; CI checks it
@@ -126,6 +129,9 @@ Rules in `.claude/rules/` load automatically. Follow them, and keep these points
 - Write documentation in ASD-STE100 style, and write LLM prompts to Anthropic's prompting guide. See
   `.claude/rules/writing-style.md`.
 - Ruff selects all rules with line length 120. Tests live in `tests/unit/ebaml/`.
+- Hold the Rust and the Lean code to the same bar: clippy with the pedantic groups and `-D warnings`, the style linters
+  of Mathlib with each warning an error, 120 columns, the size limits and a reason for each workaround. Read
+  `.claude/rules/rust.md` or `.claude/rules/lean.md` before you change `rust/` or `proofs/`.
 - Import public names from `ebaml` in examples, docs and notebooks (`from ebaml import describe_ebm`), so that they show the
   public API. A guard test fails on a deep import of an exported name.
 - The `python` code blocks of `README.md` and `docs/*.md` and the docstring `Examples` run as tests, so the site shows
