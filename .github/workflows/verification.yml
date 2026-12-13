@@ -1,0 +1,72 @@
+name: Verification
+
+# The verifiers of the implementation. The Lean proofs (proofs.yml) cover the mathematics of the kernels. These jobs
+# cover the code around them, so they run only when that code or its tools change.
+#   verus:   prove the contracts of rust/guards, the checks and the index arithmetic of the binding.
+#   nagini:  prove the contracts of the modules of src/ebaml that have "# @" contract lines.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "rust/guards/**"
+      - "Cargo.lock"
+      - "src/ebaml/**/*.py"
+      - "scripts/verification/**"
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".github/workflows/verification.yml"
+  pull_request:
+    paths:
+      - "rust/guards/**"
+      - "Cargo.lock"
+      - "src/ebaml/**/*.py"
+      - "scripts/verification/**"
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".github/workflows/verification.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: verification-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verus:
+    name: verus
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Read the pins of Verus
+        # scripts/verification/verus.py is the one place of the Verus release and of its Rust toolchain. The group
+        # nagini holds the packages that the scripts of scripts/verification import.
+        run: uv run --frozen --only-group nagini python -m scripts.verification.verus --print-pins >> "$GITHUB_ENV"
+      - name: Install Verus and its Rust toolchain
+        # The release archive holds cargo-verus, the verifier and the z3 that the release was tested with.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal
+          gh release download "release/$VERUS_RELEASE" --repo verus-lang/verus --pattern '*x86-linux.zip' \
+            --dir "$RUNNER_TEMP/verus"
+          unzip -q "$RUNNER_TEMP"/verus/*.zip -d "$RUNNER_TEMP/verus"
+          dirname "$(find "$RUNNER_TEMP/verus" -name cargo-verus -type f | head -n 1)" >> "$GITHUB_PATH"
+      - name: Prove the contracts of rust/guards
+        run: uv run --frozen --only-group nagini python -m scripts.verification.verus
+
+  nagini:
+    name: nagini
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Prove the contracts of the Python modules
+        # Nagini runs its Viper backends on the Java of the runner, which must be 11 or later.
+        run: |
+          java -version
+          uv run --frozen --only-group nagini python -m scripts.verification.nagini

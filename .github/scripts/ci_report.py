@@ -106,6 +106,8 @@ GATES = [
     Gate("prompts", "live prompt tests", "live prompt tests", "some"),
     Gate("proofs", "lake build", "Lean proofs", "some"),
     Gate("translation", "rust translation", "Lean translation of the Rust kernels", "some"),
+    Gate("verus", "verus", "Verus proofs of the binding checks", "some"),
+    Gate("nagini", "nagini", "Nagini proofs of the Python contracts", "some"),
     Gate("wheels", "wheels", "platform wheels with the Rust kernels", "some"),
     Gate("performance", "performance", "performance (base against head)", "pull_request"),
 ]
