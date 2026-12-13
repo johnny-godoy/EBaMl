@@ -15,3 +15,6 @@ ebaml-kernels = { path = "../kernels" }
 numpy = "0.30"
 # abi3-py312: the module uses the limited API of CPython 3.12, so one wheel serves every later CPython.
 pyo3 = { version = "0.30", features = ["abi3-py312", "extension-module"] }
+
+[lints]
+workspace = true
