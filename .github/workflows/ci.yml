@@ -25,7 +25,7 @@ env:
 # Fail-fast order: cheap static gates first, in parallel; slower dynamic gates only run once those pass.
 #   changes: decides which gates a pull request needs (dorny/paths-filter); a push to main runs every gate but mutation
 #   stage 1: prek, trufflehog, semgrep, trivy
-#   stage 2: baml, pytest, pytest-versions (need prek only, so they start while the scanners still run). pytest runs the
+#   stage 2: baml, pytest, pytest-versions, rust (need prek only, so they start while the scanners still run). pytest runs the
 #            newest Python version with the coverage gate, pytest-versions the other versions; see the comment there
 #   stage 3: mutation (needs every gate above; slowest). Pull requests only: only the lines changed against the base
 #            run, split into parts of about 400 lines, one job for each part (mutation-plan, mutation-shards: the jobs `mutant plan` and `mutant part`). The job
@@ -57,6 +57,7 @@ jobs:
       baml: ${{ github.event_name != 'pull_request' && 'true' || steps.filter.outputs.baml }}
       deps: ${{ github.event_name != 'pull_request' && 'true' || steps.filter.outputs.deps }}
       python: ${{ github.event_name != 'pull_request' && 'true' || steps.filter.outputs.python }}
+      rust: ${{ github.event_name != 'pull_request' && 'true' || steps.filter.outputs.rust }}
       src: ${{ github.event_name != 'pull_request' && 'true' || steps.filter.outputs.src }}
     steps:
       - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
@@ -91,6 +92,13 @@ jobs:
               - "cosmic-ray.toml"
               - ".github/workflows/ci.yml"
               - ".github/actions/**"
+            rust:
+              - "rust/**"
+              - "Cargo.toml"
+              - "Cargo.lock"
+              - "clippy.toml"
+              - "rustfmt.toml"
+              - ".github/workflows/ci.yml"
             src:
               - "src/ebaml/**"
               - ".github/workflows/ci.yml"
@@ -278,6 +286,29 @@ jobs:
         with:
           gate: pytest
 
+  # prek runs rustfmt and clippy. This gate runs what prek leaves out: the tests of the crates, and rustdoc with each
+  # warning an error, as `cargo clippy -D warnings` treats the lints (.claude/rules/rust.md).
+  rust:
+    name: cargo test + doc
+    needs: [changes, prek]
+    if: needs.changes.outputs.rust == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Test the crates
+        run: |
+          mkdir -p "$CI_LOGS"
+          cargo test --workspace --locked 2>&1 | tee "$CI_LOGS/rust.log"
+      - name: Build the docs of the crates
+        env:
+          RUSTDOCFLAGS: -D warnings
+        run: cargo doc --workspace --no-deps --locked 2>&1 | tee -a "$CI_LOGS/rust.log"
+      - uses: ./.github/actions/failure-report
+        if: failure()
+        with:
+          gate: rust
+
   # The other supported Python versions run every suite but the docs examples, without coverage: the coverage gate
   # above measures the newest version. A pull request pays for runner time on each push, so it runs the oldest version
   # only, and the coverage job above runs the newest. A push to main runs every version, and the release needs a green
@@ -357,7 +388,7 @@ jobs:
 
   mutation-shards:
     name: mutant part ${{ matrix.part }}
-    needs: [changes, mutation-plan, prek, trufflehog, semgrep, trivy, baml, pytest, pytest-versions]
+    needs: [changes, mutation-plan, prek, trufflehog, semgrep, trivy, baml, pytest, pytest-versions, rust]
     # A skipped gate does not block this job, so a failed or cancelled gate must be named. Without `!cancelled()` the
     # default `success()` would skip the job whenever any gate is skipped.
     if: >-
@@ -440,7 +471,7 @@ jobs:
   report:
     name: report
     if: always()
-    needs: [changes, prek, trufflehog, semgrep, trivy, baml, pytest, pytest-versions-summary, mutation, progress] # progress ends first, so it cannot overwrite the report
+    needs: [changes, prek, trufflehog, semgrep, trivy, baml, pytest, pytest-versions-summary, rust, mutation, progress] # progress ends first, so it cannot overwrite the report
     runs-on: ubuntu-latest
     timeout-minutes: 25 # the report waits up to 15 minutes for the gates of the other workflows
     permissions:

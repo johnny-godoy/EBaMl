@@ -98,6 +98,7 @@ GATES = [
     Gate("pytest", "pytest (100% coverage)", "pytest + 100% coverage", "always"),
     Gate("versions", "pytest (every Python version)", "pytest on the other Python versions", "always"),
     Gate("mutation", "mutation (changed modules, 100% score)", "mutation score 100%", "always"),
+    Gate("rust", "cargo test + doc", "Rust tests and docs", "always"),
     Gate("docs", "docs build", "docs build", "always"),
     Gate("site", "docs site checks", "docs site checks (accessibility, links, HTML, layout, performance)", "always"),
     Gate("fragment", "fragment", "changelog fragment", "pull_request"),
@@ -448,6 +449,26 @@ def versions() -> str:
     return pytest()
 
 
+def rust() -> str:
+    """Report the failing Rust tests and the warnings of rustdoc.
+
+    Returns
+    -------
+    str
+        The markdown with the failure and how to fix it.
+
+    """
+    log = read(LOGS / "rust.log")
+    findings: list[str] = re.findall(r"^test \S+ \.\.\. FAILED$|^(?:error|warning)(?:\[\w+\])?: .+$", log, re.MULTILINE)
+    if not findings:
+        tail = block(log[-MAX_LOG_TAIL:])
+        return f"The Rust job failed outside the tests and the docs (toolchain install?). Last output:\n{tail}"
+    return (
+        f"**Rust findings**\n{block(chr(10).join(findings))}\n**Fix:** reproduce with `cargo test --workspace` "
+        'and `RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps`. Fix the code: .claude/rules/rust.md.'
+    )
+
+
 def mutation() -> str:
     """Report the mutants that survived.
 
@@ -487,7 +508,7 @@ def mutation() -> str:
     )
 
 
-BUILDERS = {fn.__name__: fn for fn in (prek, trufflehog, semgrep, trivy, baml, pytest, versions, mutation)}
+BUILDERS = {fn.__name__: fn for fn in (prek, trufflehog, semgrep, trivy, baml, pytest, versions, rust, mutation)}
 
 
 def snippet(gate: str) -> None:
