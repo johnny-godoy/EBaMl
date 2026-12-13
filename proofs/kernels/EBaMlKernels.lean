@@ -5,3 +5,11 @@ import EBaMlKernels.ThresholdSearch
 import EBaMlKernels.SmallestMargin
 import EBaMlKernels.GainTable
 import EBaMlKernels.Alternatives
+import EBaMlKernels.MarginView
+import EBaMlKernels.CoverCheck
+import EBaMlKernels.CoverPrune
+import EBaMlKernels.CoverReduce
+import EBaMlKernels.CoverBounds
+import EBaMlKernels.MipEncoding
+import EBaMlKernels.DiversePlans
+import EBaMlKernels.MulticlassCentring

@@ -80,7 +80,32 @@ term per feature.
   the kernel returns.
 - **The alternatives of a counterfactual.** A counterfactual of a target class, or a cheapest flip, is a covering
   problem whose alternatives are bins. The Rust function `alternative_gains` (kernel K6) computes the worst case of
-  each margin and the gain of each reachable bin. A Lean proof shows that the Rust code computes the Lean kernel.
+  each margin and the gain of each reachable bin. A Lean proof shows that each gain is within three units of the
+  exact gain, and that the worst case is within `3 n + 2` units of the exact worst case.
+- **The view of a margin.** A multiclass classifier reads each margin as a model with one output. The Rust function
+  `margin_view` (kernel K6) computes the score of the winner minus the score of the rival, and the sum of their
+  deviations, for each bin. A Lean proof shows that each value is within one rounding of the exact value. The rounded
+  sum plus that rounding still bounds the deviation of the difference, for every correlation between the two classes.
+- **The check of a cover.** The solvers of a covering problem check each set of picks with the Rust function
+  `cover_check` (kernel K7). It adds the gains of the picks to the worst case of each margin, in the order of the
+  picks. A Lean proof shows that a certified check gives the sign of the exact sum of each margin. If the check of
+  the returned set is not certified, the set has the status `FLOAT_NEAR_TIE`.
+- **The removal pass.** `GreedyCover` removes each pick that its set does not need with the Rust function
+  `prune_cover` (kernel K8), from the last pick to the first. A Lean proof shows that the result is a sublist of the
+  picks that passes the check of kernel K7. If each gain is at least zero, no pick of the result can be removed.
+- **The reduction.** `reduce_problem` removes the alternatives that no smallest set needs with the Rust function
+  `reduce_cover` (kernel K9). A Lean proof shows that it keeps exactly the alternatives that the rules of Corollary 5
+  keep, for the values of the gains. The comparisons of finite numbers are exact, so this claim needs no tolerance.
+- **The status and the bound of the cost.** The Rust function `cover_status` (kernel K10) gives the status of a cover.
+  A Lean proof shows that a set has the status of a smallest set only if its check is certified, and either the solver
+  proved the optimum or the size equals the lower bound. The Rust function `cost_bound` multiplies the number of
+  changes by the cheapest cost. A Lean proof shows that the result is within one rounding of the exact product, and
+  that it is exact when every change costs 1.
+- **The linear model of the solvers.** `build_model` divides each margin by the size of its numbers. The Rust
+  functions `scaled_rows` and `scaled_needs` (kernel K11) compute the coefficients and the right sides, and `picked`
+  reads the set from the values of the solver. A Lean proof shows that the division keeps the set of solutions, that
+  each coefficient is within the noise level plus one rounding of the exact quotient, and that the picks are the
+  values above the threshold.
 
 Both claims of the first two items come from one abstract result. Sort numbers from the largest to the smallest, and add them until the sum
 passes a threshold. The number of terms that this takes is the smallest number of terms of any set that passes the
@@ -89,15 +114,20 @@ the *gains*.
 
 ## What is not proved
 
-- Floating point, except the robust scores, the sort, the threshold search and the gain table. The other claims work
-  over the real numbers. The covering solvers read the gains as floating-point numbers, with no proof. A rounding error can change the order of two nearly equal values, or the sign of a margin that is nearly
-  zero.
-- The error of the alternatives of a counterfactual. The proof shows that the Rust code computes the Lean kernel in
-  floating point, but it does not bound the error of the worst case and the gains against the exact numbers.
+- Floating point, except the robust scores, the sort, the threshold search, the gain table, the alternatives, the
+  view of a margin, the check of a cover, the removal pass, the reduction, the status and the bound of the cost, and
+  the linear model of the solvers. The other claims work over the real numbers. The covering solvers themselves have
+  no proof: the code checks the set that they return with kernel K7. A rounding error can change the order of two nearly equal values.
+- The minimality of the removal pass when a gain is negative, as in the counterfactual of a target class. The result
+  is a sufficient sublist of the picks, but no proof shows that it is minimal.
+- A check of a cover that is not certified (`FLOAT_NEAR_TIE`). The set is the answer of the code, but no proof shows
+  that every margin of the set is above zero.
 - An answer of the threshold search that is not certified (`FLOAT_NEAR_TIE`). If the search finds no answer and does
   not certify it, the code reports no answer, although an exact answer can exist.
 - The rounded scores of a multiclass classifier. The code rounds the differences of the scores of two classes and the
-  sums of their deviations before the threshold search, and the proof covers the model with these rounded numbers.
+  sums of their deviations before the threshold search. The proof bounds each rounding, but the claims of the search
+  are about the model with these rounded numbers. The rounded deviation can be smaller than the exact sum by one
+  rounding.
   The proof covers the rounding of the offset `b - t` of a margin, but it assumes that the Python subtraction rounds
   to the nearest number.
 - The size of the numbers of the threshold search. The proof assumes that no number of the run is larger than

@@ -9,6 +9,7 @@ import numpy as np
 import numpy.typing as npt
 from interpret.glassbox._ebm._utils import convert_to_intervals  # ruff: ignore[import-private-name] -- interpret has no public convert_to_intervals
 
+from ebaml.core import kernels
 from ebaml.core.custom_types import (
     AxisPrecision,
     BudgetLevel,
@@ -281,7 +282,7 @@ def _select_outputs(
             msg = f"The option classes needs a multiclass classifier, but the graph of {feature_name} has one output."
             raise UnsupportedModelError(msg)
         return _Selected(scores, stds, [])
-    centred = scores - scores.mean(axis=1, keepdims=True)
+    centred = kernels.centre_rows(scores)
     columns = _class_columns(outputs, classes)
     return _Selected(centred[:, columns], stds[:, columns], [outputs[column] for column in columns])
 

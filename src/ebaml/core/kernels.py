@@ -322,9 +322,10 @@ def alternative_gains(problem: AlternativeProblem) -> MarginAlternatives:
     """Run kernel K6 of a counterfactual: the worst case of one margin and the gain of each alternative bin.
 
     For a target class, the gain of a bin is its guaranteed score minus ``sign * score`` at the bin of the instance. For
-    a flip, it is ``sign * score`` at the bin of the instance minus the pessimistic score of the bin. The refinement
-    theorem ``alternative_gains_spec`` proves that the Rust kernel computes the Lean kernel ``alternativeGains``. The
-    bin of the instance is never an alternative, so the kernel reads it as allowed.
+    a flip, it is ``sign * score`` at the bin of the instance minus the pessimistic score of the bin. The theorem
+    ``rust_alternatives_error`` of the paper of the local explanations bounds the error of each gain by three units and
+    the error of the worst case by ``3 n + 2`` units, where ``n`` is the number of features and a unit is ``2 u largest
+    + η``. The bin of the instance is never an alternative, so the kernel reads it as allowed.
 
     Parameters
     ----------
@@ -361,6 +362,294 @@ def alternative_gains(problem: AlternativeProblem) -> MarginAlternatives:
 
 
 @attrs.frozen
+class MarginView:
+    """The scores and the deviations of one margin of a model with several classes, one value for each bin.
+
+    ``scores`` holds the score of the winner minus the score of the rival. ``deviations`` holds the deviation of the
+    winner plus the deviation of the rival.
+    """
+
+    scores: npt.NDArray[np.float64]
+    deviations: npt.NDArray[np.float64]
+
+
+def margin_view(
+    scores: npt.NDArray[np.floating],
+    deviations: npt.NDArray[np.floating],
+    columns: tuple[int, int],
+) -> MarginView:
+    """Run kernel K6 of a margin: the difference of the scores and the sum of the deviations of two classes.
+
+    An EBM stores no covariance between two classes. The sum of the two deviations bounds the deviation of the
+    difference for every correlation (Lemma 12 of the paper of the local explanations). The theorem
+    ``rust_margin_view_error`` bounds each difference and each sum by one rounding, and it shows that the rounded sum
+    plus that rounding still bounds the deviation of the difference.
+
+    Parameters
+    ----------
+    scores: npt.NDArray[np.floating]
+        The scores, one row for each bin and one column for each class.
+    deviations: npt.NDArray[np.floating]
+        The standard deviations of the scores, in the shape of ``scores``.
+    columns: tuple[int, int]
+        The winner and the rival that the margin compares.
+
+    Returns
+    -------
+    MarginView
+        The difference of the scores and the sum of the deviations of each bin.
+
+    Examples
+    --------
+    >>> view = margin_view(np.array([[3.0, 1.0], [1.0, 2.0]]), np.array([[0.5, 0.25], [0.25, 0.25]]), (0, 1))
+    >>> view.scores.tolist(), view.deviations.tolist()
+    ([2.0, -1.0], [0.75, 0.5])
+
+    """
+    winner, rival = columns
+    score_columns = np.asarray(scores, dtype=np.float64)
+    deviation_columns = np.asarray(deviations, dtype=np.float64)
+    differences, sums = _kernels.margin_view(
+        score_columns[:, winner],
+        score_columns[:, rival],
+        deviation_columns[:, winner],
+        deviation_columns[:, rival],
+    )
+    return MarginView(differences, sums)
+
+
+def _check_cover_numbers(worst: npt.NDArray[np.float64], gains: npt.NDArray[np.float64]) -> None:
+    """Check the size of the numbers that the theorems of kernels K7 and K8 assume.
+
+    Raises
+    ------
+    UnsupportedModelError
+        If a worst case or a gain is not finite or is larger than 2^900 in size.
+
+    """
+    for numbers in (worst, gains):
+        if not (np.all(np.isfinite(numbers)) and np.all(np.abs(numbers) <= _LARGEST_INPUT)):
+            msg = "The worst cases and the gains of a covering problem must be finite and at most 2^900 in size."
+            raise UnsupportedModelError(msg)
+
+
+# The tolerance of the certificate of kernel K7 covers k + 2 error units of the run (k picks). The factors are
+# 4 u (k + 2) and 2 eta (k + 2) of the theorem `rust_cover_check_certified`.
+_COVER_SLACK_EXPONENT = -51
+_COVER_FLOOR_EXPONENT = -1073
+
+
+@attrs.frozen
+class CoverCheck:
+    """The answer of kernel K7 for a set of picks of a covering problem.
+
+    ``margins`` holds the worst case of each margin plus the gains of the picks, added in the order of the picks.
+    ``sufficient`` says that every margin is above zero. ``certified`` says that every margin is farther from zero than
+    the error bound of the run, so that ``sufficient`` is the answer of the exact arithmetic.
+    """
+
+    margins: list[float]
+    sufficient: bool
+    certified: bool
+
+
+def cover_check(
+    worst: npt.NDArray[np.floating],
+    gains: npt.NDArray[np.floating],
+    rows: Sequence[int],
+) -> CoverCheck:
+    """Run kernel K7: the margins of a set of picks of a covering problem, and the check that each one is above zero.
+
+    The theorem ``rust_cover_check_certified`` of the paper of the local explanations proves that a certified check
+    gives the sign of the exact sum of each margin: the check is sufficient exactly when each exact sum is above zero.
+    ``_check_cover_numbers`` raises ``UnsupportedModelError`` for a worst case or a gain that is not finite or is
+    larger than 2^900 in size.
+
+    Parameters
+    ----------
+    worst: npt.NDArray[np.floating]
+        The worst case of each margin.
+    gains: npt.NDArray[np.floating]
+        The gains, one row for each alternative and one column for each margin.
+    rows: Sequence[int]
+        The rows of the picked alternatives, in the order of the sum.
+
+    Returns
+    -------
+    CoverCheck
+        The margins, the check and the flag of the certificate.
+
+    Examples
+    --------
+    >>> check = cover_check(np.array([-1.0, -1.0]), np.array([[2.0, 0.0], [1.5, 1.5]]), [1])
+    >>> check.margins, check.sufficient, check.certified
+    ([0.5, 0.5], True, True)
+
+    """
+    worst_values = np.asarray(worst, dtype=np.float64)
+    gain_rows = np.asarray(gains, dtype=np.float64)
+    _check_cover_numbers(worst_values, gain_rows)
+    unit_count = len(rows) + 2
+    margins, sufficient, certified, _ = _kernels.cover_check(
+        worst_values,
+        gain_rows,
+        list(rows),
+        math.ldexp(unit_count, _COVER_SLACK_EXPONENT),
+        math.ldexp(unit_count, _COVER_FLOOR_EXPONENT),
+    )
+    return CoverCheck(margins.tolist(), sufficient, certified)
+
+
+def prune_cover(
+    worst: npt.NDArray[np.floating],
+    gains: npt.NDArray[np.floating],
+    rows: Sequence[int],
+) -> list[int]:
+    """Run kernel K8: the removal pass of the greedy of a covering problem.
+
+    From the last row of ``rows`` to the first, the kernel removes each row whose removal keeps the set sufficient for
+    the check of kernel K7. The theorem ``rust_prune_cover_minimal`` of the paper of the local explanations proves
+    that the result is a sufficient sublist of a sufficient set, and that no row of it can be removed when every gain
+    of the rows is at least zero. The inputs have the limits of ``cover_check``.
+
+    Parameters
+    ----------
+    worst: npt.NDArray[np.floating]
+        The worst cases, as in ``cover_check``.
+    gains: npt.NDArray[np.floating]
+        The gains, as in ``cover_check``.
+    rows: Sequence[int]
+        The rows of the picked alternatives, in the order of the picks.
+
+    Returns
+    -------
+    list[int]
+        The kept rows, in the order of ``rows``.
+
+    Examples
+    --------
+    >>> prune_cover(np.array([-1.0, -1.0]), np.array([[2.0, 0.0], [0.0, 2.0], [1.5, 1.5]]), [0, 1, 2])
+    [0, 1]
+
+    """
+    worst_values = np.asarray(worst, dtype=np.float64)
+    gain_rows = np.asarray(gains, dtype=np.float64)
+    _check_cover_numbers(worst_values, gain_rows)
+    return _kernels.prune_cover(worst_values, gain_rows, list(rows))
+
+
+def reduce_cover(gains: npt.NDArray[np.floating], bounds: Sequence[int]) -> list[int]:
+    """Run kernel K9: the reduction of a covering problem.
+
+    The group ``group`` holds the rows from ``bounds[group]`` to ``bounds[group + 1]``. The kernel keeps each row with
+    a gain above zero for some margin, unless another such row of its group has a gain at least as large for every
+    margin, and a larger gain for some margin or a lower row. The theorem ``rust_reduce_cover_kept`` of the paper of
+    the local explanations proves that the kernel returns the alternatives that Corollary 5 keeps.
+
+    Parameters
+    ----------
+    gains: npt.NDArray[np.floating]
+        The gains, one row for each alternative and one column for each margin.
+    bounds: Sequence[int]
+        The first row of each group, then the number of rows.
+
+    Returns
+    -------
+    list[int]
+        The kept rows, in order.
+
+    Raises
+    ------
+    UnsupportedModelError
+        If a gain is not finite.
+
+    Examples
+    --------
+    >>> reduce_cover(np.array([[2.0], [1.0], [2.0], [0.0], [-1.0]]), [0, 3, 4, 5])
+    [0]
+
+    """
+    gain_rows = np.asarray(gains, dtype=np.float64)
+    if not np.all(np.isfinite(gain_rows)):
+        msg = "The gains of a covering problem must be finite."
+        raise UnsupportedModelError(msg)
+    return _kernels.reduce_cover(gain_rows, list(bounds))
+
+
+def cover_status(size: int, lower_bound: int, *, by_size: bool, proved: bool, certified: bool) -> int:
+    """Run kernel K10: the status of the set that a search of a covering problem returns.
+
+    The theorem ``smallest_of_status`` of the paper of the local explanations proves that the code ``0`` gives the
+    fewest changes when every sufficient set has at least ``lower_bound`` picks.
+
+    Parameters
+    ----------
+    size: int
+        The number of picks of the set.
+    lower_bound: int
+        The number of picks that every sufficient set needs.
+    by_size: bool
+        True for a search of the smallest set, False for a search of the cheapest set.
+    proved: bool
+        True if the solver proved the set.
+    certified: bool
+        True if kernel K7 certified the check of the set.
+
+    Returns
+    -------
+    int
+        ``0`` at the lower bound, ``1`` proved by the solver, ``2`` with no proof, ``3`` if the check is not certified.
+
+    Examples
+    --------
+    >>> cover_status(2, 2, by_size=True, proved=False, certified=True)
+    0
+
+    """
+    return _kernels.cover_status(size, lower_bound, by_size=by_size, proved=proved, certified=certified)
+
+
+# The theorem `rust_cost_bound_error` reads a product at most 2^1000 in size.
+_LARGEST_FACTOR = 2.0**500
+
+
+def cost_bound(count: float, cheapest: float) -> float:
+    """Run kernel K10: a number of changes that every plan needs, times the cheapest cost of a change.
+
+    The theorem ``rust_cost_bound_error`` of the paper of the local explanations proves that the result is the exact
+    product rounded once, and ``rust_cost_bound_exact`` that it is at most the cost of every plan when the exact
+    product is a binary64 number, as it is for a cheapest cost of ``1``.
+
+    Parameters
+    ----------
+    count: float
+        The number of changes, or a cost.
+    cheapest: float
+        The cheapest cost of a change, or the cost of one change.
+
+    Returns
+    -------
+    float
+        The product.
+
+    Raises
+    ------
+    UnsupportedModelError
+        If a factor is not finite, is negative, or is larger than 2^500.
+
+    Examples
+    --------
+    >>> cost_bound(3.0, 0.5)
+    1.5
+
+    """
+    if not all(0 <= factor <= _LARGEST_FACTOR for factor in (count, cheapest)):
+        msg = "A cost and a number of changes must be finite, at least 0 and at most 2^500."
+        raise UnsupportedModelError(msg)
+    return _kernels.cost_bound(count, cheapest)
+
+
+@attrs.frozen
 class MarginChoice:
     """The answer of kernel K5: the margin with the fewest changes, and whether that choice is certified.
 
@@ -371,6 +660,75 @@ class MarginChoice:
 
     margin: int | None
     certified: bool
+
+
+def exclude_bins(reachable: npt.NDArray[np.bool_], used: Sequence[int]) -> npt.NDArray[np.bool_]:
+    """Run kernel K12: the reachable bins of a feature after a plan of the diverse plans.
+
+    A bin stays reachable if it was reachable and the plan does not move the feature to it. The theorem
+    ``rust_exclude_bins_after`` of the recourse paper proves that the masks after each plan are the limits of its
+    Theorem 3, so the next plan uses no change of an earlier plan.
+
+    Parameters
+    ----------
+    reachable: npt.NDArray[np.bool_]
+        Whether each bin of the feature is reachable.
+    used: Sequence[int]
+        The bins that the changes of the plan move the feature to.
+
+    Returns
+    -------
+    npt.NDArray[np.bool_]
+        Whether each bin is reachable after the plan.
+
+    Examples
+    --------
+    >>> exclude_bins(np.array([True, False, True]), [2]).tolist()
+    [True, False, False]
+
+    """
+    return np.array(_kernels.exclude_bins(np.asarray(reachable, dtype=np.bool_).tolist(), list(used)), dtype=np.bool_)
+
+
+# The largest size of a score that the centring accepts. The sum of a bin then stays far below the overflow threshold
+# of binary64 for fewer than 2^500 classes, and each difference of a score and a mean is below it too, which the
+# theorem `rust_centre_rows_value` needs.
+_LARGEST_SCORE = 2.0**500
+
+
+def centre_rows(scores: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
+    """Run kernel K13: subtract from each score the mean of the scores of its bin over the classes.
+
+    The sum of a bin adds the scores from the first class to the last. The theorem ``rust_centre_rows_difference`` of
+    the paper of the multiclass scores proves that the difference of the centred scores of two classes is within the
+    two rounding errors of the subtractions of the difference of the scores. NumPy adds in the same order for fewer
+    than 8 classes, so the result is then the same as ``scores - scores.mean(axis=1, keepdims=True)``.
+
+    Parameters
+    ----------
+    scores: npt.NDArray[np.float64]
+        The scores, one row for each bin and one column for each class.
+
+    Returns
+    -------
+    npt.NDArray[np.float64]
+        The centred scores, with the shape of ``scores``.
+
+    Raises
+    ------
+    UnsupportedModelError
+        If a score is not finite, or is larger than 2^500 in size.
+
+    Examples
+    --------
+    >>> centre_rows(np.array([[1.0, 2.0, 6.0], [0.5, 0.5, 2.0]])).tolist()
+    [[-2.0, -1.0, 3.0], [-0.5, -0.5, 1.0]]
+
+    """
+    if not np.all(np.abs(scores) <= _LARGEST_SCORE):  # false for a NaN and for an infinity, too
+        msg = "The scores of a multiclass graph must be finite and at most 2^500 in size."
+        raise UnsupportedModelError(msg)
+    return np.array(_kernels.centre_scores(scores), dtype=np.float64).reshape(scores.shape)
 
 
 def smallest_margin(answers: Sequence[ThresholdAnswer]) -> MarginChoice:

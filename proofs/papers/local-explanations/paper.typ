@@ -976,7 +976,7 @@ Lemma 17. It stops early when a set reaches the bound. A fixed seed gives the sa
   inset: 5pt,
   [*Symbol*], [*Computed by*], [*Function*],
   [$h_(k,a)$ of a chosen class], [`view.scores[bin_index] - z * view.stds[bin_index] - view.current`], [`_alternatives`],
-  [Lemmas 15 and 16], [`any(gain > 0 ...)` and `_dominates(...)`], [`reduce_problem`],
+  [Lemmas 15 and 16], [`reduce_cover` (kernel K9, @sec-cover-reduce)], [`reduce_problem`],
   [$L$], [`result.objective` of the LP], [`_lower_bound`],
   [$ceil(L)$], [`math.ceil(result.objective - _ROUNDING_TOLERANCE)`], [`_lower_bound`],
   [$epsilon$], [`MARGIN_EPSILON`, times `_EPSILON_STEP`], [`MipCover.solve`],
@@ -1694,7 +1694,7 @@ The counterfactual of a target class, and the cheapest flip of @sec-covering, ar
 are bins. For each margin, the function `_margin_alternatives` of `counterfactuals.py` reads the worst case and the
 gain of each reachable bin other than the bin of the instance. The code that computes them is kernel K6, the Rust
 function `alternative_gains` of `rust/kernels`, through `ebaml.core.kernels.alternative_gains`. This part proves that
-the Rust code computes the Lean kernel. It does not bound the error of the numbers.
+the Rust code computes the Lean kernel, and it bounds the error of each number.
 
 #definition("the alternatives", [
   The alternatives read the inputs of the threshold search, except $f$, $lambda$ and $phi$, and a flag $T$ (a target
@@ -1706,17 +1706,34 @@ the Rust code computes the Lean kernel. It does not bound the error of the numbe
 ], lean: ("proofs/kernels/EBaMlKernels/Alternatives.lean", "EBaMlKernels.Alternatives.alternativeGains"))
 
 #theorem("the Rust alternatives", [
-  If the bins of the features are in bounds, the translation of `alternative_gains` does not fail, and it returns the
-  alternatives at `Float`.
-], lean: ("EBaMlProofs/Kernels/Alternatives.lean", "Kernels.Alternatives.alternative_gains_spec"))
+  (a) If the bins of the features are in bounds, the translation of `alternative_gains` does not fail, and it returns
+  the alternatives at `Float`. (b) Let the inputs at `Float` agree with proper inputs of the rounded run without $T$
+  (the anchors $c_i$), let the largest size $L$ of the rounded alternatives be at most $2^(1000)$, and let
+  $o = "rd"(o^*)$. Then the translation returns the size $L$, its gains come in the order of the gains of Definition 9
+  at $RR$ on the same inputs, each gain is within $3 u_L$ of its exact gain, and the worst case is within
+  $(3 n + 2) u_L$ of $plus.minus (epsilon o^* + sum_i c_i)$, with $+$ for $T$.
+], lean: ("EBaMlProofs/Kernels/AlternativesError.lean", "Kernels.Alternatives.alternative_gains_spec", "Kernels.AlternativesError.rust_alternatives_error"))
 
 #proof[
   #step(1, "1", [The translation calls the steps (1) and (2) of Definition 5 without $T$, which do not fail for bins
     in bounds and return the values of the Lean kernel (`feature_values_spec`). Their total is $sum_i c_i$.])
   #step(1, "2", [The loop over the bins of one feature appends one gain for each allowed bin other than $b_i$, and the
     loop over the features calls it once for each feature. An induction on the loops shows that each loop returns the
-    fold of the Lean kernel. (`bin_gains_loop_spec`, `alternative_gains_loop_spec`)])
-  #step(1, "3", qed[$chevron.l 1 chevron.r 1$ and $chevron.l 1 chevron.r 2$ (`alternative_gains_spec`)])
+    fold of the Lean kernel. This gives (a). (`bin_gains_loop_spec`, `alternative_gains_loop_spec`,
+    `alternative_gains_spec`)])
+  #step(1, "3", [One step of the loop over the bins keeps three runs matched: the run at `Float`, the rounded run and
+    the run at $RR$. The gain at `Float` agrees with the rounded gain, which is within $3 u_L$ of the gain at $RR$:
+    $2 u_L$ for the robust score (Theorem 18) and $u_L$ for the subtraction. The anchor $epsilon s_i (b_i)$ is exact,
+    because $epsilon = plus.minus 1$ and $s_i (b_i)$ is a binary64 number. Each size of the step is at most $L$,
+    because the largest size grows along the run. (`match_step`)])
+  #step(1, "4", [An induction on the bins and on the features extends $chevron.l 1 chevron.r 3$ to the whole run.
+    (`match_bins`, `match_feature`, `match_features`)])
+  #step(1, "5", [The base $epsilon o + sum_i c_i$ is within $(3 n + 2) u_L$ of $epsilon o^* + sum_i c_i$ by the bound of
+    Theorem 18 on the base, because each term $c_i$ is within $2 u_L$ of itself for any lowest score. The worst case of
+    a flip is $0 - b$, which rounds to $-b$ exactly. (`base_error_of_summands`, `summand_error_of_anchor`,
+    `table_match`)])
+  #step(1, "6", qed[$chevron.l 1 chevron.r 2$, $chevron.l 1 chevron.r 4$ and $chevron.l 1 chevron.r 5$
+    (`rust_alternatives_error`)])
 ]
 
 #table(
@@ -1731,16 +1748,381 @@ the Rust code computes the Lean kernel. It does not bound the error of the numbe
   [$c_i$], [the anchor of `featureGains`], [`view.current` times the sign],
 )
 
+== The view of a margin <sec-margin-view>
+
+A multiclass classifier decides by the margins of @sec-multiclass. The searches read one margin of the predicted class
+$w$ against a rival $j$ as a model with one output, whose score is $s_w - s_j$ and whose deviation is
+$sigma_w + sigma_j$ (Lemma 12). The properties `Feature.scores` and `Feature.stds` of `fact_features.py` compute this
+view with kernel K6 of a margin, the Rust function `margin_view` of `rust/kernels`, through
+`ebaml.core.kernels.margin_view`. This part proves that the Rust code computes the Lean kernel, and it bounds the error
+of each value.
+
+#definition("the view of a margin", [
+  The view reads four lists of one length: the scores $s_w$ and $s_j$ and the deviations $sigma_w$ and $sigma_j$ of
+  the bins of a feature. For each bin $v$, the view has the score $s_w (v) - s_j (v)$ and the deviation
+  $sigma_w (v) + sigma_j (v)$.
+], lean: ("proofs/kernels/EBaMlKernels/MarginView.lean", "EBaMlKernels.MarginView.marginView"))
+
+#theorem("the Rust view of a margin", [
+  (a) If the four slices hold at least $m$ values, the translation of `margin_view` with the count $m$ does not fail,
+  and it returns the difference and the sum of each of the first $m$ bins. If each slice holds $m$ values, it returns
+  the view of Definition 10 at `Float`. (b) Let the four slices hold $m$ finite values, let the deviations be at least
+  $0$, and let no exact difference or sum reach the overflow threshold. Then each difference is within
+  $u abs(s_w (v) - s_j (v)) + eta / 2$ of the exact difference. Each sum $r$ is within
+  $e = u (sigma_w (v) + sigma_j (v)) + eta / 2$ of the exact sum, and
+  $sigma_w (v)^2 + sigma_j (v)^2 - 2 rho sigma_w (v) sigma_j (v) <= (r + e)^2$ for every $rho >= -1$.
+], lean: ("EBaMlProofs/Kernels/MarginView.lean", "Kernels.MarginView.margin_view_eq", "Kernels.MarginView.rust_margin_view_error"))
+
+#proof[
+  #step(1, "1", [The loop of the translation pushes one difference and one sum for each bin. An induction on the loop
+    shows that it returns the differences and the sums of the bins from the current bin to $m - 1$. With four lists of
+    $m$ values, these are the pairwise lists of Definition 10. This gives (a). (`margin_view_loop_spec`,
+    `margin_view_spec`, `margin_view_eq`)])
+  #step(1, "2", [A difference or a sum at `Float` of two finite values is the rounding of the exact value, if the
+    exact value is below the overflow threshold. The error of one rounding is at most $u$ times the size of the exact
+    value plus $eta / 2$. (`difference_error`, `sum_error`)])
+  #step(1, "3", [The exact sum $sigma_w (v) + sigma_j (v)$ is at most $r + e$ by $chevron.l 1 chevron.r 2$, and it is
+    at least $0$. So its square is at most $(r + e)^2$, and Lemma 12 bounds the variance by its square.
+    (`sd_sum_bound_of_le`)])
+  #step(1, "4", qed[$chevron.l 1 chevron.r 1$ to $chevron.l 1 chevron.r 3$ (`rust_margin_view_error`)])
+]
+
+#block(breakable: false, table(
+  columns: (auto, 1fr, 1fr),
+  stroke: 0.4pt + luma(160),
+  inset: 5pt,
+  [*Symbol*], [*Lean*], [*Code*],
+  [the view], [`marginView`], [`margin_view` (Rust); `ebaml.core.kernels.margin_view`],
+  [$s_w - s_j$], [`View.scores`], [`MarginView.scores`, `Feature.scores`],
+  [$sigma_w + sigma_j$], [`View.deviations`], [`MarginView.deviations`, `Feature.stds`],
+  [$w$, $j$], [the first and the second list], [`Feature.columns`],
+))
+
+== The check of a cover <sec-cover-check>
+
+The solvers of @sec-solvers test a set of picks of a covering problem many times, and the set that they return gives
+its smallest margin and its status. The method `CoveringProblem.check` of `covering_problem.py` computes the margins
+with kernel K7, the Rust function `cover_check` of `rust/kernels`, through `ebaml.core.kernels.cover_check`.
+`CoveringProblem.margins` and `CoveringProblem.sufficient` read its answer. This part proves that the Rust code
+computes the Lean kernel, and that a certified check gives the sign of the exact sum of each margin.
+
+#definition("the check of a cover", [
+  The check reads the worst case $w_m$ of each margin $m < M$, the gains $g_(a, m)$ of each alternative $a$, a list
+  of picks $a_1, dots, a_k$, a slack $lambda$ and a floor $phi$. The total of margin $m$ is
+  $t_m = (dots((w_m + g_(a_1, m)) + g_(a_2, m)) dots) + g_(a_k, m)$, with each addition in the order of the picks.
+  The largest size $L$ is the largest absolute value of a partial sum of a margin, over the margins in order. The
+  check is *sufficient* if no $t_m$ is at most $0$, and *certified* if no $abs(t_m)$ is at most
+  $lambda L + phi$.
+], lean: ("proofs/kernels/EBaMlKernels/CoverCheck.lean", "EBaMlKernels.CoverCheck.coverCheck"))
+
+#theorem("the Rust check of a cover", [
+  (a) If each pick names a row of the gains and the worst cases hold $M$ values, the translation of `cover_check`
+  does not fail, and it returns the check of Definition 11 at `Float`. (b) Let the inputs at `Float` agree with inputs
+  of the rounded run, let $4 (k + 2) u <= lambda <= 1$ and $2 (k + 2) eta <= phi <= 1$, and let the largest size $L$
+  of the rounded run be at most $2^(1000)$. If the translation returns a certified check, then it returns a
+  sufficient check exactly when $w_m + sum_(i = 1)^k g_(a_i, m) > 0$ at $RR$ for each margin $m$.
+], lean: ("EBaMlProofs/Kernels/CoverCheckError.lean", "Kernels.CoverCheck.cover_check_spec", "Kernels.CoverCheckError.rust_cover_check_certified"))
+
+#proof[
+  #step(1, "1", [The loop over the picks adds one gain and widens the size, and the loop over the margins appends one
+    total. The loop of the tests ands the two tests of each total. An induction on each loop shows that it returns the
+    fold of the Lean kernel. This gives (a). (`margin_total_loop_spec`, `cover_check_loop0_spec`,
+    `cover_check_loop1_spec`, `cover_check_spec`)])
+  #step(1, "2", [Each partial sum of the rounded run is the rounding of the partial sum before it plus a gain. Its
+    size is at most $L$, so the rounding adds at most $u_L$ of error. An induction on the picks shows that $t_m$ is a
+    binary64 number within $k u_L$ of its exact sum. (`fold_error`, `totals_close`)])
+  #step(1, "3", [The run at `Float` agrees with the rounded run: each sum is below the overflow threshold, because
+    its rounding is at most $2^(1000)$ in size. The tolerance $lambda L + phi$ agrees too, because $lambda, phi <= 1$.
+    So the two tests have the same answers at `Float` and in the rounded run. (`agrees_fold`, `agrees_totals`,
+    `agrees_cover_tolerance`, `agrees_check`)])
+  #step(1, "4", [The rounded tolerance is at least $(k + 2) u_L$ by the bound of the tolerance of
+    @sec-threshold. A certified total has $abs(t_m) > (k + 2) u_L >= k u_L$, which is at least the distance from
+    $t_m$ to its exact sum by $chevron.l 1 chevron.r 2$. So $t_m$ and its exact sum have one sign, and neither is $0$.
+    (`sign_of_clear`, `rounded_certified`)])
+  #step(1, "5", qed[$chevron.l 1 chevron.r 1$, $chevron.l 1 chevron.r 3$ and $chevron.l 1 chevron.r 4$
+    (`rust_cover_check_certified`)])
+]
+
+When the check of the returned set is not certified, the functions `make_cover` and `make_weighted_cover` report the
+status `FLOAT_NEAR_TIE`: the set is the answer of the code, but no proof shows that it is sufficient at $RR$. The
+binding computes $lambda = 4 (k + 2) u$ and $phi = 2 (k + 2) eta$. It rejects a worst case or a gain that is not
+finite or is larger than $2^(900)$, so that $L$ stays below $2^(1000)$ for fewer than $2^(90)$ picks.
+
+#block(breakable: false, table(
+  columns: (auto, 1fr, 1fr),
+  stroke: 0.4pt + luma(160),
+  inset: 5pt,
+  [*Symbol*], [*Lean*], [*Code*],
+  [the check], [`coverCheck`], [`cover_check` (Rust); `ebaml.core.kernels.cover_check`],
+  [$w_m$], [`worst`], [`CoveringProblem.worst`],
+  [$g_(a, m)$], [`gains[a * M + m]`], [`CoveringProblem.groups`, `_rows_of_gains`],
+  [$a_1, dots, a_k$], [`choices`], [the rows of `CoveringProblem.check`],
+  [$t_m$], [`Check.margins`], [`CoverCheck.margins`, `CoveringProblem.margins`],
+  [sufficient, certified], [`Check.sufficient`, `Check.certified`], [`CoverCheck.sufficient`, `CoverCheck.certified`],
+))
+
+== The removal pass <sec-cover-prune>
+
+When the greedy of @sec-solvers has a sufficient set, it removes each pick that the set does not need, from the last
+pick to the first. Theorem 4 says that the result is minimal when the test of a set is monotone. The method
+`CoveringProblem.prune` of `covering_problem.py` runs this pass with kernel K8, the Rust function `prune_cover` of
+`rust/kernels`, through `ebaml.core.kernels.prune_cover`, and `greedy_cover` calls it. This part proves that the Rust
+code computes the Lean kernel, and that its result is minimal for the test of kernel K7.
+
+#definition("the removal pass", [
+  The test $T(S)$ of a list of picks $S$ is the test *sufficient* of Definition 11: no total $t_m$ of $S$ is at most
+  $0$. The removal pass starts from the picks $a_1, dots, a_k$, and for $i = k, k - 1, dots, 1$ it removes $a_i$ from
+  the kept picks when the kept picks without $a_i$ pass $T$. The kept picks stay in the order of the picks.
+], lean: ("proofs/kernels/EBaMlKernels/CoverPrune.lean", "EBaMlKernels.CoverPrune.pruneCover"))
+
+#theorem("the Rust removal pass", [
+  (a) If each pick names a row of the gains and the worst cases hold $M$ values, the translation of `prune_cover`
+  does not fail, and it returns the removal pass of Definition 12 at `Float`. Its test is the test *sufficient* of
+  kernel K7. (b) The result $R$ is a sublist of the picks, and if the picks pass $T$, then $R$ passes $T$. (c) Let the
+  inputs at `Float` agree with inputs of the rounded run, let each gain $g_(a_i, m)$ be at least $0$, and let the
+  largest size of the rounded run of each sublist of the picks be at most $2^(1000)$. If the picks pass $T$, then $R$
+  without any one of its picks fails $T$.
+], lean: ("EBaMlProofs/Kernels/CoverPruneMinimal.lean", "Kernels.CoverPrune.prune_cover_spec", "Kernels.CoverPruneMinimal.rust_prune_cover_minimal"))
+
+#proof[
+  #step(1, "1", [The loops of the translation copy the picks, remove one pick from a list, and test a list. An
+    induction on each loop shows that it returns the fold of the Lean kernel. The test of a list computes the totals
+    of `margin_total`, as kernel K7 does, and its value does not depend on the largest size. This gives (a).
+    (`cover_sufficient_spec`, `copy_picks_spec`, `without_pick_spec`, `prune_cover_loop_spec`, `prune_cover_spec`,
+    `coverCheck_sufficient`)])
+  #step(1, "2", [For any test, each step keeps a sublist that passes the test. If the test is monotone on the
+    sublists of the picks, each kept pick that the pass already tried stays needed, because the kept list only
+    shrinks. This gives (b), and (c) for a monotone test. (`pruneWith_sublist`, `pruneWith_passes`,
+    `invariant_fold`, `pruneWith_minimal`)])
+  #step(1, "3", [Rounding to binary64 is monotone below the overflow threshold: if $x <= y$ and
+    $"rd"(x) > "rd"(y)$, the two nearest-value conditions of $x$ and $y$ give $y <= x$. (`round_mono`)])
+  #step(1, "4", [Let $S$ be a sublist of $S'$, and let each gain be at least $0$. An induction on the sublist shows
+    that each rounded total of $S$ is at most the rounded total of $S'$: a pick of $S'$ alone adds a gain at least
+    $0$, and a common pick adds one gain to both, so $chevron.l 1 chevron.r 3$ applies at each step. So the rounded
+    test is monotone. (`fold_total_mono`, `rounded_sufficient_mono`)])
+  #step(1, "5", [The test at `Float` agrees with the rounded test on each sublist, as in Theorem 27.
+    (`agrees_sufficient`)])
+  #step(1, "6", qed[$chevron.l 1 chevron.r 1$, $chevron.l 1 chevron.r 2$, $chevron.l 1 chevron.r 4$ and
+    $chevron.l 1 chevron.r 5$ (`rust_prune_cover_minimal`)])
+]
+
+The hypothesis on the gains holds for the sufficient reason of several margins, whose gains are at least zero
+(`CoveringProblem.monotone`). The counterfactual of a target class can have negative gains. Then (a) and (b) still
+hold, but Lean does not show (c).
+
+#block(breakable: false, table(
+  columns: (auto, 1fr, 1fr),
+  stroke: 0.4pt + luma(160),
+  inset: 5pt,
+  [*Symbol*], [*Lean*], [*Code*],
+  [the removal pass], [`pruneCover`, `pruneWith`], [`prune_cover` (Rust); `CoveringProblem.prune`],
+  [$T$], [`coverSufficient`], [`cover_sufficient` (Rust); `CoveringProblem.sufficient`],
+  [$R$], [the result of `pruneCover`], [the result of `greedy_cover`],
+))
+
+== The reduction <sec-cover-reduce>
+
+The function `reduce_problem` of `covering_problem.py` removes the alternatives that Corollary 5 lets it remove. It
+runs kernel K9, the Rust function `reduce_cover` of `rust/kernels`, through `ebaml.core.kernels.reduce_cover`. The
+kernel reads the gains of the alternatives as one slice, one row for each alternative, and the bounds of the groups.
+This part proves that the Rust code computes the Lean kernel, and that the kernel keeps exactly the alternatives of
+Corollary 5 for the real values of the gains.
+
+#definition("the reduction", [
+  Let $b_0 <= b_1 <= dots <= b_G$ be the bounds of the groups: the group $i$ holds the rows $b_i, dots, b_(i+1) - 1$,
+  and the gain of the row $r$ for the margin $k$ is $g_(r, k)$. A row $r$ is _useful_ when $g_(r, k)$ is not at most
+  $0$ for some $k$. A row $s$ _dominates_ a row $r$ when $g_(r, k) <= g_(s, k)$ for every $k$, and $g_(s, k) <= g_(r, k)$
+  fails for some $k$ or $s < r$. The reduction returns, group after group and in order, each useful row of the group
+  that no useful row of its group dominates.
+], lean: ("proofs/kernels/EBaMlKernels/CoverReduce.lean", "EBaMlKernels.CoverReduce.reduceCover"))
+
+#theorem("the Rust reduction", [
+  (a) If the bounds do not decrease and $b_i M$ is at most the length of the slice of the gains for each bound $b_i$,
+  the translation of `reduce_cover` does not fail, and it returns the reduction of Definition 13 at `Float`. (b) Let
+  each gain be finite with the real value $v_(r, k)$, and let $P$ be the problem of @sec-solvers with the group $i$,
+  the alternatives $0, dots, b_(i+1) - b_i - 1$ of the group, the gain $v_(b_i + a, k)$ of the alternative $a$, and
+  the position $a$. Then the result lists, group after group and in order, the rows $b_i + a$ of the alternatives $a$
+  that Corollary 5 keeps in $P$.
+], lean: ("EBaMlProofs/Kernels/CoverReduceKept.lean", "Kernels.CoverReduce.reduce_cover_spec", "Kernels.CoverReduceKept.rust_reduce_cover_kept"))
+
+#proof[
+  #step(1, "1", [The loops of the translation test one row for a gain above zero, compare two rows margin by margin,
+    look for a useful row that dominates a row, keep the rows of one group, and run over the groups. An induction on
+    each loop shows that it returns the fold of the Lean kernel. The bounds do not decrease, so the number of kept
+    rows stays below the current row, and no push of the vector overflows. This gives (a).
+    (`row_useful_spec`, `row_dominates_spec`, `row_kept_spec`, `kept_rows_spec`, `reduce_cover_loop_spec`,
+    `reduce_cover_spec`)])
+  #step(1, "2", [On finite values, the test $x <= y$ of `Float` decides the order of the real values, and the value of
+    the zero of `Float` is $0$. So the kernel decides "useful" and "dominates" of Corollary 5 exactly.
+    (`float_le_iff`, `rowUseful_iff`, `rowDominates_iff`)])
+  #step(1, "3", [A row $b_i + o$ of the group is a useful row that dominates the row $b_i + a$ iff the alternative $o$
+    is useful and dominates $a$ in $P$, because $b_i + o < b_i + a$ iff $o < a$. So the kernel keeps the row of $a$
+    iff Corollary 5 keeps $a$. (`rowKept_iff`, `keptRows_eq_kept`)])
+  #step(1, "4", qed[$chevron.l 1 chevron.r 1$ and $chevron.l 1 chevron.r 3$, with the fold of the groups written as
+    a concatenation (`reduceCover_eq_kept`, `rust_reduce_cover_kept`)])
+]
+
+The comparisons are exact, so the reduction needs no gap condition: it is exact for the values of the gains that
+the solvers read. A gain of the code is a rounded number, and the theorems of @sec-gain-table and @sec-alternatives
+bound its distance to the exact gain of the model. Theorem 29 is a statement about the rounded gains, as Theorem 27 is.
+
+#block(breakable: false, table(
+  columns: (auto, 1fr, 1fr),
+  stroke: 0.4pt + luma(160),
+  inset: 5pt,
+  [*Symbol*], [*Lean*], [*Code*],
+  [the reduction], [`reduceCover`], [`reduce_cover` (Rust); `reduce_problem`],
+  [$b_i$], [`bounds`], [`bounds` of `reduce_problem`],
+  [$g_(r, k)$], [`gainAt gains marginCount r k`], [`gains[r * margin_count + k]` (Rust); `_rows_of_gains`],
+  [$P$], [`reductionProblem`], [the problem `CoveringProblem`],
+))
+
+== The status of a cover and the bound of the cost <sec-cover-bounds>
+
+The functions `make_cover` and `make_weighted_cover` of `covering_problem.py` pick the status of the set that a solver
+returns, and `_cost_lower_bound` of `counterfactuals.py` reports a cost that no plan beats. Kernel K10 does both: the
+Rust function `cover_status` picks the status from the size, the lower bound, the proof of the solver and the
+certificate of kernel K7, and the Rust function `cost_bound` multiplies a number of changes by the cheapest cost of a
+change. The code also scales the bound by the cost of one change with `cost_bound`.
+
+#definition("the status and the bound", [
+  The status of a set of $s$ picks with the lower bound $b$ is $3$ if kernel K7 does not certify its check, else $0$ if
+  the search is by size and $s <= b$, else $1$ if the solver proved the set, else $2$. The codes $0, 1, 2, 3$ are
+  `AT_LOWER_BOUND`, `SOLVER_PROOF`, `UNPROVED` and `FLOAT_NEAR_TIE`. The bound of the cost is $n c$ for a number of
+  changes $n$ and a cheapest cost $c$.
+], lean: ("proofs/kernels/EBaMlKernels/CoverBounds.lean", "EBaMlKernels.CoverBounds.coverStatus", "EBaMlKernels.CoverBounds.costBound"))
+
+#theorem("the Rust status and bound", [
+  (a) The translation of `cover_status` returns the status of Definition 14, and the translation of `cost_bound`
+  returns the product at `Float`. (b) If every valid plan changes at least $b$ groups, a valid plan with the status $0$
+  changes the fewest groups. The status $0$ or $1$ needs a certified check. (c) Let $n$ and $c$ be finite, with
+  $|n c| <= 2^(1000)$. The bound of the code is $"rd"(n c)$, within $u |n c| + eta / 2$ of $n c$. (d) If every valid
+  plan changes at least $n$ groups, $0 <= c$, $c$ is at most every cost, and $n c$ is a binary64 number, the bound of
+  the code is at most the cost of every valid plan. With $c = 1$, the case of unit costs, $n c$ is the number $n$, a
+  binary64 number.
+], lean: ("EBaMlProofs/Kernels/CoverBounds.lean", "Kernels.CoverBounds.cover_status_spec", "Kernels.CoverBounds.smallest_of_status", "Kernels.CoverBounds.rust_cost_bound_exact"))
+
+#proof[
+  #step(1, "1", [The translations have no loop. A case split on the three flags gives the status, and the product
+    is one `Float` multiplication. This gives (a). (`cover_status_spec`, `cost_bound_spec`)])
+  #step(1, "2", [The status $0$ needs $s <= b$ and a certified check, so $s <= b <=$ the number of changes of every
+    valid plan. This gives (b). (`at_lower_bound_of_status`, `certified_of_status`, `smallest_of_status`)])
+  #step(1, "3", [The product of two finite `Float` values below the overflow threshold is the rounded real product,
+    and one rounding has the error of (c). (`agrees_mul`, `round_error`, `rust_cost_bound_error`)])
+  #step(1, "4", qed[If $n c$ is a binary64 number, rounding does not change it, and `cost_lower_bound` of Lemma 17
+    bounds $n c$ by the cost of every valid plan. A count is a `Float` value, so $n dot 1$ is a binary64 number.
+    (`rust_cost_bound_exact`, `rust_cost_bound_one`)])
+]
+
+When $n c$ is not a binary64 number, the bound of the code can be larger than $n c$ by at most $u |n c| + eta / 2$,
+so a plan whose exact cost is $n c$ can cost slightly less than the bound. Theorem 30 (c) bounds this error, and the
+limits name it.
+
+#block(breakable: false, table(
+  columns: (auto, 1fr, 1fr),
+  stroke: 0.4pt + luma(160),
+  inset: 5pt,
+  [*Symbol*], [*Lean*], [*Code*],
+  [the status], [`coverStatus`], [`cover_status` (Rust); `_cover` of `covering_problem.py`],
+  [$s$, $b$], [`size`, `lowerBound`], [`len(ordered)`, `lower_bound`],
+  [the bound of the cost], [`costBound`], [`cost_bound` (Rust); `_cost_lower_bound`, `_counterfactual`],
+  [$n$, $c$], [`count`, `cheapest`], [`cover.lower_bound`, the cheapest cost; or the bound, `limits.unit`],
+))
+
+== The linear model <sec-mip-encoding>
+
+The function `build_model` of `covering_backend.py` writes the problem of @sec-solvers as a linear model for the
+solvers. It divides each margin $k$ by a positive scale $s_k$, the size of the numbers of the margin, so that the
+number $epsilon$ is relative. Kernel K11 computes the numbers of the model: the Rust function `scaled_rows` writes the
+coefficients, `scaled_needs` writes the right sides, and `picked` reads the set from the values that a solver returns.
+The code calls them through `ebaml.core.model_kernels`.
+
+#definition("the linear model", [
+  Let $g_(c, k)$ be the gain of the choice $c$ for the margin $k$, $w_k$ the worst case of the margin, $s_k$ its scale,
+  $nu$ a noise level and $epsilon$ a number. The coefficient of $c$ for $k$ is $g_(c, k) \/ s_k$ if $nu <=
+  |g_(c, k) \/ s_k|$, and $0$ otherwise. The need of the margin $k$ is $epsilon - w_k \/ s_k$. The picks of the values
+  $x_0, dots, x_(n-1)$ with the threshold $t$ are, in order, the positions $i$ for which $x_i <= t$ fails.
+], lean: ("proofs/kernels/EBaMlKernels/MipEncoding.lean", "EBaMlKernels.MipEncoding.scaledCoefficient", "EBaMlKernels.MipEncoding.scaledRows", "EBaMlKernels.MipEncoding.scaledNeeds", "EBaMlKernels.MipEncoding.picked"))
+
+#theorem("the Rust linear model", [
+  (a) Let the slice of the gains hold one row of $M$ gains for each choice. If the slice is empty or $M > 0$, the
+  translation of `scaled_rows` does not fail, and it returns the coefficients of Definition 15 at `Float`, with the
+  scale $s_(i mod M)$ for the entry $i$. If the slice of the scales is at least as long as the slice of the worst
+  cases, the translation of `scaled_needs` returns the needs at `Float`. The translation of `picked` returns the picks
+  at `Float`. (b) If $s_k > 0$, then $epsilon - w_k \/ s_k <= sum_c g_(c, k) \/ s_k dot x_c$ if and only if
+  $epsilon s_k <= w_k + sum_c g_(c, k) x_c$. (c) Let the gains, the worst cases, the scales, $nu$ and $epsilon$ be
+  finite, with $s_k != 0$, and let each quotient $g \/ s$ be $0$ or at least $eta$ in size, and at most $2^(1000)$ in
+  size. Then each coefficient of the code is $"rd"(g \/ s)$, or $0$ when $|"rd"(g \/ s)| < nu$, and it is within
+  $nu + u |g \/ s| + eta \/ 2$ of $g \/ s$ if $nu >= 0$. Each need is $"rd"(epsilon - "rd"(w_k \/ s_k))$ when this
+  difference is below the overflow threshold. (d) If each coefficient of a row is within $beta$ of its exact value and
+  $0 <= x_c <= 1$ for each of the $n$ choices, the left side of the row moves by at most $n beta$. (e) On finite values,
+  the picks of the code are the positions whose real value is above the real threshold.
+], lean: ("EBaMlProofs/Kernels/MipEncodingError.lean", "Kernels.MipEncoding.scaled_rows_spec", "Kernels.MipEncodingError.coefficient_error", "Kernels.MipEncodingError.rust_picked_eq"))
+
+#proof[
+  #step(1, "1", [Each loop of the translation pushes one value for each entry. An induction on the number of entries
+    that are left shows that it returns the map of the Lean kernel over the positions. Each index is below the length
+    of its slice, because $i mod M < M$ and the slice of the scales is long enough. This gives (a).
+    (`scaled_coefficient_spec`, `scaled_rows_loop_spec`, `scaled_rows_spec`, `scaled_needs_loop_spec`,
+    `scaled_needs_spec`, `picked_loop_spec`, `picked_spec`)])
+  #step(1, "2", [The sum of the quotients is the quotient of the sum, and a division by $s_k > 0$ keeps the order.
+    This gives (b). (`scaled_margin_iff`)])
+  #step(1, "3", [The division of two finite `Float` values is the rounded real quotient under the hypotheses of (c)
+    (`div_value`, from `FP.Native.float_div_equiv`). The size of the quotient and the comparison with $nu$ agree with
+    the real values (`agrees_magnitude`, `le_iff_of_agrees`). One rounding moves the quotient by at most $u |g \/ s| +
+    eta \/ 2$, and a coefficient set to $0$ moves it by less than $nu$ plus that rounding. The need is one more
+    rounding of a difference. This gives (c). (`agrees_quotient`, `coefficient_value`, `coefficient_error`,
+    `rust_scaled_rows_value`, `rust_scaled_needs_value`)])
+  #step(1, "4", [The change of the left side is a sum of $n$ terms, each the error of one coefficient times $x_c$, so each
+    is at most $beta$ in size, because $0 <= x_c <= 1$. This gives (d). (`row_close`)])
+  #step(1, "5", qed[On finite values, the test $x <= t$ of `Float` decides the order of the real values
+    (`float_le_iff`, `rust_picked_eq`)])
+]
+
+The function `scaled_rows` of `ebaml.core.model_kernels` rejects a gain or a scale that is not zero and is outside
+$2^(-500)$ to $2^(500)$ in size, and a scale that is not positive. Then each quotient that is not zero is between
+$2^(-1000)$ and $2^(1000)$ in size, so the hypotheses of (c) hold, but Lean does not check this step. The code takes
+$nu = 10^(-12)$, and each coefficient is at most about $1$ in size, because the scale is the size of the numbers of the
+margin. So by (c) and (d), each row of the model differs from the scaled margin of @sec-solvers by at most about
+$n (10^(-12) + 2^(-53))$. For fewer than about $10^6$ choices, this is below `MARGIN_EPSILON` $= 10^(-6)$. The model is
+only the question to the solver: the code checks the set that the solver returns with kernel K7 on the gains of the
+code (Theorem 27), so an error of the model can lose a set but cannot make a wrong set certified.
+
+#block(breakable: false, table(
+  columns: (auto, 1fr, 1fr),
+  stroke: 0.4pt + luma(160),
+  inset: 5pt,
+  [*Symbol*], [*Lean*], [*Code*],
+  [the coefficients], [`scaledRows`], [`scaled_rows` (Rust); `CoveringModel.margin_rows`],
+  [the needs], [`scaledNeeds`], [`scaled_needs` (Rust); `CoveringModel.margin_needs`],
+  [the picks], [`picked`], [`picked` (Rust); `solve` of `ortools_backend.py`],
+  [$s_k$, $w_k$], [`scales`, `worst`], [`CoveringProblem.scales`, `CoveringProblem.worst`],
+  [$nu$, $t$], [`noise`, `threshold`], [`_NOISE`, `_PICKED`],
+))
+
 = Limits <sec-limits>
 
 The proof does not cover the following points.
 
 - *Floating point.* The proof works over the real numbers, except the robust scores of @sec-float, the sort of
-  @sec-sort, the threshold search of @sec-threshold and the gain table of @sec-gain-table. Theorem 16 (b) needs finite keys. For a key that is infinite or
-  a NaN, the proof states only (a). The other searches of the code use 64-bit floating point with no proof. A rounding
-  error can change the order of two nearly equal values, or the sign of a margin that is nearly zero.
-- *The alternatives.* Theorem 25 proves that the Rust code of @sec-alternatives computes the Lean kernel at `Float`.
-  The proof does not yet bound the error of the worst case and of the gains against the exact numbers.
+  @sec-sort, the threshold search of @sec-threshold, the gain table of @sec-gain-table, the alternatives of
+  @sec-alternatives, the view of a margin of @sec-margin-view, the check of a cover of @sec-cover-check, the removal
+  pass of @sec-cover-prune, the reduction of @sec-cover-reduce, the status and the bound of @sec-cover-bounds and the
+  linear model of @sec-mip-encoding. Theorem 16 (b) needs finite keys. For a key that is infinite or a NaN, the proof states only (a). The other searches of the code
+  use 64-bit floating point with no proof. A rounding error can change the order of two nearly equal values. The check
+  of the set that a solver returns is certified, or the set has the status `FLOAT_NEAR_TIE`.
+- *The bound of the cost.* Theorem 30 (d) needs an exact product $n c$. With costs that are not $1$, the bound of
+  the code is the product rounded once, and it can be larger than the exact bound by one rounding. The cost of the
+  plan itself is a sum in Python with no proof.
+- *The hypotheses of the linear model.* Theorem 31 (c) assumes that each quotient fits between the smallest subnormal
+  number and $2^(1000)$ in size. The range check of `ebaml.core.model_kernels` makes this hold, but Lean does not check
+  the step. The bound of a row, $n (nu + u + eta \/ 2)$, is below `MARGIN_EPSILON` only for fewer than about $10^6$
+  choices. Lean does not prove that a solver finds a set when one exists in the rounded model.
+- *The removal pass with negative gains.* Theorem 28 (c) needs gains at least zero. For the counterfactual of a target
+  class, a pick of the result of the greedy can be one that the set does not need.
+- *The hypotheses of the check of a cover.* Theorem 27 (b) and Theorem 28 (c) assume that the largest size $L$ of the
+  rounded run is at most $2^(1000)$. The wrapper rejects a worst case or a gain larger than $2^(900)$ in size, which keeps $L$ below
+  $2^(1000)$ for fewer than $2^(90)$ picks, but Lean does not check this step.
 - *The hypotheses of the threshold search.* Corollary 8 assumes that the largest size $L$ of the rounded run is at most
   $2^(1000)$. Lean does not derive it from the inputs. The wrapper rejects a score, a product $z d$ and an offset
   larger than $2^(900)$ in size. Each number of the run is then at most about $(4 n + 4) 2^(900)$ in size, so $L <=
@@ -1749,9 +2131,10 @@ The proof does not cover the following points.
 - *The rounded inputs of a margin.* The Python code rounds the offset of a margin to $o = "rd"(b - t)$ or $o =
   "rd"(b_w - b_j)$. Corollary 8 holds for the exact offset, because Theorem 18 (b) covers this rounding, but Lean
   does not check that the Python subtraction rounds to the nearest binary64 number. A multiclass classifier also
-  passes the scores of a view as $"rd"(s_w - s_j)$ and the deviations as $"rd"(sigma_w + sigma_j)$. Corollaries 8
-  and 10 are about the model with these rounded scores and deviations, so a rounding error of the scores can move a
-  margin that is nearly zero. For a classifier with one output and for a regressor, the scores are the scores of the
+  passes the scores of a view as $"rd"(s_w - s_j)$ and the deviations as $"rd"(sigma_w + sigma_j)$. Theorem 26 bounds
+  each of these roundings by one unit, but Corollaries 8 and 10 are about the model with the rounded scores and
+  deviations. So a rounding error of the scores can move a margin that is nearly zero, and the rounded deviation can
+  be smaller than the bound of Lemma 12 by the error $e$ of Theorem 26. For a classifier with one output and for a regressor, the scores are the scores of the
   graphs.
 - *An answer that is not certified.* Corollary 8 says nothing about such an answer. The code reports it with the status
   `FLOAT_NEAR_TIE`. When the rounded run finds no answer and is not certified, the code reports no answer, although an
@@ -1847,7 +2230,14 @@ to `RoundedCertified.lean`, `FloatLowest.lean`, `FloatValues.lean`, `FloatSearch
 `EBaMlProofs/LocalExplanations/SeveralMargins.lean` and `EBaMlProofs/Kernels/SmallestMargin.lean` hold the choice of the
 margin of @sec-margin-choice. The files `EBaMlKernels/GainTable.lean`, in `proofs/kernels/`, and
 `EBaMlProofs/Kernels/GainTable.lean` hold the gain table of @sec-gain-table. The files `EBaMlKernels/Alternatives.lean`
-and `EBaMlProofs/Kernels/Alternatives.lean` hold the alternatives of @sec-alternatives. The file
+and `EBaMlProofs/Kernels/Alternatives.lean` and `AlternativesError.lean` hold the alternatives of @sec-alternatives. The
+files `EBaMlKernels/MarginView.lean` and `EBaMlProofs/Kernels/MarginView.lean` hold the view of a margin of
+@sec-margin-view. The files `EBaMlKernels/CoverCheck.lean` and `EBaMlProofs/Kernels/CoverCheck.lean` and
+`CoverCheckError.lean` hold the check of a cover of @sec-cover-check. The files `EBaMlKernels/CoverPrune.lean` and
+`EBaMlProofs/Kernels/CoverPrune.lean` and `CoverPruneMinimal.lean` hold the removal pass of @sec-cover-prune. The files
+`EBaMlKernels/CoverReduce.lean` and `EBaMlProofs/Kernels/CoverReduce.lean` and `CoverReduceKept.lean` hold the reduction
+of @sec-cover-reduce. The files `EBaMlKernels/CoverBounds.lean` and `EBaMlProofs/Kernels/CoverBounds.lean` hold the
+status and the bound of @sec-cover-bounds. The file
 `EBaMlProofs/LocalExplanations/Axioms.lean` prints the
 axioms of the main theorems. The proof has no `sorry`, no `admit` and no new `axiom`. The files
 `EBaMlProofs/Recourse/Reduction.lean` and `EBaMlProofs/Recourse/Bounds.lean` hold the statements of @sec-solvers,
@@ -1875,7 +2265,7 @@ the versions, the expected output and a table from each statement to its Lean na
   inset: 5pt,
   [*Item*], [*Value*],
   [Repository], [`https://github.com/johnny-godoy/EBaMl`],
-  [Lean sources checked at commit], [`0a170b10d9196d9beabfcbd7f89837e3a3c7e30f`],
+  [Lean sources checked at commit], [`18b76179841db28e0f37db1543fc3fdaeb6a44a8`],
   [Lean], [`leanprover/lean4:v4.35.0` (commit `eb6cafb7290e`)],
   [Mathlib], [tag `v4.35.0` (commit `56a005855ea17e0b0958f73ec801ae140b0a1679`)],
   [Aeneas], [fork `michaeljancsy/aeneas`, commit `5433b0974205f917f8393ea8c03d9683d9e464e3`, Lean library vendored],
@@ -1902,7 +2292,7 @@ the Rust statements. The Rust kernels are in `rust/kernels/src/lib.rs`. The func
 # install elan, then restart the shell
 curl https://elan.lean-lang.org/elan-init.sh -sSf | sh
 git clone https://github.com/johnny-godoy/EBaMl && cd EBaMl
-git checkout 0a170b10d9196d9beabfcbd7f89837e3a3c7e30f
+git checkout 18b76179841db28e0f37db1543fc3fdaeb6a44a8
 cd proofs
 lake exe cache get        # download the compiled Mathlib
 lake build                # check every proof
@@ -1979,27 +2369,57 @@ info: EBaMlProofs/LocalExplanations/Axioms.lean:74:0: 'EBaMlProofs.LocalExplanat
 info: EBaMlProofs/LocalExplanations/Axioms.lean:75:0: 'EBaMlProofs.LocalExplanations.RobustScores.robustScore_float_mixed_error' depends on axioms: [propext, Classical.choice, Quot.sound]
 ```
 
-The file `Kernels/Axioms.lean` prints these lines for the Rust statements of @sec-float to @sec-alternatives, after
+The file `Kernels/Axioms.lean` prints these lines for the Rust statements of @sec-float to @sec-mip-encoding, after
 two lines for the graph simplification paper:
 
 ```text
-info: EBaMlProofs/Kernels/Axioms.lean:20:0: 'EBaMlProofs.Kernels.RobustScores.robust_scores_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:21:0: 'EBaMlProofs.Kernels.RobustScores.rust_robust_scores_error' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:22:0: 'EBaMlProofs.Kernels.StableSort.sort_descending_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:23:0: 'EBaMlProofs.Kernels.StableSort.sort_descending_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:24:0: 'EBaMlProofs.Kernels.FeatureValues.feature_values_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:25:0: 'EBaMlProofs.Kernels.ThresholdSearch.threshold_search_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:26:0: 'EBaMlProofs.Kernels.ThresholdCertified.rust_change' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:27:0: 'EBaMlProofs.Kernels.ThresholdCertified.rust_no_change' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:28:0: 'EBaMlProofs.Kernels.ThresholdCertified.rust_sufficient' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:29:0: 'EBaMlProofs.Kernels.ThresholdCertified.rust_no_sufficient' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:30:0: 'EBaMlProofs.Kernels.ThresholdCertified.rust_minimum' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:31:0: 'EBaMlProofs.LocalExplanations.SeveralMargins.smallest_inside' depends on axioms: [propext,
-info: EBaMlProofs/Kernels/Axioms.lean:32:0: 'EBaMlProofs.LocalExplanations.SeveralMargins.smallest_class' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:33:0: 'EBaMlProofs.Kernels.SmallestMargin.smallest_margin_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:34:0: 'EBaMlProofs.Kernels.GainTable.gain_table_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:35:0: 'EBaMlProofs.Kernels.GainTable.rust_gain_table_error' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Kernels/Axioms.lean:36:0: 'EBaMlProofs.Kernels.Alternatives.alternative_gains_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:29:0: 'EBaMlProofs.Kernels.RobustScores.robust_scores_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:30:0: 'EBaMlProofs.Kernels.RobustScores.rust_robust_scores_error' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:31:0: 'EBaMlProofs.Kernels.StableSort.sort_descending_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:32:0: 'EBaMlProofs.Kernels.StableSort.sort_descending_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:33:0: 'EBaMlProofs.Kernels.FeatureValues.feature_values_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:34:0: 'EBaMlProofs.Kernels.ThresholdSearch.threshold_search_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:35:0: 'EBaMlProofs.Kernels.ThresholdCertified.rust_change' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:36:0: 'EBaMlProofs.Kernels.ThresholdCertified.rust_no_change' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:37:0: 'EBaMlProofs.Kernels.ThresholdCertified.rust_sufficient' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:38:0: 'EBaMlProofs.Kernels.ThresholdCertified.rust_no_sufficient' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:39:0: 'EBaMlProofs.Kernels.ThresholdCertified.rust_minimum' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:40:0: 'EBaMlProofs.LocalExplanations.SeveralMargins.smallest_inside' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:41:0: 'EBaMlProofs.LocalExplanations.SeveralMargins.smallest_class' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:42:0: 'EBaMlProofs.Kernels.SmallestMargin.smallest_margin_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:43:0: 'EBaMlProofs.Kernels.GainTable.gain_table_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:44:0: 'EBaMlProofs.Kernels.GainTable.rust_gain_table_error' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:45:0: 'EBaMlProofs.Kernels.Alternatives.alternative_gains_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:46:0: 'EBaMlProofs.Kernels.AlternativesError.table_match' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:47:0: 'EBaMlProofs.Kernels.AlternativesError.rust_alternatives_error' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:48:0: 'EBaMlProofs.Kernels.MarginView.margin_view_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:49:0: 'EBaMlProofs.Kernels.MarginView.margin_view_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:50:0: 'EBaMlProofs.Kernels.MarginView.rust_margin_view_error' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:51:0: 'EBaMlProofs.Kernels.CoverCheck.cover_check_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:52:0: 'EBaMlProofs.Kernels.CoverCheckError.rounded_certified' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:53:0: 'EBaMlProofs.Kernels.CoverCheckError.rust_cover_check_certified' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:54:0: 'EBaMlProofs.Kernels.CoverPrune.prune_cover_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:55:0: 'EBaMlProofs.Kernels.CoverPruneMinimal.rounded_sufficient_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:56:0: 'EBaMlProofs.Kernels.CoverPruneMinimal.round_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:57:0: 'EBaMlProofs.Kernels.CoverPruneMinimal.rust_prune_cover_minimal' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:58:0: 'EBaMlProofs.Kernels.CoverReduce.reduce_cover_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:59:0: 'EBaMlProofs.Kernels.CoverReduceKept.reduceCover_eq_kept' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:60:0: 'EBaMlProofs.Kernels.CoverReduceKept.rust_reduce_cover_kept' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:61:0: 'EBaMlProofs.Kernels.CoverBounds.cover_status_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:62:0: 'EBaMlProofs.Kernels.CoverBounds.smallest_of_status' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:63:0: 'EBaMlProofs.Kernels.CoverBounds.cost_bound_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:64:0: 'EBaMlProofs.Kernels.CoverBounds.rust_cost_bound_error' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:65:0: 'EBaMlProofs.Kernels.CoverBounds.rust_cost_bound_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:66:0: 'EBaMlProofs.Kernels.CoverBounds.rust_cost_bound_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:67:0: 'EBaMlProofs.Kernels.MipEncoding.scaled_rows_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:68:0: 'EBaMlProofs.Kernels.MipEncoding.scaled_needs_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:69:0: 'EBaMlProofs.Kernels.MipEncoding.picked_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:70:0: 'EBaMlProofs.Kernels.MipEncodingError.scaled_margin_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:71:0: 'EBaMlProofs.Kernels.MipEncodingError.row_close' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:72:0: 'EBaMlProofs.Kernels.MipEncodingError.coefficient_error' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:73:0: 'EBaMlProofs.Kernels.MipEncodingError.rust_scaled_rows_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:74:0: 'EBaMlProofs.Kernels.MipEncodingError.rust_scaled_needs_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Kernels/Axioms.lean:75:0: 'EBaMlProofs.Kernels.MipEncodingError.rust_picked_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
 ```
 
 The build may print warnings that Mathlib modules are "designed for use with the module system". These warnings
@@ -2034,12 +2454,29 @@ stands for a Lean namespace:
 - `EGT.` stands for `EBaMlKernels.GainTable.`, in `proofs/kernels/EBaMlKernels/`
 - `KAL.` stands for `EBaMlProofs.Kernels.Alternatives.`, in `proofs/EBaMlProofs/Kernels/`
 - `EAL.` stands for `EBaMlKernels.Alternatives.`, in `proofs/kernels/EBaMlKernels/`
+- `KAE.` stands for `EBaMlProofs.Kernels.AlternativesError.`, in `proofs/EBaMlProofs/Kernels/`
+- `EMV.` stands for `EBaMlKernels.MarginView.`, in `proofs/kernels/EBaMlKernels/`
+- `KMV.` stands for `EBaMlProofs.Kernels.MarginView.`, in `proofs/EBaMlProofs/Kernels/`
+- `ECC.` stands for `EBaMlKernels.CoverCheck.`, in `proofs/kernels/EBaMlKernels/`
+- `KCC.` stands for `EBaMlProofs.Kernels.CoverCheck.`, in `proofs/EBaMlProofs/Kernels/`
+- `KCE.` stands for `EBaMlProofs.Kernels.CoverCheckError.`, in `proofs/EBaMlProofs/Kernels/`
+- `ECP.` stands for `EBaMlKernels.CoverPrune.`, in `proofs/kernels/EBaMlKernels/`
+- `KCP.` stands for `EBaMlProofs.Kernels.CoverPrune.`, in `proofs/EBaMlProofs/Kernels/`
+- `KCM.` stands for `EBaMlProofs.Kernels.CoverPruneMinimal.`, in `proofs/EBaMlProofs/Kernels/`
+- `ECR.` stands for `EBaMlKernels.CoverReduce.`, in `proofs/kernels/EBaMlKernels/`
+- `KCR.` stands for `EBaMlProofs.Kernels.CoverReduce.`, in `proofs/EBaMlProofs/Kernels/`
+- `KCK.` stands for `EBaMlProofs.Kernels.CoverReduceKept.`, in `proofs/EBaMlProofs/Kernels/`
+- `ECB.` stands for `EBaMlKernels.CoverBounds.`, in `proofs/kernels/EBaMlKernels/`
+- `KCB.` stands for `EBaMlProofs.Kernels.CoverBounds.`, in `proofs/EBaMlProofs/Kernels/`
+- `EME.` stands for `EBaMlKernels.MipEncoding.`, in `proofs/kernels/EBaMlKernels/`
+- `KME.` stands for `EBaMlProofs.Kernels.MipEncoding.`, in `proofs/EBaMlProofs/Kernels/`
+- `KMX.` stands for `EBaMlProofs.Kernels.MipEncodingError.`, in `proofs/EBaMlProofs/Kernels/`
 
 #table(
   columns: (8em, 1fr, auto),
   stroke: 0.4pt + luma(160),
   inset: 5pt,
-  [*Statement*], [*Lean name*], [*File*],
+  table.header([*Statement*], [*Lean name*], [*File*]),
   [Definition 1 (top set)], [`Greedy.IsTopSet`], [`Greedy.lean`],
   [Lemma 1 (top-set bound)], [`Greedy.topSet_sum_le`], [`Greedy.lean`],
   [Lemma 2 (prefixes)], [`Greedy.isTopSet_prefixSet`, `Greedy.card_prefixSet`, `Greedy.sum_prefixSet`], [`Greedy.lean`],
@@ -2166,6 +2603,48 @@ stands for a Lean namespace:
   [Theorem 24 (b)], [`LE.FloatSearch.agrees_features_of`, `LE.FloatSearch.agrees_base_of`,
     `KGT.rust_gain_table_error`], [`FloatSearch.lean` \ `Kernels/GainTable.lean`],
   [Definition 9 (the alternatives)], [`EAL.Table`, `EAL.binGains`, `EAL.alternativeGains`], [`Alternatives.lean`],
-  [Theorem 25 (the Rust alternatives)], [`KAL.bin_gains_loop_spec`, `KAL.alternative_gains_loop_spec`,
+  [Theorem 25 (a)], [`KAL.bin_gains_loop_spec`, `KAL.alternative_gains_loop_spec`,
     `KAL.alternative_gains_spec`], [`Kernels/Alternatives.lean`],
+  [Theorem 25 (b)], [`LE.RoundedSearch.Inputs.base_error_of_summands`,
+    `LE.RoundedSearch.Inputs.summand_error_of_anchor`, `KAE.match_step`, `KAE.match_bins`, `KAE.match_feature`,
+    `KAE.match_features`, `KAE.table_match`, `KAE.rust_alternatives_error`],
+    [`RoundedSearch.lean` \ `Kernels/AlternativesError.lean`],
+  [Definition 10 (the view of a margin)], [`EMV.View`, `EMV.marginView`], [`MarginView.lean`],
+  [Theorem 26 (a)], [`KMV.margin_view_loop_spec`, `KMV.margin_view_spec`, `KMV.margin_view_eq`],
+    [`Kernels/MarginView.lean`],
+  [Theorem 26 (b)], [`KMV.difference_error`, `KMV.sum_error`, `KMV.sd_sum_bound_of_le`,
+    `KMV.rust_margin_view_error`], [`Kernels/MarginView.lean`],
+  [Definition 11 (the check of a cover)], [`ECC.Total`, `ECC.marginTotal`, `ECC.totals`, `ECC.coverCheck`],
+    [`CoverCheck.lean`],
+  [Theorem 27 (a)], [`KCC.margin_total_loop_spec`, `KCC.cover_check_loop0_spec`, `KCC.cover_check_loop1_spec`,
+    `KCC.cover_check_spec`], [`Kernels/CoverCheck.lean`],
+  [Theorem 27 (b)], [`KCE.fold_error`, `KCE.totals_close`, `KCE.agrees_fold`, `KCE.agrees_totals`,
+    `KCE.agrees_cover_tolerance`, `KCE.agrees_check`, `KCE.sign_of_clear`, `KCE.rounded_certified`,
+    `KCE.rust_cover_check_certified`], [`Kernels/CoverCheckError.lean`],
+  [Definition 12 (the removal pass)], [`ECP.coverSufficient`, `ECP.pruneStep`, `ECP.pruneCover`],
+    [`CoverPrune.lean`],
+  [Theorem 28 (a)], [`KCP.cover_sufficient_spec`, `KCP.copy_picks_spec`, `KCP.without_pick_spec`,
+    `KCP.prune_cover_loop_spec`, `KCP.prune_cover_spec`, `KCM.coverCheck_sufficient`], [`Kernels/CoverPrune.lean` \
+    `Kernels/CoverPruneMinimal.lean`],
+  [Theorem 28 (b), (c)], [`KCM.pruneWith_sublist`, `KCM.pruneWith_passes`, `KCM.invariant_fold`,
+    `KCM.pruneWith_minimal`, `KCM.round_mono`, `KCM.fold_total_mono`, `KCM.rounded_sufficient_mono`,
+    `KCM.agrees_sufficient`, `KCM.rust_prune_cover_minimal`], [`Kernels/CoverPruneMinimal.lean`],
+  [Definition 13 (the reduction)], [`ECR.rowUseful`, `ECR.rowDominates`, `ECR.rowKept`, `ECR.keptRows`,
+    `ECR.reduceCover`], [`CoverReduce.lean`],
+  [Theorem 29 (a)], [`KCR.row_useful_spec`, `KCR.row_dominates_spec`, `KCR.row_kept_spec`, `KCR.kept_rows_spec`,
+    `KCR.reduce_cover_loop_spec`, `KCR.reduce_cover_spec`], [`Kernels/CoverReduce.lean`],
+  [Theorem 29 (b)], [`KCK.reductionProblem`, `KCK.rowUseful_iff`, `KCK.rowDominates_iff`, `KCK.rowKept_iff`,
+    `KCK.keptRows_eq_kept`, `KCK.reduceCover_eq_kept`, `KCK.rust_reduce_cover_kept`], [`Kernels/CoverReduceKept.lean`],
+  [Definition 14 (the status and the bound)], [`ECB.coverStatus`, `ECB.costBound`], [`CoverBounds.lean`],
+  [Theorem 30], [`KCB.cover_status_spec`, `KCB.cost_bound_spec`, `KCB.certified_of_status`,
+    `KCB.at_lower_bound_of_status`, `KCB.smallest_of_status`, `KCB.rust_cost_bound_error`, `KCB.rust_cost_bound_exact`,
+    `KCB.rust_cost_bound_one`], [`Kernels/CoverBounds.lean`],
+  [Definition 15 (the linear model)], [`EME.scaledCoefficient`, `EME.scaledRows`, `EME.scaledNeeds`, `EME.picked`],
+    [`MipEncoding.lean`],
+  [Theorem 31 (a)], [`KME.scaled_coefficient_spec`, `KME.scaled_rows_loop_spec`, `KME.scaled_rows_spec`,
+    `KME.scaled_needs_loop_spec`, `KME.scaled_needs_spec`, `KME.picked_loop_spec`, `KME.picked_spec`],
+    [`Kernels/MipEncoding.lean`],
+  [Theorem 31 (b), (d)], [`KMX.scaled_margin_iff`, `KMX.row_close`], [`Kernels/MipEncodingError.lean`],
+  [Theorem 31 (c), (e)], [`KMX.agrees_quotient`, `KMX.coefficient_value`, `KMX.coefficient_error`,
+    `KMX.rust_scaled_rows_value`, `KMX.rust_scaled_needs_value`, `KMX.rust_picked_eq`], [`Kernels/MipEncodingError.lean`],
 )

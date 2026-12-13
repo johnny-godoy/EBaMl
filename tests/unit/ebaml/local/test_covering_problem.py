@@ -3,7 +3,14 @@
 import pytest
 from hypothesis import given, settings
 
-from ebaml.local.covering_problem import Choice, Cover, CoveringProblem, make_cover, reduce_problem
+from ebaml.local.covering_problem import (
+    Choice,
+    Cover,
+    CoveringProblem,
+    make_cover,
+    make_weighted_cover,
+    reduce_problem,
+)
 from ebaml.local.minimality import MinimalityStatus
 from tests.unit.ebaml.local.conftest import ProblemParts, oracle_size, problem_parts
 
@@ -93,3 +100,45 @@ def test_the_reduction_keeps_two_groups_with_equal_gains() -> None:
 
 def test_the_reduction_removes_the_alternatives_with_no_positive_gain() -> None:
     assert reduce_problem(CoveringProblem([-0.5, -0.5], [[[0.0, 0.0], [-1.0, 0.0]], [[2.0, -1.0]]])) == [[], [0]]
+
+
+def test_the_reduction_gives_each_group_its_own_positions_around_an_empty_group() -> None:
+    problem = CoveringProblem([-0.5], [[[1.0], [2.0]], [], [[0.0], [3.0]]])
+    assert reduce_problem(problem) == [[1], [], [1]]
+
+
+def test_the_reduction_of_a_problem_with_no_group_is_empty() -> None:
+    assert reduce_problem(CoveringProblem([-0.5], [])) == []
+
+
+def test_the_check_rejects_an_alternative_that_its_group_does_not_have() -> None:
+    problem = CoveringProblem([-1.0], [[[2.0]], [[1.0]]])
+    with pytest.raises(IndexError, match="Group 0 has no alternative 1"):
+        problem.check([Choice(0, 1)])
+
+
+def test_the_check_reads_the_row_of_an_alternative_after_a_group_of_several() -> None:
+    problem = CoveringProblem([-1.0], [[[0.5], [0.25]], [], [[2.0]]])
+    assert problem.margins([Choice(2, 0), Choice(0, 1)]) == [1.25]
+
+
+def test_a_cover_whose_margin_is_inside_the_error_bound_is_a_float_near_tie() -> None:
+    problem = CoveringProblem([-1.0], [[[1.0 + 2.0**-52]]])
+    assert make_cover(problem, [Choice(0, 0)], 1, proved=True).minimality is MinimalityStatus.FLOAT_NEAR_TIE
+
+
+def test_a_weighted_cover_whose_margin_is_inside_the_error_bound_is_a_float_near_tie() -> None:
+    problem = CoveringProblem([-1.0], [[[1.0 + 2.0**-52]]], max_changes=1)
+    cover = make_weighted_cover(problem, [Choice(0, 0)], proved=True)
+    assert cover.minimality is MinimalityStatus.FLOAT_NEAR_TIE
+
+
+def test_the_removal_pass_returns_the_kept_choices_in_their_order() -> None:
+    problem = CoveringProblem([-1.0, -1.0], [[[2.0, 0.0], [0.5, 0.5]], [[0.0, 2.0]], [[1.5, 1.5]]])
+    assert problem.prune([Choice(2, 0), Choice(0, 0), Choice(1, 0)]) == [Choice(2, 0)]
+    assert problem.prune([Choice(0, 0), Choice(1, 0), Choice(2, 0)]) == [Choice(0, 0), Choice(1, 0)]
+
+
+def test_the_removal_pass_rejects_an_alternative_that_its_group_does_not_have() -> None:
+    with pytest.raises(IndexError, match="Group 1 has no alternative 3"):
+        CoveringProblem([-1.0], [[[2.0]], [[1.0]]]).prune([Choice(1, 3)])

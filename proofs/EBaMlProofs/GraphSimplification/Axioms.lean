@@ -5,7 +5,7 @@ import EBaMlProofs.GraphSimplification.Model
 /-!
 # Axiom check
 
-`lake build` prints the axioms of the main theorems of the graph simplification and of the theorem of the vendored
+`lake build` prints the axioms of the main theorems of the graph simplification and of the theorems of the vendored
 lean-ieee754 bridge that they use. The expected output for each is only `propext`, `Classical.choice` and
 `Quot.sound`.
 -/
@@ -21,3 +21,5 @@ lean-ieee754 bridge that they use. The expected output for each is only `propext
 #print axioms EBaMlProofs.GraphSimplification.Model.rowsClose_float_of_real
 #print axioms EBaMlProofs.GraphSimplification.Model.rowsClose_float_bound
 #print axioms EBaMlProofs.GraphSimplification.Model.float_groups
+#print axioms FP.Native.float_div_equiv
+#print axioms EBaMlProofs.GraphSimplification.FloatOrder.div_value

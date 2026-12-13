@@ -83,7 +83,7 @@ multiclass classifier, the answer "inside" of an interval) and the counterfactua
 | `SOLVER_PROOF` | The MIP solver proved that no smaller set is sufficient. The proof rests on the certificate of the solver. |
 | `AT_LOWER_BOUND` | The set has as many members as the lower bound, so no smaller set exists. The bound rests on the LP solver. |
 | `UNPROVED` | The search found a set, but it did not prove that the set is the smallest. A smaller set can exist. |
-| `FLOAT_NEAR_TIE` | A sum that the sort tested, for one margin or for one of several margins, is too close to the threshold for the floating-point arithmetic to decide its side. The set is the answer of the code, but no proof shows that it is the smallest. |
+| `FLOAT_NEAR_TIE` | A sum that the sort tested, for one margin or for one of several margins, is too close to the threshold for the floating-point arithmetic to decide its side. For a covering problem, a margin of the returned set is too close to zero. The set is the answer of the code, but no proof shows that it is the smallest. |
 
 `MinimalityStatus.is_optimal` is false for `UNPROVED` and `FLOAT_NEAR_TIE`. It means the smallest set, or the cheapest plan when the changes have costs. The prompts read this boolean as `is_optimal`.
 

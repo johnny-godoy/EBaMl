@@ -214,6 +214,43 @@ fn alternative_gains(
     Ok((table.worst, table.gains, table.largest))
 }
 
+/// The view of a margin of kernel K6: the difference of the scores and the sum of the deviations of each bin.
+type MarginView<'py> = (Bound<'py, PyArray1<f64>>, Bound<'py, PyArray1<f64>>);
+
+/// Kernel K6 of a margin of a model with several classes: for each bin, the score of the winner minus the score of
+/// the rival, and the sum of their deviations. The four arrays must have one length, which is the precondition of the
+/// refinement theorem `margin_view_eq`.
+#[pyfunction]
+fn margin_view<'py>(
+    python: Python<'py>,
+    winner_scores: PyReadonlyArray1<'py, f64>,
+    rival_scores: PyReadonlyArray1<'py, f64>,
+    winner_deviations: PyReadonlyArray1<'py, f64>,
+    rival_deviations: PyReadonlyArray1<'py, f64>,
+) -> PyResult<MarginView<'py>> {
+    let arrays = [
+        winner_scores.as_array(),
+        rival_scores.as_array(),
+        winner_deviations.as_array(),
+        rival_deviations.as_array(),
+    ];
+    let bin_count = arrays[0].len();
+    if arrays.iter().any(|array| array.len() != bin_count) {
+        return Err(pyo3::exceptions::PyValueError::new_err(format!(
+            "The kernel of the view of a margin needs four arrays of one length, but it got the lengths {}, {}, {} \
+             and {}.",
+            arrays[0].len(),
+            arrays[1].len(),
+            arrays[2].len(),
+            arrays[3].len()
+        )));
+    }
+    let values = arrays.map(|array| array.as_standard_layout().into_owned());
+    let slices = values.each_ref().map(|array| array.as_slice().expect("an array in standard layout is contiguous"));
+    let view = ebaml_kernels::margin_view(slices[0], slices[1], slices[2], slices[3], bin_count);
+    Ok((PyArray1::from_vec(python, view.scores), PyArray1::from_vec(python, view.deviations)))
+}
+
 /// Kernel K5: the first margin whose answer has the fewest changes, among the margins with an answer, and whether
 /// the answer of every margin is certified. The three lists hold one entry for each margin, which is the precondition
 /// of the refinement theorem `smallest_margin_spec`.
@@ -233,6 +270,168 @@ fn smallest_margin(found: Vec<bool>, counts: Vec<usize>, certified: Vec<bool>) -
     Ok((choice.found, choice.margin, choice.certified))
 }
 
+/// The worst cases, the gains in one slice, and the count of margins of a covering problem, after the checks of the
+/// preconditions of the refinement theorems of kernels K7 and K8: `worst` holds one value for each column of the gains,
+/// and each choice is a row of the gains.
+struct CoverInputs {
+    worst: Vec<f64>,
+    gains: Vec<f64>,
+    margin_count: usize,
+}
+
+fn cover_inputs(
+    worst: &PyReadonlyArray1<'_, f64>,
+    gains: &PyReadonlyArray2<'_, f64>,
+    choices: &[usize],
+) -> PyResult<CoverInputs> {
+    let gain_rows = gains.as_array();
+    let (row_count, margin_count) = gain_rows.dim();
+    let worst_values = worst.as_array();
+    if worst_values.len() != margin_count {
+        return Err(pyo3::exceptions::PyValueError::new_err(format!(
+            "A kernel of a cover needs one worst case for each column of the gains, but it got {} worst cases and {} \
+             columns.",
+            worst_values.len(),
+            margin_count
+        )));
+    }
+    if let Some(choice) = choices.iter().find(|choice| **choice >= row_count) {
+        return Err(pyo3::exceptions::PyValueError::new_err(format!(
+            "A kernel of a cover needs a row of the gains for each choice, but the choice {} is not one of the {} \
+             rows.",
+            choice, row_count
+        )));
+    }
+    Ok(CoverInputs {
+        worst: worst_values.iter().copied().collect(),
+        gains: gain_rows.as_standard_layout().iter().copied().collect(),
+        margin_count,
+    })
+}
+
+/// Kernel K7: each margin of a covering problem when the rows `choices` of the gains are picked, whether every margin
+/// is above zero, whether every margin is clear of zero by the tolerance, and the largest size of the run. The gains
+/// have one row for each alternative and one column for each margin. `cover_inputs` checks the preconditions of the
+/// refinement theorem `cover_check_spec`.
+#[pyfunction]
+fn cover_check<'py>(
+    python: Python<'py>,
+    worst: PyReadonlyArray1<'py, f64>,
+    gains: PyReadonlyArray2<'py, f64>,
+    choices: Vec<usize>,
+    slack: f64,
+    floor: f64,
+) -> PyResult<(Bound<'py, PyArray1<f64>>, bool, bool, f64)> {
+    let inputs = cover_inputs(&worst, &gains, &choices)?;
+    let check = ebaml_kernels::cover_check(&inputs.worst, &inputs.gains, inputs.margin_count, &choices, slack, floor);
+    Ok((PyArray1::from_vec(python, check.margins), check.sufficient, check.certified, check.largest))
+}
+
+/// Kernel K8: the removal pass of the greedy. From the last choice to the first, it removes each choice whose removal
+/// keeps the set sufficient for the test of kernel K7. `cover_inputs` checks the preconditions of the refinement
+/// theorem `prune_cover_spec`.
+#[pyfunction]
+fn prune_cover(
+    worst: PyReadonlyArray1<'_, f64>,
+    gains: PyReadonlyArray2<'_, f64>,
+    choices: Vec<usize>,
+) -> PyResult<Vec<usize>> {
+    let inputs = cover_inputs(&worst, &gains, &choices)?;
+    Ok(ebaml_kernels::prune_cover(&inputs.worst, &inputs.gains, inputs.margin_count, &choices))
+}
+
+/// Kernel K9: the rows of a covering problem that are useful and that no useful row of their group dominates. The
+/// group `group` holds the rows from `bounds[group]` to `bounds[group + 1]`.
+#[pyfunction]
+fn reduce_cover(gains: PyReadonlyArray2<'_, f64>, bounds: Vec<usize>) -> PyResult<Vec<usize>> {
+    let gain_rows = gains.as_array();
+    let (row_count, margin_count) = gain_rows.dim();
+    if bounds.windows(2).any(|pair| pair[0] > pair[1]) || bounds.last().is_some_and(|last| *last > row_count) {
+        return Err(pyo3::exceptions::PyValueError::new_err(format!(
+            "The kernel of the reduction needs bounds of the groups that do not decrease and that are at most the {} \
+             rows, but it got {:?}.",
+            row_count, bounds
+        )));
+    }
+    let values: Vec<f64> = gain_rows.as_standard_layout().iter().copied().collect();
+    Ok(ebaml_kernels::reduce_cover(&values, margin_count, &bounds))
+}
+
+/// Kernel K10: the status of a cover, as a code. `0`: at the lower bound of a search by size. `1`: proved by the
+/// solver. `2`: no proof. `3`: kernel K7 did not certify the check of the set.
+#[pyfunction]
+#[pyo3(signature = (size, lower_bound, *, by_size, proved, certified))]
+fn cover_status(size: usize, lower_bound: usize, by_size: bool, proved: bool, certified: bool) -> u8 {
+    ebaml_kernels::cover_status(size, lower_bound, by_size, proved, certified)
+}
+
+/// Kernel K10: a number of changes times the cheapest cost of a change.
+#[pyfunction]
+fn cost_bound(count: f64, cheapest: f64) -> f64 {
+    ebaml_kernels::cost_bound(count, cheapest)
+}
+
+/// Kernel K11: the coefficients of the linear model, one row for each margin. `gains` holds one row for each choice
+/// and one column for each margin, and `scales` holds the scale of each margin.
+#[pyfunction]
+fn scaled_rows(gains: PyReadonlyArray2<'_, f64>, scales: Vec<f64>, noise: f64) -> PyResult<Vec<Vec<f64>>> {
+    let gain_rows = gains.as_array();
+    let (choice_count, margin_count) = gain_rows.dim();
+    if scales.len() != margin_count {
+        return Err(pyo3::exceptions::PyValueError::new_err(format!(
+            "The kernel of the linear model needs one scale for each of the {} margins, but it got {} scales.",
+            margin_count,
+            scales.len()
+        )));
+    }
+    let values: Vec<f64> = gain_rows.as_standard_layout().iter().copied().collect();
+    let coefficients = ebaml_kernels::scaled_rows(&values, &scales, noise);
+    Ok((0..margin_count)
+        .map(|margin| (0..choice_count).map(|choice| coefficients[choice * margin_count + margin]).collect())
+        .collect())
+}
+
+/// Kernel K11: the least value of each scaled margin, `epsilon` minus the worst case divided by the scale.
+#[pyfunction]
+fn scaled_needs(worst: Vec<f64>, scales: Vec<f64>, epsilon: f64) -> PyResult<Vec<f64>> {
+    if scales.len() != worst.len() {
+        return Err(pyo3::exceptions::PyValueError::new_err(format!(
+            "The kernel of the linear model needs one scale for each of the {} margins, but it got {} scales.",
+            worst.len(),
+            scales.len()
+        )));
+    }
+    Ok(ebaml_kernels::scaled_needs(&worst, &scales, epsilon))
+}
+
+/// Kernel K11: the positions of the values of a solution that are above `threshold`.
+#[pyfunction]
+fn picked(values: Vec<f64>, threshold: f64) -> Vec<usize> {
+    ebaml_kernels::picked(&values, threshold)
+}
+
+/// Kernel K12: the reachable bins of a feature after a plan that moves the feature to the bins `used`.
+#[pyfunction]
+fn exclude_bins(reachable: Vec<bool>, used: Vec<usize>) -> Vec<bool> {
+    ebaml_kernels::exclude_bins(&reachable, &used)
+}
+
+/// Kernel K13: the centred scores of a multiclass graph, each score minus the mean of its bin. `scores` holds one row
+/// for each bin and one column for each class.
+#[pyfunction]
+fn centre_scores(scores: PyReadonlyArray2<'_, f64>) -> PyResult<Vec<Vec<f64>>> {
+    let score_rows = scores.as_array();
+    let (bin_count, width) = score_rows.dim();
+    if width == 0 {
+        return Err(pyo3::exceptions::PyValueError::new_err(
+            "The kernel of the centring needs at least one class for each bin, but the scores have no column.",
+        ));
+    }
+    let values: Vec<f64> = score_rows.as_standard_layout().iter().copied().collect();
+    let centred = ebaml_kernels::centre_scores(&values, width, width as f64);
+    Ok((0..bin_count).map(|bin| centred[bin * width..(bin + 1) * width].to_vec()).collect())
+}
+
 #[pymodule]
 fn _kernels(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<Features>()?;
@@ -241,5 +440,16 @@ fn _kernels(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(threshold_search, module)?)?;
     module.add_function(wrap_pyfunction!(gain_table, module)?)?;
     module.add_function(wrap_pyfunction!(alternative_gains, module)?)?;
+    module.add_function(wrap_pyfunction!(margin_view, module)?)?;
+    module.add_function(wrap_pyfunction!(cover_check, module)?)?;
+    module.add_function(wrap_pyfunction!(prune_cover, module)?)?;
+    module.add_function(wrap_pyfunction!(reduce_cover, module)?)?;
+    module.add_function(wrap_pyfunction!(cover_status, module)?)?;
+    module.add_function(wrap_pyfunction!(cost_bound, module)?)?;
+    module.add_function(wrap_pyfunction!(scaled_rows, module)?)?;
+    module.add_function(wrap_pyfunction!(scaled_needs, module)?)?;
+    module.add_function(wrap_pyfunction!(picked, module)?)?;
+    module.add_function(wrap_pyfunction!(exclude_bins, module)?)?;
+    module.add_function(wrap_pyfunction!(centre_scores, module)?)?;
     module.add_function(wrap_pyfunction!(smallest_margin, module)?)
 }

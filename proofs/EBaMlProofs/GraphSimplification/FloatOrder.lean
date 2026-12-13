@@ -1,4 +1,5 @@
 import FP.Native.Subtraction
+import FP.Native.Division
 import FP.Native.Bridge
 import FP.IEEE.Representation
 import FP.IEEE.Encoding
@@ -10,7 +11,7 @@ Core Lean defines `Float.le` through the comparison `UnpackedFloat.compare` of t
 the exponent, then on the mantissa, with the sign first. This file proves that on finite values the comparison is the
 order of the real numbers, so that a `Float` test `a ≤ b` decides `x ≤ y` for the values `x` and `y` of `a` and `b`.
 It also proves that the value of a finite `Float` is representable in binary64 and below the overflow threshold, and
-gives the value of a rounded sum, difference and product of two finite `Float` values.
+gives the value of a rounded sum, difference, product and quotient of two finite `Float` values.
 -/
 
 noncomputable section
@@ -187,6 +188,16 @@ theorem sub_value {first second : Float} {x y : ℝ} (hfirst : floatValue first 
     (hsecond : floatValue second = some y) (hover : |x - y| < FP.IEEE.binary64.overflowThreshold) :
     floatValue (first - second) = some (FP.IEEE.binary64.roundFinite (x - y)) := by
   rw [float_sub_equiv first second x y hfirst hsecond hover]
+  simp only [FP.IEEE.Format.round?, hover, ite_true]
+
+/-- The value of a rounded quotient of two finite `Float` values, when the divisor is not zero, the exact quotient is
+zero or at least the smallest subnormal number, and it does not overflow. -/
+theorem div_value {first second : Float} {x y : ℝ} (hfirst : floatValue first = some x)
+    (hsecond : floatValue second = some y) (hy : y ≠ 0)
+    (hsmall : x = 0 ∨ FP.IEEE.binary64.minSubnormal ≤ |x / y|)
+    (hover : |x / y| < FP.IEEE.binary64.overflowThreshold) :
+    floatValue (first / second) = some (FP.IEEE.binary64.roundFinite (x / y)) := by
+  rw [float_div_equiv first second x y hfirst hsecond hy hsmall hover]
   simp only [FP.IEEE.Format.round?, hover, ite_true]
 
 end EBaMlProofs.GraphSimplification.FloatOrder

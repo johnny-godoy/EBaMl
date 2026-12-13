@@ -524,6 +524,368 @@ pub fn alternative_gains(
     AlternativeGains { worst, gains, largest }
 }
 
+/// The scores and the deviations of one margin of a model with several classes, as kernel K6 reads them.
+pub struct MarginView {
+    /// The score of the winner minus the score of the rival, for each bin.
+    pub scores: Vec<f64>,
+    /// The deviation of the winner plus the deviation of the rival, for each bin.
+    pub deviations: Vec<f64>,
+}
+
+/// Kernel K6 of a margin of a model with several classes: for each of the first `bin_count` bins, the score of the
+/// winner minus the score of the rival, and the sum of their two deviations. An EBM stores no covariance between two
+/// classes, and the sum of the two deviations bounds the deviation of the difference for every correlation.
+pub fn margin_view(
+    winner_scores: &[f64],
+    rival_scores: &[f64],
+    winner_deviations: &[f64],
+    rival_deviations: &[f64],
+    bin_count: usize,
+) -> MarginView {
+    let mut scores = Vec::with_capacity(bin_count);
+    let mut deviations = Vec::with_capacity(bin_count);
+    let mut bin = 0;
+    while bin < bin_count {
+        scores.push(winner_scores[bin] - rival_scores[bin]);
+        deviations.push(winner_deviations[bin] + rival_deviations[bin]);
+        bin += 1;
+    }
+    MarginView { scores, deviations }
+}
+
+/// The answer of kernel K7 for a set of picks of a covering problem.
+pub struct CoverCheck {
+    /// The worst case of each margin plus the gains of the picks.
+    pub margins: Vec<f64>,
+    /// Whether every margin is above zero.
+    pub sufficient: bool,
+    /// Whether every margin is farther from zero than the tolerance `slack * largest + floor`.
+    pub certified: bool,
+    /// The largest size of a margin or a partial sum of the run.
+    pub largest: f64,
+}
+
+/// The worst case of the margin `margin` plus the gains of the picks, added in the order of `choices`, and the largest
+/// size so far. The gain of the pick `choice` for the margin is `gains[choice * margin_count + margin]`.
+pub fn margin_total(
+    worst: &[f64],
+    gains: &[f64],
+    margin_count: usize,
+    choices: &[usize],
+    margin: usize,
+    largest: f64,
+) -> (f64, f64) {
+    let mut total = worst[margin];
+    let mut size = widen(largest, total);
+    let mut position = 0;
+    while position < choices.len() {
+        let start = choices[position] * margin_count;
+        total = total + gains[start + margin];
+        size = widen(size, total);
+        position += 1;
+    }
+    (total, size)
+}
+
+/// Kernel K7: each margin of a covering problem when the alternatives `choices` are picked, whether every margin is
+/// above zero, and whether every margin is clear of zero by the tolerance `slack * largest + floor`. The tests use
+/// `<=` only, because the float bridge of the proofs decides `<=`: a margin is above zero when it is not at most zero.
+pub fn cover_check(
+    worst: &[f64],
+    gains: &[f64],
+    margin_count: usize,
+    choices: &[usize],
+    slack: f64,
+    floor: f64,
+) -> CoverCheck {
+    let mut margins = Vec::with_capacity(margin_count);
+    let mut largest = 0.0;
+    let mut margin = 0;
+    while margin < margin_count {
+        let (total, size) = margin_total(worst, gains, margin_count, choices, margin, largest);
+        margins.push(total);
+        largest = size;
+        margin += 1;
+    }
+    let tolerance = slack * largest + floor;
+    let mut sufficient = true;
+    let mut certified = true;
+    let mut position = 0;
+    while position < margin_count {
+        let total = margins[position];
+        sufficient = sufficient && !(total <= 0.0);
+        certified = certified && !(magnitude(total) <= tolerance);
+        position += 1;
+    }
+    CoverCheck { margins, sufficient, certified, largest }
+}
+
+/// Whether every margin is above zero when the alternatives `choices` are picked. This is the test `sufficient` of
+/// kernel K7, with no vector of margins: the totals are those of `margin_total`.
+pub fn cover_sufficient(worst: &[f64], gains: &[f64], margin_count: usize, choices: &[usize]) -> bool {
+    let mut sufficient = true;
+    let mut margin = 0;
+    while margin < margin_count {
+        let (total, _) = margin_total(worst, gains, margin_count, choices, margin, 0.0);
+        sufficient = sufficient && !(total <= 0.0);
+        margin += 1;
+    }
+    sufficient
+}
+
+/// A copy of the picks of `choices`, in order.
+pub fn copy_picks(choices: &[usize]) -> Vec<usize> {
+    let mut copy = Vec::with_capacity(choices.len());
+    let mut position = 0;
+    while position < choices.len() {
+        copy.push(choices[position]);
+        position += 1;
+    }
+    copy
+}
+
+/// The picks of `choices` other than `pick`, in order.
+pub fn without_pick(choices: &[usize], pick: usize) -> Vec<usize> {
+    let mut kept = Vec::with_capacity(choices.len());
+    let mut position = 0;
+    while position < choices.len() {
+        let choice = choices[position];
+        if choice != pick {
+            kept.push(choice);
+        }
+        position += 1;
+    }
+    kept
+}
+
+/// Kernel K8: the removal pass of the greedy of a covering problem. From the last pick of `choices` to the first, it
+/// removes each pick whose removal keeps the set sufficient for the test of `cover_sufficient`. The kept picks stay in
+/// the order of `choices`.
+pub fn prune_cover(worst: &[f64], gains: &[f64], margin_count: usize, choices: &[usize]) -> Vec<usize> {
+    let mut kept = copy_picks(choices);
+    let mut position = choices.len();
+    while position > 0 {
+        position -= 1;
+        let without = without_pick(&kept, choices[position]);
+        if cover_sufficient(worst, gains, margin_count, &without) {
+            kept = without;
+        }
+    }
+    kept
+}
+
+/// Whether the alternative of the row `row` has a gain above zero for some margin.
+pub fn row_useful(gains: &[f64], margin_count: usize, row: usize) -> bool {
+    let mut useful = false;
+    let mut margin = 0;
+    while margin < margin_count {
+        if !(gains[row * margin_count + margin] <= 0.0) {
+            useful = true;
+        }
+        margin += 1;
+    }
+    useful
+}
+
+/// Whether the row `stronger` dominates the row `weaker`: a gain at least as large for every margin, and a larger gain
+/// for some margin or a lower row.
+pub fn row_dominates(gains: &[f64], margin_count: usize, stronger: usize, weaker: usize) -> bool {
+    let mut at_least = true;
+    let mut larger = false;
+    let mut margin = 0;
+    while margin < margin_count {
+        let strong = gains[stronger * margin_count + margin];
+        let weak = gains[weaker * margin_count + margin];
+        if !(weak <= strong) {
+            at_least = false;
+        }
+        if !(strong <= weak) {
+            larger = true;
+        }
+        margin += 1;
+    }
+    at_least && (stronger < weaker || larger)
+}
+
+/// Whether the reduction keeps the row `row` of the group of the rows from `start` to `stop`: the row is useful, and
+/// no useful row of the group dominates it.
+pub fn row_kept(gains: &[f64], margin_count: usize, start: usize, stop: usize, row: usize) -> bool {
+    let mut dominated = false;
+    let mut other = start;
+    while other < stop {
+        if row_useful(gains, margin_count, other) && row_dominates(gains, margin_count, other, row) {
+            dominated = true;
+        }
+        other += 1;
+    }
+    row_useful(gains, margin_count, row) && !dominated
+}
+
+/// The kept rows of the group of the rows from `start` to `stop`, appended to `kept`.
+pub fn kept_rows(gains: &[f64], margin_count: usize, start: usize, stop: usize, kept: Vec<usize>) -> Vec<usize> {
+    let mut rows = kept;
+    let mut row = start;
+    while row < stop {
+        if row_kept(gains, margin_count, start, stop, row) {
+            rows.push(row);
+        }
+        row += 1;
+    }
+    rows
+}
+
+/// Kernel K9: the reduction of a covering problem. The group `group` holds the rows from `bounds[group]` to
+/// `bounds[group + 1]`. The kernel returns the rows that are useful and that no useful row of their group dominates,
+/// in order. The tests use `<=` only, because the float bridge of the proofs decides `<=`.
+pub fn reduce_cover(gains: &[f64], margin_count: usize, bounds: &[usize]) -> Vec<usize> {
+    let mut kept = Vec::new();
+    let mut group = 0;
+    while group + 1 < bounds.len() {
+        kept = kept_rows(gains, margin_count, bounds[group], bounds[group + 1], kept);
+        group += 1;
+    }
+    kept
+}
+
+/// Kernel K10: the status of a cover. `0`: a search by size found a set at its lower bound. `1`: the solver proved the
+/// set. `2`: no proof. `3`: kernel K7 did not certify the check of the set, which overrides the other cases.
+pub fn cover_status(size: usize, lower_bound: usize, by_size: bool, proved: bool, certified: bool) -> u8 {
+    if !certified {
+        3
+    } else if by_size && size <= lower_bound {
+        0
+    } else if proved {
+        1
+    } else {
+        2
+    }
+}
+
+/// Kernel K10: the bound of the cost of every plan, a number of changes times the cheapest cost of a change.
+pub fn cost_bound(count: f64, cheapest: f64) -> f64 {
+    count * cheapest
+}
+
+/// Kernel K11: the coefficient of a gain in a row of the linear model, the gain divided by the scale of its margin. A
+/// coefficient whose size is below `noise` is rounding noise of a gain that is zero, so the kernel writes zero. The test
+/// uses `<=` only, because the float bridge of the proofs decides `<=`.
+pub fn scaled_coefficient(gain: f64, scale: f64, noise: f64) -> f64 {
+    let scaled = gain / scale;
+    if noise <= magnitude(scaled) {
+        scaled
+    } else {
+        0.0
+    }
+}
+
+/// Kernel K11: the coefficients of the linear model. The gain of choice `choice` at margin `margin` is
+/// `gains[choice * scales.len() + margin]`, and its coefficient has the same position in the result.
+pub fn scaled_rows(gains: &[f64], scales: &[f64], noise: f64) -> Vec<f64> {
+    let margin_count = scales.len();
+    let mut rows = Vec::new();
+    let mut index = 0;
+    while index < gains.len() {
+        rows.push(scaled_coefficient(gains[index], scales[index % margin_count], noise));
+        index += 1;
+    }
+    rows
+}
+
+/// Kernel K11: the least value of each scaled margin, `epsilon` minus the worst case divided by the scale.
+pub fn scaled_needs(worst: &[f64], scales: &[f64], epsilon: f64) -> Vec<f64> {
+    let mut needs = Vec::new();
+    let mut margin = 0;
+    while margin < worst.len() {
+        needs.push(epsilon - worst[margin] / scales[margin]);
+        margin += 1;
+    }
+    needs
+}
+
+/// Kernel K11: the positions of the variables of a solution whose value is above `threshold`, in order.
+// The negated test `!(a <= b)` is the order of the proofs, which decide `<=` only.
+#[allow(clippy::neg_cmp_op_on_partial_ord)]
+pub fn picked(values: &[f64], threshold: f64) -> Vec<usize> {
+    let mut picks = Vec::new();
+    let mut index = 0;
+    while index < values.len() {
+        if !(values[index] <= threshold) {
+            picks.push(index);
+        }
+        index += 1;
+    }
+    picks
+}
+
+/// Whether the plan moves the feature to the bin `bin`: `used` holds the bins of the changes of the feature.
+pub fn uses_bin(used: &[usize], bin: usize) -> bool {
+    let mut found = false;
+    let mut index = 0;
+    while index < used.len() {
+        if used[index] == bin {
+            found = true;
+        }
+        index += 1;
+    }
+    found
+}
+
+/// Kernel K12: the reachable bins of a feature after a plan of the diverse plans. A bin stays reachable if it was
+/// reachable and the plan does not move the feature to it, so the next plan uses no change of an earlier plan.
+pub fn exclude_bins(reachable: &[bool], used: &[usize]) -> Vec<bool> {
+    let mut kept = Vec::new();
+    let mut bin = 0;
+    while bin < reachable.len() {
+        kept.push(reachable[bin] && !uses_bin(used, bin));
+        bin += 1;
+    }
+    kept
+}
+
+/// The sum of `scores[start]` to `scores[stop - 1]`, added from left to right, from `sum`.
+pub fn sum_scores(scores: &[f64], start: usize, stop: usize, sum: f64) -> f64 {
+    let mut total = sum;
+    let mut index = start;
+    while index < stop {
+        total = total + scores[index];
+        index += 1;
+    }
+    total
+}
+
+/// Kernel K13: the mean of the scores of each bin over the classes. The scores are `width` values for each bin, one
+/// for each class, and `count` is `width` as a number. Each sum goes from left to right, and the mean is the sum
+/// divided by `count`.
+pub fn row_means(scores: &[f64], width: usize, count: f64) -> Vec<f64> {
+    let mut means = Vec::new();
+    let mut row = 0;
+    while row < scores.len() / width {
+        means.push(sum_scores(scores, row * width, row * width + width, 0.0) / count);
+        row += 1;
+    }
+    means
+}
+
+/// Kernel K13: the centred scores of a multiclass graph. Each score minus the mean of its bin, in the order of the
+/// scores. The difference of two scores of one bin changes by the two roundings of the subtractions only, because the
+/// mean is the same for both.
+pub fn centre_rows(scores: &[f64], means: &[f64], width: usize) -> Vec<f64> {
+    let mut centred = Vec::new();
+    let mut index = 0;
+    while index < scores.len() {
+        centred.push(scores[index] - means[index / width]);
+        index += 1;
+    }
+    centred
+}
+
+/// Kernel K13: the centred scores of a multiclass graph, each score minus the mean of its bin. `width` is the number of
+/// classes and `count` is `width` as a number.
+pub fn centre_scores(scores: &[f64], width: usize, count: f64) -> Vec<f64> {
+    let means = row_means(scores, width, count);
+    centre_rows(scores, &means, width)
+}
+
 /// The choice of kernel K5 among the answers of K3 for the margins of a decision.
 pub struct MarginChoice {
     /// Whether some margin has an answer.
@@ -553,7 +915,10 @@ pub fn smallest_margin(found: &[bool], counts: &[usize], certified: &[bool], mar
 
 #[cfg(test)]
 mod tests {
-    use super::{alternative_gains, gain_table, group_starts, robust_scores, smallest_margin, sort_descending, threshold_search};
+    use super::{
+        alternative_gains, centre_rows, centre_scores, cost_bound, cover_check, cover_status, cover_sufficient, exclude_bins, gain_table, group_starts, margin_view, picked, prune_cover, reduce_cover, robust_scores, row_means, scaled_needs, scaled_rows, smallest_margin, sort_descending,
+        sum_scores, threshold_search, uses_bin,
+    };
 
     #[test]
     fn the_sort_puts_the_largest_key_first_and_keeps_the_order_of_ties() {
@@ -777,5 +1142,138 @@ mod tests {
         );
         assert_eq!(table.worst, 0.0 - (-0.5 + -1.0));
         assert_eq!(table.gains, vec![-1.0 - (-3.0 + 0.5)]);
+    }
+
+    #[test]
+    fn the_margin_view_subtracts_the_scores_and_adds_the_deviations() {
+        let view = margin_view(&[3.0, 1.0], &[1.0, 2.0], &[0.5, 0.25], &[0.25, 0.25], 2);
+        assert_eq!(view.scores, vec![2.0, -1.0]);
+        assert_eq!(view.deviations, vec![0.75, 0.5]);
+    }
+
+    #[test]
+    fn no_bins_give_an_empty_margin_view() {
+        let view = margin_view(&[], &[], &[], &[], 0);
+        assert!(view.scores.is_empty() && view.deviations.is_empty());
+    }
+
+    #[test]
+    fn the_test_of_a_set_agrees_with_the_check() {
+        let worst = [-1.0, -1.0];
+        let gains = [2.0, 0.0, 0.0, 2.0, 1.5, 1.5];
+        assert!(cover_sufficient(&worst, &gains, 2, &[2]));
+        assert!(!cover_sufficient(&worst, &gains, 2, &[0]));
+        assert!(cover_sufficient(&worst, &gains, 2, &[0, 1]));
+    }
+
+    #[test]
+    fn the_removal_pass_removes_the_picks_that_the_set_does_not_need_from_the_last() {
+        let worst = [-1.0, -1.0];
+        let gains = [2.0, 0.0, 0.0, 2.0, 1.5, 1.5];
+        assert_eq!(prune_cover(&worst, &gains, 2, &[0, 1, 2]), vec![0, 1]);
+        assert_eq!(prune_cover(&worst, &gains, 2, &[2, 0, 1]), vec![2]);
+    }
+
+    #[test]
+    fn the_removal_pass_keeps_a_set_that_is_not_sufficient() {
+        assert_eq!(prune_cover(&[-1.0], &[0.5, 0.25], 1, &[1, 0]), vec![1, 0]);
+    }
+
+    #[test]
+    fn the_check_adds_the_gains_of_the_picks_to_each_margin() {
+        // two margins, three alternatives: the gains of the alternative 2 are 1.5 and 1.5
+        let gains = [2.0, 0.0, 0.0, 2.0, 1.5, 1.5];
+        let check = cover_check(&[-1.0, -1.0], &gains, 2, &[2], 0.0, 0.0);
+        assert_eq!(check.margins, vec![0.5, 0.5]);
+        assert!(check.sufficient && check.certified);
+        assert_eq!(check.largest, 1.0);
+    }
+
+    #[test]
+    fn a_margin_of_zero_is_not_sufficient_and_not_certified() {
+        let check = cover_check(&[-1.0, 1.0], &[1.0, 0.0], 2, &[0], 0.0, 0.0);
+        assert_eq!(check.margins, vec![0.0, 1.0]);
+        assert!(!check.sufficient && !check.certified);
+    }
+
+    #[test]
+    fn a_margin_inside_the_tolerance_is_not_certified() {
+        let check = cover_check(&[0.5], &[], 1, &[], 1.0, 0.0);
+        assert!(check.sufficient && !check.certified);
+    }
+
+    #[test]
+    fn the_reduction_removes_the_rows_with_no_positive_gain_and_the_dominated_rows() {
+        // group 0: rows 0 to 2, one margin; group 1: row 3; group 2: row 4
+        let gains = [2.0, 1.0, 2.0, 0.0, -1.0];
+        assert_eq!(reduce_cover(&gains, 1, &[0, 3, 4, 5]), vec![0]);
+    }
+
+    #[test]
+    fn the_reduction_keeps_rows_that_no_row_of_their_own_group_dominates() {
+        // group 0: rows 0 and 1 trade off two margins; group 1: row 2 equals row 0
+        let gains = [2.0, 0.0, 0.0, 2.0, 2.0, 0.0];
+        assert_eq!(reduce_cover(&gains, 2, &[0, 2, 3]), vec![0, 1, 2]);
+        assert_eq!(reduce_cover(&gains, 2, &[]), Vec::<usize>::new());
+    }
+
+    #[test]
+    fn the_status_of_a_cover_puts_a_missing_certificate_first() {
+        assert_eq!(cover_status(2, 2, true, true, false), 3);
+        assert_eq!(cover_status(2, 2, true, true, true), 0);
+        assert_eq!(cover_status(2, 2, false, true, true), 1);
+        assert_eq!(cover_status(3, 2, true, false, true), 2);
+    }
+
+    #[test]
+    fn the_bound_of_the_cost_multiplies_the_count_by_the_cheapest_cost() {
+        assert_eq!(cost_bound(3.0, 0.5), 1.5);
+    }
+
+    #[test]
+    fn the_rows_of_the_model_divide_by_the_scale_and_drop_the_noise() {
+        assert_eq!(scaled_rows(&[1.0, -2.0, 1e-17, 4.0], &[2.0, 4.0], 1e-12), vec![0.5, -0.5, 0.0, 1.0]);
+        assert_eq!(scaled_rows(&[], &[], 1e-12), Vec::<f64>::new());
+    }
+
+    #[test]
+    fn the_needs_of_the_model_subtract_the_scaled_worst_case() {
+        assert_eq!(scaled_needs(&[-2.0, 1.0], &[4.0, 2.0], 0.25), vec![0.75, -0.25]);
+    }
+
+    #[test]
+    fn the_picks_of_a_solution_are_the_values_above_the_threshold() {
+        assert_eq!(picked(&[1.0, 0.0, 0.5, 0.9999], 0.5), vec![0, 3]);
+    }
+
+    #[test]
+    fn a_plan_uses_a_bin_when_one_of_its_changes_moves_to_it() {
+        assert!(uses_bin(&[3, 1], 1));
+        assert!(!uses_bin(&[3, 1], 2));
+        assert!(!uses_bin(&[], 0));
+    }
+
+    #[test]
+    fn the_bins_of_a_plan_leave_the_reachable_bins() {
+        assert_eq!(exclude_bins(&[true, false, true, true], &[2]), vec![true, false, false, true]);
+        assert_eq!(exclude_bins(&[true, true], &[]), vec![true, true]);
+        assert_eq!(exclude_bins(&[], &[0]), Vec::<bool>::new());
+    }
+
+    #[test]
+    fn the_means_of_the_bins_add_from_left_to_right_and_divide_by_the_count() {
+        assert_eq!(row_means(&[1.0, 2.0, 6.0, 0.5, 0.5, 2.0], 3, 3.0), vec![3.0, 1.0]);
+        assert_eq!(row_means(&[], 3, 3.0), Vec::<f64>::new());
+        assert_eq!(sum_scores(&[1.0, 2.0, 4.0], 1, 3, 0.5), 6.5);
+    }
+
+    #[test]
+    fn the_centred_scores_subtract_the_mean_of_their_bin() {
+        assert_eq!(centre_rows(&[1.0, 2.0, 6.0, 0.5, 0.5, 2.0], &[3.0, 1.0], 3), vec![-2.0, -1.0, 3.0, -0.5, -0.5, 1.0]);
+    }
+
+    #[test]
+    fn the_centred_scores_of_a_graph_have_the_mean_of_their_bin_removed() {
+        assert_eq!(centre_scores(&[1.0, 2.0, 6.0, 0.5, 0.5, 2.0], 3, 3.0), vec![-2.0, -1.0, 3.0, -0.5, -0.5, 1.0]);
     }
 }
