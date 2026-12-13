@@ -9,6 +9,11 @@
 //! The binding is not verified, so no function of this crate has a precondition: each one returns an error for an input
 //! that it cannot use, and never panics, overflows or reads out of bounds. A plain build erases the contracts, so the
 //! binding runs the code that Verus proves. `scripts/verification/verus.py` runs Verus on the crate.
+#![expect(
+    clippy::arithmetic_side_effects,
+    clippy::indexing_slicing,
+    reason = "Verus proves that no index of this crate is out of bounds and that no arithmetic overflows"
+)]
 
 use vstd::prelude::*;
 
@@ -54,11 +59,28 @@ pub enum FeatureBoundError {
     /// The starts are empty, so not even the end of the last feature is known.
     NoStart,
     /// The number of bins of the instance is not the number of features.
-    InstanceCount { feature_count: usize, instance_count: usize },
+    InstanceCount {
+        /// The number of features, one less than the number of starts.
+        feature_count: usize,
+        /// The number of bins of the instance.
+        instance_count: usize,
+    },
     /// The end of the last feature is past one of the three arrays.
-    ReadsPast { last: usize },
+    ReadsPast {
+        /// The end of the last feature.
+        last: usize,
+    },
     /// The starts of a feature decrease, or the bin of the instance is not inside the feature.
-    InstanceOutside { feature: usize, start: usize, end: usize, instance_bin: usize },
+    InstanceOutside {
+        /// The index of the feature.
+        feature: usize,
+        /// The first bin of the feature.
+        start: usize,
+        /// The end of the feature: the first bin of the next feature.
+        end: usize,
+        /// The bin of the instance, counted from the first bin of the feature.
+        instance_bin: usize,
+    },
 }
 
 /// Starts that do not decrease up to `count` end each feature at most at the start `count`.
@@ -75,9 +97,14 @@ proof fn lemma_starts_reach(starts: Seq<usize>, count: int, feature: int)
     }
 }
 
-/// Check the bounds that the refinement theorems of K3, K4 and K6 assume. `Ok` exactly for `features_accepted`, and an
-/// error for the first broken bound otherwise: the count of the bins of the instance, then the end of the last
-/// feature, then the features in order.
+/// Check the bounds that the refinement theorems of K3, K4 and K6 assume.
+///
+/// The result is `Ok` exactly for `features_accepted`.
+///
+/// # Errors
+///
+/// The first broken bound: the count of the bins of the instance, then the end of the last feature, then the features
+/// in order.
 pub fn check_feature_bounds(
     score_count: usize,
     deviation_count: usize,
@@ -153,6 +180,7 @@ pub open spec fn choices_fit(choices: Seq<usize>, row_count: nat, margin_count: 
 
 /// Find the first choice that is not a row of the gains. `None` exactly when every choice is below `row_count`, and
 /// then the choices meet `Fits` for every count of margins.
+#[must_use]
 pub fn first_choice_outside(choices: &[usize], row_count: usize) -> (result: Option<usize>)
     ensures
         result is None <==> forall|position: int| 0 <= position < choices.len() ==> choices[position] < row_count,
@@ -175,7 +203,11 @@ pub fn first_choice_outside(choices: &[usize], row_count: usize) -> (result: Opt
         assert forall|position: int| 0 <= position < choices.len() implies choices[position] * margin_count
             + margin_count <= row_count * margin_count by {
             vstd::arithmetic::mul::lemma_mul_inequality(choices[position] + 1, row_count as int, margin_count as int);
-            vstd::arithmetic::mul::lemma_mul_is_distributive_add_other_way(margin_count as int, choices[position] as int, 1);
+            vstd::arithmetic::mul::lemma_mul_is_distributive_add_other_way(
+                margin_count as int,
+                choices[position] as int,
+                1,
+            );
         }
     }
     None
@@ -194,6 +226,7 @@ pub open spec fn bounds_fit(bounds: Seq<usize>, row_count: nat, margin_count: na
 
 /// Check the bounds of the groups of kernel K9: true exactly when they do not decrease and the last one is at most
 /// `row_count`. Then they meet `Sorted` and `BoundsFit` for every count of margins.
+#[must_use]
 pub fn group_bounds_valid(bounds: &[usize], row_count: usize) -> (result: bool)
     ensures
         result <==> (bounds_sorted(bounds@) && (bounds.len() > 0 ==> bounds@.last() <= row_count)),
@@ -246,7 +279,7 @@ proof fn lemma_cell_inside(row_count: nat, column_count: nat, row: nat, column: 
 }
 
 /// The size of a table, or `None` if it overflows `usize`.
-fn table_size(row_count: usize, column_count: usize) -> (result: Option<usize>)
+const fn table_size(row_count: usize, column_count: usize) -> (result: Option<usize>)
     ensures
         result matches Some(size) ==> size == row_count * column_count,
         result is None ==> row_count * column_count > usize::MAX,
@@ -254,8 +287,10 @@ fn table_size(row_count: usize, column_count: usize) -> (result: Option<usize>)
     row_count.checked_mul(column_count)
 }
 
-/// Cut the flat array of a table into its rows, as kernel K13 needs for `centre_scores`. `None` exactly when the array
-/// does not hold `row_count * column_count` values. Row `row` then holds the values from `row * column_count`.
+/// Cut the flat array of a table into its rows, as kernel K13 needs for `centre_scores`.
+///
+/// `None` exactly when the array does not hold `row_count * column_count` values. Row `row` then holds the values
+/// from `row * column_count`.
 pub fn rows<T: Copy>(values: &[T], row_count: usize, column_count: usize) -> (result: Option<Vec<Vec<T>>>)
     ensures
         result is None <==> values.len() != row_count * column_count,
@@ -326,9 +361,10 @@ pub fn rows<T: Copy>(values: &[T], row_count: usize, column_count: usize) -> (re
     Some(table)
 }
 
-/// Cut the flat array of a table into its columns, as kernel K11 needs for `scaled_rows`. `None` exactly when the
-/// array does not hold `row_count * column_count` values. Column `column` then holds the value of each row at the
-/// column.
+/// Cut the flat array of a table into its columns, as kernel K11 needs for `scaled_rows`.
+///
+/// `None` exactly when the array does not hold `row_count * column_count` values. Column `column` then holds the value
+/// of each row at the column.
 pub fn columns<T: Copy>(values: &[T], row_count: usize, column_count: usize) -> (result: Option<Vec<Vec<T>>>)
     ensures
         result is None <==> values.len() != row_count * column_count,
