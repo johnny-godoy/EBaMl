@@ -22,18 +22,23 @@ The GitHub release has all four files. PyPI has the two distribution files and a
 
 1. **CI.** The workflow starts when the CI workflow of `main` ends. It stops unless CI passed on the head of `main`. A
    manual run checks the same. If `main` moved on while CI ran, the CI run of the newer commit releases it.
-2. **Version.** `scripts/release/version.py` chooses the version from the fragments. The workflow pushes the release commit and
-   the tag. The release commit changes only the version and `CHANGELOG.md`, so it has no CI run before the build.
-3. **Build.** The job builds from the tag and checks, in this order:
-   - the tag matches the version,
+2. **Version.** `scripts/release/version.py` chooses the version from the fragments. The workflow pushes the release commit to
+   the branch `release/v<version>`. The release commit changes only the version and `CHANGELOG.md`, so it has no CI run
+   before the build. `main` and the tags do not change yet.
+3. **Build.** The job builds from the release commit and checks, in this order:
+   - the release commit has the version,
    - the wheel holds `baml_sdk`,
    - `twine check --strict` accepts the metadata of both files,
    - `pydistcheck` finds no unexpected file,
    - each file installs in a clean environment with no `baml` command, and `scripts/release/smoke_install.py` passes. The test
      imports the package and the SDK, builds the graph text of a small EBM, and runs `ebaml-mcp --help`.
-4. **Upload.** The publish job checks `SHA256SUMS` against the downloaded files. It then runs `uv publish`, which uploads
+4. **Tag.** Only after the build and the smoke test pass, one atomic push moves `main` to the release commit, pushes the
+   tag `v<version>` and deletes the release branch. If `main` moved on while the jobs ran, the push fails and changes
+   nothing. The fragments then stay on `main`, and the CI run of the newer commit releases them. The GitHub release
+   comes after the tag.
+5. **Upload.** The publish job checks `SHA256SUMS` against the downloaded files. It then runs `uv publish`, which uploads
    a PEP 740 attestation for each file. It runs only if the repository variable `PUBLISH_TO_PYPI` is `true`.
-5. **Verify.** The last job installs the published version from PyPI in a clean environment and runs the smoke test
+6. **Verify.** The last job installs the published version from PyPI in a clean environment and runs the smoke test
    again. PyPI can need some minutes to list a new version, so the job tries again for several minutes.
 
 A weekly workflow (`install-weekly.yml`) installs the wheel of `main` with the newest dependencies and with the lowest
@@ -65,7 +70,8 @@ PyPI never accepts the same file name twice, so a release is fixed with a new ve
 
 | Failure | What to do |
 | --- | --- |
-| The build job fails. | Nothing is public. Fix the cause in a pull request with a fragment. The release commit and the tag already exist, so the next merge releases a new PATCH version. |
+| The build or the smoke job fails. | Nothing is public: `main` and the tags do not change, and the cleanup job deletes the release branch. Fix the cause in a pull request with a fragment. The next merge releases the pending fragments. |
+| The tag job fails. | Read the log. If `main` moved on, the CI run of the newer commit releases the fragments. Else fix the cause and run the workflow again by hand. |
 | The upload fails before PyPI accepts a file. | Use "Re-run failed jobs" on the same workflow run. The jobs reuse the built files, so the upload sends the files that the build job tested. |
 | The verify job fails. | Read the log. If the version does not install, or the smoke test fails, yank the version on PyPI (a yanked version stays installable only by an exact pin) and release a fix. |
 | A published version has a defect. | Yank it on PyPI, fix the defect in a pull request with a `Fixed` fragment, and merge. The fix is a new PATCH version. |
