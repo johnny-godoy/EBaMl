@@ -39,9 +39,9 @@ type ClassLabel = str | float
 # and None, NaN and pd.NA are missing values.
 type FeatureValue = str | float | Decimal | np.generic | NAType | None
 # A JSON value of the texts for the prompts. The abstract containers keep a list[str] or a dict[str, float] assignable,
-# so the hint also accepts a Sequence or a Mapping that orjson cannot write (a range, a MappingProxyType). orjson raises
-# for those when it writes the text. The numeric tower already lets float cover bool, but JSON has true and false as a
-# type of its own, so the hint names bool.
+# so the hint also accepts a Sequence or a Mapping that msgspec cannot write (a range, a MappingProxyType). to_json of
+# ebaml.core.json_codec raises for those when it writes the text. The numeric tower already lets float cover bool, but
+# JSON has true and false as a type of its own, so the hint names bool.
 type JSONValue = str | bool | float | Sequence[JSONValue] | Mapping[str, JSONValue] | None
 # A JSON object: the fragment of a JSON document that a function builds and its caller merges or writes.
 # A read-only JSON object, for a parameter that only reads the pairs (types.md: inputs abstract, outputs concrete).

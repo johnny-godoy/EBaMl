@@ -18,6 +18,14 @@ capabilities:
     keywords: [feature, type, continuous, categorical, enum]
     status: active
 
+  - id: json-codec
+    responsibility: Write and read JSON text, with numpy values and optional indentation
+    owner: ebaml.core
+    symbol: ebaml.core.json_codec:to_json
+    consumers: [ebaml.graphs, ebaml.local, ebaml.edit, ebaml.llm, ebaml.mcp]
+    keywords: [json, encode, decode, serialize, parse, msgspec, numpy]
+    status: active
+
   - id: ebm-graph
     responsibility: Extract the graph of one feature from an EBM and simplify it
     owner: ebaml.graphs
