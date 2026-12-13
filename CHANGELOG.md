@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!-- scriv-insert-here -->
 
+<a id='changelog-0.18.0'></a>
+## [0.18.0] - 2026-12-13
+
+### Added
+
+- The docs page "Float kernels" says which algorithms of the local explanations, the graph simplification and the multiclass graphs run as compiled Rust kernels. It also says what the Lean proofs show and leave out, which platforms have wheels, and what the status `float_near_tie` means for a reader of an explanation.
+
 <a id='changelog-0.17.2'></a>
 ## [0.17.2] - 2026-12-13
 
