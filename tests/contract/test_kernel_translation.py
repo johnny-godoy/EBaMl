@@ -42,7 +42,7 @@ CALLED = frozenset({
 })
 # the classes of the binding that the Python wrapper builds; they hold inputs and do no arithmetic
 CONSTRUCTED = frozenset({"Features"})
-_PUBLIC_FUNCTION = re.compile(r"^pub fn (\w+)\(", re.MULTILINE)
+_PUBLIC_FUNCTION = re.compile(r"^pub (?:const )?fn (\w+)\(", re.MULTILINE)
 _PYFUNCTION = re.compile(r"#\[pyfunction\]\s*(?:#\[pyo3\([^\]]*\)\]\s*)?fn (\w+)(?:<[^>]*>)?\(")
 _KERNEL_CALL = re.compile(r"ebaml_kernels::(\w+)\(")
 _PYCLASS = re.compile(r"#\[pyclass(?:\([^)]*\))?\]\s*struct (\w+)")
