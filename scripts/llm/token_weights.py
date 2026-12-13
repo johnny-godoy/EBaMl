@@ -17,6 +17,7 @@ Example for a new model::
     uv run python scripts/llm/token_weights.py fit openrouter/openai/gpt-6-luna
 """
 
+import itertools
 import math
 import re
 import sys
@@ -222,19 +223,17 @@ def graph_texts(graphs: Sequence[EBMGraph], budgets: Sequence[int] = _BUDGETS) -
 
     """
     texts: dict[str, None] = {}
-    for graph in graphs:
-        for budget in budgets:
-            for display in _DISPLAYS:
-                try:
-                    text = graph.to_text(
-                        max_tokens=budget,
-                        overbudget_percent=0,
-                        check_budget=check_token_budget,
-                        **attrs.asdict(display),
-                    )
-                except (EBMGraphSimplificationError, EBMGraphTokenLimitError):
-                    continue
-                texts[text] = None
+    for graph, budget, display in itertools.product(graphs, budgets, _DISPLAYS):
+        try:
+            text = graph.to_text(
+                max_tokens=budget,
+                overbudget_percent=0,
+                check_budget=check_token_budget,
+                **attrs.asdict(display),
+            )
+        except (EBMGraphSimplificationError, EBMGraphTokenLimitError):
+            continue
+        texts[text] = None
     return list(texts)
 
 

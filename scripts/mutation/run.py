@@ -14,6 +14,7 @@ the time limit stopped the run and no mutant survived.
 """
 
 import functools
+import itertools
 import os
 import re
 import shlex
@@ -683,7 +684,10 @@ def main(
         if failed:
             return failed
 
-        prepared = [make_shard(workdir, module, i, shards) for module in modules for i in range(shards)]
+        prepared = [
+            make_shard(workdir, module, shard_index, shards)
+            for module, shard_index in itertools.product(modules, range(shards))
+        ]
         sessions = [shard.path / "session.sqlite" for shard in prepared]
         stop = threading.Event()
         monitor = threading.Thread(target=report_progress, args=(sessions, total, stop))
