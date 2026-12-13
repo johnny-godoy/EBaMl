@@ -25,6 +25,7 @@ from ebaml.core.exceptions import EditError, HistoryError, StaleRevisionError, U
 from ebaml.edit import model_write
 from ebaml.edit.edit_report import EditReport, build_report
 from ebaml.edit.edits import Edit
+from ebaml.edit.head_positions import revision_position, stepped_position
 from ebaml.edit.history import (
     EditEntry,
     HistoryEntry,
@@ -114,9 +115,9 @@ class _State:
             return 0
         if text == CURRENT:
             return self.position
-        for index, entry in enumerate(self.edits):
-            if str(entry.id) == text:
-                return index + 1
+        position = revision_position(text, [str(entry.id) for entry in self.edits])
+        if position is not None:
+            return position
         known = [ORIGINAL, CURRENT, *(str(entry.id) for entry in self.edits)]
         msg = f"The session has no revision {text!r}. The revisions are {known}."
         raise EditError(msg)
@@ -597,8 +598,8 @@ def _relative(state: _State, step: int) -> int:
         If the head is at the end of the history in that direction.
 
     """
-    target = state.position + step
-    if not 0 <= target <= len(state.edits):
+    target = stepped_position(state.position, len(state.edits), step)
+    if target is None:
         msg = f"There is no edit to {_NO_STEP[step]}."
         raise EditError(msg)
     return target
