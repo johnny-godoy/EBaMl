@@ -572,7 +572,7 @@ Lemma 9 puts the sufficient reason of "inside" under Lemma 6, Theorems 4 and 12 
   [*Symbol*], [*Computed by*], [*Function*],
   [$(sigma, tau)$], [`Margin(sign, threshold, opposite)`], [`Threshold.side`, `Interval.side`],
   [intercept $b - tau$], [`Bound(intercept - margin.threshold, margin.sign)`], [`compute_local_facts`],
-  [the answer for a margin], [`_change_search(view, margin.offset(intercepts), margin.sign, z)`], [`_smallest_counterfactual`],
+  [the answer for a margin], [`_change_search(view, margin.offset(intercepts), margin.sign, deviation_weight)`], [`_smallest_counterfactual`],
   [$min(k_1, k_2)$], [`kernels.smallest_margin(answers)` (kernel K5, @sec-margin-choice)], [`_smallest_counterfactual`],
   [$W_k (emptyset)$], [`bound.sign * bound.intercept + sum(scores.min() ...)`], [`gain_table`],
   [$h_(k,i)$], [`scores[f.bin_index] - scores.min()`], [`gain_table`],
@@ -678,7 +678,7 @@ of @sec-model takes the deviation of each margin as given, so the proof covers t
   [$b_w - b_j$], [`intercepts[winner] - intercepts[rival]`], [`Margin.offset`],
   [$s_(w,i) - s_(j,i)$], [`scores[:, winner] - scores[:, rival]`], [`Feature.scores`],
   [$sigma_(w,i) + sigma_(j,i)$], [`stds[:, winner] + stds[:, rival]`], [`Feature.stds`],
-  [the answer for a rival], [`_change_search(view, margin.offset(intercepts), margin.sign, z)`], [`_smallest_counterfactual`],
+  [the answer for a rival], [`_change_search(view, margin.offset(intercepts), margin.sign, deviation_weight)`], [`_smallest_counterfactual`],
   [the rival with the smallest position], [`kernels.smallest_margin(answers)` (kernel K5, @sec-margin-choice)], [`_smallest_counterfactual`],
   [$W_j (emptyset)$, $h_(j,i)$], [`robust_scores(f.against(bound.columns), ...)`], [`gain_table`],
 )
@@ -975,7 +975,7 @@ Lemma 17. It stops early when a set reaches the bound. A fixed seed gives the sa
   stroke: 0.4pt + luma(160),
   inset: 5pt,
   [*Symbol*], [*Computed by*], [*Function*],
-  [$h_(k,a)$ of a chosen class], [`view.scores[bin_index] - z * view.stds[bin_index] - view.current`], [`_alternatives`],
+  [$h_(k,a)$ of a chosen class], [`view.scores[bin_index] - deviation_weight * view.stds[bin_index] - view.current`], [`_alternatives`],
   [Lemmas 15 and 16], [`reduce_cover` (kernel K9, @sec-cover-reduce)], [`reduce_problem`],
   [$L$], [`result.objective` of the LP], [`_lower_bound`],
   [$ceil(L)$], [`math.ceil(result.objective - _ROUNDING_TOLERANCE)`], [`_lower_bound`],
@@ -1225,7 +1225,7 @@ The table links each symbol of this section to the code.
   inset: 5pt,
   [*Symbol*], [*Lean*], [*Code*],
   [$epsilon'$, $epsilon$], [`sign`, `signValue`], [`sign` of `robust_scores` (Rust and Python)],
-  [$z'$, $z$], [`z`, `zValue`], [`z`],
+  [$z'$, $z$], [`deviationWeight`, `deviationWeightValue`], [`deviation_weight`],
   [$s'$, $d'$], [`score`, `deviation`], [`Feature.scores`, `Feature.stds` of one bin],
   [$T$], [`towardsOutcome`], [`towards_outcome`],
   [$n$], [`bin_count`], [the length of the arrays (`rust/binding`)],
@@ -2265,7 +2265,7 @@ the versions, the expected output and a table from each statement to its Lean na
   inset: 5pt,
   [*Item*], [*Value*],
   [Repository], [`https://github.com/johnny-godoy/EBaMl`],
-  [Lean sources checked at commit], [`18b76179841db28e0f37db1543fc3fdaeb6a44a8`],
+  [Lean sources checked at commit], [`bd7cb7b81d4d4adbf7cf6f791ce0cb635f285dbc`],
   [Lean], [`leanprover/lean4:v4.35.0` (commit `eb6cafb7290e`)],
   [Mathlib], [tag `v4.35.0` (commit `56a005855ea17e0b0958f73ec801ae140b0a1679`)],
   [Aeneas], [fork `michaeljancsy/aeneas`, commit `5433b0974205f917f8393ea8c03d9683d9e464e3`, Lean library vendored],
@@ -2274,8 +2274,8 @@ the versions, the expected output and a table from each statement to its Lean na
 
 The files in `proofs/EBaMlProofs/LocalExplanations/`, `proofs/lakefile.toml`, `proofs/lean-toolchain` and `proofs/lake-manifest.json`
 are the same at the commit above and at the commit of this paper. The Lean files of Lemmas 15 to 17 and Corollary 5,
-`proofs/EBaMlProofs/Recourse/Reduction.lean` and `Bounds.lean`, were checked at the commit
-`19f6851f899812027abbe1fb3aa2186bfa8b5fd9`, and the recourse paper prints their axioms. The Lean files of @sec-float are `proofs/kernels/EBaMlKernels/RobustScores.lean`,
+`proofs/EBaMlProofs/Recourse/Reduction.lean` and `Bounds.lean`, were checked at the same commit, and the recourse paper
+prints their axioms. The Lean files of @sec-float are `proofs/kernels/EBaMlKernels/RobustScores.lean`,
 `proofs/kernels/EBaMlKernels/StableSort.lean`, `proofs/EBaMlProofs/LocalExplanations/RobustScores.lean`,
 `proofs/kernels/EBaMlKernels/ThresholdSearch.lean`, `proofs/kernels/EBaMlKernels/SmallestMargin.lean`,
 `proofs/kernels/EBaMlKernels/GainTable.lean`, `proofs/EBaMlProofs/Kernels/GainTable.lean`,
@@ -2292,7 +2292,7 @@ the Rust statements. The Rust kernels are in `rust/kernels/src/lib.rs`. The func
 # install elan, then restart the shell
 curl https://elan.lean-lang.org/elan-init.sh -sSf | sh
 git clone https://github.com/johnny-godoy/EBaMl && cd EBaMl
-git checkout 18b76179841db28e0f37db1543fc3fdaeb6a44a8
+git checkout bd7cb7b81d4d4adbf7cf6f791ce0cb635f285dbc
 cd proofs
 lake exe cache get        # download the compiled Mathlib
 lake build                # check every proof

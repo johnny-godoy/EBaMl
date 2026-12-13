@@ -211,7 +211,7 @@ change $(S, w)$, the robust margin of $tau$ against $j$ is
 $ R_j (S, w) = b_tau - b_j + sum_(i in.not S) (s_(tau,i)(c_i) - s_(j,i)(c_i))
   + sum_(i in S) (s_(tau,i)(w_i) - s_(j,i)(w_i) - z (sigma_(tau,i)(w_i) + sigma_(j,i)(w_i))). $
 The changed features take the score of the new bin, moved by $z$ deviations against $tau$, as `_alternatives` does
-with `view.scores - z * view.stds`. A change _reaches_ $tau$ when each changed feature ends in an allowed bin or in the
+with `view.scores - deviation_weight * view.stds`. A change _reaches_ $tau$ when each changed feature ends in an allowed bin or in the
 bin of the instance, and $R_j (S, w) > 0$ for every rival. The problem of the code has one group for each feature, the
 alternatives $E_i without {c_i}$, one margin for each rival with the worst case $R_j (emptyset, c)$, and the gain of a
 bin $v$ for the rival $j$ that is the term of $v$ minus the term of $c_i$.
@@ -383,7 +383,7 @@ of each main theorem. The Lean files of @sec-masks are `proofs/kernels/EBaMlKern
   inset: 5pt,
   [*Item*], [*Value*],
   [Repository], [`https://github.com/johnny-godoy/EBaMl`],
-  [Lean sources checked at commit], [`18b76179841db28e0f37db1543fc3fdaeb6a44a8`],
+  [Lean sources checked at commit], [`bd7cb7b81d4d4adbf7cf6f791ce0cb635f285dbc`],
   [Lean], [`leanprover/lean4:v4.35.0` (commit `eb6cafb7290e`)],
   [Mathlib], [tag `v4.35.0` (commit `56a005855ea17e0b0958f73ec801ae140b0a1679`)],
   [Aeneas], [fork `michaeljancsy/aeneas`, commit `5433b0974205f917f8393ea8c03d9683d9e464e3`, Lean library vendored],
@@ -398,7 +398,7 @@ The files in `proofs/EBaMlProofs/Recourse/`, `proofs/lakefile.toml`, `proofs/lea
 ```sh
 curl https://elan.lean-lang.org/elan-init.sh -sSf | sh
 git clone https://github.com/johnny-godoy/EBaMl && cd EBaMl
-git checkout 18b76179841db28e0f37db1543fc3fdaeb6a44a8
+git checkout bd7cb7b81d4d4adbf7cf6f791ce0cb635f285dbc
 cd proofs
 lake exe cache get
 lake build
