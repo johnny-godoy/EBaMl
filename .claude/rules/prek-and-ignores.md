@@ -88,3 +88,17 @@ Do not edit `scripts/ignores/sites.py`, `scripts/ignores/check.py` or the `check
 The same holds for `scripts/ignores/repeats.py` and its hook.
 
 Exempt: generated code in `src/baml_sdk/`, `.pyi` files and `baml_src/`.
+
+### Rust and Lean
+
+The same rules apply to the workarounds of the Rust and the Lean code. `scripts/ignores/native.py` (the
+`check-native-ignores` hook) checks the reason of each one and counts the repeats with `scripts/ignores/repeats.py`.
+
+| Workaround | Where the reason goes |
+| --- | --- |
+| A Rust lint (`#[expect(...)]`, `#![expect(...)]`) | `reason = "..."` inside the attribute. Clippy rejects `#[allow]` and an `expect` with no reason. |
+| `#[rustfmt::skip]` | A `// <reason>` comment on the line of the attribute. |
+| A Lean linter (`set_option linter.<name> false in`), a raised limit, `@[nolint]` | A ` -- <reason>` comment on the same line, or a `-- reason:` block directly above it. |
+| A lint at level `allow` in `Cargo.toml`, an `allow-` key of `clippy.toml`, a linter off in `lakefile.toml` | A `# reason:` block directly above the key or its group. |
+
+`rust.md` and `lean.md` say when each form fits.

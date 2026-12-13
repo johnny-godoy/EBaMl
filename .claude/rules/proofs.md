@@ -27,6 +27,8 @@ One Lake project serves all topics. Add a topic. Do not add a project.
   the paper directory.
 - Pin Lean and Mathlib to one release in `proofs/lean-toolchain` and `proofs/lakefile.toml`, and commit
   `proofs/lake-manifest.json`. Change the pin in a change of its own, and rebuild every topic.
+- Write the Lean code by `lean.md`: the linters of Mathlib, the size and line limits, and a reason for each
+  workaround. A warning fails the job `lake build`.
 - Use no `sorry`, `admit` or new `axiom`. `Axioms.lean` runs `#print axioms` on the main theorems. The only expected
   axioms are `propext`, `Classical.choice` and `Quot.sound`.
 - State "the first k with" through hypotheses. Do not use `Nat.find`. The statements then stay close to the code.
