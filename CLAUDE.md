@@ -29,6 +29,8 @@ uv run --only-group dist python -m scripts.release.smoke_install dist/ebaml-X.Y.
 uv run python -m scripts.release.api_breaks --base origin/main   # a break of ebaml.__all__ needs a **BREAKING:** fragment
 uv run python scripts/mutation/run.py [--base origin/main | --module src/ebaml/<package>/x.py]  # cosmic-ray; mutates only the changed lines or the named modules; CI requires zero survivors
 (cd proofs && lake build)          # check the Lean proofs; needs elan, CI runs it when proofs/ changes, see .claude/rules/proofs.md
+uv run --only-group nagini python -m scripts.verification.nagini   # prove the "# @" contracts of src/ebaml with Nagini; needs Java
+uv run python -m scripts.verification.verus   # prove rust/guards with Verus; needs the pinned cargo-verus on PATH
 CHARON=… AENEAS=… proofs/translate.sh   # after a change of rust/kernels: write proofs/EBaMlProofs/Kernels/Rust.lean; CI checks it
 uv run python scripts/llm/openrouter.py   # optional live test; sends real requests
 uv run python benchmark/run.py accuracy --task monotonicity --limit 10 --output results.json   # sends real requests
@@ -65,6 +67,9 @@ The boundary between the two languages is the generated `baml_sdk` package.
   runs them: the sync driver (a thread pool for `describe_ebm`) and the async driver (a task group). The public
   functions of `llm/descriptors.py` and their `_async` twins in `llm/async_descriptors.py` share each pipeline, so a
   fix in one form reaches the other. `llm/ebm_description.py` holds `EBMDescription` and the partial results.
+- `rust/guards` holds the input checks and the index arithmetic of `rust/binding`, with Verus contracts that say each
+  check meets the hypotheses of the Lean theorems. Nagini proves the `# @` contract comments of Python modules such as
+  `edit/head_positions.py`. See `.claude/rules/verification.md`.
 - `rust/kernels` holds the kernels: Rust functions whose Lean translation (Charon, Aeneas) a theorem of
   `proofs/EBaMlProofs/Kernels/` proves equal to the Lean kernel of `proofs/kernels`. `docs/float-kernels.md` has
   the steps for a new kernel.
