@@ -1,0 +1,7 @@
+# The one Rust toolchain of the repository: clippy and rustfmt of a pinned release give the same findings on every
+# machine. It is the toolchain of the Verus release, RUST_TOOLCHAIN of scripts/verification/verus.py, which the
+# check-verus-pins hook compares with this file.
+[toolchain]
+channel = "1.100.1"
+components = ["clippy", "rustfmt"]
+profile = "minimal"

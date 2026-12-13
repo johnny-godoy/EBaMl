@@ -31,8 +31,8 @@ one proves.
 - Call a lemma of `vstd` by its full path inside a `proof` block. A normal build erases proof code, so a `use` of a
   lemma fails there.
 - Mark a trigger with `#[trigger]` when Verus warns that it chose one with low confidence.
-- Keep the Verus release, `vstd` in `rust/guards/Cargo.toml` and `Cargo.lock` equal. Change the three in one commit,
-  with `VERUS_RELEASE`, `VSTD_VERSION` and `RUST_TOOLCHAIN` of `scripts/verification/verus.py`. The `vstd` version
+- Keep the Verus release, `vstd` in `rust/guards/Cargo.toml`, `Cargo.lock` and `rust-toolchain.toml` equal. Change the
+  four in one commit, with `VERUS_RELEASE`, `VSTD_VERSION` and `RUST_TOOLCHAIN` of `scripts/verification/verus.py`. The `vstd` version
   of a release is in `source/cargo-verus/toolchain-manifests/` of the Verus repository.
 
 ## Check

@@ -58,5 +58,16 @@ cargo test --workspace --locked
 RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --locked
 ```
 
-`prek run --all-files` runs the first two. Clippy follows the stable toolchain of the runner, so a new stable release
-can add a lint. Fix the code when it does.
+`prek run --all-files` runs the first two.
+
+## The toolchain
+
+`rust-toolchain.toml` pins one Rust release, with its clippy and rustfmt. Each new stable release adds lints and
+changes others, so an unpinned clippy finds new errors in code that did not change, and a fix for one release can fail
+on the next. With the pin, every machine and every CI job gets the same findings. rustup reads the file and installs the
+release at the first `cargo` command.
+
+- The pin is the toolchain of the Verus release, `RUST_TOOLCHAIN` of `scripts/verification/verus.py`, so Verus reads the
+  code that the build reads. The `check-verus-pins` hook fails if the two differ.
+- Move the pin with the Verus release (`verification.md`). Then fix each new finding of clippy in the same pull request.
+- The sdist does not contain the file, so an install from the sdist builds with the toolchain of the user.

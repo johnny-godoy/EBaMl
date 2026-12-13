@@ -105,7 +105,7 @@ proof fn lemma_starts_reach(starts: Seq<usize>, count: int, feature: int)
 ///
 /// The first broken bound: the count of the bins of the instance, then the end of the last feature, then the features
 /// in order.
-pub fn check_feature_bounds(
+pub const fn check_feature_bounds(
     score_count: usize,
     deviation_count: usize,
     allowed_count: usize,
@@ -181,7 +181,7 @@ pub open spec fn choices_fit(choices: Seq<usize>, row_count: nat, margin_count: 
 /// Find the first choice that is not a row of the gains. `None` exactly when every choice is below `row_count`, and
 /// then the choices meet `Fits` for every count of margins.
 #[must_use]
-pub fn first_choice_outside(choices: &[usize], row_count: usize) -> (result: Option<usize>)
+pub const fn first_choice_outside(choices: &[usize], row_count: usize) -> (result: Option<usize>)
     ensures
         result is None <==> forall|position: int| 0 <= position < choices.len() ==> choices[position] < row_count,
         result is None ==> forall|margin_count: nat| choices_fit(choices@, row_count as nat, margin_count),
@@ -227,7 +227,7 @@ pub open spec fn bounds_fit(bounds: Seq<usize>, row_count: nat, margin_count: na
 /// Check the bounds of the groups of kernel K9: true exactly when they do not decrease and the last one is at most
 /// `row_count`. Then they meet `Sorted` and `BoundsFit` for every count of margins.
 #[must_use]
-pub fn group_bounds_valid(bounds: &[usize], row_count: usize) -> (result: bool)
+pub const fn group_bounds_valid(bounds: &[usize], row_count: usize) -> (result: bool)
     ensures
         result <==> (bounds_sorted(bounds@) && (bounds.len() > 0 ==> bounds@.last() <= row_count)),
         result ==> forall|margin_count: nat| bounds_fit(bounds@, row_count as nat, margin_count),

@@ -12,6 +12,7 @@ MANIFEST = f'[package]\nname = "ebaml-guards"\n\n[dependencies]\nvstd = "={verus
 LOCKFILE = (
     f'[[package]]\nname = "attrs"\nversion = "1"\n\n[[package]]\nname = "vstd"\nversion = "{verus.VSTD_VERSION}"\n'
 )
+TOOLCHAIN_FILE = f'[toolchain]\nchannel = "{verus.RUST_TOOLCHAIN}"\ncomponents = ["clippy"]\n'
 
 
 def test_the_exact_requirement_of_vstd_is_read() -> None:
@@ -36,12 +37,29 @@ def test_the_locked_versions_of_vstd_are_read_in_order() -> None:
     assert verus.locked_vstd_versions(lockfile) == [verus.VSTD_VERSION, "2"]
 
 
+@pytest.mark.parametrize("toolchain_file", ["[toolchain]\nchannel = 1\n", '[toolchain]\nprofile = "minimal"\n', ""])
+def test_a_toolchain_file_with_no_channel_has_no_toolchain(toolchain_file: str) -> None:
+    assert verus.pinned_toolchain(toolchain_file) is None
+
+
 def test_equal_pins_give_no_problem() -> None:
-    assert verus.pin_problems(manifest=MANIFEST, lockfile=LOCKFILE) == []
+    assert verus.pin_problems(manifest=MANIFEST, lockfile=LOCKFILE, toolchain_file=TOOLCHAIN_FILE) == []
+
+
+def test_a_toolchain_file_with_another_rust_than_the_release_is_a_problem() -> None:
+    toolchain_file = TOOLCHAIN_FILE.replace(verus.RUST_TOOLCHAIN, "stable")
+    [problem] = verus.pin_problems(manifest=MANIFEST, lockfile=LOCKFILE, toolchain_file=toolchain_file)
+    assert problem == (
+        f"rust-toolchain.toml pins Rust stable, and Verus {verus.VERUS_RELEASE} needs Rust {verus.RUST_TOOLCHAIN}"
+    )
 
 
 def test_a_requirement_of_another_vstd_than_the_release_is_a_problem() -> None:
-    [problem] = verus.pin_problems(manifest=MANIFEST.replace(verus.VSTD_VERSION, "9"), lockfile=LOCKFILE)
+    [problem] = verus.pin_problems(
+        manifest=MANIFEST.replace(verus.VSTD_VERSION, "9"),
+        lockfile=LOCKFILE,
+        toolchain_file=TOOLCHAIN_FILE,
+    )
     assert problem == (
         f"rust/guards/Cargo.toml requires vstd 9, and Verus {verus.VERUS_RELEASE} has {verus.VSTD_VERSION}"
     )
@@ -49,7 +67,7 @@ def test_a_requirement_of_another_vstd_than_the_release_is_a_problem() -> None:
 
 def test_a_lockfile_with_a_second_vstd_is_a_problem() -> None:
     lockfile = LOCKFILE + '\n[[package]]\nname = "vstd"\nversion = "2"\n'
-    [problem] = verus.pin_problems(manifest=MANIFEST, lockfile=lockfile)
+    [problem] = verus.pin_problems(manifest=MANIFEST, lockfile=lockfile, toolchain_file=TOOLCHAIN_FILE)
     assert problem.startswith(f"Cargo.lock holds vstd ['{verus.VSTD_VERSION}', '2']")
 
 

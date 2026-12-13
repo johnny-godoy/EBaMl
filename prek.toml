@@ -290,10 +290,10 @@ hooks = [
   },
   {
     id = "check-verus-pins",
-    name = "Verus, rust/guards and Cargo.lock name one vstd",
+    name = "Verus, rust/guards, Cargo.lock and rust-toolchain.toml name one vstd and one Rust",
     language = "system",
     entry = "uv run python -m scripts.verification.verus --pins-only",
-    files = "^(Cargo\\.lock|rust/guards/Cargo\\.toml|scripts/verification/verus\\.py)$",
+    files = "^(Cargo\\.lock|rust/guards/Cargo\\.toml|scripts/verification/verus\\.py|rust-toolchain\\.toml)$",
     pass_filenames = false,
     priority = 50,
   },

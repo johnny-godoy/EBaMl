@@ -477,8 +477,8 @@ fn centre_scores(scores: PyReadonlyArray2<'_, f64>) -> PyResult<Vec<Vec<f64>>> {
 }
 
 /// The Python module `ebaml.core._kernels`, with the class `Features` and one function for each kernel.
-#[pymodule]
-fn _kernels(module: &Bound<'_, PyModule>) -> PyResult<()> {
+#[pymodule(name = "_kernels")]
+fn kernels(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<Features>()?;
     module.add_function(wrap_pyfunction!(group_starts, module)?)?;
     module.add_function(wrap_pyfunction!(robust_scores, module)?)?;
