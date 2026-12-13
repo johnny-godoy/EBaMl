@@ -3,18 +3,32 @@
 import msgspec
 import pytest
 import scipy
+from hypothesis import given
+from hypothesis import strategies as st
 
 from ebaml.core.exceptions import GraphTextError, OptionRangeError
+from ebaml.core.json_codec import to_json
 from ebaml.graphs import graph_text
-from ebaml.graphs.graph_text import confidence_factor, parse_graph_text, parse_str_tuple_to_float_tuple, xy_to_json
+from ebaml.graphs.graph_text import JSONKeys, confidence_factor, parse_graph_text, parse_str_tuple_to_float_tuple
 
 
-def test_xy_to_jsoncontinuous() -> None:
-    assert xy_to_json([(0.0, 1.0), (1.0, 2.0)], [3.0, 4.0]) == '{"(0.0, 1.0)": 3.0, "(1.0, 2.0)": 4.0}'
+def test_json_keys_of_intervals() -> None:
+    assert JSONKeys.of([(0.0, 1.0), (1.0, 2.0)]).object([3.0, 4.0]) == '{"(0.0, 1.0)": 3.0, "(1.0, 2.0)": 4.0}'
 
 
-def test_xy_to_jsoncategorical() -> None:
-    assert xy_to_json(["a", "b"], [1.0, 2.0]) == '{"a": 1.0, "b": 2.0}'
+def test_json_keys_of_categories() -> None:
+    assert JSONKeys.of(["a", "b"]).object([1.0, 2.0]) == '{"a": 1.0, "b": 2.0}'
+
+
+def test_json_keys_join_each_line_of_values_with_the_same_keys() -> None:
+    keys = JSONKeys.of(["a", "b"])
+    assert [keys.object(["1", "2"]), keys.object(["3", "4"])] == ['{"a": 1, "b": 2}', '{"a": 3, "b": 4}']
+
+
+@given(st.text())
+def test_a_json_key_is_the_json_string_of_the_codec(key: str) -> None:
+    # the fast path writes a key with no character to escape by hand; the codec is the reference
+    assert JSONKeys.of([key]).texts == [to_json(key).decode()]
 
 
 def test_parse_str_tuple_to_float_tuple() -> None:
@@ -27,15 +41,15 @@ def test_parse_str_tuple_to_float_tuple_rejects_three_values() -> None:
         parse_str_tuple_to_float_tuple("(1, 2, 3)")
 
 
-def test_xy_to_jsonmixed_and_empty() -> None:
-    assert xy_to_json([(0.0, 1.0), "a"], [1.0, 2.0]) == '{"(0.0, 1.0)": 1.0, "a": 2.0}'
-    assert xy_to_json([], []) == "{}"
+def test_json_keys_of_mixed_values_and_of_none() -> None:
+    assert JSONKeys.of([(0.0, 1.0), "a"]).object([1.0, 2.0]) == '{"(0.0, 1.0)": 1.0, "a": 2.0}'
+    assert JSONKeys.of([]).object([]) == "{}"
 
 
 @pytest.mark.parametrize("x_vals", [["a", "b"], [(0.0, 1.0), (1.0, 2.0)]])
-def test_xy_to_jsonlength_mismatch(x_vals: list[str] | list[tuple[float, float]]) -> None:
+def test_json_keys_reject_a_count_of_values_that_differs(x_vals: list[str] | list[tuple[float, float]]) -> None:
     with pytest.raises(ValueError, match=r"shorter|longer"):
-        xy_to_json(x_vals, [1.0])
+        JSONKeys.of(x_vals).object([1.0])
 
 
 @pytest.mark.parametrize("text", ["(a, 2)", "(1)", "()"])
@@ -44,10 +58,10 @@ def test_parse_str_tuple_to_float_tuple_rejects_a_text_that_is_not_two_numbers(t
         parse_str_tuple_to_float_tuple(text)
 
 
-def test_xy_to_json_escapes_quotes_and_backslashes_in_keys() -> None:
+def test_json_keys_escape_quotes_and_backslashes() -> None:
     # regression: a key with a quote or a backslash made the line invalid JSON
     keys = ['Master "B"', "a\\b"]
-    text = xy_to_json(keys, ["0.1", "0.2"])
+    text = JSONKeys.of(keys).object(["0.1", "0.2"])
     assert list(msgspec.json.decode(text)) == keys
 
 

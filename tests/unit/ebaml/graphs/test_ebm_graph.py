@@ -23,7 +23,7 @@ from ebaml.core.exceptions import (
     OptionRangeError,
     UnsupportedModelError,
 )
-from ebaml.graphs import ebm_graph
+from ebaml.graphs import ebm_graph, graph_text
 from ebaml.graphs.ebm_graph import BudgetCheck, EBMGraph, TokenBudget
 from ebaml.graphs.model_kinds import MulticlassClassifier
 from ebaml.graphs.token_budget import BudgetStatus, TokenEstimator, check_token_budget
@@ -896,6 +896,20 @@ def test_to_text_of_a_multiclass_graph_has_one_series_per_class() -> None:
         'Lower Bounds (95%-Confidence Interval): {"(0.0, 1.0)": 0.4, "(1.0, 2.0)": -1.2}\n'
         'Upper Bounds (95%-Confidence Interval): {"(0.0, 1.0)": 1.6, "(1.0, 2.0)": -0.8}\n'
     )
+
+
+def test_to_text_writes_each_key_once_for_all_the_lines_of_a_graph(monkeypatch: pytest.MonkeyPatch) -> None:
+    # to_text wrote the keys again for each of the three lines of each class
+    written: list[str] = []
+    json_string = graph_text._json_string
+
+    def counted(key: str) -> str:
+        written.append(key)
+        return json_string(key)
+
+    monkeypatch.setattr(graph_text, "_json_string", counted)
+    multiclass_graph().to_text(y_axis_precision=1)
+    assert written == ["(0.0, 1.0)", "(1.0, 2.0)"]
 
 
 def test_to_text_of_a_multiclass_graph_without_bounds_or_preamble() -> None:

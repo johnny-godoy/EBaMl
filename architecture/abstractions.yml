@@ -61,7 +61,7 @@ capabilities:
   - id: graph-text-rendering
     responsibility: Write the values of a graph as JSON text
     owner: ebaml.graphs
-    symbol: ebaml.graphs.graph_text:xy_to_json
+    symbol: ebaml.graphs.graph_text:JSONKeys
     consumers: [ebaml.llm]
     keywords: [graph, text, render, json]
     status: active

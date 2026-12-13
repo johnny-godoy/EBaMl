@@ -3,6 +3,7 @@
 import math
 import re
 from collections.abc import Iterable, Sequence
+from typing import Self
 
 import attrs
 import scipy
@@ -20,32 +21,84 @@ _UPPER_LINE = re.compile(r"^[ \t]*Upper Bounds \((\d+(?:\.\d+)?)%-Confidence Int
 _CLASS_LINE = re.compile(r"^[ \t]*Class: (.*)$", re.MULTILINE)
 
 
-def xy_to_json(x_vals: Sequence[str | tuple[float | str, float | str]], y_vals: Iterable[float | str]) -> str:
-    r"""Convert a sequence of x_vals and y_vals to a json string.
+# A key with none of these characters is its own JSON string between two quotes: JSON escapes only the quote, the
+# backslash and the control characters below U+0020, and msgspec writes every other character as it is.
+_PLAIN_KEY = re.compile(r'[^"\\\x00-\x1f]*')
+
+
+def _json_string(key: str) -> str:
+    """Write one key as a JSON string.
 
     Parameters
     ----------
-    x_vals : Sequence[str | tuple[float | str, float | str]]
-        The x values. The graph text passes interval ends as rounded strings.
-    y_vals : Iterable[float | str]
-        The y values. The graph text passes them as rounded strings.
+    key: str
+        The key.
 
     Returns
     -------
     str
-        A json string representation of the x and y values. The keys are escaped as JSON strings. The y values are
-        written as they are, to keep their exact digits.
+        The key between two quotes, escaped as ``to_json`` escapes it.
+
+    """
+    return f'"{key}"' if _PLAIN_KEY.fullmatch(key) else to_json(key).decode()
+
+
+@attrs.frozen
+class JSONKeys:
+    r"""The keys of the JSON lines of one graph, each written once.
+
+    A graph text has three lines for each class (the means and the two bounds), and every line has the same keys. So
+    the graph text writes the keys once, and joins them with the values of each line.
+
+    Attributes
+    ----------
+    texts: Sequence[str]
+        Each key, written as a JSON string.
 
     Examples
     --------
-    >>> xy_to_json([("0.0", "1.5"), "red"], ["0.25", "-1.0"])
+    >>> keys = JSONKeys.of([("0.0", "1.5"), "red"])
+    >>> keys.object(["0.25", "-1.0"])
     '{"(0.0, 1.5)": 0.25, "red": -1.0}'
-    >>> print(xy_to_json(['Master "B"'], ["0.5"]))
+    >>> print(JSONKeys.of(['Master "B"']).object(["0.5"]))
     {"Master \"B\"": 0.5}
 
     """
-    keys = [f"({x[0]}, {x[1]})" if isinstance(x, tuple) else x for x in x_vals]
-    return "{" + ", ".join(f"{to_json(key).decode()}: {y}" for key, y in zip(keys, y_vals, strict=True)) + "}"
+
+    texts: Sequence[str]
+
+    @classmethod
+    def of(cls, x_vals: Sequence[str | tuple[float | str, float | str]]) -> Self:
+        """Write the x values of a graph as JSON keys.
+
+        Parameters
+        ----------
+        x_vals : Sequence[str | tuple[float | str, float | str]]
+            The x values. The graph text passes interval ends as rounded strings.
+
+        Returns
+        -------
+        JSONKeys
+            The keys. An interval becomes ``"(low, high)"``, and each key is escaped as a JSON string.
+
+        """
+        return cls([_json_string(f"({x[0]}, {x[1]})" if isinstance(x, tuple) else x) for x in x_vals])
+
+    def object(self, y_vals: Iterable[float | str]) -> str:
+        """Join the keys with one value for each key into a JSON object.
+
+        Parameters
+        ----------
+        y_vals : Iterable[float | str]
+            The y values. The graph text passes them as rounded strings.
+
+        Returns
+        -------
+        str
+            The JSON object. The y values are written as they are, to keep their exact digits.
+
+        """
+        return "{" + ", ".join(f"{key}: {y}" for key, y in zip(self.texts, y_vals, strict=True)) + "}"
 
 
 # The factor of each confidence level that a call asked for. scipy takes about 0.1 ms for one factor, and to_text asks

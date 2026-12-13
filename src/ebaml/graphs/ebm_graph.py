@@ -29,7 +29,7 @@ from ebaml.core.exceptions import (
     UnsupportedModelError,
 )
 from ebaml.graphs.bin_groups import group_starts
-from ebaml.graphs.graph_text import confidence_factor, parse_graph_text, xy_to_json
+from ebaml.graphs.graph_text import JSONKeys, confidence_factor, parse_graph_text
 from ebaml.graphs.model_kinds import model_kind
 from ebaml.graphs.terms import main_term
 
@@ -615,12 +615,14 @@ class EBMGraph:
             case _:
                 pass
 
+        # every line of the text has the same keys, so write them once
+        keys = JSONKeys.of(x_vals)
         prompt = f"Feature Name: {self.feature_name}\n"
         prompt += f"Feature Type: {feature_format}\n"
         for series in self.series():
             if series.label is not None:
                 prompt += f"Class: {series.label}\n"
-            prompt += f"Means: {xy_to_json(x_vals, np.round(series.scores, y_axis_precision).astype(str))}\n"
+            prompt += f"Means: {keys.object(np.round(series.scores, y_axis_precision).astype(str))}\n"
             if confidence_bounds:
                 # confidence bounds via normal approximation
                 factor = confidence_factor(confidence_level)
@@ -628,7 +630,7 @@ class EBMGraph:
                     bounds = series.scores + sign * factor * series.stds
                     prompt += (
                         f"{label} Bounds ({confidence_level * 100:.10g}%-Confidence Interval):"
-                        f" {xy_to_json(x_vals, np.round(bounds, y_axis_precision).astype(str))}\n"
+                        f" {keys.object(np.round(bounds, y_axis_precision).astype(str))}\n"
                     )
         return prompt
 
