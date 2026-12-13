@@ -253,6 +253,15 @@ hooks = [
     priority = 50,
   },
   {
+    id = "check-verus-pins",
+    name = "Verus, rust/guards and Cargo.lock name one vstd",
+    language = "system",
+    entry = "uv run python -m scripts.verification.verus --pins-only",
+    files = "^(Cargo\\.lock|rust/guards/Cargo\\.toml|scripts/verification/verus\\.py)$",
+    pass_filenames = false,
+    priority = 50,
+  },
+  {
     id = "check-ruleset",
     name = "required checks of the ruleset report on every pull request",
     language = "system",
