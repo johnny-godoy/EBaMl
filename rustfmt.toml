@@ -1,0 +1,4 @@
+# The format of the Rust code. The width is the line length of ruff (pyproject.toml), so both languages wrap at one
+# column. "Max" puts a call, a struct literal or an array on one line when it fits in the width.
+max_width = 120
+use_small_heuristics = "Max"

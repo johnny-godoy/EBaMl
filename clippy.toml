@@ -1,0 +1,22 @@
+# The settings of the clippy lints that Cargo.toml turns on. .claude/rules/rust.md has the rules.
+
+# A function has at most 100 lines, as in Python (.claude/rules/size.md). clippy counts the lines of code only, and
+# the Python check skips the docstring, so both limits leave the documentation out.
+too-many-lines-threshold = 100
+
+# .claude/rules/naming.md: no single letter, and no name that a new reader must guess.
+min-ident-chars-threshold = 1
+# reason: `z` is the number of standard deviations in the Python callers (`kernels.robust_scores(..., z)`), in the Lean
+# kernels and in the proof papers. One value keeps one name across the boundary (.claude/rules/renames.md), so its
+# rename is a change of every layer at once, and not a change of the Rust code alone.
+allowed-idents-below-min-chars = ["z"]
+disallowed-names = ["alpha", "beta", "gamma", "idx", "rng", "tmp", "val", "foo", "bar", "baz", "quux"]
+
+# reason: a Rust test fails by a panic, so a test may unwrap, index and panic where the code of a crate may not.
+allow-expect-in-tests = true
+allow-indexing-slicing-in-tests = true
+allow-panic-in-tests = true
+allow-unwrap-in-tests = true
+
+# Names of projects that the documentation writes in their own case, with no backticks. ".." keeps the list of clippy.
+doc-valid-idents = ["NumPy", "PyO3", ".."]
