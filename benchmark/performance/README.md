@@ -134,14 +134,23 @@ of the profiles.
 | Read the sampled scores of each margin once | `local/completions.py` | `local.facts.features-100-bins-1024` | 106.4 ms | 100.3 ms |
 | Predict each set of rows once for each model | `edit/data_effect.py` | `edit.monotonize.features-100-bins-1024` | 474.6 ms | 224.7 ms |
 | Import skops at the first save | `edit/edit_session.py` | `python -c "import ebaml"` | 1984 ms | 1739 ms |
-
 | Check the length before the boolean format | `graphs/ebm_graph.py` | `graphs.render.features-100-bins-1024` | 633.0 ms | 445.9 ms |
 | Score each set of rows once for each model | `edit/data_effect.py` | `edit.monotonize.features-100-bins-1024` | 272.3 ms | 153.2 ms |
 | Import OR-Tools at the first MIP search | `local/covering_solvers.py` | `python -c "import ebaml"` | 2019 ms | 1893 ms |
+| Write the JSON keys of a graph once, and skip a level that repeats the bins | `graphs/graph_text.py`, `graphs/ebm_graph.py` | `graphs.render.multiclass` | 313.5 ms | 89.6 ms |
+| Draw the bins of the completions once for each model | `local/completions.py` | `local.facts.features-100-bins-1024` | 107.5 ms | 41.5 ms |
+| Bin the rows once for the models of an edit with equal bins | `edit/row_bins.py` | `edit.monotonize.features-500-bins-1024` | 813.7 ms | 487.0 ms |
 
-The first three rows chain: each "before" is the result of the row above it. The last three rows come from a second
-round, measured against the release 0.16.0; the graph workloads of that round call the public `EBMGraph`. Together they make the graph text 40 to
-58 % faster on every model (`graphs.render.*`), and `describe_ebm` with the fake LLM 26 to 58 % faster.
+The first three rows chain: each "before" is the result of the row above it. Rows 7 to 9 come from a second round,
+measured against the release 0.16.0; the graph workloads of that round call the public `EBMGraph`. Rows 10 to 12
+come from a third round, measured against the release 0.18.1, with the smallest time of two runs. In that round the
+workloads that no fix changes (`import.*`, most `mcp.*`) were also 11 to 34 % faster, so read a smaller change of the
+third round as noise.
+
+The Rust kernels do not change the time of any workload, because the time is in the code around
+them. The third round removes that code: about 70 % of the graph text went to the JSON keys, 72 % of the simplification
+levels of a multiclass graph repeated the level before them, the draws took about two thirds of the local facts, and
+the binning took about two thirds of the time of an edit.
 
 ### The event loop of the async forms
 
