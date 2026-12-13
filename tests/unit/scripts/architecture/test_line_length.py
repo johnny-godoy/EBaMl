@@ -37,11 +37,20 @@ def test_the_length_counts_characters_not_bytes(tmp_path: Path) -> None:
         "proofs/vendor/aeneas/Aeneas/Std.lean",
         "proofs/.lake/packages/mathlib/Mathlib.lean",
         "proofs/EBaMlProofs/Kernels/Rust.lean",
+        "rust/binding/target/debug/build/out.rs",
     ],
 )
 def test_vendored_downloaded_and_generated_files_are_skipped(tmp_path: Path, relative: str) -> None:
     _write(tmp_path, relative, "x" * (LINE_LENGTH + 1) + "\n")
     assert long_lines(tmp_path) == []
+
+
+@pytest.mark.parametrize("relative", ["rust/kernels/tests/kernels.rs", "rust/binding/build.rs"])
+def test_a_rust_file_outside_src_is_checked(tmp_path: Path, relative: str) -> None:
+    _write(tmp_path, relative, "x" * (LINE_LENGTH + 1) + "\n")
+    assert long_lines(tmp_path) == [
+        f"{relative}:1: {LINE_LENGTH + 1} characters, and the limit is {LINE_LENGTH}. Wrap it.",
+    ]
 
 
 def test_main_reports_each_long_line_and_fails(

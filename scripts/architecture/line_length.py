@@ -14,7 +14,9 @@ from pathlib import Path
 from scripts.architecture.size import GENERATED, LEAN_SKIPPED_PARTS, ROOT
 
 LINE_LENGTH = 120
-PATTERNS = ("rust/*/src/**/*.rs", "proofs/**/*.lean")
+# every Rust file of the crates (sources, tests, build scripts), and the build output of cargo, which a tool writes
+PATTERNS = ("rust/**/*.rs", "proofs/**/*.lean")
+BUILD_OUTPUT = "target"
 
 
 def long_lines(root: Path = ROOT) -> list[str]:
@@ -35,7 +37,8 @@ def long_lines(root: Path = ROOT) -> list[str]:
     for pattern in PATTERNS:
         for path in sorted(root.glob(pattern)):
             relative = path.relative_to(root)
-            if LEAN_SKIPPED_PARTS.intersection(relative.parts) or relative.as_posix() in GENERATED:
+            skipped = BUILD_OUTPUT in relative.parts or LEAN_SKIPPED_PARTS.intersection(relative.parts)
+            if skipped or relative.as_posix() in GENERATED:
                 continue
             lines = path.read_text(encoding="utf-8").splitlines()
             problems += [
