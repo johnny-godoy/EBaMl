@@ -44,6 +44,7 @@ nav = [
   ] },
   { Proofs = [
     { "Float kernels" = "float-kernels.md" },
+    { "Implementation verification" = "implementation-verification.md" },
     { "Graph simplification" = "graph-simplification-proof.md" },
     { "Local explanations" = "local-explanations-proof.md" },
     { "Multiclass scores" = "multiclass-scores-proof.md" },

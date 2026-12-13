@@ -103,6 +103,9 @@ Each paper that covers a kernel has a section on its floating-point refinement. 
 the error bound, and a table from each symbol to its Lean name, its Rust function and its Python wrapper. The pages of
 the proofs link the papers and their Lean files, and each page says how to repeat the check.
 
+The binding checks the hypotheses of each refinement theorem before it calls a kernel. Verus proves that these checks
+are exact, as [Implementation verification](implementation-verification.md) says.
+
 ## Add a kernel
 
 Use K1 as the template. Each kernel has these parts:
@@ -116,6 +119,7 @@ Use K1 as the template. Each kernel has these parts:
 | Refinement theorem `<kernel>_spec` and its loop lemmas | `proofs/EBaMlProofs/Kernels/<Kernel>.lean` |
 | Axiom check | `proofs/EBaMlProofs/Kernels/Axioms.lean` |
 | PyO3 function | `rust/binding/src/lib.rs` |
+| Check of the hypotheses of the refinement theorem, with Verus contracts | `rust/guards/src/lib.rs` |
 | Type stub of the compiled module | `src/ebaml/core/_kernels.pyi` |
 | Python wrapper, the one way to call the kernel | `src/ebaml/core/kernels.py` or `src/ebaml/core/model_kernels.py` |
 | Contract test of the crossing (`CALLED`) | `tests/contract/test_kernel_translation.py` |
