@@ -107,5 +107,6 @@ def test_the_command_runs_verus_on_the_guards_and_passes_on_its_result(
     monkeypatch.setattr(verus.shutil, "which", which)
     monkeypatch.setattr(verus, "run_fixed", run)
     assert verus.main([]) == expected
-    assert calls == [["/bin/cargo", "verus", "verify", "-p", "ebaml-guards"]]
+    target = str(verus.ROOT / "target" / "verus")
+    assert calls == [["/bin/cargo", "verus", "verify", "-p", "ebaml-guards", "--target-dir", target]]
     assert capsys.readouterr().out == "verification results:: 15 verified\n"

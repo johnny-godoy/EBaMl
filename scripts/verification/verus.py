@@ -143,7 +143,10 @@ def verus(*, pins_only: bool = False, print_pins: bool = False) -> int:
     if cargo is None or shutil.which("cargo-verus") is None:
         sys.stderr.write(f"put cargo and the cargo-verus of Verus {VERUS_RELEASE} on the path\n")
         return 1
-    result = run_fixed([cargo, "verus", "verify", "-p", GUARDS_PACKAGE], cwd=ROOT)
+    # A target directory of its own: a plain build of the same crate in target/ marks it fresh, and cargo then skips
+    # the proof.
+    command = [cargo, "verus", "verify", "-p", GUARDS_PACKAGE, "--target-dir", str(ROOT / "target" / "verus")]
+    result = run_fixed(command, cwd=ROOT)
     sys.stdout.write(result.stdout)
     sys.stderr.write(result.stderr)
     return 1 if result.returncode else 0
