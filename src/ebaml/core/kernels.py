@@ -52,15 +52,15 @@ def robust_scores(
     scores: npt.NDArray[np.float64],
     deviations: npt.NDArray[np.float64],
     sign: int,
-    z: float,
+    deviation_weight: float,
     *,
     towards_outcome: bool,
 ) -> npt.NDArray[np.float64]:
-    """Run kernel K2: the score of each bin in the direction of the outcome, moved by ``z`` standard deviations.
+    """Run kernel K2: the score of each bin in the direction of the outcome, moved by ``deviation_weight`` deviations.
 
-    The score of a bin is ``sign * score - z * deviation`` with ``towards_outcome``, and ``sign * score + z *
-    deviation`` without it. The refinement theorem ``robust_scores_spec`` covers every pair of arrays of one length,
-    and ``robustScore_float_error`` bounds the error of each score by two roundings.
+    The score of a bin is ``sign * score - deviation_weight * deviation`` with ``towards_outcome``, and ``sign * score +
+    deviation_weight * deviation`` without it. The refinement theorem ``robust_scores_spec`` covers every pair of arrays
+    of one length, and ``robustScore_float_error`` bounds the error of each score by two roundings.
 
     Parameters
     ----------
@@ -70,7 +70,7 @@ def robust_scores(
         The standard deviation of the score of each bin.
     sign: int
         ``1`` if the outcome is the positive class, ``-1`` otherwise.
-    z: float
+    deviation_weight: float
         The number of standard deviations.
     towards_outcome: bool
         Lower the scores (what is guaranteed) instead of raising them.
@@ -85,7 +85,7 @@ def robust_scores(
         np.asarray(scores, dtype=np.float64),
         np.asarray(deviations, dtype=np.float64),
         float(sign),
-        z,
+        deviation_weight,
         towards_outcome,
     )
 
@@ -115,7 +115,7 @@ class ThresholdProblem:
 
     features: Sequence[ThresholdFeature]
     sign: int
-    z: float
+    deviation_weight: float
     offset: float
     towards_outcome: bool
     first: int
@@ -139,20 +139,20 @@ class ThresholdAnswer:
     certified: bool
 
 
-def _check_features(features: Sequence[ThresholdFeature], z: float, offset: float) -> None:
+def _check_features(features: Sequence[ThresholdFeature], deviation_weight: float, offset: float) -> None:
     """Check the inputs that the theorems of kernels K3, K4 and K6 assume.
 
     Raises
     ------
     OptionRangeError
-        If ``z`` is negative or not finite.
+        If ``deviation_weight`` is negative or not finite.
     UnsupportedModelError
         If the arrays of a feature have two lengths or do not hold the bin of the instance, a score, a deviation or the
         offset is not finite or too large, a deviation is negative, or the bin of the instance is not allowed.
 
     """
-    if not (math.isfinite(z) and z >= 0):
-        msg = f"The number of standard deviations must be finite and not negative, but it is {z}."
+    if not (math.isfinite(deviation_weight) and deviation_weight >= 0):
+        msg = f"The number of standard deviations must be finite and not negative, but it is {deviation_weight}."
         raise OptionRangeError(msg)
     if not (math.isfinite(offset) and abs(offset) <= _LARGEST_INPUT):
         msg = f"The offset of the decision must be finite and at most 2^900 in size, but it is {offset}."
@@ -163,7 +163,7 @@ def _check_features(features: Sequence[ThresholdFeature], z: float, offset: floa
                 f"Feature {position} must have one deviation and one flag for each score, and the bin of its instance."
             )
             raise UnsupportedModelError(msg)
-        numbers = np.concatenate((feature.scores, z * feature.deviations))
+        numbers = np.concatenate((feature.scores, deviation_weight * feature.deviations))
         if not (np.all(np.isfinite(numbers)) and np.all(np.abs(numbers) <= _LARGEST_INPUT)):
             msg = f"The scores and deviations of feature {position} must be finite and at most 2^900 in size."
             raise UnsupportedModelError(msg)
@@ -206,7 +206,7 @@ def threshold_search(problem: ThresholdProblem) -> ThresholdAnswer:
     Parameters
     ----------
     problem: ThresholdProblem
-        The features, the sign, ``z``, the offset, the kernel and the first length to test.
+        The features, the sign, ``deviation_weight``, the offset, the kernel and the first length to test.
 
     Returns
     -------
@@ -214,12 +214,12 @@ def threshold_search(problem: ThresholdProblem) -> ThresholdAnswer:
         The order, the lowest bins, the length of the prefix, the total and the flag of the certificate.
 
     """
-    _check_features(problem.features, problem.z, problem.offset)
+    _check_features(problem.features, problem.deviation_weight, problem.offset)
     unit_count = 9 * len(problem.features) + 3
     order, bins, found, count, total, certified = _kernels.threshold_search(
         _flat_features(problem.features),
         float(problem.sign),
-        problem.z,
+        problem.deviation_weight,
         problem.offset,
         problem.towards_outcome,
         problem.first,
@@ -231,11 +231,11 @@ def threshold_search(problem: ThresholdProblem) -> ThresholdAnswer:
 
 @attrs.frozen(kw_only=True)
 class GainProblem:
-    """The inputs of kernel K6: the features of one margin, its sign, ``z`` and its offset."""
+    """The inputs of kernel K6: the features of one margin, its sign, ``deviation_weight`` and its offset."""
 
     features: Sequence[ThresholdFeature]
     sign: int
-    z: float
+    deviation_weight: float
     offset: float
 
 
@@ -264,7 +264,7 @@ def gain_table(problem: GainProblem) -> MarginGains:
     Parameters
     ----------
     problem: GainProblem
-        The features, the sign, ``z`` and the offset of the margin.
+        The features, the sign, ``deviation_weight`` and the offset of the margin.
 
     Returns
     -------
@@ -274,15 +274,15 @@ def gain_table(problem: GainProblem) -> MarginGains:
     Examples
     --------
     >>> feature = ThresholdFeature(np.array([1.0, 3.0]), np.zeros(2), np.array([True, True]), 1)
-    >>> gain_table(GainProblem(features=[feature], sign=1, z=0.0, offset=-0.5))
+    >>> gain_table(GainProblem(features=[feature], sign=1, deviation_weight=0.0, offset=-0.5))
     MarginGains(worst=0.5, gains=[2.0], largest=3.0)
 
     """
-    _check_features(problem.features, problem.z, problem.offset)
+    _check_features(problem.features, problem.deviation_weight, problem.offset)
     worst, gains, largest = _kernels.gain_table(
         _flat_features(problem.features),
         float(problem.sign),
-        problem.z,
+        problem.deviation_weight,
         problem.offset,
     )
     return MarginGains(worst, gains, largest)
@@ -290,7 +290,7 @@ def gain_table(problem: GainProblem) -> MarginGains:
 
 @attrs.frozen(kw_only=True)
 class AlternativeProblem:
-    """The inputs of kernel K6 of a counterfactual: the features of one margin, its sign, ``z``, offset and kind.
+    """The inputs of kernel K6 of a counterfactual: one margin's features, sign, ``deviation_weight``, offset and kind.
 
     With ``towards_outcome``, the counterfactual must reach a target class, and the margin must become positive. Without
     it, the counterfactual flips the decision, and the margin must become negative.
@@ -298,7 +298,7 @@ class AlternativeProblem:
 
     features: Sequence[ThresholdFeature]
     sign: int
-    z: float
+    deviation_weight: float
     offset: float
     towards_outcome: bool
 
@@ -330,7 +330,7 @@ def alternative_gains(problem: AlternativeProblem) -> MarginAlternatives:
     Parameters
     ----------
     problem: AlternativeProblem
-        The features, the sign, ``z``, the offset and the kind of the counterfactual.
+        The features, the sign, ``deviation_weight``, the offset and the kind of the counterfactual.
 
     Returns
     -------
@@ -340,7 +340,9 @@ def alternative_gains(problem: AlternativeProblem) -> MarginAlternatives:
     Examples
     --------
     >>> feature = ThresholdFeature(np.array([1.0, 3.0, 2.0]), np.zeros(3), np.array([True, True, True]), 0)
-    >>> alternative_gains(AlternativeProblem(features=[feature], sign=1, z=0.0, offset=-2.0, towards_outcome=True))
+    >>> alternative_gains(
+    ...     AlternativeProblem(features=[feature], sign=1, deviation_weight=0.0, offset=-2.0, towards_outcome=True)
+    ... )
     MarginAlternatives(worst=-1.0, gains=[2.0, 1.0], largest=3.0)
 
     """
@@ -350,11 +352,11 @@ def alternative_gains(problem: AlternativeProblem) -> MarginAlternatives:
     ]
     for feature in features:
         feature.allowed[feature.instance_bin] = True
-    _check_features(features, problem.z, problem.offset)
+    _check_features(features, problem.deviation_weight, problem.offset)
     worst, gains, largest = _kernels.alternative_gains(
         _flat_features(features),
         float(problem.sign),
-        problem.z,
+        problem.deviation_weight,
         problem.offset,
         problem.towards_outcome,
     )

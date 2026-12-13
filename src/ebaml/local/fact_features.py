@@ -343,11 +343,11 @@ def _check_finite(graph: EBMGraph) -> None:
 def robust_scores(
     feature: Feature,
     sign: int,
-    z: float,
-    *,  # pragma: no mutate -- a positional-only z still lets the callers pass towards_outcome by keyword
+    deviation_weight: float,
+    *,  # pragma: no mutate -- a positional-only deviation_weight still lets the callers pass towards_outcome by keyword
     towards_outcome: bool,
 ) -> np.ndarray:
-    """Scores of every bin in the direction of the outcome (``sign``), moved by ``z`` standard deviations.
+    """Scores of every bin in the direction of the outcome (``sign``), moved by ``deviation_weight`` deviations.
 
     With ``towards_outcome`` the scores are lowered, so they are what is guaranteed in favour of the outcome; without
     it they are raised, so they are the most the outcome can still be argued against. Bins without enough support are
@@ -363,7 +363,7 @@ def robust_scores(
         The feature.
     sign : int
         ``1`` if the outcome is the positive class, ``-1`` otherwise.
-    z : float
+    deviation_weight : float
         Standard deviations to move the scores by.
     towards_outcome : bool
         Lower the scores (what is guaranteed) instead of raising them.
@@ -374,5 +374,11 @@ def robust_scores(
         The score of each bin.
 
     """
-    robust = kernels.robust_scores(feature.scores, feature.stds, sign, z, towards_outcome=towards_outcome)
+    robust = kernels.robust_scores(
+        feature.scores,
+        feature.stds,
+        sign,
+        deviation_weight,
+        towards_outcome=towards_outcome,
+    )
     return np.where(feature.plausible if towards_outcome else feature.reachable, robust, np.inf)

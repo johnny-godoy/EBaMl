@@ -29,7 +29,7 @@ the code never panics, never overflows, and meets the theorems of the papers.
 | Kernel | What it computes | Python wrapper | Paper |
 | --- | --- | --- | --- |
 | K1 | The groups of neighbouring bins that the graph simplification merges. | `group_starts` | [Graph simplification](graph-simplification-proof.md) |
-| K2 | The score of each bin moved by `z` standard deviations. | `robust_scores` | [Local explanations](local-explanations-proof.md) |
+| K2 | The score of each bin moved by `deviation_weight` standard deviations. | `robust_scores` | [Local explanations](local-explanations-proof.md) |
 | K3, K4 | The smallest change that flips a decision, and the smallest sufficient reason, for one margin. | `threshold_search` | [Local explanations](local-explanations-proof.md) |
 | K5 | The margin with the fewest changes, for a decision with several margins. | `smallest_margin` | [Local explanations](local-explanations-proof.md) |
 | K6 | The gain of each bin, and the scores and deviations of a margin. | `gain_table`, `alternative_gains`, `margin_view` | [Local explanations](local-explanations-proof.md) |

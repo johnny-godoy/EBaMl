@@ -132,7 +132,7 @@ structure FloatInputs where
   scores : List Float
   deviations : List Float
   sign : Float
-  z : Float
+  deviationWeight : Float
   offset : Float
   slack : Float
   floor : Float
@@ -140,7 +140,8 @@ structure FloatInputs where
 /-- The numbers of the inputs at `Float` agree with the inputs at `Rounded`, and the bins of each feature are bins of
 the lists. -/
 structure ValuesMatch (floats : FloatInputs) (input : Inputs) : Prop where
-  inputs_agree : InputsAgree floats.sign floats.z floats.scores floats.deviations input.sign input.z input.scores
+  inputs_agree : InputsAgree floats.sign floats.deviationWeight floats.scores floats.deviations input.sign
+      input.deviationWeight input.scores
     input.deviations
   offset_agrees : Agrees floats.offset input.offset
   ranges : ∀ feature < input.featureCount,
@@ -161,7 +162,8 @@ variable (floats : FloatInputs) (input : Inputs) (slack floor : Rounded)
 
 /-- The values of the features at `Float`. -/
 abbrev floatFeatures : Values Float :=
-  featureValues floatZero floats.sign floats.z input.towardsOutcome floats.scores floats.deviations input.allowed
+  featureValues floatZero floats.sign floats.deviationWeight input.towardsOutcome floats.scores floats.deviations
+      input.allowed
     input.starts input.instanceBins input.featureCount
 
 variable {floats input slack floor}
@@ -351,7 +353,8 @@ theorem agrees_total (hvalid : input.Valid) (hmatch : Matches floats input slack
 its total agrees with the total of the run at `Rounded`. -/
 theorem agrees_thresholdSearch (hvalid : input.Valid) (hmatch : Matches floats input slack floor) (first : Nat) :
     let answer := thresholdSearch floatZero floats.scores floats.deviations input.allowed input.starts
-      input.instanceBins input.featureCount floats.sign floats.z floats.offset input.towardsOutcome first floats.slack
+      input.instanceBins input.featureCount floats.sign floats.deviationWeight floats.offset input.towardsOutcome first
+          floats.slack
       floats.floor
     answer.order = input.order ∧ answer.bins = input.features.bins ∧
       answer.passing = firstPassing input.sums.sums input.threshold first ∧

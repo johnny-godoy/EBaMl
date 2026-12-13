@@ -321,13 +321,16 @@ theorem firstPassing_lt (sums : List Float) (threshold : Float) (first : Nat) :
 `threshold_search` does not fail (no overflow, no index out of bounds, no failed push), and it returns the answer of
 `thresholdSearch` at `Float`: the order, the bins, the passing position, the total and the test. -/
 theorem threshold_search_spec (scores deviations : Slice Float) (allowed : Slice Bool)
-    (starts instance_bins : Slice Usize) (feature_count : Usize) (sign z offset : Float) (towards_outcome : Bool)
+    (starts instance_bins : Slice Usize) (feature_count : Usize) (sign deviationWeight offset : Float)
+        (towards_outcome : Bool)
     (first : Usize) (slack floor : Float)
     (hbounds : Bounds scores deviations allowed starts instance_bins feature_count) :
-    threshold_search scores deviations allowed starts instance_bins feature_count sign z offset towards_outcome first
+    threshold_search scores deviations allowed starts instance_bins feature_count sign deviationWeight offset
+        towards_outcome first
       slack floor ⦃ result =>
       let answer := thresholdSearch zero scores.val deviations.val allowed.val (starts.val.map (·.val))
-        (instance_bins.val.map (·.val)) feature_count.val sign z offset towards_outcome first.val slack floor
+        (instance_bins.val.map
+            (·.val)) feature_count.val sign deviationWeight offset towards_outcome first.val slack floor
       result.order.val.map (·.val) = answer.order ∧ result.bins.val.map (·.val) = answer.bins ∧
         answerOf ⟨result.found, result.count⟩ = answer.passing ∧ result.total = answer.total ∧
         result.certified = answer.certified ⦄ := by

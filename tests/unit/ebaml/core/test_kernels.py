@@ -56,7 +56,7 @@ def test_the_kernels_give_the_same_groups_from_many_threads() -> None:
     assert _starts_from_threads(rows, 200) == [expected] * 200
 
 
-def test_the_kernel_of_the_robust_scores_moves_each_score_by_z_deviations() -> None:
+def test_the_kernel_of_the_robust_scores_moves_each_score_by_the_deviation_weight() -> None:
     scores = np.array([1.0, -1.0])
     deviations = np.array([0.5, 0.25])
     assert kernels.robust_scores(scores, deviations, 1, 2.0, towards_outcome=True).tolist() == [0.0, -1.5]
@@ -108,14 +108,14 @@ _FINITE = st.floats(allow_nan=False, allow_infinity=False, min_value=-1e150, max
 @given(
     score=_FINITE,
     deviation=_FINITE.map(abs),
-    z=st.floats(min_value=0.0, max_value=10.0),
+    deviation_weight=st.floats(min_value=0.0, max_value=10.0),
     sign=st.sampled_from([1, -1]),
     towards_outcome=st.booleans(),
 )
 def test_each_robust_score_is_within_two_roundings_of_the_exact_score(
     score: float,
     deviation: float,
-    z: float,
+    deviation_weight: float,
     sign: int,
     *,
     towards_outcome: bool,
@@ -125,12 +125,12 @@ def test_each_robust_score_is_within_two_roundings_of_the_exact_score(
         np.array([score]),
         np.array([deviation]),
         sign,
-        z,
+        deviation_weight,
         towards_outcome=towards_outcome,
     )
-    product = Fraction(z) * Fraction(deviation)
+    product = Fraction(deviation_weight) * Fraction(deviation)
     signed = sign * Fraction(score)
-    rounded_product = Fraction(z * deviation)
+    rounded_product = Fraction(deviation_weight * deviation)
     combined = signed - rounded_product if towards_outcome else signed + rounded_product
     exact = signed - product if towards_outcome else signed + product
     assert abs(Fraction(float(robust)) - exact) <= _half_quantum(product) + _half_quantum(combined)
@@ -158,7 +158,7 @@ def _problem(
     offset: float,
     *,
     towards_outcome: bool,
-    z: float = 0.0,
+    deviation_weight: float = 0.0,
 ) -> kernels.ThresholdProblem:
     """Build a problem of the threshold search with the sign 1.
 
@@ -171,7 +171,7 @@ def _problem(
     return kernels.ThresholdProblem(
         features=features,
         sign=1,
-        z=z,
+        deviation_weight=deviation_weight,
         offset=offset,
         towards_outcome=towards_outcome,
         first=0 if towards_outcome else 1,
@@ -229,10 +229,12 @@ def test_the_threshold_search_gives_the_same_answer_from_many_threads() -> None:
         assert all(future.result() == expected for future in futures)
 
 
-@pytest.mark.parametrize("z", [-1.0, math.inf, math.nan])
-def test_the_threshold_search_rejects_a_number_of_deviations_out_of_range(z: float) -> None:
+@pytest.mark.parametrize("deviation_weight", [-1.0, math.inf, math.nan])
+def test_the_threshold_search_rejects_a_number_of_deviations_out_of_range(deviation_weight: float) -> None:
     with pytest.raises(OptionRangeError, match="standard deviations"):
-        kernels.threshold_search(_problem([_feature([0.0], 0)], 0.0, towards_outcome=True, z=z))
+        kernels.threshold_search(
+            _problem([_feature([0.0], 0)], 0.0, towards_outcome=True, deviation_weight=deviation_weight),
+        )
 
 
 @pytest.mark.parametrize("offset", [math.inf, 2.0**901])
@@ -270,19 +272,21 @@ def _exact_count(problem: kernels.ThresholdProblem) -> int | None:
 
     """
     direction = -1 if problem.towards_outcome else 1
-    z = Fraction(problem.z)
+    deviation_weight = Fraction(problem.deviation_weight)
     values = []
     base = Fraction(problem.offset) * problem.sign
     for feature in problem.features:
         robust = [
-            problem.sign * Fraction(score) + direction * z * Fraction(deviation)
+            problem.sign * Fraction(score) + direction * deviation_weight * Fraction(deviation)
             for score, deviation, allowed in zip(feature.scores, feature.deviations, feature.allowed, strict=True)
             if allowed
         ]
         lowest = min(robust)
         instance = problem.sign * Fraction(feature.scores[feature.instance_bin])
         anchor = (
-            instance - z * Fraction(feature.deviations[feature.instance_bin]) if problem.towards_outcome else instance
+            instance - deviation_weight * Fraction(feature.deviations[feature.instance_bin])
+            if problem.towards_outcome
+            else instance
         )
         values.append(anchor - lowest)
         base += lowest if problem.towards_outcome else instance
@@ -315,7 +319,7 @@ def _threshold_problems(draw: st.DrawFn) -> kernels.ThresholdProblem:
     return kernels.ThresholdProblem(
         features=features,
         sign=draw(st.sampled_from([1, -1])),
-        z=draw(st.floats(min_value=0.0, max_value=3.0)),
+        deviation_weight=draw(st.floats(min_value=0.0, max_value=3.0)),
         offset=draw(_SMALL),
         towards_outcome=towards_outcome,
         first=0 if towards_outcome else 1,
@@ -331,7 +335,7 @@ def test_a_certified_answer_of_the_threshold_search_is_the_exact_answer(problem:
 
 
 def _gain_problem(features: list[kernels.ThresholdFeature], offset: float) -> kernels.GainProblem:
-    return kernels.GainProblem(features=features, sign=1, z=0.0, offset=offset)
+    return kernels.GainProblem(features=features, sign=1, deviation_weight=0.0, offset=offset)
 
 
 def test_the_gain_table_has_the_worst_case_and_the_gain_of_each_feature() -> None:
@@ -380,7 +384,7 @@ def _alternative_problem(
     return kernels.AlternativeProblem(
         features=features,
         sign=sign,
-        z=0.0,
+        deviation_weight=0.0,
         offset=offset,
         towards_outcome=towards_outcome,
     )
@@ -436,7 +440,7 @@ def test_the_alternatives_are_the_floating_point_numbers_of_their_definition(
         kernels.AlternativeProblem(
             features=problem.features,
             sign=problem.sign,
-            z=problem.z,
+            deviation_weight=problem.deviation_weight,
             offset=problem.offset,
             towards_outcome=problem.towards_outcome,
         ),
@@ -451,7 +455,7 @@ def test_the_alternatives_are_the_floating_point_numbers_of_their_definition(
             zip(feature.scores.tolist(), feature.deviations.tolist(), strict=True),
         ):
             if feature.allowed[bin_index] and bin_index != feature.instance_bin:
-                moved = problem.z * deviation
+                moved = problem.deviation_weight * deviation
                 robust = sign * score - moved if problem.towards_outcome else sign * score + moved
                 gains.append(robust - anchor if problem.towards_outcome else anchor - robust)
     base = sign * problem.offset + total
@@ -469,14 +473,19 @@ def test_each_gain_and_the_worst_case_are_within_the_error_bound_of_the_exact_nu
 ) -> None:
     # rust_gain_table_error: five units for a gain and 3 n + 2 units for the worst case, a unit being 2 u largest + η
     table = kernels.gain_table(
-        kernels.GainProblem(features=problem.features, sign=problem.sign, z=problem.z, offset=problem.offset),
+        kernels.GainProblem(
+            features=problem.features,
+            sign=problem.sign,
+            deviation_weight=problem.deviation_weight,
+            offset=problem.offset,
+        ),
     )
-    z = Fraction(problem.z)
+    deviation_weight = Fraction(problem.deviation_weight)
     lowest_scores: list[Fraction] = []
     anchors: list[Fraction] = []
     for feature in problem.features:
         guaranteed = [
-            problem.sign * Fraction(score) - z * Fraction(deviation)
+            problem.sign * Fraction(score) - deviation_weight * Fraction(deviation)
             for score, deviation in zip(feature.scores, feature.deviations, strict=True)
         ]
         lowest_scores.append(min(score for score, allowed in zip(guaranteed, feature.allowed, strict=True) if allowed))
@@ -497,12 +506,12 @@ def test_each_alternative_gain_and_the_worst_case_are_within_the_error_bound_of_
         kernels.AlternativeProblem(
             features=problem.features,
             sign=problem.sign,
-            z=problem.z,
+            deviation_weight=problem.deviation_weight,
             offset=problem.offset,
             towards_outcome=problem.towards_outcome,
         ),
     )
-    z = Fraction(problem.z)
+    deviation_weight = Fraction(problem.deviation_weight)
     exact_gains: list[Fraction] = []
     anchors: list[Fraction] = []
     for feature in problem.features:
@@ -510,7 +519,7 @@ def test_each_alternative_gain_and_the_worst_case_are_within_the_error_bound_of_
         anchors.append(anchor)
         for bin_index, (score, deviation) in enumerate(zip(feature.scores, feature.deviations, strict=True)):
             if feature.allowed[bin_index] and bin_index != feature.instance_bin:
-                moved = z * Fraction(deviation)
+                moved = deviation_weight * Fraction(deviation)
                 if problem.towards_outcome:
                     exact_gains.append(problem.sign * Fraction(score) - moved - anchor)
                 else:

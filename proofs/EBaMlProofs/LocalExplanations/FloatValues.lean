@@ -41,7 +41,8 @@ structure ValuesAgree (floatState : Values Float) (state : Values Rounded) : Pro
   total : Agrees floatState.total state.total
   largest : Agrees floatState.largest state.largest
 
-variable {floatSign floatZ : Float} {floatScores floatDeviations : List Float} {sign z : Rounded}
+variable {floatSign floatDeviationWeight : Float} {floatScores floatDeviations : List Float}
+    {sign deviationWeight : Rounded}
   {scores deviations : List Rounded} (towardsOutcome : Bool) (allowed : List Bool) (starts instanceBins : List Nat)
 
 /-- The bins of the feature `feature` are bins of the lists, and the bin of the instance is a bin of the feature. -/
@@ -52,16 +53,18 @@ structure FeatureRange (scoresLength deviationsLength feature : Nat) : Prop wher
   instance_lt : instanceOf starts instanceBins feature < starts[feature + 1]!
 
 theorem agrees_anchor
-    (hinputs : InputsAgree floatSign floatZ floatScores floatDeviations sign z scores deviations) {feature : Nat}
+    (hinputs : InputsAgree floatSign floatDeviationWeight floatScores floatDeviations sign deviationWeight scores
+        deviations) {feature : Nat}
     (hrange : FeatureRange starts instanceBins floatScores.length floatDeviations.length feature) {largest : ℝ}
     (hlargest : largest ≤ 2 ^ 1000)
-    (hbounds : FeatureBounds sign z towardsOutcome scores deviations allowed starts instanceBins feature largest) :
+    (hbounds : FeatureBounds sign deviationWeight towardsOutcome scores deviations allowed starts instanceBins feature
+        largest) :
     Agrees
       (if towardsOutcome then
-        robustScore floatSign floatZ true floatScores[instanceOf starts instanceBins feature]!
+        robustScore floatSign floatDeviationWeight true floatScores[instanceOf starts instanceBins feature]!
           floatDeviations[instanceOf starts instanceBins feature]!
       else floatSign * floatScores[instanceOf starts instanceBins feature]!)
-      (anchorOf sign z towardsOutcome scores deviations starts instanceBins feature) := by
+      (anchorOf sign deviationWeight towardsOutcome scores deviations starts instanceBins feature) := by
   have hscores : instanceOf starts instanceBins feature < floatScores.length := by
     have := hrange.instance_lt; have := hrange.scores; omega
   have hdeviations : instanceOf starts instanceBins feature < floatDeviations.length := by
@@ -69,39 +72,45 @@ theorem agrees_anchor
   have hanchor := hbounds.anchor_le.trans hlargest
   cases towardsOutcome
   · exact agrees_signed hinputs.sign_agrees (hinputs.scores_agree.get _ hscores) hinputs.sign_unit
-  · have hproducts := lowest_bounds sign z true scores deviations allowed
+  · have hproducts := lowest_bounds sign deviationWeight true scores deviations allowed
       (List.range' starts[feature]! (starts[feature + 1]! - starts[feature]!)) ⟨starts[feature]!, zero, false, zero⟩
       (hbounds.lowest.trans hlargest) _
       (List.mem_range'_1.2 ⟨hrange.instance_ge, by have := hrange.instance_lt; omega⟩)
-    exact agrees_robustScore true hinputs.sign_agrees hinputs.z_agrees (hinputs.scores_agree.get _ hscores)
+    exact agrees_robustScore true hinputs.sign_agrees hinputs.deviationWeight_agrees
+        (hinputs.scores_agree.get _ hscores)
       (hinputs.deviations_agree.get _ hdeviations) hinputs.sign_unit
       ((hproducts.1.2.trans hbounds.lowest).trans hlargest) hanchor
 
 theorem agrees_featureStep
-    (hinputs : InputsAgree floatSign floatZ floatScores floatDeviations sign z scores deviations)
+    (hinputs : InputsAgree floatSign floatDeviationWeight floatScores floatDeviations sign deviationWeight scores
+        deviations)
     {floatState : Values Float} {state : Values Rounded} (hstate : ValuesAgree floatState state) {feature : Nat}
     (hrange : FeatureRange starts instanceBins floatScores.length floatDeviations.length feature) {largest : ℝ}
     (hlargest : largest ≤ 2 ^ 1000)
-    (hbounds : FeatureBounds sign z towardsOutcome scores deviations allowed starts instanceBins feature largest)
-    (htotal : |(state.total + summandOf sign z towardsOutcome scores deviations allowed starts instanceBins
+    (hbounds : FeatureBounds sign deviationWeight towardsOutcome scores deviations allowed starts instanceBins feature
+        largest)
+    (htotal : |(state.total + summandOf sign deviationWeight towardsOutcome scores deviations allowed starts
+        instanceBins
       feature).val| ≤ largest) :
     ValuesAgree
-      (featureStep floatZero floatSign floatZ towardsOutcome floatScores floatDeviations allowed starts instanceBins
+      (featureStep floatZero floatSign floatDeviationWeight towardsOutcome floatScores floatDeviations allowed starts
+          instanceBins
         floatState feature)
-      (valuesStep sign z towardsOutcome scores deviations allowed starts instanceBins state feature) := by
+      (valuesStep sign deviationWeight towardsOutcome scores deviations allowed starts instanceBins state feature) := by
   have hlowest := agrees_lowestBin towardsOutcome allowed hinputs starts[feature]! starts[feature + 1]! hrange.scores
     hrange.deviations (hbounds.lowest.trans hlargest)
   have hanchor := agrees_anchor towardsOutcome allowed starts instanceBins hinputs hrange hlargest hbounds
   have hvalue := agrees_sub hanchor hlowest.score (abs_lt_overflow_of_round (hbounds.value_le.trans hlargest))
   have hsummand : Agrees
       (if towardsOutcome then
-        (lowestBin floatZero floatSign floatZ towardsOutcome floatScores floatDeviations allowed starts[feature]!
+        (lowestBin floatZero floatSign floatDeviationWeight towardsOutcome floatScores floatDeviations allowed
+            starts[feature]!
           starts[feature + 1]!).score
       else if towardsOutcome then
-        robustScore floatSign floatZ true floatScores[instanceOf starts instanceBins feature]!
+        robustScore floatSign floatDeviationWeight true floatScores[instanceOf starts instanceBins feature]!
           floatDeviations[instanceOf starts instanceBins feature]!
       else floatSign * floatScores[instanceOf starts instanceBins feature]!)
-      (summandOf sign z towardsOutcome scores deviations allowed starts instanceBins feature) := by
+      (summandOf sign deviationWeight towardsOutcome scores deviations allowed starts instanceBins feature) := by
     unfold summandOf
     cases towardsOutcome
     · exact hanchor
@@ -115,21 +124,25 @@ theorem agrees_featureStep
     hnext_total
 
 theorem agrees_values_fold
-    (hinputs : InputsAgree floatSign floatZ floatScores floatDeviations sign z scores deviations)
+    (hinputs : InputsAgree floatSign floatDeviationWeight floatScores floatDeviations sign deviationWeight scores
+        deviations)
     (features : List Nat) {floatState : Values Float} {state : Values Rounded} (hstate : ValuesAgree floatState state)
     (hranges : ∀ feature ∈ features,
       FeatureRange starts instanceBins floatScores.length floatDeviations.length feature)
     {largest : ℝ} (hlargest : largest ≤ 2 ^ 1000)
     (hfeatures : ∀ feature ∈ features,
-      FeatureBounds sign z towardsOutcome scores deviations allowed starts instanceBins feature largest)
+      FeatureBounds sign deviationWeight towardsOutcome scores deviations allowed starts instanceBins feature largest)
     (hpartial : ∀ count ≤ features.length,
       |(partialAt state.total
-        (features.map (summandOf sign z towardsOutcome scores deviations allowed starts instanceBins)) count).val| ≤
+        (features.map (summandOf sign deviationWeight towardsOutcome scores deviations allowed starts instanceBins))
+            count).val| ≤
         largest) :
     ValuesAgree
-      (features.foldl (featureStep floatZero floatSign floatZ towardsOutcome floatScores floatDeviations allowed starts
+      (features.foldl (featureStep floatZero floatSign floatDeviationWeight towardsOutcome floatScores floatDeviations
+          allowed starts
         instanceBins) floatState)
-      (features.foldl (valuesStep sign z towardsOutcome scores deviations allowed starts instanceBins) state) := by
+      (features.foldl
+          (valuesStep sign deviationWeight towardsOutcome scores deviations allowed starts instanceBins) state) := by
   induction features generalizing floatState state with
   | nil => exact hstate
   | cons feature rest ih =>

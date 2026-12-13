@@ -32,12 +32,12 @@ noncomputable def coverMulticlass (I : SetCover ι κ) (w : κ) :
     LocalExplanations.Multiclass ι (fun _ => Bool) (Option κ) where
   w := some w
   b j := j.elim 0 fun _ => 1 / 2
-  z := 0
+  deviationWeight := 0
   s j i v := j.elim 0 fun k => if v then -I.gain k i else 0
   sd _ _ _ := 0
   P _ := Finset.univ
   c _ := false
-  z_nonneg := le_rfl
+  deviationWeight_nonneg := le_rfl
   sd_nonneg _ _ _ := le_rfl
   c_mem _ := Finset.mem_univ _
 

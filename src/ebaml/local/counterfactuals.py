@@ -15,7 +15,12 @@ from ebaml.local.local_kinds import LocalKind, Outcome, PredictionFrame
 from ebaml.local.minimality import MinimalityStatus
 
 
-def _change_search(features: Sequence[Feature], intercept: float, sign: int, z: float) -> kernels.ThresholdAnswer:
+def _change_search(
+    features: Sequence[Feature],
+    intercept: float,
+    sign: int,
+    deviation_weight: float,
+) -> kernels.ThresholdAnswer:
     """Run kernel K3 for one margin: the features with the largest possible drop in favour of the outcome.
 
     Parameters
@@ -26,7 +31,7 @@ def _change_search(features: Sequence[Feature], intercept: float, sign: int, z: 
         The intercept of the model minus the threshold of the decision.
     sign : int
         ``1`` if the decision says that the score is high, ``-1`` otherwise.
-    z : float
+    deviation_weight : float
         Standard deviations to move the scores by.
 
     Returns
@@ -39,7 +44,7 @@ def _change_search(features: Sequence[Feature], intercept: float, sign: int, z: 
         kernels.ThresholdProblem(
             features=[kernels.ThresholdFeature(f.scores, f.stds, f.reachable, f.bin_index) for f in features],
             sign=sign,
-            z=z,
+            deviation_weight=deviation_weight,
             offset=intercept,
             towards_outcome=False,
             first=1,
@@ -106,7 +111,7 @@ def _smallest_counterfactual(
     frame: PredictionFrame,
     scores: Sequence[float],
     intercepts: Sequence[float],
-    z: float,
+    deviation_weight: float,
 ) -> Counterfactual | None:
     """Find the fewest changes after which one margin of the decision fails.
 
@@ -124,7 +129,7 @@ def _smallest_counterfactual(
         The score of each output of the model for the instance.
     intercepts : Sequence[float]
         The intercept of each output of the model.
-    z : float
+    deviation_weight : float
         Standard deviations to move the scores by.
 
     Returns
@@ -136,7 +141,7 @@ def _smallest_counterfactual(
     margins = frame.side.margins
     views = [[feature.against(margin.columns) for feature in features] for margin in margins]
     answers = [
-        _change_search(view, margin.offset(intercepts), margin.sign, z)
+        _change_search(view, margin.offset(intercepts), margin.sign, deviation_weight)
         for view, margin in zip(views, margins, strict=True)
     ]
     choice = kernels.smallest_margin(answers)
@@ -188,7 +193,7 @@ def _margin_alternatives(
                 kernels.ThresholdFeature(view.scores, view.stds, view.reachable, view.bin_index) for view in views
             ],
             sign=margin.sign,
-            z=totals.z,
+            deviation_weight=totals.deviation_weight,
             offset=margin.offset(totals.intercepts),
             towards_outcome=towards_outcome,
         ),
@@ -226,11 +231,14 @@ def _alternatives(features: Sequence[Feature], gains: Sequence[Sequence[float]])
 
 @attrs.frozen
 class Totals:
-    """The score and the intercept of each output of the model for the instance, and the confidence factor ``z``."""
+    """The score and the intercept of each output of the model for the instance, and the ``deviation_weight``.
+
+    ``deviation_weight`` is the number of standard deviations that the confidence level gives.
+    """
 
     scores: list[float]
     intercepts: list[float]
-    z: float
+    deviation_weight: float
 
 
 def _target_counterfactual(
@@ -488,7 +496,7 @@ def _one_plan(
         margins = kind.target_margins(options.target_class, frame)
         found = _target_counterfactual(features, frame, margins, totals, _Search(options, limits))
     elif limits.costs is None:
-        found = _smallest_counterfactual(features, frame, totals.scores, totals.intercepts, totals.z)
+        found = _smallest_counterfactual(features, frame, totals.scores, totals.intercepts, totals.deviation_weight)
         # every plan has at least the changes that sorting finds (Theorem 4 of the recourse paper), so a cap below
         # them proves that no plan exists
         if found is not None and limits.max_changes is not None and len(found.changes) > limits.max_changes:

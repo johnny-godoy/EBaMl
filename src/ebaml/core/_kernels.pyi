@@ -18,13 +18,13 @@ def robust_scores(
     scores: npt.NDArray[np.float64],
     deviations: npt.NDArray[np.float64],
     sign: float,
-    z: float,
+    deviation_weight: float,
     towards_outcome: bool,
 ) -> npt.NDArray[np.float64]: ...
 def threshold_search(
     features: Features,
     sign: float,
-    z: float,
+    deviation_weight: float,
     offset: float,
     towards_outcome: bool,
     first: int,
@@ -41,7 +41,7 @@ def threshold_search(
 def gain_table(
     features: Features,
     sign: float,
-    z: float,
+    deviation_weight: float,
     offset: float,
 ) -> tuple[  # nosemgrep: ebaml-return-attrs-not-container -- PyO3 returns a tuple; MarginGains wraps it
     float,
@@ -51,7 +51,7 @@ def gain_table(
 def alternative_gains(
     features: Features,
     sign: float,
-    z: float,
+    deviation_weight: float,
     offset: float,
     towards_outcome: bool,
 ) -> tuple[  # nosemgrep: ebaml-return-attrs-not-container -- PyO3 returns a tuple; MarginAlternatives wraps it

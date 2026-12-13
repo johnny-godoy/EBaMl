@@ -46,24 +46,26 @@ theorem widen_spec (largest value : Float) :
 /-! ## The lowest bin -/
 
 /-- The search for the lowest bin over the bins `bin` to `stop - 1`, from a state. -/
-def lowestFrom (sign z : Float) (towardsOutcome : Bool) (scores deviations : List Float) (allowed : List Bool)
+def lowestFrom (sign deviationWeight : Float) (towardsOutcome : Bool) (scores deviations : List Float)
+    (allowed : List Bool)
     (state : Lowest Float) (bin stop : Nat) : Lowest Float :=
-  (List.range' bin (stop - bin)).foldl (lowestStep zero sign z towardsOutcome scores deviations allowed) state
+  (List.range' bin (stop - bin)).foldl
+      (lowestStep zero sign deviationWeight towardsOutcome scores deviations allowed) state
 
-theorem lowestFrom_step (sign z : Float) (towardsOutcome : Bool) (scores deviations : List Float)
+theorem lowestFrom_step (sign deviationWeight : Float) (towardsOutcome : Bool) (scores deviations : List Float)
     (allowed : List Bool) (state : Lowest Float) {bin stop : Nat} (hbin : bin < stop) :
-    lowestFrom sign z towardsOutcome scores deviations allowed state bin stop =
-      lowestFrom sign z towardsOutcome scores deviations allowed
-        (lowestStep zero sign z towardsOutcome scores deviations allowed state bin) (bin + 1) stop := by
+    lowestFrom sign deviationWeight towardsOutcome scores deviations allowed state bin stop =
+      lowestFrom sign deviationWeight towardsOutcome scores deviations allowed
+        (lowestStep zero sign deviationWeight towardsOutcome scores deviations allowed state bin) (bin + 1) stop := by
   have hcount : stop - bin = (stop - (bin + 1)) + 1 := by omega
   rw [lowestFrom, hcount, List.range'_succ, List.foldl_cons]
   rfl
 
 /-- Each bin of the search is at least `start` when the state starts there. -/
-theorem lowestFrom_bin_ge (sign z : Float) (towardsOutcome : Bool) (scores deviations : List Float)
+theorem lowestFrom_bin_ge (sign deviationWeight : Float) (towardsOutcome : Bool) (scores deviations : List Float)
     (allowed : List Bool) (state : Lowest Float) (bin stop start : Nat) (hstate : start ≤ state.bin)
     (hbin : start ≤ bin) :
-    start ≤ (lowestFrom sign z towardsOutcome scores deviations allowed state bin stop).bin := by
+    start ≤ (lowestFrom sign deviationWeight towardsOutcome scores deviations allowed state bin stop).bin := by
   induction h : stop - bin generalizing state bin with
   | zero => simp [lowestFrom, h, hstate]
   | succ count ih =>
@@ -73,13 +75,15 @@ theorem lowestFrom_bin_ge (sign z : Float) (towardsOutcome : Bool) (scores devia
     split_ifs <;> simp [hstate, hbin]
 
 @[step]
-theorem lowest_bin_loop_spec (scores deviations : Slice Float) (allowed : Slice Bool) (stop : Usize) (sign z : Float)
+theorem lowest_bin_loop_spec (scores deviations : Slice Float) (allowed : Slice Bool) (stop : Usize)
+    (sign deviationWeight : Float)
     (towards_outcome : Bool) (bin_of_lowest : Usize) (lowest : Float) (found : Bool) (largest : Float) (bin : Usize)
     (hscores : stop.val ≤ scores.length) (hdeviations : stop.val ≤ deviations.length)
     (hallowed : stop.val ≤ allowed.length) :
-    lowest_bin_loop scores deviations allowed stop sign z towards_outcome bin_of_lowest lowest found largest bin
+    lowest_bin_loop scores deviations allowed stop sign deviationWeight towards_outcome bin_of_lowest lowest found
+        largest bin
       ⦃ result =>
-        let state := lowestFrom sign z towards_outcome scores.val deviations.val allowed.val
+        let state := lowestFrom sign deviationWeight towards_outcome scores.val deviations.val allowed.val
           ⟨bin_of_lowest.val, lowest, found, largest⟩ bin.val stop.val
         result.1.val = state.bin ∧ result.2.1 = state.score ∧ result.2.2 = state.largest ⦄ := by
   unfold lowest_bin_loop
@@ -108,14 +112,15 @@ decreasing_by all_goals scalar_tac
 
 @[step]
 theorem lowest_bin_spec (scores deviations : Slice Float) (allowed : Slice Bool) (start stop : Usize)
-    (sign z : Float) (towards_outcome : Bool)
+    (sign deviationWeight : Float) (towards_outcome : Bool)
     (hscores : stop.val ≤ scores.length) (hdeviations : stop.val ≤ deviations.length)
     (hallowed : stop.val ≤ allowed.length) :
-    lowest_bin scores deviations allowed start stop sign z towards_outcome ⦃ result =>
-      let state := lowestBin zero sign z towards_outcome scores.val deviations.val allowed.val start.val stop.val
+    lowest_bin scores deviations allowed start stop sign deviationWeight towards_outcome ⦃ result =>
+      let state := lowestBin zero sign deviationWeight towards_outcome scores.val deviations.val allowed.val start.val
+          stop.val
       result.bin.val = state.bin - start.val ∧ result.score = state.score ∧ result.largest = state.largest ⦄ := by
   unfold lowest_bin
-  have hge := lowestFrom_bin_ge sign z towards_outcome scores.val deviations.val allowed.val
+  have hge := lowestFrom_bin_ge sign deviationWeight towards_outcome scores.val deviations.val allowed.val
     ⟨start.val, zero, false, zero⟩ start.val stop.val start.val le_rfl le_rfl
   step
   step as ⟨local_bin, hlocal_bin⟩
@@ -138,17 +143,19 @@ structure Bounds (scores deviations : Slice Float) (allowed : Slice Bool) (start
     (starts.val[feature]!).val + (instance_bins.val[feature]!).val < (starts.val[feature + 1]!).val
 
 /-- The values of the features `feature` to `count - 1`, from a state. -/
-def valuesFrom (sign z : Float) (towardsOutcome : Bool) (scores deviations : List Float) (allowed : List Bool)
+def valuesFrom (sign deviationWeight : Float) (towardsOutcome : Bool) (scores deviations : List Float)
+    (allowed : List Bool)
     (starts instanceBins : List Nat) (state : Values Float) (feature count : Nat) : Values Float :=
   (List.range' feature (count - feature)).foldl
-    (featureStep zero sign z towardsOutcome scores deviations allowed starts instanceBins) state
+    (featureStep zero sign deviationWeight towardsOutcome scores deviations allowed starts instanceBins) state
 
-theorem valuesFrom_step (sign z : Float) (towardsOutcome : Bool) (scores deviations : List Float)
+theorem valuesFrom_step (sign deviationWeight : Float) (towardsOutcome : Bool) (scores deviations : List Float)
     (allowed : List Bool) (starts instanceBins : List Nat) (state : Values Float) {feature count : Nat}
     (hfeature : feature < count) :
-    valuesFrom sign z towardsOutcome scores deviations allowed starts instanceBins state feature count =
-      valuesFrom sign z towardsOutcome scores deviations allowed starts instanceBins
-        (featureStep zero sign z towardsOutcome scores deviations allowed starts instanceBins state feature)
+    valuesFrom sign deviationWeight towardsOutcome scores deviations allowed starts instanceBins state feature count =
+      valuesFrom sign deviationWeight towardsOutcome scores deviations allowed starts instanceBins
+        (featureStep zero sign deviationWeight towardsOutcome scores deviations allowed starts instanceBins state
+            feature)
         (feature + 1) count := by
   have hcount : count - feature = (count - (feature + 1)) + 1 := by omega
   rw [valuesFrom, hcount, List.range'_succ, List.foldl_cons]
@@ -161,16 +168,16 @@ theorem map_val_getElem! (values : List Usize) (index : Nat) (hindex : index < v
 
 @[step]
 theorem feature_values_loop_spec (scores deviations : Slice Float) (allowed : Slice Bool)
-    (starts instance_bins : Slice Usize) (feature_count : Usize) (sign z : Float) (towards_outcome : Bool)
+    (starts instance_bins : Slice Usize) (feature_count : Usize) (sign deviationWeight : Float) (towards_outcome : Bool)
     (values : alloc.vec.Vec Float) (bins : alloc.vec.Vec Usize) (total largest : Float) (feature : Usize)
     (hbounds : Bounds scores deviations allowed starts instance_bins feature_count)
     (hfeature : feature.val ≤ feature_count.val) (hvalues : values.length = feature.val)
     (hbins : bins.length = feature.val) :
-    feature_values_loop scores deviations allowed starts instance_bins feature_count sign z towards_outcome values bins
-      total largest feature ⦃ result =>
-        let state := valuesFrom sign z towards_outcome scores.val deviations.val allowed.val (starts.val.map (·.val))
-          (instance_bins.val.map (·.val)) ⟨values.val, bins.val.map (·.val), total, largest⟩ feature.val
-          feature_count.val
+    feature_values_loop scores deviations allowed starts instance_bins feature_count sign deviationWeight
+        towards_outcome values bins total largest feature ⦃ result =>
+        let state := valuesFrom sign deviationWeight towards_outcome scores.val deviations.val allowed.val
+          (starts.val.map (·.val)) (instance_bins.val.map (·.val)) ⟨values.val, bins.val.map (·.val), total, largest⟩
+          feature.val feature_count.val
         result.1.val = state.values ∧ result.2.1.val.map (·.val) = state.bins ∧ result.2.2.1 = state.total ∧
           result.2.2.2 = state.largest ⦄ := by
   unfold feature_values_loop
@@ -216,21 +223,21 @@ theorem feature_values_loop_spec (scores deviations : Slice Float) (allowed : Sl
       step as ⟨values1, hvalues1⟩
       step as ⟨bins1, hbins1⟩
       refine WP.spec_mono (feature_values_loop_spec scores deviations allowed starts instance_bins feature_count sign
-        z false values1 bins1 _ largest1 next hbounds (by scalar_tac) (by simp only [alloc.vec.Vec.length, hvalues1,
-            float_mul_eq, float_sub_eq, List.length_append, List.length_cons, List.length_nil, zero_add]; scalar_tac)
+        deviationWeight false values1 bins1 _ largest1 next hbounds (by scalar_tac)
+        (by simp only [alloc.vec.Vec.length, hvalues1, float_mul_eq, float_sub_eq, List.length_append, List.length_cons,
+            List.length_nil, zero_add]; scalar_tac)
         (by simp only [alloc.vec.Vec.length, hbins1, List.length_append, List.length_cons, List.length_nil,
             zero_add]; scalar_tac)) ?_
       intro result hresult
-      have hstep : featureStep zero sign z false scores.val deviations.val allowed.val
+      have hstep : featureStep zero sign deviationWeight false scores.val deviations.val allowed.val
           (starts.val.map fun value : Usize => value.val) (instance_bins.val.map fun value : Usize => value.val)
           ⟨values.val, bins.val.map fun value : Usize => value.val, total, largest⟩ feature.val =
           ⟨values1.val, bins1.val.map fun value : Usize => value.val, total + sign * score, largest1⟩ := by
         simp only [featureStep, hstarts_map, hinstances_map, ← hinstance_bin, Bool.false_eq_true,
           ↓reduceIte, hscore_at, ← hscore]
         simp_all
-      rw [hstep]
       rw [hnext] at hresult
-      exact hresult
+      rwa [hstep]
     · step as ⟨score, hscore⟩
       step as ⟨deviation, hdeviation⟩
       step as ⟨anchor, hanchor⟩
@@ -241,35 +248,37 @@ theorem feature_values_loop_spec (scores deviations : Slice Float) (allowed : Sl
       step as ⟨values1, hvalues1⟩
       step as ⟨bins1, hbins1⟩
       refine WP.spec_mono (feature_values_loop_spec scores deviations allowed starts instance_bins feature_count sign
-        z true values1 bins1 _ largest1 next hbounds (by scalar_tac) (by simp only [alloc.vec.Vec.length, hvalues1,
-            float_sub_eq, List.length_append, List.length_cons, List.length_nil, zero_add]; scalar_tac)
+        deviationWeight true values1 bins1 _ largest1 next hbounds (by scalar_tac)
+        (by simp only [alloc.vec.Vec.length, hvalues1, float_sub_eq, List.length_append, List.length_cons,
+            List.length_nil, zero_add]; scalar_tac)
         (by simp only [alloc.vec.Vec.length, hbins1, List.length_append, List.length_cons, List.length_nil,
             zero_add]; scalar_tac)) ?_
       intro result hresult
-      have hstep : featureStep zero sign z true scores.val deviations.val allowed.val
+      have hstep : featureStep zero sign deviationWeight true scores.val deviations.val allowed.val
           (starts.val.map fun value : Usize => value.val) (instance_bins.val.map fun value : Usize => value.val)
           ⟨values.val, bins.val.map fun value : Usize => value.val, total, largest⟩ feature.val =
           ⟨values1.val, bins1.val.map fun value : Usize => value.val, total + lowest.score, largest1⟩ := by
         simp only [featureStep, hstarts_map, hinstances_map, ← hinstance_bin, ↓reduceIte, hscore_at,
           hdeviation_at, ← hscore, ← hdeviation, ← hanchor]
         simp_all
-      rw [hstep]
       rw [hnext] at hresult
-      exact hresult
+      rwa [hstep]
   · have hdone : feature_count.val - feature.val = 0 := by scalar_tac
     simp [valuesFrom, hdone]
 termination_by feature_count.val - feature.val
 decreasing_by all_goals scalar_tac
 
 /-- The number of values is the number of features. -/
-theorem featureValues_length (sign z : Float) (towardsOutcome : Bool) (scores deviations : List Float)
+theorem featureValues_length (sign deviationWeight : Float) (towardsOutcome : Bool) (scores deviations : List Float)
     (allowed : List Bool) (starts instanceBins : List Nat) (featureCount : Nat) :
-    (featureValues zero sign z towardsOutcome scores deviations allowed starts instanceBins featureCount).values.length
+    (featureValues zero sign deviationWeight towardsOutcome scores deviations allowed starts instanceBins
+        featureCount).values.length
         =
       featureCount := by
   unfold featureValues
   suffices hfold : ∀ (features : List Nat) (state : Values Float),
-      (features.foldl (featureStep zero sign z towardsOutcome scores deviations allowed starts instanceBins)
+      (features.foldl
+          (featureStep zero sign deviationWeight towardsOutcome scores deviations allowed starts instanceBins)
         state).values.length = state.values.length + features.length by
     simpa using hfold (List.range featureCount) ⟨[], [], zero, zero⟩
   intro features
@@ -284,10 +293,11 @@ theorem featureValues_length (sign z : Float) (towardsOutcome : Bool) (scores de
 fail, and it returns the values, the bins, the sum and the largest size of `featureValues` at `Float`. -/
 @[step]
 theorem feature_values_spec (scores deviations : Slice Float) (allowed : Slice Bool)
-    (starts instance_bins : Slice Usize) (feature_count : Usize) (sign z : Float) (towards_outcome : Bool)
+    (starts instance_bins : Slice Usize) (feature_count : Usize) (sign deviationWeight : Float) (towards_outcome : Bool)
     (hbounds : Bounds scores deviations allowed starts instance_bins feature_count) :
-    feature_values scores deviations allowed starts instance_bins feature_count sign z towards_outcome ⦃ result =>
-      let state := featureValues zero sign z towards_outcome scores.val deviations.val allowed.val
+    feature_values scores deviations allowed starts instance_bins feature_count sign deviationWeight towards_outcome
+        ⦃ result =>
+      let state := featureValues zero sign deviationWeight towards_outcome scores.val deviations.val allowed.val
         (starts.val.map (·.val)) (instance_bins.val.map (·.val)) feature_count.val
       result.values.val = state.values ∧ result.bins.val.map (·.val) = state.bins ∧ result.total = state.total ∧
         result.largest = state.largest ⦄ := by

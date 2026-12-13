@@ -21,7 +21,7 @@ class _Gain:
     feature: Feature
 
 
-def fixing_order(features: Sequence[Feature], sign: int, z: float) -> list[_Gain]:
+def fixing_order(features: Sequence[Feature], sign: int, deviation_weight: float) -> list[_Gain]:
     """Features by how much knowing their value guarantees, largest first.
 
     Parameters
@@ -30,7 +30,7 @@ def fixing_order(features: Sequence[Feature], sign: int, z: float) -> list[_Gain
         The features.
     sign : int
         ``1`` if the outcome is the positive class, ``-1`` otherwise.
-    z : float
+    deviation_weight : float
         Standard deviations to move the scores by.
 
     Returns
@@ -41,12 +41,17 @@ def fixing_order(features: Sequence[Feature], sign: int, z: float) -> list[_Gain
     """
     gains = []
     for feature in features:
-        guaranteed = robust_scores(feature, sign, z, towards_outcome=True)
+        guaranteed = robust_scores(feature, sign, deviation_weight, towards_outcome=True)
         gains.append(_Gain(float(guaranteed[feature.bin_index] - guaranteed.min()), feature))
     return sorted(gains, key=operator.attrgetter("gain"), reverse=True)
 
 
-def _sufficient_reason(features: Sequence[Feature], intercept: float, sign: int, z: float) -> SufficientReason | None:
+def _sufficient_reason(
+    features: Sequence[Feature],
+    intercept: float,
+    sign: int,
+    deviation_weight: float,
+) -> SufficientReason | None:
     """Minimum sufficient reason: fix the features that guarantee the most until no completion can flip the outcome.
 
     Parameters
@@ -57,7 +62,7 @@ def _sufficient_reason(features: Sequence[Feature], intercept: float, sign: int,
         The intercept of the model, moved by the threshold of the decision (zero for a classifier).
     sign : int
         ``1`` if the decision says that the score is high, ``-1`` if it says that the score is low.
-    z : float
+    deviation_weight : float
         The number of standard deviations that each score moves against the claim.
 
     Returns
@@ -73,7 +78,7 @@ def _sufficient_reason(features: Sequence[Feature], intercept: float, sign: int,
         kernels.ThresholdProblem(
             features=[kernels.ThresholdFeature(f.scores, f.stds, f.plausible, f.bin_index) for f in features],
             sign=sign,
-            z=z,
+            deviation_weight=deviation_weight,
             offset=intercept,
             towards_outcome=True,
             first=0,
@@ -111,7 +116,7 @@ class GainTable:
     gains: list[list[float]]
 
 
-def gain_table(features: Sequence[Feature], bounds: Sequence[Bound], z: float) -> GainTable:
+def gain_table(features: Sequence[Feature], bounds: Sequence[Bound], deviation_weight: float) -> GainTable:
     """Read, for each margin, its worst case and how much each feature raises it when fixed.
 
     Kernel K6 computes the numbers of each margin (``ebaml.core.kernels.gain_table``). The paper of the local
@@ -123,7 +128,7 @@ def gain_table(features: Sequence[Feature], bounds: Sequence[Bound], z: float) -
         The features.
     bounds : Sequence[Bound]
         The margins of the decision.
-    z : float
+    deviation_weight : float
         Standard deviations to move the scores by.
 
     Returns
@@ -142,7 +147,7 @@ def gain_table(features: Sequence[Feature], bounds: Sequence[Bound], z: float) -
                     kernels.ThresholdFeature(view.scores, view.stds, view.plausible, view.bin_index) for view in views
                 ],
                 sign=bound.sign,
-                z=z,
+                deviation_weight=deviation_weight,
                 offset=bound.intercept,
             ),
         )
@@ -197,7 +202,7 @@ def _several_margins_reason(
 def find_reason(
     features: Sequence[Feature],
     bounds: Sequence[Bound],
-    z: float,
+    deviation_weight: float,
     options: LocalOptions,
 ) -> SufficientReason | None:
     """Choose the sufficient reason of a decision.
@@ -210,7 +215,7 @@ def find_reason(
         The features.
     bounds : Sequence[Bound]
         The margins of the decision.
-    z : float
+    deviation_weight : float
         Standard deviations to move the scores by.
     options : LocalOptions
         Uses ``search`` and ``seed`` when the decision has several margins.
@@ -223,5 +228,10 @@ def find_reason(
     """
     if len(bounds) == 1:
         views = [f.against(bounds[0].columns) for f in features]
-        return _sufficient_reason(views, bounds[0].intercept, bounds[0].sign, z)
-    return _several_margins_reason(features, gain_table(features, bounds, z), options.search, options.seed)
+        return _sufficient_reason(views, bounds[0].intercept, bounds[0].sign, deviation_weight)
+    return _several_margins_reason(
+        features,
+        gain_table(features, bounds, deviation_weight),
+        options.search,
+        options.seed,
+    )

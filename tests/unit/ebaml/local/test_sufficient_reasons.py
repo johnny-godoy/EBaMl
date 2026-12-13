@@ -64,21 +64,21 @@ def test_sufficient_reason_decides_outcome(continuous_ebm: FittedClassifier) -> 
 
 def test_sufficient_reason_is_none_when_not_even_all_features_guarantee() -> None:
     features = [scored_feature([0.5, -2.0], 0, std=1.0), scored_feature([0.5, -2.0], 0, std=1.0)]
-    assert sufficient_reasons_module._sufficient_reason(features, intercept=0.0, sign=1, z=1.96) is None
+    assert sufficient_reasons_module._sufficient_reason(features, intercept=0.0, sign=1, deviation_weight=1.96) is None
 
 
 def test_fixing_order_counts_what_a_known_value_guarantees() -> None:
     first = hand("f1", [2.0, -1.0], stds=[1.0, 0.0])
     second = hand("f2", [1.5, 0.0])
-    # at z = 1 the guaranteed scores of f1 are 1 and -1, so knowing its value gains 2; f2 gains 1.5
-    order = sufficient_reasons_module.fixing_order([second, first], sign=1, z=1.0)
+    # at deviation_weight = 1 the guaranteed scores of f1 are 1 and -1, so knowing its value gains 2; f2 gains 1.5
+    order = sufficient_reasons_module.fixing_order([second, first], sign=1, deviation_weight=1.0)
     assert [(step.gain, step.feature.name) for step in order] == [(2.0, "f1"), (1.5, "f2")]
 
 
 def test_sufficient_reason_fixes_the_largest_gains_first() -> None:
     features = [hand("f3", [0.5, 0.0]), hand("f1", [2.0, -1.0]), hand("f2", [1.0, -0.5])]
     # the worst case is -1.5 (-1, -0.5 and 0); the gains are 3 (f1), 1.5 (f2) and 0.5 (f3)
-    reason = sufficient_reasons_module._sufficient_reason(features, intercept=0.0, sign=1, z=0.0)
+    reason = sufficient_reasons_module._sufficient_reason(features, intercept=0.0, sign=1, deviation_weight=0.0)
     assert reason == fact_types_module.SufficientReason(
         ["f1"],
         1.5,
@@ -133,22 +133,23 @@ def test_completions_reveal_max_steps_features(max_steps: int) -> None:
     assert [len(step.fixed) for step in steps] == list(range(max_steps + 1))
 
 
-@given(parts=FEATURES, intercept=INTERCEPT, z=Z)
+@given(parts=FEATURES, intercept=INTERCEPT, deviation_weight=Z)
 def test_the_features_of_a_sufficient_reason_fix_the_outcome_for_every_completion(
     parts: list[FeatureParts],
     intercept: float,
-    z: float,
+    deviation_weight: float,
 ) -> None:
     features = build(parts)
     sign = sign_of(features, intercept)
-    reason = sufficient_reasons_module._sufficient_reason(features, intercept, sign, z)
+    reason = sufficient_reasons_module._sufficient_reason(features, intercept, sign, deviation_weight)
     assume(reason is not None)
     assert reason is not None
     # each feature of the reason keeps the bin of the instance; each other one takes any plausible bin
     choices = [[f.bin_index] if f.name in reason.features else np.flatnonzero(f.plausible).tolist() for f in features]
     for completion in itertools.product(*choices):
         margin = sign * intercept + sum(
-            sign * float(f.scores[b]) - z * float(f.stds[b]) for f, b in zip(features, completion, strict=True)
+            sign * float(f.scores[b]) - deviation_weight * float(f.stds[b])
+            for f, b in zip(features, completion, strict=True)
         )
         assert margin > -TOLERANCE
 

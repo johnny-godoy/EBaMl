@@ -74,15 +74,17 @@ theorem agrees_mul_of_le {a b : Float} {x y : Rounded} (ha : Agrees a x) (hb : A
     (hle : |(x * y).val| ≤ 2 ^ 1000) : Agrees (a * b) (x * y) :=
   agrees_mul ha hb (abs_lt_overflow_of_round hle)
 
-theorem agrees_robustScore {floatSign floatZ floatScore floatDeviation : Float} {sign z score deviation : Rounded}
-    (towardsOutcome : Bool) (hsign_agrees : Agrees floatSign sign) (hz : Agrees floatZ z)
+theorem agrees_robustScore {floatSign floatDeviationWeight floatScore floatDeviation : Float}
+    {sign deviationWeight score deviation : Rounded}
+    (towardsOutcome : Bool) (hsign_agrees : Agrees floatSign sign)
+        (hweight : Agrees floatDeviationWeight deviationWeight)
     (hscore : Agrees floatScore score) (hdeviation : Agrees floatDeviation deviation)
-    (hsign : sign.val = 1 ∨ sign.val = -1) (hproduct : |(z * deviation).val| ≤ 2 ^ 1000)
-    (hrobust : |(robustScore sign z towardsOutcome score deviation).val| ≤ 2 ^ 1000) :
-    Agrees (robustScore floatSign floatZ towardsOutcome floatScore floatDeviation)
-      (robustScore sign z towardsOutcome score deviation) := by
+    (hsign : sign.val = 1 ∨ sign.val = -1) (hproduct : |(deviationWeight * deviation).val| ≤ 2 ^ 1000)
+    (hrobust : |(robustScore sign deviationWeight towardsOutcome score deviation).val| ≤ 2 ^ 1000) :
+    Agrees (robustScore floatSign floatDeviationWeight towardsOutcome floatScore floatDeviation)
+      (robustScore sign deviationWeight towardsOutcome score deviation) := by
   have hsigned := agrees_signed hsign_agrees hscore hsign
-  have hmultiplied := agrees_mul_of_le hz hdeviation hproduct
+  have hmultiplied := agrees_mul_of_le hweight hdeviation hproduct
   unfold robustScore at hrobust ⊢
   cases towardsOutcome
   · exact agrees_add hsigned hmultiplied (abs_lt_overflow_of_round hrobust)
@@ -98,38 +100,45 @@ structure LowestAgrees (floatState : Lowest Float) (state : Lowest Rounded) : Pr
   largest : Agrees floatState.largest state.largest
 
 /-- The inputs of the search at `Float` agree with the inputs at `Rounded`. -/
-structure InputsAgree (floatSign floatZ : Float) (floatScores floatDeviations : List Float) (sign z : Rounded)
+structure InputsAgree (floatSign floatDeviationWeight : Float) (floatScores floatDeviations : List Float)
+    (sign deviationWeight : Rounded)
     (scores deviations : List Rounded) : Prop where
   sign_agrees : Agrees floatSign sign
-  z_agrees : Agrees floatZ z
+  deviationWeight_agrees : Agrees floatDeviationWeight deviationWeight
   scores_agree : ListAgrees floatScores scores
   deviations_agree : ListAgrees floatDeviations deviations
   sign_unit : sign.val = 1 ∨ sign.val = -1
 
-variable {floatSign floatZ : Float} {floatScores floatDeviations : List Float} {sign z : Rounded}
+variable {floatSign floatDeviationWeight : Float} {floatScores floatDeviations : List Float}
+    {sign deviationWeight : Rounded}
   {scores deviations : List Rounded} (towardsOutcome : Bool) (allowed : List Bool)
 
 theorem agrees_robustAt
-    (hinputs : InputsAgree floatSign floatZ floatScores floatDeviations sign z scores deviations)
+    (hinputs : InputsAgree floatSign floatDeviationWeight floatScores floatDeviations sign deviationWeight scores
+        deviations)
     {bin : Nat} (hscores : bin < floatScores.length) (hdeviations : bin < floatDeviations.length)
-    (hproduct : |(productAt z deviations bin).val| ≤ 2 ^ 1000)
-    (hrobust : |(robustAt sign z towardsOutcome scores deviations bin).val| ≤ 2 ^ 1000) :
-    Agrees (robustScore floatSign floatZ towardsOutcome floatScores[bin]! floatDeviations[bin]!)
-      (robustAt sign z towardsOutcome scores deviations bin) :=
-  agrees_robustScore towardsOutcome hinputs.sign_agrees hinputs.z_agrees (hinputs.scores_agree.get bin hscores)
+    (hproduct : |(productAt deviationWeight deviations bin).val| ≤ 2 ^ 1000)
+    (hrobust : |(robustAt sign deviationWeight towardsOutcome scores deviations bin).val| ≤ 2 ^ 1000) :
+    Agrees (robustScore floatSign floatDeviationWeight towardsOutcome floatScores[bin]! floatDeviations[bin]!)
+      (robustAt sign deviationWeight towardsOutcome scores deviations bin) :=
+  agrees_robustScore towardsOutcome hinputs.sign_agrees hinputs.deviationWeight_agrees
+      (hinputs.scores_agree.get bin hscores)
     (hinputs.deviations_agree.get bin hdeviations) hinputs.sign_unit hproduct hrobust
 
 theorem agrees_lowestStep
-    (hinputs : InputsAgree floatSign floatZ floatScores floatDeviations sign z scores deviations)
+    (hinputs : InputsAgree floatSign floatDeviationWeight floatScores floatDeviations sign deviationWeight scores
+        deviations)
     {floatState : Lowest Float} {state : Lowest Rounded} (hstate : LowestAgrees floatState state)
     {bin : Nat} (hscores : bin < floatScores.length) (hdeviations : bin < floatDeviations.length)
-    (hproduct : |(productAt z deviations bin).val| ≤ 2 ^ 1000)
-    (hrobust : |(robustAt sign z towardsOutcome scores deviations bin).val| ≤ 2 ^ 1000) :
-    LowestAgrees (lowestStep floatZero floatSign floatZ towardsOutcome floatScores floatDeviations allowed floatState
+    (hproduct : |(productAt deviationWeight deviations bin).val| ≤ 2 ^ 1000)
+    (hrobust : |(robustAt sign deviationWeight towardsOutcome scores deviations bin).val| ≤ 2 ^ 1000) :
+    LowestAgrees (lowestStep floatZero floatSign floatDeviationWeight towardsOutcome floatScores floatDeviations allowed
+        floatState
         bin)
-      (step sign z towardsOutcome scores deviations allowed state bin) := by
+      (step sign deviationWeight towardsOutcome scores deviations allowed state bin) := by
   have hrobust_agrees := agrees_robustAt towardsOutcome hinputs hscores hdeviations hproduct hrobust
-  have hproduct_agrees := agrees_mul_of_le hinputs.z_agrees (hinputs.deviations_agree.get bin hdeviations) hproduct
+  have hproduct_agrees := agrees_mul_of_le hinputs.deviationWeight_agrees
+      (hinputs.deviations_agree.get bin hdeviations) hproduct
   have hlargest := agrees_widen (agrees_widen hstate.largest hproduct_agrees) hrobust_agrees
   have hiff := le_iff_of_agrees hstate.score hrobust_agrees
   unfold step lowestStep
@@ -137,11 +146,11 @@ theorem agrees_lowestStep
   rw [hstate.found]
   by_cases hallowed : allowed[bin]! = true
   · by_cases hfound : state.found = true
-    · by_cases hle : state.score ≤ robustAt sign z towardsOutcome scores deviations bin
+    · by_cases hle : state.score ≤ robustAt sign deviationWeight towardsOutcome scores deviations bin
       · simp only [hallowed, hfound, ↓reduceIte, hiff.2 hle, hle]
         exact ⟨hstate.bin, rfl, hstate.score, hlargest⟩
       · have hfloat : ¬floatState.score ≤
-            robustScore floatSign floatZ towardsOutcome floatScores[bin]! floatDeviations[bin]! :=
+            robustScore floatSign floatDeviationWeight towardsOutcome floatScores[bin]! floatDeviations[bin]! :=
           fun hfloat => hle (hiff.1 hfloat)
         simp only [hallowed, hfound, ↓reduceIte, hfloat, hle]
         exact ⟨rfl, rfl, hrobust_agrees, hlargest⟩
@@ -151,14 +160,17 @@ theorem agrees_lowestStep
     exact ⟨hstate.bin, rfl, hstate.score, hlargest⟩
 
 theorem agrees_lowest_fold
-    (hinputs : InputsAgree floatSign floatZ floatScores floatDeviations sign z scores deviations)
+    (hinputs : InputsAgree floatSign floatDeviationWeight floatScores floatDeviations sign deviationWeight scores
+        deviations)
     (bins : List Nat) {floatState : Lowest Float} {state : Lowest Rounded} (hstate : LowestAgrees floatState state)
     (hranges : ∀ bin ∈ bins, bin < floatScores.length ∧ bin < floatDeviations.length)
-    (hlast : (bins.foldl (step sign z towardsOutcome scores deviations allowed) state).largest.val ≤ 2 ^ 1000) :
+    (hlast : (bins.foldl
+        (step sign deviationWeight towardsOutcome scores deviations allowed) state).largest.val ≤ 2 ^ 1000) :
     LowestAgrees
-      (bins.foldl (lowestStep floatZero floatSign floatZ towardsOutcome floatScores floatDeviations allowed) floatState)
-      (bins.foldl (step sign z towardsOutcome scores deviations allowed) state) := by
-  have hbounds := lowest_bounds sign z towardsOutcome scores deviations allowed bins state hlast
+      (bins.foldl (lowestStep floatZero floatSign floatDeviationWeight towardsOutcome floatScores floatDeviations
+          allowed) floatState)
+      (bins.foldl (step sign deviationWeight towardsOutcome scores deviations allowed) state) := by
+  have hbounds := lowest_bounds sign deviationWeight towardsOutcome scores deviations allowed bins state hlast
   induction bins generalizing floatState state with
   | nil => exact hstate
   | cons bin rest ih =>
@@ -172,11 +184,14 @@ theorem agrees_lowest_fold
 
 /-- The search for the lowest bin at `Float` agrees with the search at `Rounded`. -/
 theorem agrees_lowestBin
-    (hinputs : InputsAgree floatSign floatZ floatScores floatDeviations sign z scores deviations) (start stop : Nat)
+    (hinputs : InputsAgree floatSign floatDeviationWeight floatScores floatDeviations sign deviationWeight scores
+        deviations) (start stop : Nat)
     (hscores : stop ≤ floatScores.length) (hdeviations : stop ≤ floatDeviations.length)
-    (hlast : (lowestBin zero sign z towardsOutcome scores deviations allowed start stop).largest.val ≤ 2 ^ 1000) :
-    LowestAgrees (lowestBin floatZero floatSign floatZ towardsOutcome floatScores floatDeviations allowed start stop)
-      (lowestBin zero sign z towardsOutcome scores deviations allowed start stop) :=
+    (hlast : (lowestBin zero sign deviationWeight towardsOutcome scores deviations allowed start stop).largest.val ≤ 2 ^
+        1000) :
+    LowestAgrees (lowestBin floatZero floatSign floatDeviationWeight towardsOutcome floatScores floatDeviations allowed
+        start stop)
+      (lowestBin zero sign deviationWeight towardsOutcome scores deviations allowed start stop) :=
   agrees_lowest_fold towardsOutcome allowed hinputs _ ⟨rfl, rfl, agrees_zero, agrees_zero⟩
     (fun bin hbin => by
       have := List.mem_range'_1.1 hbin

@@ -33,8 +33,8 @@ structure Multiclass (ι : Type) (B : ι → Type) (κ : Type) where
   w : κ
   /-- The intercept `b_k` of each class. -/
   b : κ → ℝ
-  /-- The number of standard deviations `z`. -/
-  z : ℝ
+  /-- The number of standard deviations `deviationWeight`. -/
+  deviationWeight : ℝ
   /-- The mean score `s_{k,i}` of each bin, for each class. -/
   s : κ → ∀ i, B i → ℝ
   /-- The standard deviation `σ_{k,i}` of the score of each bin, for each class. -/
@@ -43,7 +43,7 @@ structure Multiclass (ι : Type) (B : ι → Type) (κ : Type) where
   P : ∀ i, Finset (B i)
   /-- The bin `c_i` of the instance. -/
   c : ∀ i, B i
-  z_nonneg : 0 ≤ z
+  deviationWeight_nonneg : 0 ≤ deviationWeight
   sd_nonneg : ∀ k i v, 0 ≤ sd k i v
   c_mem : ∀ i, c i ∈ P i
 
@@ -58,12 +58,12 @@ noncomputable def score (k : κ) : ℝ := M.b k + ∑ i, M.s k i (M.c i)
 `b_w - b_j`, the scores `s_w - s_j` and the deviations `σ_w + σ_j`. -/
 noncomputable def marginModel (j : κ) : Model ι B where
   b := M.b M.w - M.b j
-  z := M.z
+  deviationWeight := M.deviationWeight
   s i v := M.s M.w i v - M.s j i v
   sd i v := M.sd M.w i v + M.sd j i v
   P := M.P
   c := M.c
-  z_nonneg := M.z_nonneg
+  deviationWeight_nonneg := M.deviationWeight_nonneg
   sd_nonneg _ _ := add_nonneg (M.sd_nonneg _ _ _) (M.sd_nonneg _ _ _)
   c_mem := M.c_mem
 
