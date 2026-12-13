@@ -7,6 +7,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!-- scriv-insert-here -->
 
+<a id='changelog-0.17.2'></a>
+## [0.17.2] - 2026-12-13
+
+### Changed
+
+- A Lean proof bounds the rounding error of the numbers that the covering search of a counterfactual reads: each gain of a reachable bin is within three units of the exact gain, and the worst case of each margin is within `3 n + 2` units of the exact worst case.
+
+- The local explanations of a classifier with several classes read the scores and the deviations of each margin from a compiled Rust kernel: the score of the winner minus the score of the rival, and the sum of their two deviations. A Lean proof shows that the Rust code computes the Lean kernel, and that each value is within one rounding of the exact value. The rounded sum of the deviations plus that rounding still bounds the deviation of the difference for every correlation between the two classes.
+
+- The covering problems of the sufficient reasons with several margins and of the counterfactuals of a chosen class check each set of picks with a compiled Rust kernel. A Lean proof shows that the Rust code computes the Lean kernel, and that a certified check gives the sign of the exact sum of each margin. `CoveringProblem.check` returns the margins, the check and the flag of the certificate.
+
+- The greedy of a covering problem removes the picks that its set does not need with a compiled Rust kernel, through the new method `CoveringProblem.prune`. A Lean proof shows that the Rust code computes the Lean kernel, that the result passes the check of the set if the picks pass it, and that no pick of the result can be removed when every gain of the picks is at least zero.
+
+- The reduction of a covering problem, which removes the alternatives that no smallest set needs, runs in a compiled Rust kernel. A Lean proof shows that the Rust code keeps exactly the alternatives that the rules of the reduction keep, so the smallest size of a sufficient set does not change. A gain that is not finite raises `UnsupportedModelError`.
+
+- The status of a covering set and the lower bound of the cost of a counterfactual come from a compiled Rust kernel. A Lean proof shows that the status "at the lower bound" gives the fewest changes, and that the cost bound is the exact product rounded once, which no valid plan beats when the product is exact, as it is with unit costs. A cost or a number of changes that is not finite, is negative, or is larger than 2^500 raises `UnsupportedModelError`.
+
+- The coefficients and the needs of the linear model that the MIP solver reads, and the picks that EBaMl reads back from a solution, come from a compiled Rust kernel. A Lean proof shows that dividing a margin by its positive scale keeps its solutions, that each coefficient is the quotient rounded once or zero below `1e-12`, and that each picked variable has a value above `0.5`. A gain, a worst case or a scale that is not zero and is outside 2^-500 to 2^500 in size raises `UnsupportedModelError`.
+
+- The diverse plans of a counterfactual remove the bins of each plan from the reachable bins in a compiled Rust kernel. A Lean proof shows that the reachable bins after each plan are the limits of Theorem 3 of the recourse paper, so the next plan uses no change of an earlier plan and costs at least as much.
+
+- The centring of the scores of a multiclass graph (`EBMGraph.from_ebm`) runs in a compiled Rust kernel. A Lean proof shows that the difference of the scores of two classes in one bin changes only by the rounding of the two subtractions. A score that is not finite, or that is larger than 2^500 in size, raises `UnsupportedModelError`. For 8 classes or more, the last digit of a centred score can differ from the earlier result, because the kernel adds the scores from the first class to the last.
+
+### Fixed
+
+- A covering problem whose returned set has a margin too close to zero for the floating-point arithmetic to decide its sign reports the status `float_near_tie`, so the explanation does not call the set optimal.
+
+- On Linux with aarch64, the package installs OR-Tools 9.15 for Python 3.10 to 3.14, because OR-Tools 10.0.0rc1 has no wheel for that platform. All other platforms keep OR-Tools 10.0.0rc1 or later. Python 3.15 on Linux with aarch64 still has no OR-Tools wheel.
+- The wheel of Linux on aarch64 is built and tested in a manylinux 2.34 image, because the native library of `interpret` for that platform needs glibc 2.29.
+
 <a id='changelog-0.17.1'></a>
 ## [0.17.1] - 2026-12-13
 
