@@ -77,6 +77,11 @@ def test_a_blank_line_ends_the_group_that_a_reason_covers() -> None:
     ]
 
 
+@pytest.mark.parametrize("setting", ["allowed-idents-below-min-chars = []", "allow-unwrap-in-tests = false"])
+def test_a_clippy_allowance_that_allows_nothing_is_no_workaround(setting: str) -> None:
+    assert config_sites("clippy.toml", f"{setting}\n") == []
+
+
 def test_an_ignore_of_rustfmt_is_a_site() -> None:
     assert _summary(config_sites("rustfmt.toml", 'ignore = ["generated.rs"]\n')) == [(1, "rustfmt", "ignore", "")]
 
