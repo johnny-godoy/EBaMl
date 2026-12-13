@@ -2,7 +2,8 @@ name: Proofs
 
 # The Lean proofs do not import the Python code, so only a change to the proofs, their pins or the Rust kernels can
 # break them. The drift between facts.py and the model of the proof is guarded by the unit tests, not by this workflow.
-#   lake build:        check every proof, and check its axioms with scripts/ci/lean_axioms.py.
+#   lake build:        check every proof, its axioms (scripts/ci/lean_axioms.py) and its warnings
+#                      (scripts/ci/lean_warnings.py).
 #   rust translation:  translate rust/kernels to Lean again, and fail if the result differs from the committed file.
 on:
   push:
@@ -19,6 +20,7 @@ on:
       - "rust/kernels/**"
       - ".github/workflows/proofs.yml"
       - "scripts/ci/lean_axioms.py"
+      - "scripts/ci/lean_warnings.py"
   pull_request:
     paths:
       - "proofs/EBaMlProofs/**"
@@ -32,6 +34,7 @@ on:
       - "rust/kernels/**"
       - ".github/workflows/proofs.yml"
       - "scripts/ci/lean_axioms.py"
+      - "scripts/ci/lean_warnings.py"
   workflow_dispatch:
 
 concurrency:
@@ -67,6 +70,10 @@ jobs:
         # `lake build` exits 0 for a theorem that uses `sorry`. Each main theorem may depend on propext,
         # Classical.choice and Quot.sound only. The check runs with the bare python3 of the runner.
         run: python3 -m scripts.ci.lean_axioms "$RUNNER_TEMP/lake-build.log"
+      - name: Check the warnings
+        # `lake build` exits 0 when a linter of lakefile.toml warns. A warning in a Lean file of this repository fails
+        # the job, as a finding of ruff does. The files of vendor/ are skipped (.claude/rules/lean.md).
+        run: python3 -m scripts.ci.lean_warnings "$RUNNER_TEMP/lake-build.log"
 
   rust-translation:
     name: rust translation
