@@ -450,6 +450,116 @@ rules:
               ...
       - pattern: "[... for $ITEM in np.$FUNCTION(...)]"
 
+  - id: ebaml-nested-loop-use-product
+    languages: [python]
+    severity: ERROR
+    message: >-
+      A loop whose body is only a second loop over an iterable that does not use the first target walks a cartesian
+      product. Loop over `itertools.product(outer, inner)` with one target, and the nesting goes away. The same holds
+      for a comprehension with two independent `for` clauses. If the inner loop must run its iterable again for each
+      outer item (a fresh call with side effects), add `# nosemgrep: ebaml-nested-loop-use-product -- <reason>`. See
+      .claude/rules/loops.md.
+    pattern-either:
+      - patterns:
+          - pattern: |
+              for $OUTER in $OUTERS:
+                  for $INNER in $INNERS:
+                      ...
+          # A `for ... else` and a `break` of the inner loop act on one loop only, so a product changes their meaning.
+          - pattern-not: |
+              for $OUTER in $OUTERS:
+                  ...
+              else:
+                  ...
+          - pattern-not: |
+              for $OUTER in $OUTERS:
+                  for $INNER in $INNERS:
+                      ...
+                  else:
+                      ...
+          - pattern-not: |
+              for $OUTER in $OUTERS:
+                  for $INNER in $INNERS:
+                      ...
+                      break
+          - pattern-not: |
+              for $OUTER in $OUTERS:
+                  for $INNER in <... $OUTER ...>:
+                      ...
+          - pattern-not: |
+              for ($NAME, ...) in $OUTERS:
+                  for $INNER in <... $NAME ...>:
+                      ...
+          - pattern-not: |
+              for (..., $NAME, ...) in $OUTERS:
+                  for $INNER in <... $NAME ...>:
+                      ...
+          - pattern-not: |
+              for (..., $NAME) in $OUTERS:
+                  for $INNER in <... $NAME ...>:
+                      ...
+      - patterns:
+          - pattern-either:
+              - pattern: "[$ITEM for $OUTER in $OUTERS for $INNER in $INNERS]"
+              - pattern: "[$ITEM for $OUTER in $OUTERS for $INNER in $INNERS if $CONDITION]"
+              - pattern: "($ITEM for $OUTER in $OUTERS for $INNER in $INNERS)"
+              - pattern: "($ITEM for $OUTER in $OUTERS for $INNER in $INNERS if $CONDITION)"
+              - pattern: "{$ITEM for $OUTER in $OUTERS for $INNER in $INNERS}"
+              - pattern: "{$ITEM for $OUTER in $OUTERS for $INNER in $INNERS if $CONDITION}"
+              - pattern: "{$KEY: $ITEM for $OUTER in $OUTERS for $INNER in $INNERS}"
+              - pattern: "{$KEY: $ITEM for $OUTER in $OUTERS for $INNER in $INNERS if $CONDITION}"
+          # A tuple target escapes: the patterns below cannot see which of its names the inner iterable uses.
+          - metavariable-regex:
+              metavariable: $OUTER
+              regex: ^\w+$
+          - pattern-not: "[$ITEM for $OUTER in $OUTERS for $INNER in <... $OUTER ...>]"
+          - pattern-not: "[$ITEM for $OUTER in $OUTERS for $INNER in <... $OUTER ...> if $CONDITION]"
+          - pattern-not: "($ITEM for $OUTER in $OUTERS for $INNER in <... $OUTER ...>)"
+          - pattern-not: "($ITEM for $OUTER in $OUTERS for $INNER in <... $OUTER ...> if $CONDITION)"
+          - pattern-not: "{$ITEM for $OUTER in $OUTERS for $INNER in <... $OUTER ...>}"
+          - pattern-not: "{$ITEM for $OUTER in $OUTERS for $INNER in <... $OUTER ...> if $CONDITION}"
+          - pattern-not: "{$KEY: $ITEM for $OUTER in $OUTERS for $INNER in <... $OUTER ...>}"
+          - pattern-not: "{$KEY: $ITEM for $OUTER in $OUTERS for $INNER in <... $OUTER ...> if $CONDITION}"
+
+  - id: ebaml-pairwise-not-shifted-slice
+    languages: [python]
+    severity: ERROR
+    message: >-
+      `zip(items, items[1:], ...)` builds a copy of the items to pair each item with the next one. Use
+      `itertools.pairwise(items)`, and zip the pairs with the other sequences (`zip(pairwise(edges), weights,
+      strict=True)`). Ruff (RUF007) checks the form with two arguments only. See .claude/rules/loops.md.
+    pattern-either:
+      - pattern: zip(..., $ITEMS, $ITEMS[1:], ...)
+      - pattern: zip(..., $ITEMS[:-1], $ITEMS[1:], ...)
+
+  - id: ebaml-index-pairs-use-combinations
+    languages: [python]
+    severity: ERROR
+    message: >-
+      A loop over `range(first + 1, count)` inside a loop over `range(count)` makes each pair of positions once. Loop
+      over `itertools.combinations(items, 2)`, which gives the pairs of items with no index. See
+      .claude/rules/loops.md.
+    pattern-either:
+      - pattern: |
+          for $FIRST in range($COUNT):
+              ...
+              for $SECOND in range($FIRST + 1, $COUNT):
+                  ...
+      - pattern: "[... for $FIRST in range($COUNT) for $SECOND in range($FIRST + 1, $COUNT)]"
+
+  - id: ebaml-chunks-use-batched
+    languages: [python]
+    severity: ERROR
+    message: >-
+      Slices that step over a sequence (`items[start:start + size] for start in range(0, len(items), size)`) cut it
+      into chunks. Use `itertools.batched(items, size)`, which needs no index and no length. See
+      .claude/rules/loops.md.
+    pattern-either:
+      - pattern: |
+          for $START in range(0, len($ITEMS), $SIZE):
+              ...
+      - pattern: "[... for $START in range(0, len($ITEMS), $SIZE)]"
+
   - id: ebaml-enum-not-string-compare
     languages: [python]
     severity: ERROR
