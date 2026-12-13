@@ -1,7 +1,8 @@
 """Fixtures, a consistency check, and the reference edits for the tests of ``ebaml.edit``.
 
-The reference edits write each GAM Changer tool again as plain loops over lists of points. They follow the table of the
-tools in ``docs/plans/model-editing.md``, and they share no code with ``ebaml.edit``. A test compares the two.
+The reference edits write each GAM Changer tool again as plain loops over lists of points. They follow the edits of
+GAM Changer at commit ``2720f0c`` (``cont-edit.js`` and ``cat-edit.js``), and they share no code with ``ebaml.edit``.
+A test compares the two.
 """
 
 import copy
