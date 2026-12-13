@@ -1,5 +1,6 @@
 """Tests for the texts of the local facts."""
 
+import itertools
 from typing import override
 
 import attrs
@@ -31,9 +32,9 @@ def test_texts_hide_numbers_from_layperson(continuous_ebm: FittedClassifier) -> 
     facts = compute_local_facts(ebm, instance_of(data, 0))
     layperson = local_text.facts_to_texts(facts)
     expert = local_text.facts_to_texts(facts, DataScientist())
-    for text in attrs.astuple(layperson):
-        for key in ("score", "std", "probability", "logit", "confidence"):
-            assert key not in text
+    hidden_keys = ("score", "std", "probability", "logit", "confidence")
+    for text, key in itertools.product(attrs.astuple(layperson), hidden_keys):
+        assert key not in text
     assert "score" in expert.prediction
     assert "flip_holds_at_confidence" in expert.counterfactual
     assert "confidence_interval" in expert.prediction

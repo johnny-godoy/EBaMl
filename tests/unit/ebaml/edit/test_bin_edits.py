@@ -1,6 +1,7 @@
 """Tests for the edits that change the bins of a continuous feature."""
 
 import copy
+import itertools
 import warnings
 
 import numpy as np
@@ -171,7 +172,7 @@ def _reference_rebin(
     for new_bin in range(bin_count):
         new_left, new_right = edges[0] + new_bin * width, edges[0] + (new_bin + 1) * width
         taken: list[float] = []
-        for old_left, old_right, weight in zip(edges, edges[1:], weights, strict=False):
+        for (old_left, old_right), weight in zip(itertools.pairwise(edges), weights, strict=True):
             overlap = max(0.0, min(new_right, old_right) - max(new_left, old_left))
             taken.append(weight * overlap / (old_right - old_left))
         new_weights.append(sum(taken))

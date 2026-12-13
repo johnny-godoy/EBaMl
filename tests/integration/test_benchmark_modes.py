@@ -4,6 +4,7 @@ Each test answers one question about the requests that reach the local server, s
 """
 
 import base64
+import itertools
 from typing import cast
 
 import msgspec
@@ -52,7 +53,7 @@ def test_each_turn_in_vision_mode_carries_one_image_and_no_value_of_the_graph(
 ) -> None:
     _ask(llm_model, GraphMode.VISION, question)
     assert [len(_image_urls(request)) for request in fake_llm.requests] == [1, 1]
-    assert not any(line in request.prompt for request in fake_llm.requests for line in VALUE_LINES)
+    assert not any(line in request.prompt for request, line in itertools.product(fake_llm.requests, VALUE_LINES))
 
 
 def test_the_image_is_the_png_of_the_graph_of_the_question_with_its_bounds(

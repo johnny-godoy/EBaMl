@@ -5,6 +5,7 @@ no fact has, and the LLM gets no instruction for the new one. ``.claude/rules/re
 sides; this test reads both sources of truth.
 """
 
+import itertools
 import re
 from pathlib import Path
 
@@ -91,12 +92,11 @@ def _keys(value: JSONValue) -> set[str]:
 
 def test_each_key_that_a_prompt_reads_is_a_key_of_the_facts() -> None:
     emitted: set[str] = set()
-    for audience in (Layperson(), DataScientist()):
-        for confidence_level in (0.0, 0.95):
-            for recourse in RECOURSE_OPTIONS:
-                texts = facts_to_texts(_facts(confidence_level, recourse), audience)
-                for text in (texts.prediction, texts.counterfactual, texts.sufficient_reason, texts.completions):
-                    emitted |= _keys(msgspec.json.decode(text))
+    settings = itertools.product((Layperson(), DataScientist()), (0.0, 0.95), RECOURSE_OPTIONS)
+    for audience, confidence_level, recourse in settings:
+        texts = facts_to_texts(_facts(confidence_level, recourse), audience)
+        for text in (texts.prediction, texts.counterfactual, texts.sufficient_reason, texts.completions):
+            emitted |= _keys(msgspec.json.decode(text))
     read = set(QUOTED_KEY.findall(PROMPTS.read_text()))
     assert read - emitted == set()
 

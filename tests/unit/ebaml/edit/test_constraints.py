@@ -1,6 +1,7 @@
 """Tests for the business constraints and the check that finds their violations."""
 
 import copy
+import itertools
 
 import numpy as np
 import pytest
@@ -46,7 +47,9 @@ def test_monotone_names_the_bins_of_each_fall_and_the_largest_fall(edit_ebm: Exp
     falls = -np.diff(scores)
     (violation,) = check_constraints(edit_ebm, [Monotone("score", "increasing")])
     view = term_view(edit_ebm, "score")
-    in_fall = sorted({bin_number + offset for bin_number in np.flatnonzero(falls > 0).tolist() for offset in (0, 1)})
+    in_fall = sorted({
+        bin_number + offset for bin_number, offset in itertools.product(np.flatnonzero(falls > 0).tolist(), (0, 1))
+    })
     assert violation.bins == tuple(view.label(bin_number + 1) for bin_number in in_fall)
     assert violation.excess == pytest.approx(falls.max())
     assert violation.repair == Monotonize("score", "increasing", WholeGraph())
