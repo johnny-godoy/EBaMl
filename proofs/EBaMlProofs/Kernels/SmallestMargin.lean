@@ -23,6 +23,18 @@ def Holds (chosen : Bool) (best : Usize) : Option Nat → Prop
   | none => chosen = false
   | some margin => chosen = true ∧ best.val = margin
 
+theorem holds_some {chosen : Bool} {best : Usize} {choice : Option Nat} (hholds : Holds chosen best choice)
+    (hchosen : chosen = true) : ∃ index, choice = some index ∧ best.val = index := by
+  cases choice with
+  | none => simp [Holds, hchosen] at hholds
+  | some index => exact ⟨index, rfl, hholds.2⟩
+
+theorem holds_none {chosen : Bool} {best : Usize} {choice : Option Nat} (hholds : Holds chosen best choice)
+    (hchosen : ¬ chosen = true) : choice = none := by
+  cases choice with
+  | none => rfl
+  | some index => simp [Holds, hchosen] at hholds
+
 theorem range_succ_reverse (count : Nat) :
     (List.range (count + 1)).reverse = count :: (List.range count).reverse := by
   simp [List.range_succ]
@@ -97,11 +109,7 @@ theorem smallest_margin_loop_spec (found : Slice Bool) (counts : Slice Usize) (c
     · rename_i hflag_true
       split
       · rename_i hchosen
-        obtain ⟨index, rfl⟩ : ∃ index, choice = some index := by
-          cases choice with
-          | none => simp [Holds, hchosen] at hholds
-          | some index => exact ⟨index, rfl⟩
-        have hbest : best.val = index := hholds.2
+        obtain ⟨index, rfl, hbest⟩ := holds_some hholds hchosen
         have hindex_lt : index < counts.length := hchoice index rfl
         step as ⟨changes, hchanges⟩
         step as ⟨bestChanges, hbest_changes⟩
@@ -130,10 +138,7 @@ theorem smallest_margin_loop_spec (found : Slice Bool) (counts : Slice Usize) (c
       · rename_i hchosen
         simp only [bind_ok]
         refine hstep true previous ?_
-        have hnone : choice = none := by
-          cases choice with
-          | none => rfl
-          | some index => simp [Holds, hchosen] at hholds
+        have hnone : choice = none := holds_none hholds hchosen
         have hnext_eq : next = some previous.val := by simp [hnext, chooseStep, improves, hflag', hflag_true, hnone]
         rw [hnext_eq]
         exact ⟨rfl, rfl⟩
