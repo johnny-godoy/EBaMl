@@ -290,7 +290,7 @@ def test_to_text_warn_budget() -> None:
 
 
 def test_to_text_simplifies_when_over_budget() -> None:
-    assert "Feature Name: age" in cont_graph().to_text(check_budget=checker("over", "over", "ok"))
+    assert "Feature Name: age" in cont_graph().to_text(check_budget=checker("over", "ok"))
 
 
 def test_to_text_continuous_cannot_be_simplified() -> None:
@@ -462,11 +462,22 @@ def test_to_text_warning_points_at_the_caller() -> None:
     assert record[0].filename == __file__
 
 
-def test_to_text_tries_every_simplification_level() -> None:
+def test_to_text_checks_the_first_and_the_last_level_of_a_graph_whose_levels_all_repeat() -> None:
+    # every level from 0.0% to 10.0% keeps the same bins, so the levels between the two give the same text and verdict
     calls: list[dict[str, Any]] = []
     with pytest.raises(EBMGraphSimplificationError, match="10%"):
         cont_graph().to_text(check_budget=appending(calls, budget("over", 5)))
-    assert len(calls) == 101  # 0.0%, 0.1%, ..., 10.0%
+    assert len(calls) == 2
+
+
+def test_to_text_checks_each_level_that_changes_the_bins() -> None:
+    # the first two bins merge at a level near 0.5%, so the levels 0.0%, that level and 10.0% are checked
+    calls: list[dict[str, Any]] = []
+    with pytest.raises(EBMGraphSimplificationError, match="10%"):
+        cont_graph(scores=(0.0, 0.5, 100.0)).to_text(check_budget=appending(calls, budget("over", 5)))
+    texts = [call["text"] for call in calls]
+    assert len(texts) == 3
+    assert len(set(texts)) == 2  # the last level repeats the bins of the level before it
 
 
 @pytest.mark.parametrize(
