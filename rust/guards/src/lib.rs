@@ -281,7 +281,7 @@ pub fn rows<T: Copy>(values: &[T], row_count: usize, column_count: usize) -> (re
             }
         },
     }
-    let mut table: Vec<Vec<T>> = Vec::new();
+    let mut table: Vec<Vec<T>> = Vec::with_capacity(row_count);
     let mut row: usize = 0;
     while row < row_count
         invariant
@@ -298,7 +298,7 @@ pub fn rows<T: Copy>(values: &[T], row_count: usize, column_count: usize) -> (re
                 ),
         decreases row_count - row,
     {
-        let mut cells: Vec<T> = Vec::new();
+        let mut cells: Vec<T> = Vec::with_capacity(column_count);
         let mut column: usize = 0;
         while column < column_count
             invariant
@@ -354,7 +354,7 @@ pub fn columns<T: Copy>(values: &[T], row_count: usize, column_count: usize) -> 
             }
         },
     }
-    let mut table: Vec<Vec<T>> = Vec::new();
+    let mut table: Vec<Vec<T>> = Vec::with_capacity(column_count);
     let mut column: usize = 0;
     while column < column_count
         invariant
@@ -371,7 +371,7 @@ pub fn columns<T: Copy>(values: &[T], row_count: usize, column_count: usize) -> 
                 ),
         decreases column_count - column,
     {
-        let mut cells: Vec<T> = Vec::new();
+        let mut cells: Vec<T> = Vec::with_capacity(row_count);
         let mut row: usize = 0;
         while row < row_count
             invariant
