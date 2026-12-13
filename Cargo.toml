@@ -1,7 +1,9 @@
 # The Rust code of ebaml. rust/kernels holds the kernels, which Charon and Aeneas translate to Lean for the proofs of
-# proofs/. rust/binding is the Python module ebaml.core._kernels, which maturin builds (pyproject.toml).
+# proofs/. rust/guards holds the checks and the index arithmetic of the binding, whose contracts Verus proves
+# (scripts/verification/verus.py). rust/binding is the Python module ebaml.core._kernels, which maturin builds
+# (pyproject.toml).
 [workspace]
-members = ["rust/kernels", "rust/binding"]
+members = ["rust/kernels", "rust/guards", "rust/binding"]
 resolver = "2"
 
 [profile.release]

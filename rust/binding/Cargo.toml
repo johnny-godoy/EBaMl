@@ -10,6 +10,7 @@ name = "_kernels"
 crate-type = ["cdylib"]
 
 [dependencies]
+ebaml-guards = { path = "../guards" }
 ebaml-kernels = { path = "../kernels" }
 numpy = "0.30"
 # abi3-py312: the module uses the limited API of CPython 3.12, so one wheel serves every later CPython.
