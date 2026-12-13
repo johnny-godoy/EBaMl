@@ -15,3 +15,6 @@ vstd = "=0.0.0-2026-12-06-0432"
 
 [package.metadata.verus]
 verify = true
+
+[lints]
+workspace = true
