@@ -11,7 +11,7 @@ gives the fragments a version and moves them into `CHANGELOG.md`.
 5. Commit the fragment with the change.
 
 Do not edit `CHANGELOG.md` or the version in `pyproject.toml`. The release workflow changes them. A pull request that
-completes a milestone of `ROADMAP.md` is the only exception: it sets the version of the milestone in `pyproject.toml`.
+completes a milestone is the only exception: it sets the version of the milestone in `pyproject.toml`.
 
 `uv run python -m scripts.release.changelog` checks the fragments. `.claude/rules/changelog-and-versioning.md` has the
 full rule.

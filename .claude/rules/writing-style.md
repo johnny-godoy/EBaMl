@@ -5,7 +5,7 @@ prompts, so they follow Anthropic's prompting guide. Choose the style by the rea
 
 ## Documentation: 80% of the way to ASD-STE100
 
-Scope: `README.md`, `ROADMAP.md`, `docs/` (except `docs/plans/`), `benchmark/README.md`, `scripts/README.md`,
+Scope: `README.md`, `docs/` (except `docs/plans/`), `benchmark/README.md`, `scripts/README.md`,
 `CONTRIBUTING.md`, `CHANGELOG.md`, docstrings, code comments and notebook prose. Exempt: code, command output, quoted
 error text and proper names.
 

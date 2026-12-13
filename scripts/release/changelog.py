@@ -194,8 +194,8 @@ def fragment_problems(name: str, text: str, categories: Collection[str]) -> list
 def version_problems(version: str, newest: Version | None, *, has_fragments: bool) -> list[str]:
     """List the problems of the version in ``pyproject.toml``.
 
-    The version equals the newest heading, or it is higher when a pull request completes a milestone of ``ROADMAP.md``
-    and sets the version of the milestone. A higher version needs a fragment, because the release workflow then
+    The version equals the newest heading, or it is higher when a pull request completes a milestone and sets the
+    version of the milestone. A higher version needs a fragment, because the release workflow then
     releases the fragments under that version.
 
     Parameters

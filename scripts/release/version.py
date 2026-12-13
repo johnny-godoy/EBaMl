@@ -4,7 +4,7 @@ The release workflow runs this after each merge to ``main``. If ``changelog.d/``
 and nothing is released. Else it prints the next version, by the table of
 ``.claude/rules/changelog-and-versioning.md``:
 
-- A version in ``pyproject.toml`` above the newest ``CHANGELOG.md`` heading is a milestone of ``ROADMAP.md``, which the
+- A version in ``pyproject.toml`` above the newest ``CHANGELOG.md`` heading is the version of a milestone, which the
   pull request set. It is used as it is.
 - Before 1.0.0, every release raises the PATCH number.
 - From 1.0.0, a fragment with a ``Removed`` category or a ``**BREAKING:**`` entry raises the MAJOR number, a fragment

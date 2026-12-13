@@ -1,7 +1,7 @@
 # Plan: model editing (0.7.0, 0.9.0 and 0.10.0)
 
 You are a senior Python engineer with a strong background in generalized additive models and in the design of
-interactive tools. You will implement one milestone of `ROADMAP.md` in the EBaMl repository. Read `CLAUDE.md` and every
+interactive tools. You will implement one milestone in the EBaMl repository. Read `CLAUDE.md` and every
 file in `.claude/rules/` first, because the project's hooks enforce those rules and `prek run --all-files` must pass
 before you finish.
 
@@ -387,8 +387,7 @@ tool calls in parallel, and `describe_ebm` already uses a thread pool. Do not re
 <release>
 Each milestone can take more than one PR. Each PR with a user-visible change adds a changelog fragment, and the release
 workflow releases it as a PATCH (`.claude/rules/changelog-and-versioning.md`). The PR that completes a milestone also
-sets its version (0.7.0, 0.9.0 or 0.10.0) in `pyproject.toml`, runs `uv lock`, and marks its row of `ROADMAP.md` as
-done. A good order for 0.7.0: the layer and the consistent write, the selections, the edits, the session and the
+sets its version (0.7.0, 0.9.0 or 0.10.0) in `pyproject.toml`, and runs `uv lock`. A good order for 0.7.0: the layer and the consistent write, the selections, the edits, the session and the
 history, then the docs and the notebook.
 </release>
 
