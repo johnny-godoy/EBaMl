@@ -15,11 +15,17 @@ a banned import. An exception is an inline `# ruff: ignore[banned-api] -- <reaso
   the message.
 - Tests capture logs with `structlog.testing.capture_logs()` and assert on the event dicts, not on `caplog`.
 
-## JSON (`orjson`)
+## JSON (`msgspec`)
 
-- `orjson.loads` accepts `bytes` or `str`; prefer `path.read_bytes()` over `read_text()`.
-- `orjson.dumps` returns `bytes`: write with `write_bytes`, and use `option=orjson.OPT_INDENT_2` instead of `indent=2`.
-- Catch `orjson.JSONDecodeError`.
+- In `src/ebaml`, write and read JSON with `to_json` and `from_json` of `ebaml.core.json_codec`, and catch its
+  `JSONDecodeError`. The module holds the indentation and the conversion of numpy values in one place.
+- Outside `src/ebaml` (scripts, the benchmark, notebooks, docs), call `msgspec.json.encode` and `msgspec.json.decode`,
+  and catch `msgspec.DecodeError`. Scripts must run without the built package, and notebooks and docs show only the
+  public API.
+- `decode` accepts `bytes` or `str`; prefer `path.read_bytes()` over `read_text()`.
+- `encode` returns `bytes`: write with `write_bytes`. For indented text, use `msgspec.json.format(text, indent=2)` or
+  `to_json(value, indent=True)`.
+- Ruff bans `orjson`: its parser has unpatched vulnerabilities (Trail of Bits, December 2026).
 
 ## Command line (`cyclopts`)
 

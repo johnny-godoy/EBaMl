@@ -81,7 +81,7 @@ swapped position, and a caller must remember the order. An attrs class has one n
 nothing at run time. A hint of `object` also hides from the reader what the value is.
 
 - Use a named alias of `ebaml.core.custom_types` when one fits: `ClassLabel` for a class label, `FeatureValue` for a
-  value of a feature of an instance, `JSONValue` for a value that `orjson` writes. Add an alias there when a new kind
+  value of a feature of an instance, `JSONValue` for a value of a JSON document. Add an alias there when a new kind
   of value recurs. The rule also covers `*args`, `**kwargs` and string annotations.
 - Else write the union of the real types (`tuple[float, float] | str` for a bin), or a `Protocol` for an object that
   the code only calls.

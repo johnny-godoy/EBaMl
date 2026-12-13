@@ -13,13 +13,13 @@ from typing import Annotated
 
 import attrs
 import cyclopts
-import orjson
 import structlog
 from mcp.server.mcpserver import Context, Elicit, Image, MCPServer, Resolve
 from mcp.server.mcpserver.exceptions import ToolError
 
 from ebaml.core.custom_types import FeatureValue, GraphMode, JSONValue, Normalization, Transport, VisionFallback
 from ebaml.core.exceptions import EBaMlError
+from ebaml.core.json_codec import to_json
 from ebaml.edit.constraints import DEFAULT_TOLERANCE
 from ebaml.edit.edit_session import EditSession
 from ebaml.llm.options import GraphOptions, ModelOptions
@@ -72,7 +72,7 @@ def _json(value: JSONValue) -> str:
         The text.
 
     """
-    return orjson.dumps(value, option=orjson.OPT_INDENT_2 | orjson.OPT_SERIALIZE_NUMPY).decode()
+    return to_json(value, indent=True).decode()
 
 
 @contextlib.contextmanager

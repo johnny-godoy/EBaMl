@@ -8,9 +8,9 @@ numbers. The prompts that read the texts are in ``baml_src/local_explanations.ba
 from collections.abc import Mapping
 
 import attrs
-import orjson
 
 from ebaml.core.custom_types import JSONMapping, JSONObject, JSONValue
+from ebaml.core.json_codec import to_json
 from ebaml.local.audience import Audience, Layperson
 from ebaml.local.costs import UnitCost
 from ebaml.local.fact_types import Counterfactual, LocalFacts
@@ -18,7 +18,7 @@ from ebaml.local.local_kinds import OutputKind
 
 
 def _dump(data: JSONMapping) -> str:
-    return orjson.dumps(data, option=orjson.OPT_INDENT_2).decode()
+    return to_json(data, indent=True).decode()
 
 
 @attrs.frozen

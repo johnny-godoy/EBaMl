@@ -6,8 +6,8 @@ import warnings
 from typing import TYPE_CHECKING, Any, Literal
 
 import attrs
+import msgspec
 import numpy as np
-import orjson
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st
@@ -587,7 +587,7 @@ def test_to_text_writes_valid_json_for_category_names_with_quotes_and_backslashe
     lines = graph.to_text(y_axis_precision=6).splitlines()
     json_lines = [line.split(": ", 1)[1] for line in lines if line.startswith(("Means", "Lower", "Upper"))]
     assert len(json_lines) == 3
-    assert all(list(orjson.loads(line)) == names for line in json_lines)
+    assert all(list(msgspec.json.decode(line)) == names for line in json_lines)
 
 
 def test_from_text_reads_a_graph_inside_a_prompt() -> None:
@@ -734,7 +734,7 @@ def test_from_text_rejects_a_line_that_is_not_json(label: str) -> None:
     )
     with pytest.raises(GraphTextError, match=f"'{label}' line of the graph text is not valid JSON") as caught:
         EBMGraph.from_text(broken)
-    assert isinstance(caught.value.__cause__, orjson.JSONDecodeError)
+    assert isinstance(caught.value.__cause__, msgspec.DecodeError)
 
 
 # multiclass graphs

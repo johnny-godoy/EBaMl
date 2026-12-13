@@ -15,9 +15,9 @@ from typing import Self, TypedDict
 import attrs
 import numpy as np
 import numpy.typing as npt
-import orjson
 
 from ebaml.core.exceptions import TokenFitError
+from ebaml.core.json_codec import JSONDecodeError, from_json_as, to_json
 
 _FEATURE_COUNT = 3
 
@@ -328,6 +328,13 @@ class _ModelRecord(TypedDict):
     entry: _EntryRecord
 
 
+class _TableRecord(TypedDict):
+    """The JSON object of a table: the default entry and the entry of each model."""
+
+    default: _EntryRecord
+    models: list[_ModelRecord]
+
+
 def _read_entry(record: _EntryRecord) -> WeightsEntry:
     """Read one entry of the JSON table.
 
@@ -461,19 +468,18 @@ class WeightsTable:
         Raises
         ------
         TokenFitError
-            If the text is not JSON, or lacks a field of the table.
+            If the text is not JSON, or a field of the table is missing or has the wrong type.
 
         """
         try:
-            document = orjson.loads(data)
-            models = {
-                ModelKey(record["provider"], record["model"]): _read_entry(record["entry"])
-                for record in document["models"]
-            }
-            return cls(default=_read_entry(document["default"]), models=models)
-        except (orjson.JSONDecodeError, KeyError, TypeError) as error:
+            document = from_json_as(data, _TableRecord)
+        except JSONDecodeError as error:
             msg = f"The table of token weights cannot be read: {error!r}."
             raise TokenFitError(msg) from error
+        models = {
+            ModelKey(record["provider"], record["model"]): _read_entry(record["entry"]) for record in document["models"]
+        }
+        return cls(default=_read_entry(document["default"]), models=models)
 
     def to_bytes(self) -> bytes:
         """Write the table as JSON text, with the models in order, so that the text is the same for the same table.
@@ -490,4 +496,4 @@ class WeightsTable:
         )
         models = list(itertools.starmap(_write_model, ordered))
         document = {"default": _write_entry(self.default), "models": models}
-        return orjson.dumps(document, option=orjson.OPT_INDENT_2 | orjson.OPT_APPEND_NEWLINE)
+        return to_json(document, indent=True) + b"\n"

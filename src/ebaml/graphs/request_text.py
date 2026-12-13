@@ -8,9 +8,8 @@ the text under the keys that carry it. It needs no ``baml_sdk``.
 
 from collections.abc import Mapping, Sequence
 
-import orjson
-
 from ebaml.core.custom_types import JSONValue
+from ebaml.core.json_codec import JSONDecodeError, from_json
 
 # The keys whose value is text of the prompt, whatever the provider: `content` and `system` (OpenAI and Anthropic),
 # `text` (the parts of OpenAI, Anthropic and Gemini) and `instructions` (the responses API of OpenAI).
@@ -68,8 +67,8 @@ def message_text(body: str) -> str:
 
     """
     try:
-        payload: JSONValue = orjson.loads(body)
-    except orjson.JSONDecodeError:
+        payload: JSONValue = from_json(body)
+    except JSONDecodeError:
         return ""
     found: list[str] = []
     _collect(payload, in_text=False, found=found)
