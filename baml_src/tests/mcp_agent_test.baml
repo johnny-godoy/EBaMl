@@ -120,3 +120,40 @@ test "the chat message asks for rounded numbers" {
         mcp_chat_user_msg("Q", []).includes("round them to three digits"),
     )
 }
+
+test "the report and the chat follow the tool policy for edits and constraints" {
+    assert.is_true(mcp_agent_user_msg("Q").includes(mcp_tool_policy()));
+    assert.is_true(mcp_chat_user_msg("Q", []).includes(mcp_tool_policy()));
+    assert.is_true(mcp_tool_policy().includes("call check_constraints"));
+    assert.is_true(
+        mcp_tool_policy().includes("Call preview_edit with the repair"),
+    )
+}
+
+test "the agent applies an edit only when the colleague asks for it" {
+    assert.is_true(
+        mcp_tool_policy().includes(
+            "Call apply_edit only for a change that the colleague asked for",
+        ),
+    );
+    assert.is_true(
+        mcp_tool_policy().includes(
+            "Call save_model only when the colleague asks you to save the model",
+        ),
+    );
+    assert.is_true(
+        mcp_agent_system_msg().includes("an edit changes real predictions"),
+    )
+}
+
+test "the agent calls the tools that ask another language model only on request" {
+    assert.is_true(
+        mcp_tool_policy().includes("so call them only when the colleague asks for them"),
+    )
+}
+
+test "the chat keeps the edits and can list or undo them" {
+    let message = mcp_chat_user_msg("Undo that.", []);
+    assert.is_true(message.includes("call list_edits"));
+    assert.is_true(message.includes("call undo_edit"))
+}
