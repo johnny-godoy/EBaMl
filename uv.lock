@@ -1065,7 +1065,7 @@ wheels = [
 
 [[package]]
 name = "ebaml"
-version = "0.18.1"
+version = "0.18.2"
 source = { editable = "." }
 dependencies = [
     { name = "attrs" },

@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!-- scriv-insert-here -->
 
+<a id='changelog-0.18.2'></a>
+## [0.18.2] - 2026-12-14
+
+### Changed
+
+- `EBMGraph.to_text` writes the JSON keys of a graph once for all its lines, and skips a simplification level whose
+  bins are the bins of the level before it. The text is the same, and it is faster on every model. A `check_budget`
+  function must give one answer for one text.
+- `explain_instance` and `compute_local_facts` draw the bins of the completions once for each model, seed and number of
+  samples, so the second and later explanations of one model are faster. The shares are the same.
+- `edit_effect` bins the rows once for the models with equal bins, so an edit that keeps the bins
+  measures its effect faster. The scores are equal to the scores of `decision_function`.
+
 <a id='changelog-0.18.1'></a>
 ## [0.18.1] - 2026-12-13
 
