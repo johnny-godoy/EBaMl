@@ -24,8 +24,8 @@ notebook never sends a request by accident. The default model needs `OPENROUTER_
 | [Vision models](vision-notebook.md) | The image of the graph of each model kind, the text, vision and mixed modes of `describe_graph`, and the two fallback behaviors for a model that reads no images. |
 | [Model editing](editing-notebook.md) | `EditSession`: smooth a jump, flatten a dip, make a range monotone and neutralize a category, with the report of each edit. |
 | [MCP server](mcp-notebook.md) | The real `ebaml-mcp` server and a client: read a graph, explain a row, edit the model and save it after a confirmation. |
-| [BAML agent](baml-agent-notebook.md) | The BAML agent of the `baml` command, which answers one question with the tools of the server. |
-| [Chat](chat-notebook.md) | A chat box in front of the `ebaml-chat` command. |
+| [BAML agent](baml-agent-notebook.md) | The BAML agent of the `baml` command, which answers one question with the tools of the server: read the model, explain a row, check a business rule, and preview or apply an edit. |
+| [Chat](chat-notebook.md) | A chat box in front of the `ebaml-chat` command, with questions that check a business rule, apply its repair and undo it. |
 | [Async API](async-notebook.md) | `describe_ebm_async` with its failed features, and several predictions explained at the same time in one task group. |
 
 To open a notebook and run its cells, use `marimo edit` from a source checkout:

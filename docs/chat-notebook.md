@@ -7,7 +7,8 @@ description: A marimo notebook with a chat box in front of the ebaml-chat comman
 
 A [marimo](https://marimo.io) notebook that puts a chat box in front of the real `ebaml-chat` command. The agent is a
 language model that reads an EBM through the tools of the `ebaml-mcp` server. Ask about the model or about one row of the
-data, and ask follow-up questions. Each answer shows the tools that the agent called.
+data, and ask follow-up questions. Check a business rule, apply its repair, list the edits and undo one: the server
+keeps each edit until the chat ends. Each answer shows the tools that the agent called.
 
 - The notebook fits a small EBM on made-up data and starts the chat with no key. The chat writes its first line without
   a request to an LLM.

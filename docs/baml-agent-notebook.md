@@ -6,11 +6,15 @@ description: A marimo notebook that runs the BAML agent, which explains an EBM t
 # BAML agent notebook
 
 A [marimo](https://marimo.io) notebook that runs the BAML agent. The agent is a language model that explains an EBM
-through the tools of the `ebaml-mcp` server. The notebook runs the agent from the `baml` command, shows the tools
+through the tools of the `ebaml-mcp` server. It reads the model, explains one prediction, checks business
+requirements, and previews or applies an edit. The notebook runs the agent from the `baml` command, shows the tools
 that the model called, and shows the message of each setup problem that a user can fix.
 
 - Everything up to the last button runs without an API key. The notebook fits a small EBM on made-up data, prints the
-  signature of `explain_with_mcp`, and runs the offline BAML test of the agent loop on a scripted model.
+  signature of `explain_with_mcp`, lists the tools that the agent gets, and prints the tool policy of its prompt. It
+  then runs the offline BAML tests of the agent on a scripted model.
+- The notebook has one example question for each group of tools: read the model, explain one prediction, check a
+  business requirement, and apply an edit.
 - The last button sends real requests to the LLM, one for each step of the agent. The default model needs
   `OPENROUTER_API_KEY`. Type `PROVIDER/MODEL` in the notebook to use another model, see
   [Choosing the model](providers.md).
