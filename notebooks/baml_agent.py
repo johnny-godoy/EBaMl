@@ -21,10 +21,13 @@ def _():
     import polars as pl
     import skops.io
     from interpret.glassbox import ExplainableBoostingClassifier
+    from mcp import Client, StdioServerParameters
 
     return (
+        Client,
         ExplainableBoostingClassifier,
         Path,
+        StdioServerParameters,
         mo,
         np,
         msgspec,
@@ -43,10 +46,11 @@ def _(mo) -> None:
     mo.md(r"""
     # The BAML agent
 
-    The [MCP server](mcp-notebook.md) gives a client the tools to read an EBM. This notebook runs a client that is a
-    language model. The BAML function `explain_with_mcp` starts `ebaml-mcp`, offers its tools to the model, lets the
-    model call them, and returns the report together with the list of tool calls. You learn how to run the agent from
-    the `baml` command, how to read what it did, and how it reports a setup problem.
+    The [MCP server](mcp-notebook.md) gives a client the tools to read an EBM, to explain one prediction, to check
+    business constraints, and to edit the model. This notebook runs a client that is a language model. The BAML
+    function `explain_with_mcp` starts `ebaml-mcp`, offers its tools to the model, lets the model call them, and
+    returns the report together with the list of tool calls. You learn which tools the agent gets, how its prompt
+    tells it to use them, how to run the agent from the `baml` command, and how to read what it did.
 
     - You need no data download. The notebook fits a small EBM on made-up data.
     - You need the BAML toolchain (`baml`, version 0.26 or later) and the `mcp` extra: `pip install "ebaml[mcp]"`.
@@ -109,8 +113,10 @@ def _(mo) -> None:
     mo.md(r"""
     ## Fit and save a model
 
-    The agent reaches the model through the server, so the server needs a saved model and a CSV file with rows. The
-    notebook fits a binary classifier on three features and saves it with `skops.io`.
+    The agent reaches the model through the server, so the server needs a saved model and a file with rows. The
+    notebook fits a binary classifier on three features and saves it with `skops.io`. The data file also holds the
+    true outcome in the column `approved`. The server reads it with `--labels approved`, so the effect of an edit
+    comes with the accuracy before and after it.
     """)
 
 
@@ -138,8 +144,15 @@ def _(ExplainableBoostingClassifier, Path, np, pl, skops, tempfile):
     model_file = workdir / "model.skops"
     data_file = workdir / "train.parquet"
     skops.io.dump(classifier, model_file)
-    people.write_parquet(data_file)
+    people.with_columns(approved=pl.Series(approved)).write_parquet(data_file)
     return data_file, model_file
+
+
+@app.cell
+def _(Path, sys):
+    # the ebaml-mcp script that `pip install "ebaml[mcp]"` puts next to the Python of this notebook
+    server_command = str(Path(sys.executable).parent / "ebaml-mcp")
+    return (server_command,)
 
 
 @app.cell
@@ -161,18 +174,107 @@ def _(mo, run_baml) -> None:
 @app.cell
 def _(mo) -> None:
     mo.md(r"""
+    ## The tools that the agent gets
+
+    The agent gets every tool that the server offers. The server below starts as the agent starts it, so the list
+    shows what the model sees. The tools fall into groups by their job. The save tool exists only with
+    `--output-dir`, and the tools that ask another language model exist only with `--llm`.
+    """)
+
+
+@app.cell
+async def _(Client, StdioServerParameters, data_file, mo, model_file, server_command):
+    tool_groups = {
+        "Read the model": ["get_model_summary", "list_features", "get_graph", "get_graph_image", "list_bins"],
+        "Explain one prediction": ["explain_prediction"],
+        "Check business constraints": ["check_constraints"],
+        "Edit the model": ["preview_edit", "apply_edit"],
+        "Measure the effect of an edit": ["get_edit_effect", "get_affected_profile"],
+        "Move in the history": ["list_edits", "undo_edit", "redo_edit", "checkout_edit"],
+        "Save the edited model (`--output-dir`)": ["save_model"],
+        "Ask another language model (`--llm`)": ["describe_feature", "describe_model", "propose_difficulties"],
+    }
+    catalog_server = StdioServerParameters(
+        command=server_command,
+        args=["--model", str(model_file), "--data", str(data_file), "--labels", "approved"],
+    )
+    async with Client(catalog_server) as catalog_session:
+        offered_tools = {tool.name for tool in (await catalog_session.list_tools()).tools}
+    catalog_rows = [
+        f"| {group} | {', '.join(f'`{name}`' for name in names)} | {'yes' if set(names) <= offered_tools else 'no'} |"
+        for group, names in tool_groups.items()
+    ]
+    grouped_tools = {name for names in tool_groups.values() for name in names}
+    mo.md(
+        f"The server offers **{len(offered_tools)}** tools with these options.\n\n"
+        "| Job | Tools | Offered here |\n| --- | --- | --- |\n"
+        + "\n".join(catalog_rows)
+        + "\n\n"
+        + (
+            f"Tools in no group: {', '.join(sorted(offered_tools - grouped_tools))}."
+            if offered_tools - grouped_tools
+            else ""
+        ),
+    )
+
+
+@app.cell
+def _(mo) -> None:
+    mo.md(r"""
+    ## The tool policy
+
+    A tool that edits the model changes real predictions, so the prompt of the agent holds a tool policy. The report
+    of `explain_with_mcp` and the chat of `chat_with_mcp` share it, so both agents follow the same rules. The policy
+    says:
+
+    - Pass the inputs that the person cannot change to `explain_prediction`, so a plan does not move them.
+    - Check a business requirement with `check_constraints`, and preview each repair with `preview_edit` before the
+      report recommends it.
+    - Apply an edit only when the question asks for that change, and then measure its effect on the data and on the
+      subgroups.
+    - Save the model only on request.
+    - Call the tools that ask another language model only on request, because they cost money and are not exact.
+
+    The text below is the policy as the model reads it.
+    """)
+
+
+@app.cell
+def _(mo, msgspec, run_baml) -> None:
+    # `baml run` prints the string as JSON text
+    mo.md(f"```text\n{msgspec.json.decode(run_baml('run', '-e', 'root.mcp_tool_policy()')).strip()}\n```")
+
+
+@app.cell
+def _(mo) -> None:
+    mo.md(r"""
     ## Test the loop with no key
 
     The BAML test `explain_with_tools` runs the same loop as the agent, but with a scripted model and a fake tool.
     The scripted model asks for the tool `get_model_summary` in its first turn and writes the report in its second
     turn. The test checks that the loop ran the tool, that `tool_calls` names it, and that the usage adds up. The
-    test sends no request, so it needs no key. Use it after each change of the prompts or of the loop.
+    other tests check that the prompts of the report and of the chat hold the tool policy. The tests send no
+    request, so they need no key. Run them after each change of the prompts or of the loop.
     """)
 
 
 @app.cell
 def _(mo, run_baml) -> None:
-    mo.md(f"```text\n{run_baml('test', '-i', 'root::explain_with_tools')}\n```")
+    mo.md(
+        "```text\n"
+        + run_baml(
+            "test",
+            "-i",
+            "root::explain_with_tools*",
+            "-i",
+            "root::*tool policy*",
+            "-i",
+            "root::the agent*",
+            "-i",
+            "root::the chat keeps*",
+        )
+        + "\n```",
+    )
 
 
 @app.cell
@@ -190,10 +292,8 @@ def _(mo) -> None:
 
 
 @app.cell
-def _(Path, data_file, mo, model_file, msgspec, run_baml, sys):
-    # the ebaml-mcp script that `pip install "ebaml[mcp]"` puts next to the Python of this notebook
-    server_command = str(Path(sys.executable).parent / "ebaml-mcp")
-    server_arguments = ["--model", str(model_file), "--data", str(data_file)]
+def _(data_file, mo, model_file, msgspec, run_baml, server_command):
+    server_arguments = ["--model", str(model_file), "--data", str(data_file), "--labels", "approved"]
 
     def explain_expression(
         question: str,
@@ -232,7 +332,7 @@ def _(Path, data_file, mo, model_file, msgspec, run_baml, sys):
         f"**Missing key**\n\n```text\n{missing_key_message}\n```\n\n"
         f"**Server that does not start**\n\n```text\n{missing_server_message}\n```",
     )
-    return explain_expression, server_arguments, server_command
+    return explain_expression, server_arguments
 
 
 @app.cell
@@ -244,8 +344,13 @@ def _(mo) -> None:
     calls. A report usually takes three to six requests. The default model is the free model of OpenRouter, so the
     cost is zero, but the free model can be slow or rate limited.
 
-    Type a question. To use another model, type `PROVIDER/MODEL` (for example `openai/gpt-4o-mini`), as the page
-    "Choosing the model" explains. Leave the field empty for the default.
+    Pick an example question, or type your own. Each example needs a different group of tools, so you can compare
+    the tool calls of the runs. To use another model, type `PROVIDER/MODEL` (for example `openai/gpt-4o-mini`), as
+    the page "Choosing the model" explains. Leave the field empty for the default.
+
+    The server of `explain_with_mcp` stops after the report, so an edit of the last example is gone after the run.
+    To edit the model over several questions, use the [chat notebook](chat-notebook.md): the server of the chat
+    stays up and keeps each edit.
     """)
 
 
@@ -264,11 +369,29 @@ def _(mo, os):
 
 @app.cell
 def _(mo):
-    question_input = mo.ui.text_area(
-        value="Which features drive the model, and is any effect surprising?",
-        label="Question",
-        full_width=True,
-    )
+    example_questions = {
+        "Read the model": "Which features drive the model, and is any effect surprising?",
+        "Explain one prediction": (
+            "Explain the prediction for row 3 of the data. The person cannot change their city or their age."
+            " What is the smallest change that flips the decision?"
+        ),
+        "Check a business requirement": (
+            "Our policy says that the approval must not fall when the income grows. Does the model meet it? If not,"
+            " propose a repair and its effect on the data, but do not change the model."
+        ),
+        "Apply an edit": (
+            "Make the effect of income increasing, so that the approval never falls when the income grows. Apply the"
+            " repair, then tell me how many predictions changed and whether one city is reached more than the other."
+        ),
+    }
+    example_choice = mo.ui.dropdown(options=example_questions, value="Read the model", label="Example question")
+    example_choice
+    return (example_choice,)
+
+
+@app.cell
+def _(example_choice, mo):
+    question_input = mo.ui.text_area(value=example_choice.value, label="Question", full_width=True)
     model_input = mo.ui.text(placeholder="openai/gpt-4o-mini", label="Model (optional)")
     step_slider = mo.ui.slider(3, 20, value=12, label="Most steps")
     agent_button = mo.ui.run_button(label="Run the agent")
@@ -349,12 +472,22 @@ def _(mo) -> None:
     mo.md(r"""
     ## Read the result
 
-    - `tool_calls` shows the evidence. A good run calls `get_model_summary` and `list_features` first, then
-      `get_graph` for the features that matter. A report with no tool call rests on nothing, so do not trust it.
+    `tool_calls` shows the evidence. A report with no tool call rests on nothing, so do not trust it. Every good run
+    starts with `get_model_summary` and `list_features`. The calls that follow depend on the question:
+
+    | Question | A good run then calls |
+    | --- | --- |
+    | Read the model | `get_graph` for the features that matter, and `list_bins` for exact bins. |
+    | Explain one prediction | `explain_prediction`, with the inputs that cannot change in `immutable`. |
+    | Check a business requirement | `check_constraints`, then `preview_edit` for each repair, and no `apply_edit`. |
+    | Apply an edit | `preview_edit`, `apply_edit`, `get_edit_effect` and `get_affected_profile`. |
+
+    - A run that calls `apply_edit` for a question that asks for no change breaks the tool policy. Report it as a
+      prompt problem.
     - Compare each number of the report with the output of the tool in the
       [MCP server notebook](mcp-notebook.md). The tools are exact, and the model only puts them in words.
-    - The same loop runs on tools that you supply. `explain_with_tools` takes a list of `ai.tools.Tool`, so a later
-      server with edit tools needs no change of the loop.
+    - The same loop runs on tools that you supply. `explain_with_tools` takes a list of `ai.tools.Tool`, for example
+      the tools of another MCP server.
     """)
 
 

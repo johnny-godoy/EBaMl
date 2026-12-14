@@ -251,6 +251,10 @@ def _(chat_process, error_lines, mo, read_until_prompt):
             "Which feature matters most, and how does it change the prediction?",
             "Explain the prediction for row 3 of the data.",
             "What would flip it?",
+            "Our rule says that the approval must not fall when the income grows. Does the model meet it?",
+            "Apply the repair.",
+            "What did you change?",
+            "Undo that edit.",
         ],
         max_height=600,
     )
@@ -266,8 +270,12 @@ def _(mo) -> None:
     round of tool calls. A message about one row usually takes two or three requests. The default model is the free
     model of OpenRouter, so the cost is zero, but it can be slow or rate limited.
 
-    Try the three questions in this order. The second one explains a row. The third one is a follow-up: it has no
-    row in it, so the agent must use the earlier messages.
+    Try the questions in this order. The second one explains a row. The third one is a follow-up: it has no row in
+    it, so the agent must use the earlier messages.
+
+    The last four questions edit the model. The server of the chat keeps each edit until the chat ends, so a later
+    question sees it. The fourth question checks a business rule and changes nothing. The fifth one applies the repair,
+    because it asks for that change. The sixth one lists the edits, and the last one takes the edit back.
     """)
 
 
@@ -283,6 +291,9 @@ def _(mo) -> None:
 
     - The line *Tools called* shows the evidence. A question about a row calls `explain_prediction`. A question about a
       feature calls `get_graph`. An answer with no tool call rests on the earlier messages only.
+    - A question about a business rule calls `check_constraints`, and then `preview_edit` for the repair. Only a
+      question that asks for a change calls `apply_edit`. An `apply_edit` after the fourth question breaks the tool
+      policy of the agent ([BAML agent notebook](baml-agent-notebook.md)).
     - The agent remembers the earlier messages, but not the earlier tool results. It calls a tool again when it needs
       a number. Because of that, a follow-up can take one more request than the first question.
     - A turn that fails prints its error, for example the missing key, and the chat goes on. Fix the cause and ask

@@ -465,6 +465,11 @@ The [chat notebook](chat-notebook.md) runs the same command behind a chat box.
 The agent remembers the earlier messages of the chat, but not the results of earlier tool calls. It calls a tool again
 when it needs a number. A turn that fails, for example because of a rate limit, prints its error, and you can ask again.
 
+The server keeps each edit until the chat ends. Ask the agent to check a business requirement, to preview a repair, or
+to apply it. The agent applies an edit only when you ask for that change, and it follows the
+[tool policy](#baml-agent) of the BAML agent. Ask what changed, and the agent lists the edits. Ask to take an edit
+back, and the agent undoes it.
+
 ## BAML agent
 
 `ebaml-chat` runs `chat_with_mcp`, a BAML function. BAML can act as the MCP client for one question too. `explain_with_mcp` starts `ebaml-mcp`, offers its tools to a language model, and lets
@@ -478,6 +483,18 @@ baml run -e 'root.explain_with_mcp("Which features drive the model?", "ebaml-mcp
 The `tool_calls` field shows that the report rests on tool results. A report with an empty `tool_calls` has no
 evidence from the model. `explain_with_tools` is the same loop on tools that you supply, for example the tools of
 another MCP server.
+
+The agent gets every tool of the server, the edit tools too. Its prompt holds a tool policy, which the chat shares:
+
+- A plan that changes one prediction keeps the inputs that the question says cannot change, through `immutable`.
+- A business requirement goes to `check_constraints`, and the agent previews each repair with `preview_edit` before
+  it recommends the repair.
+- The agent calls `apply_edit` only if the question asks for that change. It then measures the effect with
+  `get_edit_effect` and `get_affected_profile`.
+- The agent calls `save_model` only on request, and the tools that ask another language model only on request.
+
+The server of `explain_with_mcp` stops after the report, so an applied edit is gone after the call. Start the server
+with `--output-dir` and ask the agent to save the model, or use `ebaml-chat` to edit the model over several questions.
 
 The [BAML agent notebook](baml-agent-notebook.md) runs the agent step by step.
 
