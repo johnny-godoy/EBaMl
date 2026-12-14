@@ -3,9 +3,9 @@
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 <project>
-EBaMl is BAML for Explainable Boosting Machines. It is based on TalkToEBM and extends it. Python extracts graphs from an
-EBM (`interpret`). BAML holds the prompts, the LLM clients and the chain-of-thought pipelines. The default LLM is
-OpenRouter's `openrouter/free`, which needs `OPENROUTER_API_KEY`.
+EBaMl explains and edits Explainable Boosting Machines in plain words with any LLM. It is based on TalkToEBM. Python
+extracts graphs from an EBM (`interpret`). BAML holds the prompts, the LLM clients and the chain-of-thought pipelines.
+The default LLM is OpenRouter's `openrouter/free`, which needs `OPENROUTER_API_KEY`.
 </project>
 
 <commands>

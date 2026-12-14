@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you use EBaMl in your work, cite it with the metadata in this file."
-title: "EBaMl: BAML for Explainable Boosting Machines"
+title: "EBaMl: explain and edit Explainable Boosting Machines in plain words with any LLM"
 abstract: "EBaMl lets a large language model describe and explain Explainable Boosting Machines. It is a port and extension of TalkToEBM."
 type: software
 license: MIT
