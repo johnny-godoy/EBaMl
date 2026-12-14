@@ -1,6 +1,6 @@
 [project]
 site_name = "EBaMl"
-site_description = "Explain an Explainable Boosting Machine in plain words: descriptions, local explanations and edits."
+site_description = "Explain and edit Explainable Boosting Machines in plain words with any LLM."
 site_url = "https://johnny-godoy.github.io/EBaMl/"
 repo_url = "https://github.com/johnny-godoy/EBaMl"
 repo_name = "johnny-godoy/EBaMl"
@@ -61,7 +61,15 @@ nav = [
   { Changelog = "changelog.md" },
 ]
 
+# The facts of the package that overrides/main.html writes into the JSON-LD block of each page, for answer engines
+[project.extra.software]
+license = "https://spdx.org/licenses/MIT.html"
+programming_languages = ["Python", "BAML", "Rust", "Lean"]
+keywords = ["explainable boosting machine", "explainable AI", "interpretability", "LLM", "BAML", "interpretml"]
+
 [project.theme]
+# overrides/main.html adds JSON-LD and the Open Graph tags to the head of each page (tests/site/test_aeo.py)
+custom_dir = "overrides"
 # The system fonts: the site loads no stylesheet from Google Fonts, which can have no integrity hash and costs a
 # request to a third party on each page.
 font = false

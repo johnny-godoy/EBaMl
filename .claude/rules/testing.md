@@ -9,7 +9,7 @@ and a bug fix adds its guard to the suite where the bug shows (`bug-fixes.md`).
 | Integration | `tests/integration/` | Do the parts work together, from an EBM to the text that the user reads? | Only the LLM, as a local server (`tests/conftest.py`) | `check_test_suites`: no fake of `baml_sdk` |
 | API | `tests/api/` | Do the public names, signatures, errors, tools and commands keep their promises? | Nothing | `public_api.json`, the tool snapshot and `check_api_breaks` |
 | Contract | `tests/contract/` | Does ebaml agree with what it does not own: the generated SDK, the provider protocol, the packaging? | Nothing, or the local server | The checks of the SDK against the sources, and the wire format |
-| Site | `tests/site/` | Can every reader use the built docs site: a screen reader, a keyboard, a phone, the dark theme? Does each link lead somewhere? | Nothing; the suite builds the site and serves it locally | axe, html-validate, Lighthouse CI, the checks of the keyboard, the layout and the links |
+| Site | `tests/site/` | Can every reader use the built docs site: a screen reader, a keyboard, a phone, the dark theme? Does each link lead somewhere? | Nothing; the suite builds the site and serves it locally | axe, html-validate, Lighthouse CI, the AEO score, the checks of the keyboard, the layout and the links |
 | Docs | `README.md`, `docs/`, docstrings | Does each example in the docs run? | The LLM, as in `tests/docs/conftest.py` | Sybil |
 
 `pytest` marks each test with the name of its suite (`tests/conftest.py`), so `uv run pytest -m integration` runs one
@@ -24,6 +24,9 @@ suites without coverage, so that a slow end-to-end test cannot stand in for a mi
 - Fix a finding in the Markdown, `docs/stylesheets/extra.css`, `docs/javascripts/` or `zensical.toml`. A rule that the
   theme breaks on every page gets one entry with its reason, as in `RULES` of `test_html.py`. Do not turn off a rule to
   make the suite pass.
+- `test_aeo.py` scores what an answer engine reads, with a budget of 100, as Lighthouse scores SEO. Give a new page a
+  `description` of 50 to 160 characters and a line in `docs/llms.txt`. `overrides/main.html` writes the JSON-LD and
+  the Open Graph tags of each page from its title and description.
 - The external links are checked only with `--external-links`, by `site-links-weekly.yml`. Add a host to
   `FLAKY_HOSTS` only with a reason.
 

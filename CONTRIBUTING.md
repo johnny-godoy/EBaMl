@@ -24,7 +24,9 @@
 
 The site suite, `tests/site`, builds the docs and checks the built site in a browser. It checks each page with axe in
 the light and the dark color scheme, the keyboard, the layout at a phone width of 360 pixels, the headings, the images,
-the frames, the links, the HTML and the Lighthouse scores. CI runs it on each pull request that changes the docs.
+the frames, the links, the HTML, the Lighthouse scores and the AEO score. The AEO score measures what an answer engine
+reads: `docs/llms.txt`, and the JSON-LD and Open Graph tags that `overrides/main.html` writes. CI runs the suite on each
+pull request that changes the docs.
 
 1. Install the pinned Node tools: `npm ci --prefix tests/site`.
 2. Install Chromium for Playwright: `uv run playwright install chromium`. If Chromium is already on the machine, set

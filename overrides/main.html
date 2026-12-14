@@ -1,0 +1,52 @@
+{#-
+  Add the tags that an answer engine reads to the head of each page: a JSON-LD block of schema.org and the Open Graph
+  tags. The block names the page with its title, description and canonical address, and links it to the package. The
+  home page also describes the package as a SoftwareSourceCode. tests/site/test_aeo.py scores the result.
+-#}
+{% extends "base.html" %}
+{% block extrahead %}
+  {{ super() }}
+  {% set page_title = page.meta.title if page.meta and page.meta.title
+    else (page.title | striptags if page.title else config.site_name) %}
+  {% set page_description = page.meta.description if page.meta and page.meta.description
+    else config.site_description %}
+  {% set is_home = page.canonical_url == config.site_url %}
+  {% set software = {
+    "@type": "SoftwareSourceCode",
+    "@id": config.site_url ~ "#software",
+    "name": config.site_name,
+    "description": config.site_description,
+    "url": config.site_url,
+    "codeRepository": config.repo_url,
+    "programmingLanguage": config.extra.software.programming_languages,
+    "license": config.extra.software.license,
+    "keywords": config.extra.software.keywords,
+  } %}
+  {% set website = {
+    "@type": "WebSite",
+    "@id": config.site_url ~ "#website",
+    "name": config.site_name,
+    "url": config.site_url,
+    "description": config.site_description,
+    "inLanguage": "en",
+  } %}
+  {% set article = {
+    "@type": "TechArticle",
+    "@id": page.canonical_url ~ "#article",
+    "headline": page_title,
+    "description": page_description,
+    "url": page.canonical_url,
+    "inLanguage": "en",
+    "isPartOf": {"@id": config.site_url ~ "#website"},
+    "about": {"@id": config.site_url ~ "#software"},
+  } %}
+  <script type="application/ld+json">
+    {{ {"@context": "https://schema.org", "@graph": [website, software, article]} | tojson }}
+  </script>
+  <meta property="og:type" content="{{ 'website' if is_home else 'article' }}">
+  <meta property="og:site_name" content="{{ config.site_name | e }}">
+  <meta property="og:title" content="{{ page_title | e }}">
+  <meta property="og:description" content="{{ page_description | e }}">
+  <meta property="og:url" content="{{ page.canonical_url | e }}">
+  <meta name="twitter:card" content="summary">
+{% endblock %}
