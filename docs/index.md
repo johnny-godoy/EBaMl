@@ -1,3 +1,8 @@
+---
+title: Explain and edit Explainable Boosting Machines in plain words
+description: EBaMl explains and edits an Explainable Boosting Machine in plain words with any LLM, from facts that Python computes.
+---
+
 # EBaMl
 
 --8<-- "README.md:intro"

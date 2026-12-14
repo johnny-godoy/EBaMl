@@ -281,7 +281,7 @@ ignore_decorators = ["@pytest.fixture", "@server.tool", "@server.resource", "@ap
 # module hooks __getattr__ and __dir__ (PEP 562) by name, http.server calls the do_*, translate_path and log_message
 # methods of a request handler and the request_queue_size of a server by name, and html.parser calls the handle_* methods of a parser by name. Code never
 # references them, so vulture reports them as unused.
-ignore_names = ["pytestmark", "pytest_*", "__getattr__", "__dir__", "do_POST", "translate_path", "log_message", "request_queue_size", "handle_starttag"]
+ignore_names = ["pytestmark", "pytest_*", "__getattr__", "__dir__", "do_POST", "translate_path", "log_message", "request_queue_size", "handle_starttag", "handle_endtag", "handle_data"]
 
 [tool.cibuildwheel]
 # The module uses the limited API of CPython 3.12 (the feature abi3-py312 of pyo3), so one build serves every later
