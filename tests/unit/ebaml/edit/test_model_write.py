@@ -8,7 +8,8 @@ import pytest
 from ebaml.core.ebm_classes import ExplainableBoostingClassifier
 from ebaml.core.exceptions import EditError, UnsupportedModelError
 from ebaml.edit import model_write
-from tests.unit.ebaml.conftest import PandasFrame
+from ebaml.edit.model_write import check_editable
+from tests.unit.ebaml.conftest import FittedClassifier, PandasFrame
 from tests.unit.ebaml.edit.conftest import assert_consistent, strip_uncertainty
 
 
@@ -280,3 +281,8 @@ def test_replace_bins_splices_every_class_of_a_multiclass_model(
     assert ebm.bin_weights_[term][2] == pytest.approx(5.0)
     assert len(ebm.bins_[1][0]) == len(multiclass_edit_ebm.bins_[1][0]) - 1
     assert_consistent(ebm, edit_data)
+
+
+def test_check_editable_rejects_a_model_with_a_term_of_three_features(three_feature_model: FittedClassifier) -> None:
+    with pytest.raises(UnsupportedModelError, match="terms of one or two features"):
+        check_editable(three_feature_model[0])

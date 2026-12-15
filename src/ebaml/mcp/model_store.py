@@ -21,6 +21,7 @@ from ebaml.core.custom_types import ExplainableBoostingModel, FeatureValue, Fram
 from ebaml.core.ebm_classes import ExplainableBoostingClassifier, ExplainableBoostingRegressor
 from ebaml.core.exceptions import DataFileError, EditError, InvalidInstanceError, UnsupportedModelError
 from ebaml.edit.edit_session import CURRENT, ORIGINAL, EditSession, RevisionInfo
+from ebaml.graphs.model_structure import model_structure
 from ebaml.llm.ebm_description import EBMDescription
 
 
@@ -100,6 +101,13 @@ class ModelStore:
     label_column: str | None = None
     # the kept description of each graph mode; a description of an older revision is stale and never given
     _described: dict[GraphMode, _Described] = attrs.field(factory=dict, init=False)
+
+    def __attrs_post_init__(self) -> None:
+        """Check the structure of the model when the server loads it, so that no tool starts on a model it cannot read.
+
+        ``model_structure`` raises ``UnsupportedModelError`` for a term of three or more features.
+        """
+        model_structure(self.original)
 
     def read(self, revision: str = CURRENT) -> RevisionRead:
         """Read the model at a revision. The read never changes the model of the session.

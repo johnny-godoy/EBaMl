@@ -10,7 +10,7 @@ from hypothesis import strategies as st
 
 from ebaml.core.custom_types import MonotoneDirection
 from ebaml.core.ebm_classes import ExplainableBoostingClassifier, ExplainableBoostingRegressor
-from ebaml.core.exceptions import EditError, InvalidOptionError, OptionRangeError, SelectionError
+from ebaml.core.exceptions import EditError, InvalidOptionError, OptionRangeError, SelectionError, UnsupportedModelError
 from ebaml.edit.constraints import (
     Bounded,
     Constraint,
@@ -23,6 +23,7 @@ from ebaml.edit.constraints import (
 from ebaml.edit.edits import Clip, Edit, LimitSteps, Monotonize, RemoveFeature, SetScores, ZeroTerm
 from ebaml.edit.model_view import term_view
 from ebaml.edit.selections import Bins, Categories, EveryBin, MissingBin, WholeGraph
+from tests.unit.ebaml.conftest import FittedClassifier
 
 type Model = ExplainableBoostingClassifier | ExplainableBoostingRegressor
 
@@ -283,3 +284,8 @@ def test_unused_reads_every_class_of_a_multiclass_model(multiclass_edit_ebm: Exp
     edited = copy.deepcopy(multiclass_edit_ebm)
     violation.repair.run(edited)
     assert check_constraints(edited, [Unused("age")]) == []
+
+
+def test_check_constraints_rejects_a_model_with_a_term_of_three_features(three_feature_model: FittedClassifier) -> None:
+    with pytest.raises(UnsupportedModelError, match="terms of one or two features"):
+        check_constraints(three_feature_model[0], [])

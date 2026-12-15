@@ -27,7 +27,7 @@ from ebaml.graphs import ebm_graph, graph_text
 from ebaml.graphs.ebm_graph import BudgetCheck, EBMGraph, TokenBudget
 from ebaml.graphs.model_kinds import MulticlassClassifier
 from ebaml.graphs.token_budget import BudgetStatus, TokenEstimator, check_token_budget
-from tests.unit.ebaml.conftest import appending, fake_model
+from tests.unit.ebaml.conftest import FittedClassifier, appending, fake_model
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -1135,3 +1135,8 @@ def test_the_boolean_check_reads_no_label_of_a_graph_of_more_than_two_bins() -> 
     assert not ebm_graph._is_boolean(labels)
     assert ebm_graph._is_boolean(["False", "TRUE"])
     assert not ebm_graph._is_boolean(["False", "maybe"])
+
+
+def test_from_ebm_rejects_a_model_with_a_term_of_three_features(three_feature_model: FittedClassifier) -> None:
+    with pytest.raises(UnsupportedModelError, match="terms of one or two features"):
+        EBMGraph.from_ebm(three_feature_model[0], 0)

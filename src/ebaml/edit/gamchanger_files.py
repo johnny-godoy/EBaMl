@@ -40,6 +40,7 @@ from ebaml.edit.edits import AssignScores, Edit
 from ebaml.edit.model_view import TermView, term_view
 from ebaml.edit.selections import Bins, Categories
 from ebaml.graphs.model_kinds import model_kind
+from ebaml.graphs.model_structure import model_structure
 from ebaml.graphs.terms import main_effect_features
 
 # GAM Changer rounds every score that it writes to this number of decimals
@@ -502,9 +503,11 @@ def load_gamchanger(path: PathLike, ebm: ExplainableBoostingModel) -> list[GamCh
     HistoryError
         If the file is not a GAM Changer document, if it does not fit the model, or if a commit narrows the range of
         a feature. ``check_one_score`` raises an ``UnsupportedModelError`` for a multiclass model, which a GAM
-        Changer document cannot hold.
+        Changer document cannot hold, and ``model_structure`` raises it for a model with a term of three or more
+        features.
 
     """
+    model_structure(ebm)
     check_one_score(ebm)
     try:
         document = _mapping(from_json(Path(path).read_bytes()), "document")
