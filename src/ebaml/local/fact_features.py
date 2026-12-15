@@ -13,6 +13,7 @@ from ebaml.core import kernels
 from ebaml.core.custom_types import PANDAS_NA_TYPE, ExplainableBoostingModel, FeatureType, FeatureValue, Interval
 from ebaml.core.exceptions import InvalidInstanceError, UnsupportedModelError
 from ebaml.graphs.ebm_graph import EBMGraph
+from ebaml.graphs.model_structure import model_structure
 from ebaml.graphs.terms import main_effect_features, main_term
 
 
@@ -277,15 +278,14 @@ def read_features(
     Raises
     ------
     UnsupportedModelError
-        If the model has interactions, a feature has no main-effect term, or a score or a standard deviation is not
-        finite.
+        If the model has a pair term with a score other than zero or a term of three or more features, a feature has
+        no main-effect term, or a score or a standard deviation is not finite.
     InvalidInstanceError
         If the instance lacks a feature, a value is missing, or a category was not seen in training.
 
     """
-    if any(len(term) > 1 for term in ebm.term_features_):
-        msg = "Local explanations need an EBM without interactions (fit with interactions=0)."
-        raise UnsupportedModelError(msg)
+    # the exact algorithms of the local explanations need effects that add up one feature at a time
+    model_structure(ebm).require_additive("Local explanations")
     # a feature that exclude or remove_terms left out has no score, so the prediction cannot be split by feature
     with_term = main_effect_features(ebm)
     # nosemgrep: ebaml-no-range-len -- the check compares with every position of the feature names

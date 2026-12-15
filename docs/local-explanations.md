@@ -569,8 +569,10 @@ To compute the facts alone, with no LLM and no key, call `compute_local_facts(eb
   [definitions for every model kind](local-explanations-proof.md#definitions-for-every-model-kind) say what the
   explanations of each kind mean. The [model kinds notebook](model-kinds-notebook.md) shows the fields of the result
   types.
-- **No interactions.** Fit with `interactions=0`. With pairwise terms the effects no longer add up per feature, so the
-  greedy solutions would not be exact; the function raises `ValueError` instead of answering approximately.
+- **No interactions.** Fit with `interactions=0`. With pair terms the effects do not add up per feature, so the
+  greedy solutions are not exact. The function raises `UnsupportedModelError`, a `ValueError`, and does not give an
+  approximate answer. A pair term whose scores are all zero changes no prediction, so the function accepts the model
+  and names the term in `facts.zero_pair_terms`. `model_structure` tells which case a model is.
 - **Every input is needed.** A missing value, a feature name that is absent or a category not seen in training raises
   `ValueError`. Impute, or drop the row.
 - **The words are not guaranteed.** The facts are exact; the LLM can still misread them. The prompts forbid inventing

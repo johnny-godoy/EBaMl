@@ -42,6 +42,7 @@ import numpy as np
 from ebaml.core.custom_types import ExplainableBoostingModel, FeatureValue
 from ebaml.core.exceptions import OptionRangeError, UnsupportedModelError
 from ebaml.graphs.model_kinds import model_kind
+from ebaml.graphs.model_structure import model_structure
 from ebaml.local.completions import reveal_order, sample_completions
 from ebaml.local.counterfactuals import Totals, choose_counterfactuals
 from ebaml.local.fact_features import read_features
@@ -89,9 +90,11 @@ def compute_local_facts(
     """Compute the three local explanations of one prediction of a classifier or a regressor.
 
     The classifier is binary or multiclass. The function raises an ``UnsupportedModelError`` for an EBM that is not a
-    classifier or a regressor, and for an EBM with interactions. It raises an ``InvalidInstanceError`` for an instance
-    that lacks a value or has an unknown category. It raises a ``RecourseOptionError`` when ``LocalOptions.recourse``
-    names a feature that the model does not have, or values that do not fit a feature. A regressor explains the answer
+    classifier or a regressor, for an EBM with a pair term that has a score other than zero, and for an EBM with a term
+    of three or more features. A pair term whose scores are all zero changes no prediction, so the facts leave it out
+    and name it in ``LocalFacts.zero_pair_terms``. The function raises an ``InvalidInstanceError`` for an instance that
+    lacks a value or has an unknown category. It raises a ``RecourseOptionError`` when ``LocalOptions.recourse`` names
+    a feature that the model does not have, or values that do not fit a feature. A regressor explains the answer
     to ``LocalOptions.decision``.
 
     A counterfactual and a sufficient reason are the smallest sets only if their ``minimality`` says so. Sorting proves
@@ -180,4 +183,5 @@ def compute_local_facts(
         min_support=options.min_support,
         n_samples=options.n_samples,
         recourse=options.recourse,
+        zero_pair_terms=list(model_structure(ebm).zero_pair_terms),
     )
