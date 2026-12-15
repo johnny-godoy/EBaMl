@@ -24,13 +24,14 @@ from ebaml.core.exceptions import (
     HistoryError,
     StaleRevisionError,
     UnreviewedEditError,
+    UnsupportedModelError,
 )
 from ebaml.edit.edit_session import EditSession, RevisionInfo
 from ebaml.edit.edits import Edit, EditOutcome, Monotonize, Recenter, SetScores, Shift
 from ebaml.edit.history import EditEntry, SaveEntry
 from ebaml.edit.model_view import term_view
 from ebaml.edit.selections import Bins, MissingBin, WholeGraph
-from tests.unit.ebaml.conftest import PandasFrame
+from tests.unit.ebaml.conftest import FittedClassifier, PandasFrame
 from tests.unit.ebaml.edit.conftest import assert_consistent, fixed_clock, move_cuts
 
 type Model = ExplainableBoostingClassifier | ExplainableBoostingRegressor
@@ -694,3 +695,8 @@ def test_a_session_applies_undoes_and_replays_the_edits_of_a_multiclass_model(
     session.undo()
     for undone_scores, scores in zip(session.model.term_scores_, multiclass_edit_ebm.term_scores_, strict=True):
         assert np.array_equal(undone_scores, scores)
+
+
+def test_a_session_rejects_a_model_with_a_term_of_three_features(three_feature_model: FittedClassifier) -> None:
+    with pytest.raises(UnsupportedModelError, match="terms of one or two features"):
+        EditSession(three_feature_model[0])

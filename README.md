@@ -90,6 +90,10 @@ The free router picks a model for each request, so the text changes from run to 
 ✅ supported. ⚠️ partly supported: the main effects are described, and the interaction terms are skipped.
 `describe_graph` and `describe_ebm` name them in the prompt, so the description says that it leaves them out, and they
 log an `interactions_skipped` warning. ❌ not supported.
+
+The column "Interactions" is for pair terms: terms of two features, as `interactions=N` fits them. Every feature
+rejects a term of three or more features with an `UnsupportedModelError` that gives the fix steps. A pair term whose
+scores are all zero changes no prediction, so `model_structure` counts the model as additive and names the term.
 <!-- --8<-- [end:supported-models] -->
 
 ## Learn more

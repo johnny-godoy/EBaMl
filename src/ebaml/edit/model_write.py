@@ -26,6 +26,7 @@ import numpy.typing as npt
 from ebaml.core.custom_types import ExplainableBoostingModel
 from ebaml.core.exceptions import EditError
 from ebaml.graphs.model_kinds import model_kind
+from ebaml.graphs.model_structure import model_structure
 
 
 def check_editable(ebm: ExplainableBoostingModel) -> None:
@@ -35,9 +36,11 @@ def check_editable(ebm: ExplainableBoostingModel) -> None:
     ----------
     ebm : ExplainableBoostingModel
         The fitted EBM. ``model_kind`` raises an ``UnsupportedModelError`` if EBaMl cannot read its kind, for
-        example a model with an unknown link.
+        example a model with an unknown link. ``model_structure`` raises it for a model with a term of three or more
+        features.
 
     """
+    model_structure(ebm)
     model_kind(ebm)
 
 

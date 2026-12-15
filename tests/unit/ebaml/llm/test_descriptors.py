@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any, ClassVar, override
 
 import msgspec
+import numpy as np
 import pytest
 from baml_bridge.errors import BamlError
 from structlog.testing import capture_logs
@@ -50,6 +51,7 @@ from ebaml.local.fact_text import FactTexts
 from tests.unit.ebaml.conftest import (
     PARTIAL_KINDS,
     REMOVED_FEATURE,
+    FittedClassifier,
     PandasFrame,
     appending,
     fake_model,
@@ -1147,6 +1149,7 @@ def test_describe_ebm_warns_about_the_skipped_interaction_terms(
         feature_names_in_=["f0", "f1"],
         term_names_=["f0", "f1", "f0 & f1"],
         term_features_=[(0,), (1,), (0, 1)],
+        term_scores_=[np.ones(3), np.ones(3), np.ones((3, 3))],
         term_importances=lambda: [1.0, 2.0, 0.5],
     )
     monkeypatch.setattr(graph_conversation, "render_graph", returning(rendered("g")))
@@ -1253,6 +1256,7 @@ def test_describe_graph_warns_about_the_interaction_terms_of_its_feature(
         feature_names_in_=["f0", "f1", "f2"],
         term_names_=["f0", "f1", "f2", "f0 & f1", "f1 & f2"],
         term_features_=[(0,), (1,), (2,), (0, 1), (1, 2)],
+        term_scores_=[np.ones(3)] * 3 + [np.ones((3, 3))] * 2,
     )
     monkeypatch.setattr(graph_conversation, "render_graph", returning(rendered("g")))
     calls: dict[str, Any] = {}
@@ -2005,3 +2009,25 @@ def test_a_call_in_vision_mode_without_the_extra_raises_before_any_request(
     with pytest.raises(MissingExtraError, match=r"ebaml\[vision\]"):
         descriptors.describe_graph(_graph_request(continuous_ebm[0]))
     assert calls == []
+
+
+def test_each_entry_point_rejects_a_model_with_a_term_of_three_features_before_any_llm_call(
+    three_feature_model: FittedClassifier,
+    monkeypatch: pytest.MonkeyPatch,
+    form: Form,
+) -> None:
+    ebm, data = three_feature_model
+    called: list[dict[str, Any]] = []
+    for name in ("describe_graph_cot", "summarize_ebm", "explain_local", "propose_difficulty"):
+        fake_both_forms(monkeypatch, name, appending(called, None))
+    instance = instance_of(data, 0)
+    calls: list[Callable[[], object]] = [
+        lambda: form.describe_graph(DescribeGraphRequest(ebm, 0)),
+        lambda: form.describe_ebm(DescribeEBMRequest(ebm)),
+        lambda: form.explain_instance(ExplainInstanceRequest(ebm, instance, "G")),
+        lambda: form.propose_difficulties(ProposeDifficultiesRequest(ebm, instance)),
+    ]
+    for call in calls:
+        with pytest.raises(UnsupportedModelError, match="terms of one or two features"):
+            call()
+    assert called == []

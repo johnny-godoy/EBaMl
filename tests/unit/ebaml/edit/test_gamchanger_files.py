@@ -22,6 +22,7 @@ from ebaml.edit.edit_session import EditSession
 from ebaml.edit.edits import AssignScores
 from ebaml.edit.gamchanger_files import GamChangerCommit, apply_gamchanger, load_gamchanger
 from ebaml.edit.selections import Bins, Categories
+from tests.unit.ebaml.conftest import FittedClassifier
 from tests.unit.ebaml.edit.conftest import fixed_clock
 
 type Document = dict[str, JSONValue]
@@ -475,3 +476,12 @@ def test_the_reader_refuses_a_multiclass_model_before_it_reads_the_file(
 ) -> None:
     with pytest.raises(UnsupportedModelError, match=r"A \.gamchanger file holds one score in each bin"):
         load_gamchanger(tmp_path / "absent.gamchanger", multiclass_edit_ebm)
+
+
+def test_load_gamchanger_rejects_a_model_with_a_term_of_three_features(
+    three_feature_model: FittedClassifier,
+    tmp_path: Path,
+) -> None:
+    # the check comes before the file is read, so the file need not exist
+    with pytest.raises(UnsupportedModelError, match="terms of one or two features"):
+        load_gamchanger(tmp_path / "missing.gamchanger", three_feature_model[0])

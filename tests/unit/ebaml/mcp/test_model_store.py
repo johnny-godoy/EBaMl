@@ -298,3 +298,8 @@ def test_the_kept_description_of_one_mode_is_not_the_description_of_another(cont
     store.keep_description("original", _described("words from the image"), GraphMode.VISION)
     assert store.described("original", GraphMode.TEXT) == _described("words from the text")
     assert store.described("original", GraphMode.VISION) == _described("words from the image")
+
+
+def test_the_store_rejects_a_model_with_a_term_of_three_features(three_feature_model: FittedClassifier) -> None:
+    with pytest.raises(UnsupportedModelError, match="terms of one or two features"):
+        ModelStore(ebm=three_feature_model[0])

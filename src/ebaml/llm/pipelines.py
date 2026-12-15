@@ -19,6 +19,7 @@ from baml_bridge.errors import BamlError
 from ebaml.core.exceptions import (
     InvalidOptionError,
 )
+from ebaml.graphs.model_structure import model_structure
 from ebaml.graphs.terms import main_effect_features
 from ebaml.llm import graph_conversation
 from ebaml.llm.difficulties import DifficultyProposal, features_text, read_proposal
@@ -196,6 +197,8 @@ def describe_graph_pipeline(request: DescribeGraphRequest, types: SDKTypes) -> G
 
     """
     ebm = request.ebm
+    # a term of three or more features fails here, before any request to the LLM
+    model_structure(ebm)
     feature_index = request.feature_index
     omitted_terms = skipped_interactions(ebm, {feature_index})
     model_spec = yield from model_spec_pipeline(request.model, types)
@@ -247,6 +250,7 @@ def describe_ebm_pipeline(request: DescribeEBMRequest, types: SDKTypes) -> Gener
     # for. RenderTiming.BEFORE_REQUESTS also renders every graph before that call, so the errors of a graph do too.
     # a feature that exclude or remove_terms left out has no graph to describe
     ebm = request.ebm
+    model_structure(ebm)
     features = main_effect_features(ebm)
     feature_names = [ebm.feature_names_in_[feature_index] for feature_index in features]
     omitted_terms = skipped_interactions(ebm, features)
@@ -389,6 +393,7 @@ def propose_difficulties_pipeline(
 
     """
     ebm = request.ebm
+    model_structure(ebm)
     model_spec = yield from model_spec_pipeline(request.model, types)
     features = features_text(ebm, request.instance)
     opts = yield from prompt_options_pipeline(request.prompt)

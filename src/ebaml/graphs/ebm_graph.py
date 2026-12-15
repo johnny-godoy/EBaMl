@@ -31,6 +31,7 @@ from ebaml.core.exceptions import (
 from ebaml.graphs.bin_groups import group_starts
 from ebaml.graphs.graph_text import JSONKeys, confidence_factor, parse_graph_text
 from ebaml.graphs.model_kinds import model_kind
+from ebaml.graphs.model_structure import model_structure
 from ebaml.graphs.terms import main_term
 
 # nominal features are unordered categories
@@ -348,7 +349,8 @@ class EBMGraph:
             The EBM model.
         feature_index: int
             The index of the feature in the EBM. A feature that ``exclude`` or ``remove_terms`` left out has no
-            main-effect term, and raises ``UnsupportedModelError``.
+            main-effect term, and raises ``UnsupportedModelError``. So does a model with a term of three or more
+            features (``model_structure``).
         normalization: Normalization | str, default=Normalization.NONE
             How to normalize the graph (shift on the y-axis).
         use_feature_bounds: bool, default=True
@@ -384,6 +386,7 @@ class EBMGraph:
         ``proofs/papers/multiclass-scores/paper.typ`` proves that these graphs keep the predictions of the EBM.
 
         """
+        model_structure(ebm)
         # read the variables from the ebm
         feature_name = ebm.feature_names_in_[feature_index]
         feature_type = normalize_feature_type(ebm.feature_types_in_[feature_index])
