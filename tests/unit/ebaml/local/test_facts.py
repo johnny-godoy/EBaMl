@@ -29,8 +29,10 @@ from ebaml.local.minimality import MinimalityStatus
 from ebaml.local.recourse import RecourseOptions
 from tests.unit.ebaml.conftest import (
     MISSING_VALUE,
+    PARTIAL_KINDS,
     FittedClassifier,
     FittedRegressor,
+    PandasFrame,
     UnknownKind,
     categorical,
     fake_model,
@@ -388,7 +390,12 @@ def _patch_features(monkeypatch: pytest.MonkeyPatch, features: list[fact_feature
 
 
 def _hand_model(intercept: float = 0.25) -> ExplainableBoostingClassifier:
-    return fake_model(intercept_=np.array([intercept, 9.0]), classes_=np.array(["no", "yes"]), link_="logit")
+    return fake_model(
+        intercept_=np.array([intercept, 9.0]),
+        classes_=np.array(["no", "yes"]),
+        link_="logit",
+        term_features_=[(0,), (1,)],
+    )
 
 
 Z95 = 1.959963984540054
@@ -1452,3 +1459,39 @@ def test_the_seed_fixes_the_draws_and_the_sample_count_sets_the_precision(small_
     for n_samples in (400, 40_000):
         share = _completion_facts(small_templates, case, n_samples=n_samples, seed=1).completions[0].share
         assert abs(share - 0.85) <= _share_error(0.85, n_samples)
+
+
+def test_compute_local_facts_rejects_a_model_with_a_term_of_three_features(
+    three_feature_model: FittedClassifier,
+) -> None:
+    ebm, data = three_feature_model
+    with pytest.raises(UnsupportedModelError, match="terms of one or two features"):
+        facts_module.compute_local_facts(ebm, instance_of(data, 0))
+
+
+@pytest.mark.parametrize("kind", PARTIAL_KINDS)
+def test_the_facts_explain_a_model_whose_pair_term_is_zero_and_name_the_term(
+    zero_pair_models: dict[str, tuple[ExplainableBoostingClassifier | ExplainableBoostingRegressor, PandasFrame]],
+    kind: str,
+) -> None:
+    # contract 4: a pair term with zero scores changes no prediction, so the facts leave it out and name it
+    ebm, data = zero_pair_models[kind]
+    (pair,) = [name for name, features in zip(ebm.term_names_, ebm.term_features_, strict=True) if len(features) > 1]
+    facts = facts_module.compute_local_facts(ebm, instance_of(data, 0))
+    assert facts.zero_pair_terms == [pair]
+
+
+def test_the_facts_of_a_model_whose_pair_term_is_zero_agree_with_the_model(
+    zero_pair_models: dict[str, tuple[ExplainableBoostingClassifier | ExplainableBoostingRegressor, PandasFrame]],
+) -> None:
+    # contract 5: the score of the facts is the score of the model, which reads the pair term too
+    ebm, data = zero_pair_models["binary"]
+    assert isinstance(ebm, ExplainableBoostingClassifier)
+    facts = facts_module.compute_local_facts(ebm, instance_of(data, 0))
+    logits: np.ndarray = ebm.decision_function(data.iloc[[0]])
+    assert facts.prediction.score == pytest.approx(logits[0])
+
+
+def test_the_facts_of_a_model_without_pair_terms_name_no_zero_term(continuous_ebm: FittedClassifier) -> None:
+    ebm, data = continuous_ebm
+    assert facts_module.compute_local_facts(ebm, instance_of(data, 0)).zero_pair_terms == []

@@ -251,6 +251,61 @@ def partial_models(
     return models
 
 
+THREE_FEATURE_TERM = "a & b & c"
+
+
+@pytest.fixture
+def three_feature_model(
+    partial_models: dict[
+        tuple[str, str],
+        tuple[ExplainableBoostingClassifier | ExplainableBoostingRegressor, PandasFrame],
+    ],
+) -> tuple[ExplainableBoostingClassifier, PandasFrame]:
+    """Add a term of three features to the binary model with one pair term.
+
+    interpret hangs here when it fits a term of three features, so the fixture appends the term to a fitted model.
+    Each entry point must reject the model before it reads the scores of the term.
+
+    Returns
+    -------
+    tuple[ExplainableBoostingClassifier, PandasFrame]
+        The model and its training data.
+
+    """
+    ebm, data = partial_models["binary", "interaction"]
+    assert isinstance(ebm, ExplainableBoostingClassifier)
+    model = copy.deepcopy(ebm)
+    model.term_features_ = [*model.term_features_, (0, 1, 2)]
+    model.term_names_ = [*model.term_names_, THREE_FEATURE_TERM]
+    model.term_scores_ = [*model.term_scores_, np.ones((4, 4, 4))]
+    return model, data
+
+
+@pytest.fixture
+def zero_pair_models(
+    partial_models: dict[
+        tuple[str, str],
+        tuple[ExplainableBoostingClassifier | ExplainableBoostingRegressor, PandasFrame],
+    ],
+) -> dict[str, tuple[ExplainableBoostingClassifier | ExplainableBoostingRegressor, PandasFrame]]:
+    """Set the scores of the pair term of each model with one pair term to zero.
+
+    Returns
+    -------
+    dict[str, tuple[ExplainableBoostingClassifier | ExplainableBoostingRegressor, PandasFrame]]
+        The model and its training data, by kind (``PARTIAL_KINDS``).
+
+    """
+    models = {}
+    for kind in PARTIAL_KINDS:
+        ebm, data = partial_models[kind, "interaction"]
+        model = copy.deepcopy(ebm)
+        pair = next(index for index, features in enumerate(model.term_features_) if len(features) > 1)
+        model.term_scores_[pair] = np.zeros_like(model.term_scores_[pair])
+        models[kind] = (model, data)
+    return models
+
+
 # fake_model builds EBM instances with preset attributes, so tests can pass them where an EBM type is required.
 def fake_model(**attributes: object) -> ExplainableBoostingClassifier:
     """Build an EBM without fitting it, and set the given attributes on it.

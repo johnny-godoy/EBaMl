@@ -50,6 +50,14 @@ capabilities:
     keywords: [classifier, regressor, model, kind, outcome]
     status: active
 
+  - id: model-structure
+    responsibility: Tell whether the terms of an EBM are main effects only or include pair terms, and reject larger terms
+    owner: ebaml.graphs
+    symbol: ebaml.graphs.model_structure:ModelStructure
+    consumers: [ebaml.local, ebaml.edit, ebaml.llm, ebaml.mcp]
+    keywords: [interaction, pair, term, additive, pairwise, structure]
+    status: active
+
   - id: graph-text-parsing
     responsibility: Parse the text of a graph back into its values
     owner: ebaml.graphs

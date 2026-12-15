@@ -60,6 +60,10 @@ Import every public name from `ebaml`, for example `from ebaml import describe_e
 
 ::: ebaml.graphs.terms
 
+## Structure of the terms
+
+::: ebaml.graphs.model_structure
+
 ## Token budget
 
 ::: ebaml.graphs.token_budget

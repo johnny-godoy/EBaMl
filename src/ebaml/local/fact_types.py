@@ -251,6 +251,9 @@ class LocalFacts:
         ``LocalOptions.n_samples`` of the facts: the size of the sample behind each share of ``completions``.
     recourse: RecourseOptions
         ``LocalOptions.recourse`` of the facts: the limits that the counterfactual keeps to.
+    zero_pair_terms: list[str]
+        The pair terms of the model whose scores are all zero (``ModelStructure.zero_pair_terms``). They change no
+        prediction, so the facts leave them out, and this field names them.
 
     """
 
@@ -263,3 +266,4 @@ class LocalFacts:
     min_support: float
     n_samples: int
     recourse: RecourseOptions = attrs.field(factory=RecourseOptions)
+    zero_pair_terms: list[str] = attrs.field(factory=list)

@@ -10,6 +10,17 @@
     "kind": "exception",
     "signature": null
   },
+  "Additive": {
+    "bases": [
+      "ModelStructure",
+      "object"
+    ],
+    "fields": [
+      "zero_pair_terms: tuple[str, ...]"
+    ],
+    "kind": "class",
+    "signature": "(zero_pair_terms) -> None"
+  },
   "AffectedProfile": {
     "bases": [
       "object"
@@ -986,10 +997,11 @@
       "confidence_level: <class 'float'>",
       "min_support: <class 'float'>",
       "n_samples: <class 'int'>",
-      "recourse: <class 'ebaml.local.recourse.RecourseOptions'>"
+      "recourse: <class 'ebaml.local.recourse.RecourseOptions'>",
+      "zero_pair_terms: list[str]"
     ],
     "kind": "class",
-    "signature": "(prediction: ebaml.local.fact_types.Prediction, contributions: list[ebaml.local.fact_types.Contribution], counterfactuals: list[ebaml.local.fact_types.Counterfactual], sufficient_reason: ebaml.local.fact_types.SufficientReason | None, completions: list[ebaml.local.fact_types.CompletionStep], confidence_level: float, min_support: float, n_samples: int, recourse: ebaml.local.recourse.RecourseOptions = NOTHING) -> None"
+    "signature": "(prediction: ebaml.local.fact_types.Prediction, contributions: list[ebaml.local.fact_types.Contribution], counterfactuals: list[ebaml.local.fact_types.Counterfactual], sufficient_reason: ebaml.local.fact_types.SufficientReason | None, completions: list[ebaml.local.fact_types.CompletionStep], confidence_level: float, min_support: float, n_samples: int, recourse: ebaml.local.recourse.RecourseOptions = NOTHING, zero_pair_terms: list[str] = NOTHING) -> None"
   },
   "LocalOptions": {
     "bases": [
@@ -1150,6 +1162,16 @@
     ],
     "signature": "(*values)"
   },
+  "ModelStructure": {
+    "bases": [
+      "object"
+    ],
+    "fields": [
+      "zero_pair_terms: tuple[str, ...]"
+    ],
+    "kind": "class",
+    "signature": "(zero_pair_terms) -> None"
+  },
   "Monotone": {
     "bases": [
       "Constraint",
@@ -1261,6 +1283,18 @@
       "VALUE"
     ],
     "signature": "(*values)"
+  },
+  "Pairwise": {
+    "bases": [
+      "ModelStructure",
+      "object"
+    ],
+    "fields": [
+      "zero_pair_terms: tuple[str, ...]",
+      "pair_terms: tuple[str, ...]"
+    ],
+    "kind": "class",
+    "signature": "(zero_pair_terms, *, pair_terms) -> None"
   },
   "Prediction": {
     "bases": [
@@ -1900,6 +1934,10 @@
   "model_kind": {
     "kind": "function",
     "signature": "(ebm: interpret.glassbox._ebm._ebm.ExplainableBoostingClassifier | interpret.glassbox._ebm._ebm.ExplainableBoostingRegressor) -> ebaml.graphs.model_kinds.ModelKind"
+  },
+  "model_structure": {
+    "kind": "function",
+    "signature": "(ebm: interpret.glassbox._ebm._ebm.ExplainableBoostingClassifier | interpret.glassbox._ebm._ebm.ExplainableBoostingRegressor) -> ebaml.graphs.model_structure.ModelStructure"
   },
   "points_towards": {
     "kind": "function",

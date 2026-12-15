@@ -112,6 +112,7 @@ from ebaml.graphs.model_kinds import (
     Regressor,
     model_kind,
 )
+from ebaml.graphs.model_structure import Additive, ModelStructure, Pairwise, model_structure
 from ebaml.graphs.token_budget import check_token_budget
 from ebaml.llm.difficulties import DifficultyProposal, FeatureDifficulty
 from ebaml.llm.options import GraphOptions, ModelOptions, PromptOptions
@@ -188,6 +189,7 @@ __version__: str = version("ebaml")
 __all__ = [
     "DIFFICULTY_MULTIPLIERS",
     "APIKeyRejectedError",
+    "Additive",
     "AffectedProfile",
     "Align",
     "AssignScores",
@@ -278,6 +280,7 @@ __all__ = [
     "ModelOptions",
     "ModelResult",
     "ModelStatus",
+    "ModelStructure",
     "Monotone",
     "Monotonize",
     "MulticlassClassifier",
@@ -287,6 +290,7 @@ __all__ = [
     "OrToolsBackend",
     "OrToolsSolver",
     "OutputKind",
+    "Pairwise",
     "Prediction",
     "PromptOptions",
     "ProposeDifficultiesRequest",
@@ -354,6 +358,7 @@ __all__ = [
     "likelihood_word",
     "load_gamchanger",
     "model_kind",
+    "model_structure",
     "points_towards",
     "propose_difficulties",
     "propose_difficulties_async",

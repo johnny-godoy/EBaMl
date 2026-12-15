@@ -1073,9 +1073,12 @@ def model_features(
     classes: list[str],
     link: str = "logit",
 ) -> ExplainableBoostingClassifier:
+    names = ["a", "b"]
     return fake_model(
-        feature_names_in_=["a", "b"],
+        feature_names_in_=names,
         term_features_=term_features,
+        term_names_=[" & ".join(names[index] for index in term) for term in term_features],
+        term_scores_=[np.ones((3,) * len(term)) for term in term_features],
         classes_=np.array(classes),
         link_=link,
     )
