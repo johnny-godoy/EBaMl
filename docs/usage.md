@@ -127,6 +127,37 @@ assert [warning.category for warning in caught] == [VisionFallbackWarning]
 To turn the warning into an error, call `warnings.simplefilter("error", VisionFallbackWarning)`. The
 [vision notebook](vision-notebook.md) draws the image of each model kind and compares the three modes.
 
+## Graphs of pair terms
+
+An EBM that you fit with `interactions=N` has pair terms: terms of two features, such as `"age & fare"`. `PairGraph`
+holds the graph of one pair term. It is a table with the bins of the first feature as rows and the bins of the second
+feature as columns. Each cell holds the score that the model adds for that pair of bins.
+
+```python
+from interpret.glassbox import ExplainableBoostingClassifier
+
+from ebaml import PairGraph, PairImageOptions, check_token_budget, pair_graph_png
+
+pairwise = ExplainableBoostingClassifier(interactions=[("age", "fare")], outer_bags=2).fit(X, y)
+pair = PairGraph.from_ebm(pairwise, "age & fare")
+text = pair.to_text(check_budget=check_token_budget)
+png = pair_graph_png(pair, PairImageOptions(score_axis="log-odds"))
+```
+
+- `PairGraph.to_text` writes the table for the LLM, and `PairGraph.from_text` reads it back. `PairTextOptions` sets
+  the precision, the confidence bounds and the token budget.
+- The number of cells is the product of the bins of the two features, so the default token budget of a pair term is
+  16000 tokens. On the data of the benchmark, a pair of two continuous features with 62 bins each fits in about 35 by
+  35 bins, and a pair of a classifier with 5 classes fits in about 15 by 15.
+- `PairGraph.simplify` merges neighbouring rows, then neighbouring columns, of a continuous feature. A category does
+  not merge. Each score of the full table differs from the score of its merged cell by at most two thresholds. A
+  property test checks this bound, and no proof covers it.
+- If the text cannot fit the budget, `to_text` raises `EBMGraphSimplificationError` with the fix steps: raise
+  `max_tokens`, set `confidence_bounds=False`, fit with a lower `max_interaction_bins`, or remove the term with
+  `RemoveTerms` in an `EditSession`.
+- `pair_graph_png` and `pair_graph_svg` draw the table as a heat map, with one panel for each class of a multiclass
+  classifier. The color scale is centred at 0. A heat map shows no confidence bounds, so the text has them.
+
 ## Explaining one prediction
 
 ```python
@@ -163,9 +194,9 @@ of `ebaml` apart from the errors of other code. Each error for a bad value also 
 | `OptionRangeError` | yes | A number option is outside its range, for example `confidence_level=1`. |
 | `InvalidInstanceError` | yes | The instance to explain lacks a value, or has a category that the EBM did not see. |
 | `UnsupportedModelError` | yes | A function gets an EBM with a term of three or more features. A local explanation gets an EBM with a pair term whose scores are not all zero, or one that is not a classifier or a regressor. A graph gets `classes`, and the model has one output. `model_kind` gets an EBM that is not fitted. |
-| `GraphTextError` | yes | `EBMGraph.from_text` cannot read the text of a graph. |
+| `GraphTextError` | yes | `EBMGraph.from_text` or `PairGraph.from_text` cannot read the text of a graph. |
 | `EBMGraphError` | no | The base class of the errors of a graph. |
-| `EBMGraphShapeError` | yes | The bins of a graph do not fit its scores, the scores and the standard deviations have different shapes, or a boolean format gets more than two bins. A graph image gets continuous bins that do not touch. |
+| `EBMGraphShapeError` | yes | The bins of a graph do not fit its scores, the scores and the standard deviations have different shapes, or a boolean format gets more than two bins. The scores of a `PairGraph` do not fit its bins. A graph image gets continuous bins that do not touch. |
 | `EBMGraphTokenLimitError` | no | The text of a graph is over the token budget, and its format cannot be simplified. |
 | `EBMGraphSimplificationError` | no | The text of a graph is still over the token budget at the largest simplification. |
 | `TokenFitError` | yes | The token weights cannot be fitted from an empty list of samples, or a weight is negative or not finite. |
