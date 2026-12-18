@@ -642,7 +642,7 @@ def graph_text_with_intervals(means: list[str], lower: list[str], upper: list[st
     ],
 )
 def test_from_text_rejects_bounds_with_other_intervals(means: list[str], lower: list[str], upper: list[str]) -> None:
-    with pytest.raises(GraphTextError, match="same intervals"):
+    with pytest.raises(GraphTextError, match="same keys"):
         EBMGraph.from_text(graph_text_with_intervals(means, lower, upper))
 
 
