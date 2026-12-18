@@ -9,7 +9,13 @@ from hypothesis import strategies as st
 from ebaml.core.exceptions import GraphTextError, OptionRangeError
 from ebaml.core.json_codec import to_json
 from ebaml.graphs import graph_text
-from ebaml.graphs.graph_text import JSONKeys, confidence_factor, parse_graph_text, parse_str_tuple_to_float_tuple
+from ebaml.graphs.graph_text import (
+    JSONKeys,
+    confidence_factor,
+    parse_graph_text,
+    parse_str_tuple_to_float_tuple,
+    read_series,
+)
 
 
 def test_json_keys_of_intervals() -> None:
@@ -101,7 +107,7 @@ def test_parse_graph_text_reads_each_class_from_its_own_lines() -> None:
 
 def test_parse_graph_text_rejects_classes_with_other_intervals() -> None:
     text = HEADER + series('{"(0, 1)": 0.5}', "a") + series('{"(0, 2)": 0.5}', "b")
-    with pytest.raises(GraphTextError, match="classes of the graph text do not have the same intervals"):
+    with pytest.raises(GraphTextError, match="classes of the graph text do not have the same keys"):
         parse_graph_text(text)
 
 
@@ -110,6 +116,36 @@ def test_parse_graph_text_rejects_a_series_before_the_first_class() -> None:
     text = HEADER + series('{"(0, 1)": 0.5}') + series('{"(0, 1)": 0.5}', "a")
     with pytest.raises(GraphTextError, match="a series before its first 'Class' line"):
         parse_graph_text(text)
+
+
+def test_read_series_reads_a_row_of_values_for_each_key() -> None:
+    text = series('{"a": [0.5, 1.0], "b": [-0.5, 0.0]}', "x") + series('{"a": [1.5, 2.0], "b": [0.5, 3.0]}', "y")
+    read = read_series(text, list[float])
+    assert read.keys == ["a", "b"]
+    # rows, columns, then the classes
+    assert read.scores.tolist() == [[[0.5, 1.5], [1.0, 2.0]], [[-0.5, 0.5], [0.0, 3.0]]]
+    assert read.classes == ["x", "y"]
+
+
+def test_read_series_rejects_rows_of_different_lengths() -> None:
+    with pytest.raises(GraphTextError, match="rows of a line of the graph text do not have the same length"):
+        read_series(series('{"a": [0.5, 1.0], "b": [0.5]}'), list[float])
+
+
+def test_read_series_rejects_bounds_of_another_shape() -> None:
+    text = (
+        'Means: {"a": [0.5, 1.0]}\n'
+        'Lower Bounds (95%-Confidence Interval): {"a": [0.5]}\n'
+        'Upper Bounds (95%-Confidence Interval): {"a": [0.5]}\n'
+    )
+    with pytest.raises(GraphTextError, match="do not have the same shape"):
+        read_series(text, list[float])
+
+
+def test_read_series_rejects_classes_of_another_shape() -> None:
+    text = series('{"a": [0.5, 1.0]}', "x") + series('{"a": [0.5]}', "y")
+    with pytest.raises(GraphTextError, match="classes of the graph text do not have the same keys"):
+        read_series(text, list[float])
 
 
 @pytest.mark.parametrize(("level", "factor"), [(0.95, 1.959964), (0.9, 1.644854), (0.5, 0.674490)])

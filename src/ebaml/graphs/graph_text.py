@@ -3,9 +3,12 @@
 import math
 import re
 from collections.abc import Iterable, Sequence
+from types import GenericAlias
 from typing import Self
 
 import attrs
+import numpy as np
+import numpy.typing as npt
 import scipy
 
 from ebaml.core.custom_types import FeatureType, Interval, normalize_feature_type
@@ -182,7 +185,7 @@ def parse_str_tuple_to_float_tuple(str_tuple: str) -> Interval:
     return low, high
 
 
-def _search_line(pattern: re.Pattern[str], text: str, what: str) -> re.Match[str]:
+def search_line(pattern: re.Pattern[str], text: str, what: str) -> re.Match[str]:
     """Find a line of the textual representation of a graph.
 
     Parameters
@@ -212,8 +215,11 @@ def _search_line(pattern: re.Pattern[str], text: str, what: str) -> re.Match[str
     return match
 
 
-# nosemgrep: ebaml-return-attrs-not-container -- the keys are the intervals of the line, so they are data
-def _load_line(line: str, what: str) -> dict[str, float]:
+def _load_line(
+    line: str,
+    what: str,
+    value_type: type[float] | GenericAlias,
+) -> dict[str, float] | dict[str, list[float]]:  # nosemgrep: ebaml-return-attrs-not-container -- the keys are bins
     """Read the JSON object of one line of the textual representation of a graph.
 
     Parameters
@@ -222,20 +228,22 @@ def _load_line(line: str, what: str) -> dict[str, float]:
         The JSON text of the line.
     what: str
         The name of the line, for the error message.
+    value_type: type[float] | GenericAlias
+        The type of the value of each key, as ``read_series`` takes it.
 
     Returns
     -------
-    dict[str, float]
-        The value of each interval.
+    dict[str, float] | dict[str, list[float]]
+        The value of each bin.
 
     Raises
     ------
     GraphTextError
-        If the line is not valid JSON, or not a JSON object of numbers.
+        If the line is not valid JSON, or not a JSON object of values of the type.
 
     """
     try:
-        values = from_json_as(line, dict[str, float])
+        values = from_json_as(line, GenericAlias(dict, (str, value_type)))
     except JSONDecodeError as error:
         msg = f"The '{what}' line of the graph text is not valid JSON."
         raise GraphTextError(msg) from error
@@ -244,40 +252,42 @@ def _load_line(line: str, what: str) -> dict[str, float]:
 
 @attrs.frozen
 class _Series:
-    """The intervals, the means and the standard deviations of one series of a graph text."""
+    """The keys, the means and the standard deviations of one series of a graph text."""
 
-    intervals: list[str]
-    scores: list[float]
-    stds: list[float]
+    keys: list[str]
+    scores: npt.NDArray[np.float64]
+    stds: npt.NDArray[np.float64]
 
 
-def _parse_series(text: str) -> _Series:
+def _parse_series(text: str, value_type: type[float] | GenericAlias) -> _Series:
     """Read the means and the confidence bounds of one series of a graph text.
 
     Parameters
     ----------
     text: str
         The text of the series: the means line and both bounds lines.
+    value_type: type[float] | GenericAlias
+        The type of the value of each key.
 
     Returns
     -------
     _Series
-        The intervals, the means and the standard deviations estimated from the bounds.
+        The keys, the means and the standard deviations estimated from the bounds.
 
     Raises
     ------
     GraphTextError
-        If a line is missing, is not valid JSON, the means and the bounds do not share the same intervals, or the
-        bounds do not share one confidence level between 0% and 100%, both excluded.
+        If a line is missing, is not valid JSON, the means and the bounds do not share the same keys or the same
+        shape, or the bounds do not share one confidence level between 0% and 100%, both excluded.
 
     """
-    means = _load_line(_search_line(_MEANS_LINE, text, "Means").group(1), "Means")
-    lower_match = _search_line(_LOWER_LINE, text, "Lower Bounds")
-    lower = _load_line(lower_match.group(2), "Lower Bounds")
-    upper_match = _search_line(_UPPER_LINE, text, "Upper Bounds")
-    upper = _load_line(upper_match.group(2), "Upper Bounds")
+    means = _load_line(search_line(_MEANS_LINE, text, "Means").group(1), "Means", value_type)
+    lower_match = search_line(_LOWER_LINE, text, "Lower Bounds")
+    lower = _load_line(lower_match.group(2), "Lower Bounds", value_type)
+    upper_match = search_line(_UPPER_LINE, text, "Upper Bounds")
+    upper = _load_line(upper_match.group(2), "Upper Bounds", value_type)
     if not means.keys() == lower.keys() == upper.keys():
-        msg = "The means and the confidence bounds of the graph text do not have the same intervals."
+        msg = "The means and the confidence bounds of the graph text do not have the same keys."
         raise GraphTextError(msg)
     if not math.isclose(float(lower_match.group(1)), float(upper_match.group(1))):
         msg = "The lower and the upper bounds of the graph text do not have the same confidence level."
@@ -287,10 +297,90 @@ def _parse_series(text: str) -> _Series:
     except OptionRangeError as error:
         msg = f"The confidence level of the graph text is {lower_match.group(1)}%, not between 0% and 100%."
         raise GraphTextError(msg) from error
-    return _Series(
-        intervals=list(means),
-        scores=list(means.values()),
-        stds=[(upper[interval] - lower[interval]) / 2 / factor for interval in means],
+    try:
+        scores, lows, highs = (np.array(list(line.values()), dtype=float) for line in (means, lower, upper))
+    except ValueError as error:
+        # numpy refuses rows of different lengths
+        msg = "The rows of a line of the graph text do not have the same length."
+        raise GraphTextError(msg) from error
+    if not scores.shape == lows.shape == highs.shape:
+        msg = "The means and the confidence bounds of the graph text do not have the same shape."
+        raise GraphTextError(msg)
+    return _Series(keys=list(means), scores=scores, stds=(highs - lows) / 2 / factor)
+
+
+@attrs.frozen
+class TextSeries:
+    """The series of a graph text: the keys, the scores and the standard deviations, with the classes.
+
+    Attributes
+    ----------
+    keys: list[str]
+        The key of each bin, as the JSON lines write it.
+    scores: npt.NDArray[np.float64]
+        The means: one entry for each key, with one more axis of one column per class for a multiclass text.
+    stds: npt.NDArray[np.float64]
+        The standard deviations, with the shape of the scores.
+    classes: list[str]
+        The class of each series, in the order of the text. Empty for a text with one series.
+
+    """
+
+    keys: list[str]
+    scores: npt.NDArray[np.float64]
+    stds: npt.NDArray[np.float64]
+    classes: list[str]
+
+
+def read_series(text: str, value_type: type[float] | GenericAlias) -> TextSeries:
+    """Read the means and the bounds of each series of a graph text.
+
+    A graph of a multiclass classifier has one series per class: a ``Class:`` line, then the means and the bounds of
+    that class. The standard deviations are estimated from the bounds with the normal approximation, at the confidence
+    level that the bounds are labeled with, so they are only as precise as the rounding of the text.
+
+    Parameters
+    ----------
+    text: str
+        The text of the graph, with the confidence bounds included.
+    value_type: type[float] | GenericAlias
+        The type of the value of each key: ``float`` for the graph of a feature, ``list[float]`` for a pair term.
+
+    Returns
+    -------
+    TextSeries
+        The keys, the scores, the standard deviations and the classes.
+
+    Raises
+    ------
+    GraphTextError
+        If a series has a line that is missing or not valid JSON, its means and bounds do not share the same keys,
+        shape or confidence level, the classes do not share the same keys, or a multiclass text has a series before
+        its first ``Class:`` line.
+
+    """
+    class_lines = list(_CLASS_LINE.finditer(text))
+    if not class_lines:
+        series = _parse_series(text, value_type)
+        return TextSeries(keys=series.keys, scores=series.scores, stds=series.stds, classes=[])
+    if _MEANS_LINE.search(text, 0, class_lines[0].start()):
+        msg = "The graph text has a series before its first 'Class' line."
+        raise GraphTextError(msg)
+    # the series of a class runs from its Class line to the next one
+    ends = [match.start() for match in class_lines[1:]] + [len(text)]
+    by_class = [
+        _parse_series(text[match.end() : end], value_type) for match, end in zip(class_lines, ends, strict=True)
+    ]
+    if any(series.keys != by_class[0].keys or series.scores.shape != by_class[0].scores.shape for series in by_class):
+        msg = "The classes of the graph text do not have the same keys."
+        raise GraphTextError(msg)
+    return TextSeries(
+        keys=by_class[0].keys,
+        # the classes are the last axis, as in the scores of a multiclass graph
+        scores=np.stack([series.scores for series in by_class], axis=-1),
+        stds=np.stack([series.stds for series in by_class], axis=-1),
+        # to_text writes each label as it is, so a space at either end belongs to the label
+        classes=[match.group(1) for match in class_lines],
     )
 
 
@@ -311,12 +401,9 @@ def parse_graph_text(text: str) -> ParsedGraph:
     """Read the fields of a graph from its textual representation. The inverse of ``EBMGraph.to_text``.
 
     The text may contain other lines (such as the preamble or an LLM prompt around the graph). Only the lines
-    that ``EBMGraph.to_text`` writes are read: the name, the type, the means and both confidence bounds. The standard
-    deviations are estimated from the bounds with the normal approximation, at the confidence level that the
-    bounds are labeled with, so they are only as precise as the rounding of the text.
-
-    A graph of a multiclass classifier has one series per class: a ``Class:`` line, then the means and the bounds of
-    that class. The scores and the standard deviations then have one row per bin and one column per class.
+    that ``EBMGraph.to_text`` writes are read: the name, the type, the means and both confidence bounds.
+    ``read_series`` reads the series, and the scores and the standard deviations of a multiclass text have one row
+    per bin and one column per class.
 
     Parameters
     ----------
@@ -327,47 +414,24 @@ def parse_graph_text(text: str) -> ParsedGraph:
     -------
     ParsedGraph
         The feature name, the feature type, the x-axis intervals, the scores, the standard deviations and the classes.
+        ``search_line`` and ``read_series`` raise ``GraphTextError`` for a line that is missing or wrong.
 
     Raises
     ------
-    GraphTextError
-        If a line of the graph is missing, is not valid JSON, the means and the bounds do not share the same
-        intervals or one confidence level between 0% and 100%, or a multiclass text has a series before its first
-        ``Class:`` line.
     InvalidOptionError
         If the feature type is not continuous.
 
     """
-    feature_name = _search_line(_NAME_LINE, text, "Feature Name").group(1).strip()
-    feature_type = normalize_feature_type(_search_line(_TYPE_LINE, text, "Feature Type").group(1).strip())
+    feature_name = search_line(_NAME_LINE, text, "Feature Name").group(1).strip()
+    feature_type = normalize_feature_type(search_line(_TYPE_LINE, text, "Feature Type").group(1).strip())
     if feature_type is not FeatureType.CONTINUOUS:
         raise InvalidOptionError(feature_type, [FeatureType.CONTINUOUS])
-    class_lines = list(_CLASS_LINE.finditer(text))
-    if not class_lines:
-        series = _parse_series(text)
-        return ParsedGraph(
-            feature_name=feature_name,
-            feature_type=feature_type,
-            x_vals=[parse_str_tuple_to_float_tuple(interval) for interval in series.intervals],
-            scores=series.scores,
-            stds=series.stds,
-            classes=[],
-        )
-    if _MEANS_LINE.search(text, 0, class_lines[0].start()):
-        msg = "The graph text has a series before its first 'Class' line."
-        raise GraphTextError(msg)
-    # the series of a class runs from its Class line to the next one
-    ends = [match.start() for match in class_lines[1:]] + [len(text)]
-    by_class = [_parse_series(text[match.end() : end]) for match, end in zip(class_lines, ends, strict=True)]
-    if any(series.intervals != by_class[0].intervals for series in by_class):
-        msg = "The classes of the graph text do not have the same intervals."
-        raise GraphTextError(msg)
+    series = read_series(text, float)
     return ParsedGraph(
         feature_name=feature_name,
         feature_type=feature_type,
-        x_vals=[parse_str_tuple_to_float_tuple(interval) for interval in by_class[0].intervals],
-        scores=[list(row) for row in zip(*(series.scores for series in by_class), strict=True)],
-        stds=[list(row) for row in zip(*(series.stds for series in by_class), strict=True)],
-        # to_text writes each label as it is, so a space at either end belongs to the label
-        classes=[match.group(1) for match in class_lines],
+        x_vals=[parse_str_tuple_to_float_tuple(interval) for interval in series.keys],
+        scores=series.scores.tolist(),
+        stds=series.stds.tolist(),
+        classes=series.classes,
     )
