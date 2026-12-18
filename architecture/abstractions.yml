@@ -50,6 +50,14 @@ capabilities:
     keywords: [classifier, regressor, model, kind, outcome]
     status: active
 
+  - id: graph-outputs
+    responsibility: Centre the scores of a multiclass graph over the classes, select classes, and normalize the scores
+    owner: ebaml.graphs
+    symbol: ebaml.graphs.graph_outputs:select_outputs
+    consumers: [ebaml.graphs]
+    keywords: [classes, multiclass, centre, normalization, outputs, scores]
+    status: active
+
   - id: model-structure
     responsibility: Tell whether the terms of an EBM are main effects only or include pair terms, and reject larger terms
     owner: ebaml.graphs
