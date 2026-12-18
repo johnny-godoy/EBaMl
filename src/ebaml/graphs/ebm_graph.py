@@ -8,7 +8,6 @@ import numpy as np
 import numpy.typing as npt
 from interpret.glassbox._ebm._utils import convert_to_intervals  # ruff: ignore[import-private-name] -- interpret has no public convert_to_intervals
 
-from ebaml.core import kernels
 from ebaml.core.custom_types import (
     AxisPrecision,
     ExplainableBoostingModel,
@@ -22,10 +21,10 @@ from ebaml.core.exceptions import (
     EBMGraphShapeError,
     InvalidOptionError,
     OptionRangeError,
-    UnsupportedModelError,
 )
 from ebaml.graphs.bin_groups import group_starts
 from ebaml.graphs.graph_fitting import BudgetCheck, BudgetRequest, auto_y_precision, fit_to_budget
+from ebaml.graphs.graph_outputs import normalized, select_outputs
 from ebaml.graphs.graph_text import JSONKeys, confidence_factor, parse_graph_text
 from ebaml.graphs.model_kinds import model_kind
 from ebaml.graphs.model_structure import model_structure
@@ -111,101 +110,6 @@ def _describe_format(feature_format: FeatureType) -> str:
         raise InvalidOptionError.from_enum(feature_format, FeatureType) from None
 
 
-def _class_columns(names: Sequence[str], selected: Sequence[str] | None) -> list[int]:
-    """Find the columns of the selected classes.
-
-    Parameters
-    ----------
-    names: Sequence[str]
-        The names of all the classes, in the order of the columns.
-    selected: Sequence[str], optional
-        The classes to keep, in the order to show them. If not provided, every class is kept.
-
-    Returns
-    -------
-    list[int]
-        The column of each selected class, without repeats.
-
-    Raises
-    ------
-    InvalidOptionError
-        If a selected class is not a class of the model, the selection is empty, or it is one string.
-
-    """
-    if selected is None:
-        # nosemgrep: ebaml-no-range-len -- the selection is every position of names, so the positions are the result
-        return list(range(len(names)))
-    # a string is a sequence of strings too, so without this check "setosa" would select the classes "s", "e", ...
-    if isinstance(selected, str):
-        msg = f"classes={selected!r} (pass a list of class names)"
-        raise InvalidOptionError(msg, names)
-    if not selected:
-        raise InvalidOptionError(str(list(selected)), names)
-    for name in selected:
-        if name not in names:
-            raise InvalidOptionError(name, names)
-    return [names.index(name) for name in dict.fromkeys(selected)]
-
-
-@attrs.frozen
-class _Selected:
-    """The scores and the standard deviations of the selected outputs, with the names of the classes."""
-
-    scores: npt.NDArray[np.float64]
-    stds: npt.NDArray[np.float64]
-    classes: list[str]
-
-
-def _select_outputs(
-    outputs: Sequence[str],
-    feature_name: str,
-    scores: npt.NDArray[np.float64],
-    stds: npt.NDArray[np.float64],
-    classes: Sequence[str] | None,
-) -> _Selected:
-    """Centre the scores of a multiclass graph over the classes, and keep the selected classes.
-
-    Parameters
-    ----------
-    outputs: Sequence[str]
-        The names of the outputs of the model.
-    feature_name: str
-        The name of the feature, for the error messages.
-    scores: npt.NDArray[np.float64]
-        The scores of each bin: one per bin, or one row per bin with one column per output.
-    stds: npt.NDArray[np.float64]
-        The standard deviations, with the shape of the scores.
-    classes: Sequence[str], optional
-        The classes to keep. See ``EBMGraph.from_ebm``.
-
-    Returns
-    -------
-    _Selected
-        The scores and the standard deviations of the classes to show. A model with one output has no classes.
-
-    Raises
-    ------
-    EBMGraphShapeError
-        If the scores of a bin do not match the outputs of the model.
-    UnsupportedModelError
-        If ``classes`` is given for a model with one output.
-
-    """
-    # a model with several outputs (a multiclass classifier) has one column of scores per output
-    columns_per_bin = (len(outputs),) if len(outputs) > 1 else ()
-    if scores.shape[1:] != columns_per_bin:
-        msg = f"The scores of {feature_name} have the shape {scores.shape}, but the model has {len(outputs)} outputs."
-        raise EBMGraphShapeError(msg)
-    if not columns_per_bin:
-        if classes is not None:
-            msg = f"The option classes needs a multiclass classifier, but the graph of {feature_name} has one output."
-            raise UnsupportedModelError(msg)
-        return _Selected(scores, stds, [])
-    centred = kernels.centre_rows(scores)
-    columns = _class_columns(outputs, classes)
-    return _Selected(centred[:, columns], stds[:, columns], [outputs[column] for column in columns])
-
-
 @attrs.frozen
 class GraphSeries:
     """The scores of one output of a graph, with the name of its class (``None`` for a graph with one output).
@@ -270,7 +174,8 @@ class EBMGraph:
             main-effect term, and raises ``UnsupportedModelError``. So does a model with a term of three or more
             features (``model_structure``).
         normalization: Normalization | str, default=Normalization.NONE
-            How to normalize the graph (shift on the y-axis).
+            How to normalize the graph (shift on the y-axis). ``normalized`` raises ``InvalidOptionError`` for a value
+            that is not valid.
         use_feature_bounds: bool, default=True
             If True, the first and last x-axis bins are the min and max values of the feature stored in the EBM.
             If false, the first and last value are -inf and inf.
@@ -289,8 +194,6 @@ class EBMGraph:
         ------
         InvalidOptionError
             If the feature type is not continuous or nominal.
-        InvalidOptionError.from_enum
-            If the normalization option is not valid.
         EBMGraphShapeError
             If the number of bins does not match the number of scores.
 
@@ -312,20 +215,8 @@ class EBMGraph:
         term = main_term(ebm, feature_index)
         scores = np.array(ebm.term_scores_[term][1:-1], dtype=float)  # Drop missing and unknown bins
         stds = np.asarray(ebm.standard_deviations_[term][1:-1], dtype=float)
-        selected = _select_outputs(model_kind(ebm).outputs, feature_name, scores, stds, classes)
-        scores, stds = selected.scores, selected.stds
-
-        # normalize the graph by one constant for all the classes, which keeps the differences between the classes
-        match normalization:
-            case Normalization.Z_SCORE:
-                normalization_constant = np.mean(scores)
-            case Normalization.MIN_MAX:
-                normalization_constant = np.min(scores)
-            case Normalization.NONE:
-                normalization_constant = 0
-            case _:
-                raise InvalidOptionError.from_enum(normalization, Normalization)
-        scores -= normalization_constant
+        selected = select_outputs(model_kind(ebm).outputs, feature_name, scores, stds, classes)
+        scores, stds = normalized(selected.scores, normalization), selected.stds
 
         # read the x-axis bins from the ebm
         match feature_type:
