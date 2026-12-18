@@ -1,9 +1,8 @@
 """Tests for the EBM graphs."""
 
-import inspect
 import itertools
 import warnings
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Any
 
 import attrs
 import msgspec
@@ -24,30 +23,16 @@ from ebaml.core.exceptions import (
     UnsupportedModelError,
 )
 from ebaml.graphs import ebm_graph, graph_text
-from ebaml.graphs.ebm_graph import BudgetCheck, EBMGraph, TokenBudget
+from ebaml.graphs.ebm_graph import EBMGraph
 from ebaml.graphs.model_kinds import MulticlassClassifier
-from ebaml.graphs.token_budget import BudgetStatus, TokenEstimator, check_token_budget
+from ebaml.graphs.token_budget import BudgetStatus
 from tests.unit.ebaml.conftest import FittedClassifier, appending, fake_model
+from tests.unit.ebaml.graphs.conftest import Status, budget, checker
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
 INF = float("inf")
-type Status = Literal["ok", "warn", "over"]
-
-
-def budget(status: Status, tokens: int = 10) -> BudgetStatus:
-    return BudgetStatus(estimated_tokens=tokens, status=status)
-
-
-def checker(*statuses: Status, tokens: int = 10) -> BudgetCheck:
-    # the check answers with each status in turn, and with the last one after that
-    answers = itertools.chain(statuses, itertools.repeat(statuses[-1]))
-
-    def check(*, text: str, max_tokens: int, overbudget_percent: int) -> BudgetStatus:  # ruff: ignore[unused-function-argument] -- BudgetCheck takes these by name
-        return budget(next(answers), tokens)
-
-    return check
 
 
 def continuous_ebm(scores: tuple[float, ...] = (9.0, 1.0, 2.0, 4.0, 9.0)) -> ExplainableBoostingClassifier:
@@ -671,30 +656,6 @@ def test_to_text_rejects_more_stds_than_scores() -> None:
     graph = EBMGraph("color", "nominal", ["a", "b"], [0.1, 0.2], [0.1, 0.1, 0.1])
     with pytest.raises(EBMGraphShapeError, match=r"scores of shape \(2,\) but stds of shape \(3,\)"):
         graph.to_text()
-
-
-def test_the_module_check_and_the_estimator_satisfy_the_budget_check_protocol() -> None:
-    assert isinstance(check_token_budget, BudgetCheck)
-    assert isinstance(TokenEstimator(), BudgetCheck)
-
-
-def test_a_budget_status_satisfies_the_token_budget_protocol() -> None:
-    assert isinstance(budget("ok"), TokenBudget)
-
-
-def test_budget_check_protocol_takes_keyword_arguments_only() -> None:
-    kinds = {name: parameter.kind for name, parameter in inspect.signature(BudgetCheck.__call__).parameters.items()}
-    assert kinds == {
-        "self": inspect.Parameter.POSITIONAL_OR_KEYWORD,
-        "text": inspect.Parameter.KEYWORD_ONLY,
-        "max_tokens": inspect.Parameter.KEYWORD_ONLY,
-        "overbudget_percent": inspect.Parameter.KEYWORD_ONLY,
-    }
-
-
-def test_token_budget_protocol_members_are_read_only_properties() -> None:
-    assert isinstance(TokenBudget.estimated_tokens, property)
-    assert isinstance(TokenBudget.status, property)
 
 
 type GraphParts = tuple[list[tuple[float, float]], list[float], list[float]]

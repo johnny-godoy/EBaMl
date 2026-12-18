@@ -1,8 +1,7 @@
 """Graphs for EBM models."""
 
-import warnings
 from collections.abc import Callable, Sequence
-from typing import Protocol, Self, cast, runtime_checkable
+from typing import Self, cast
 
 import attrs
 import numpy as np
@@ -12,7 +11,6 @@ from interpret.glassbox._ebm._utils import convert_to_intervals  # ruff: ignore[
 from ebaml.core import kernels
 from ebaml.core.custom_types import (
     AxisPrecision,
-    BudgetLevel,
     ExplainableBoostingModel,
     FeatureType,
     Normalization,
@@ -22,13 +20,12 @@ from ebaml.core.custom_types import (
 )
 from ebaml.core.exceptions import (
     EBMGraphShapeError,
-    EBMGraphSimplificationError,
-    EBMGraphTokenLimitError,
     InvalidOptionError,
     OptionRangeError,
     UnsupportedModelError,
 )
 from ebaml.graphs.bin_groups import group_starts
+from ebaml.graphs.graph_fitting import BudgetCheck, BudgetRequest, auto_y_precision, fit_to_budget
 from ebaml.graphs.graph_text import JSONKeys, confidence_factor, parse_graph_text
 from ebaml.graphs.model_kinds import model_kind
 from ebaml.graphs.model_structure import model_structure
@@ -36,10 +33,6 @@ from ebaml.graphs.terms import main_term
 
 # nominal features are unordered categories
 _FORMAT_ALIASES = {FeatureType.NOMINAL: FeatureType.CATEGORICAL}
-
-# the simplification of a graph that is too large grows by 0.1% per attempt, up to 10%
-_SIMPLIFICATION_STEP = 0.001
-_MAX_SIMPLIFICATION_STEPS = 100
 
 # the preambles that describe a graph to the LLM, by feature format
 _DESCRIPTIONS = {
@@ -65,61 +58,11 @@ _MULTICLASS_DESCRIPTION = (
 )
 
 
-@runtime_checkable
-class TokenBudget(Protocol):
-    """The result of a token budget check."""
-
-    @property
-    def estimated_tokens(self) -> int:
-        """The estimated number of tokens of the text."""
-        ...
-
-    @property
-    def status(self) -> BudgetLevel:
-        """``"ok"`` within ``max_tokens``, ``"warn"`` above it, and ``"over"`` beyond ``overbudget_percent``."""
-        ...
-
-
-@runtime_checkable
-class BudgetCheck(Protocol):
-    """A function that estimates the tokens of a text and compares them with a budget.
-
-    ``ebaml.graphs.token_budget.check_token_budget`` is such a function.
-    """
-
-    def __call__(self, *, text: str, max_tokens: int, overbudget_percent: int) -> TokenBudget:
-        """Compare the estimated tokens of ``text`` with ``max_tokens``, and with the tolerance above it."""
-        ...
-
-
 # the formats whose graphs are simplified until they fit into the token budget
 _SIMPLIFIABLE = {FeatureType.CONTINUOUS}
 
 # we assume that the left key (the lower number, typically -1 or 0), is 'False'
 BOOLEAN_KEYS = ["False", "True"]
-
-
-def _rendered[G](text: str, graph: G, on_render: Callable[[G], None] | None) -> str:
-    """Tell the caller which graph a text renders, and return the text.
-
-    Parameters
-    ----------
-    text: str
-        The text of the graph.
-    graph: G
-        The graph that the text renders.
-    on_render: Callable[[G], None] | None
-        Called with ``graph``, or ``None`` for no call.
-
-    Returns
-    -------
-    str
-        The text.
-
-    """
-    if on_render is not None:
-        on_render(graph)
-    return text
 
 
 _BOOLEAN_KEYS = ("FALSE", "TRUE")
@@ -166,31 +109,6 @@ def _describe_format(feature_format: FeatureType) -> str:
         return _DESCRIPTIONS[feature_format]
     except KeyError:
         raise InvalidOptionError.from_enum(feature_format, FeatureType) from None
-
-
-def _auto_y_precision(scores: Sequence[float] | Sequence[Sequence[float]] | npt.NDArray[np.floating]) -> int:
-    """Compute the y-axis precision that keeps at least 3 significant digits of the variation of the scores.
-
-    Parameters
-    ----------
-    scores: Sequence[float] | Sequence[Sequence[float]] | npt.NDArray[np.floating]
-        The scores of the graph, of every class.
-
-    Returns
-    -------
-    int
-        The number of decimals.
-
-    """
-    total_variation = np.max(scores) - np.min(scores)
-    precision = 1
-    # a flat graph has no scale to adapt to (and would never leave the loop below)
-    if total_variation:
-        y_fraction = total_variation / 100.0
-        while y_fraction < 1:
-            y_fraction *= 10
-            precision += 1
-    return precision
 
 
 def _class_columns(names: Sequence[str], selected: Sequence[str] | None) -> list[int]:
@@ -696,14 +614,9 @@ class EBMGraph:
         Returns
         -------
         str
-            The textual representation of the graph.
-
-        Raises
-        ------
-        EBMGraphSimplificationError
-            If the graph cannot be simplified enough to fit into the max_tokens limit.
-        EBMGraphTokenLimitError
-            If the graph exceeds the max_tokens limit even after simplification.
+            The textual representation of the graph. ``fit_to_budget`` raises ``EBMGraphSimplificationError`` if the
+            graph cannot be simplified enough to fit the budget, and ``EBMGraphTokenLimitError`` if a graph that
+            cannot be simplified is far over it.
 
         """
         # check the shape before the simplification, which would hide or garble a shape that does not fit the classes
@@ -713,72 +626,34 @@ class EBMGraph:
         simplifiable = feature_format in _SIMPLIFIABLE
         # the precision is fixed by the full graph, so that every simplification level is rounded alike
         if y_axis_precision in {None, "auto"}:
-            y_axis_precision = _auto_y_precision(self.scores)
+            y_axis_precision = auto_y_precision(self.scores)
 
-        # simplify the graph until it fits into the max_tokens limit
-        simplification_step = 0
-        previous_bins: XValues | None = None
-        while True:
-            simplified_graph = (
-                self.simplify(min_variation_per_cent=simplification_step * _SIMPLIFICATION_STEP)
-                if simplifiable
-                else self
-            )
-            # equal bins come from equal groups, so the level repeats the text and the verdict of the level before it.
-            # The last level still renders, so that its verdict raises the error.
-            if simplified_graph.x_vals == previous_bins and simplification_step < _MAX_SIMPLIFICATION_STEPS:
-                simplification_step += 1
-                continue
-            previous_bins = simplified_graph.x_vals
-            prompt = simplified_graph.to_body_text(
+        def text_of(graph: EBMGraph) -> str:
+            body = graph.to_body_text(
                 feature_format=feature_format,
                 x_axis_precision=x_axis_precision,
                 y_axis_precision=y_axis_precision,
                 confidence_bounds=confidence_bounds,
                 confidence_level=confidence_level,
             )
-            if include_description:
-                prompt = description_text + prompt
+            return description_text + body if include_description else body
 
-            if check_budget is None:
-                return _rendered(prompt, simplified_graph, on_render)
-
-            # estimate the number of tokens; the provider error is the real limit
-            budget = check_budget(
-                text=prompt,
+        fitted = fit_to_budget(
+            lambda share: self.simplify(min_variation_per_cent=share) if simplifiable else self,
+            lambda graph: graph.x_vals,
+            text_of,
+            BudgetRequest(
+                subject=f"The graph for feature {self.feature_name}",
+                detailed_subject=f"The graph for feature {self.feature_name} of type {self.feature_type}",
                 max_tokens=max_tokens,
                 overbudget_percent=overbudget_percent,
-            )
-            match budget.status:
-                case BudgetLevel.OK:
-                    return _rendered(prompt, simplified_graph, on_render)
-                case BudgetLevel.WARN:
-                    warnings.warn(
-                        f"The graph for feature {self.feature_name} is estimated at {budget.estimated_tokens} tokens,"
-                        f" above the budget of {max_tokens}. The LLM may reject it.",
-                        stacklevel=2,  # pragma: no mutate -- skip_file_prefixes sets the stack level itself
-                        # skip this file and the frame that beartype adds, so the warning points at the caller
-                        skip_file_prefixes=(__file__, "<@beartype"),
-                    )
-                    return _rendered(prompt, simplified_graph, on_render)
-                case _:
-                    # the status is "over": obviously over budget
-                    if not simplifiable:
-                        msg = (
-                            f"The graph for feature {self.feature_name} of type"
-                            f" {self.feature_type} is estimated at {budget.estimated_tokens} tokens and"
-                            f" exceeds the token budget of {max_tokens}."
-                        )
-                        raise EBMGraphTokenLimitError(msg)
-                    if simplification_step >= _MAX_SIMPLIFICATION_STEPS:
-                        msg = (
-                            f"The graph for feature {self.feature_name} of type"
-                            f" {self.feature_type} is estimated at {budget.estimated_tokens} tokens even at"
-                            " a simplification level of 10%. This graph is too complex to"
-                            f" be passed to the LLM within the token budget of {max_tokens} tokens."
-                        )
-                        raise EBMGraphSimplificationError(msg)
-            simplification_step += 1
+                check_budget=check_budget,
+                simplifiable=simplifiable,
+            ),
+        )
+        if on_render is not None:
+            on_render(fitted.graph)
+        return fitted.text
 
     @classmethod
     def from_text(cls, text: str) -> Self:

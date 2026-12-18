@@ -101,7 +101,7 @@ capabilities:
   - id: token-budget-result
     responsibility: Describe the result of a token budget check, as a contract
     owner: ebaml.graphs
-    symbol: ebaml.graphs.ebm_graph:TokenBudget
+    symbol: ebaml.graphs.graph_fitting:TokenBudget
     consumers: [ebaml.llm]
     keywords: [token, budget, result, protocol]
     status: active
@@ -109,7 +109,7 @@ capabilities:
   - id: token-budget-check
     responsibility: Describe a function that compares a text with a token budget, as a contract
     owner: ebaml.graphs
-    symbol: ebaml.graphs.ebm_graph:BudgetCheck
+    symbol: ebaml.graphs.graph_fitting:BudgetCheck
     consumers: [ebaml.llm]
     keywords: [token, budget, check, protocol]
     status: active
