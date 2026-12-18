@@ -56,6 +56,12 @@ Import every public name from `ebaml`, for example `from ebaml import describe_e
 
 ::: ebaml.graphs.ebm_graph
 
+## Graphs of pair terms
+
+::: ebaml.graphs.pair_graph
+
+::: ebaml.graphs.pair_text
+
 ## Terms of the features
 
 ::: ebaml.graphs.terms
@@ -79,6 +85,8 @@ Import every public name from `ebaml`, for example `from ebaml import describe_e
 ## Text of the graphs
 
 ::: ebaml.graphs.graph_text
+
+::: ebaml.graphs.feature_bins
 
 ## Types
 
