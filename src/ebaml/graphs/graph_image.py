@@ -1,8 +1,9 @@
-"""Draw the graph of a feature as an image: SVG for the documentation site, and PNG for a vision model.
+"""Draw the graph of a feature or of a pair term as an image: SVG for the site, and PNG for a vision model.
 
 The image and the text of a graph read the same ``EBMGraph``: the same series (``EBMGraph.series``), the same feature
 format (``EBMGraph.resolve_format``) and the same confidence bounds (``confidence_factor``). So the two views agree bin
-for bin. The image shows the graph that it gets, with no simplification.
+for bin. The heat map of a ``PairGraph`` reads the same series and bins as its text, and shows no confidence bounds.
+The image shows the graph that it gets, with no simplification.
 
 The functions return the image in memory and write no file. The drawing needs ``matplotlib``, which the extra
 ``vision`` installs. An import of this module without ``matplotlib`` raises ``MissingExtraError``.
@@ -21,10 +22,12 @@ from ebaml.core.custom_types import FeatureType, XValues
 from ebaml.core.exceptions import EBMGraphShapeError, MissingExtraError
 from ebaml.graphs.ebm_graph import BOOLEAN_KEYS, EBMGraph
 from ebaml.graphs.graph_text import confidence_factor
+from ebaml.graphs.pair_graph import PairAxis, PairGraph
 
 try:
     from matplotlib import rc_context, style
     from matplotlib.axes import Axes
+    from matplotlib.axis import Tick
     from matplotlib.figure import Figure
 except ImportError as error:
     msg = 'A graph image needs matplotlib. Install the extra: pip install "ebaml[vision]".'
@@ -324,15 +327,13 @@ def graph_figure(graph: EBMGraph, options: GraphImageOptions | None = None) -> F
     return figure
 
 
-def _render(graph: EBMGraph, options: GraphImageOptions | None, file_format: _ImageFormat) -> bytes:
-    """Draw a graph with the fixed settings, and save it in a file format, in memory.
+def _render(draw: Callable[[], Figure], file_format: _ImageFormat) -> bytes:
+    """Draw a figure with the fixed settings, and save it in a file format, in memory.
 
     Parameters
     ----------
-    graph: EBMGraph
-        The graph.
-    options: GraphImageOptions, optional
-        The labels, the feature format and the confidence level.
+    draw: Callable[[], Figure]
+        Draws the figure. It runs inside the fixed settings and the lock.
     file_format: _ImageFormat
         The file format.
 
@@ -344,7 +345,7 @@ def _render(graph: EBMGraph, options: GraphImageOptions | None, file_format: _Im
     """
     buffer = io.BytesIO()
     with _LOCK, style.context("default"), rc_context(dict(_SETTINGS)):
-        figure = graph_figure(graph, options)
+        figure = draw()
         figure.savefig(buffer, format=file_format, metadata=dict(_METADATA[file_format]))
     return buffer.getvalue()
 
@@ -373,7 +374,7 @@ def graph_svg(graph: EBMGraph, options: GraphImageOptions | None = None) -> str:
     True
 
     """
-    return _render(graph, options, _ImageFormat.SVG).decode()
+    return _render(lambda: graph_figure(graph, options), _ImageFormat.SVG).decode()
 
 
 def graph_png(graph: EBMGraph, options: GraphImageOptions | None = None) -> bytes:
@@ -400,4 +401,161 @@ def graph_png(graph: EBMGraph, options: GraphImageOptions | None = None) -> byte
     b'PNG'
 
     """
-    return _render(graph, options, _ImageFormat.PNG)
+    return _render(lambda: graph_figure(graph, options), _ImageFormat.PNG)
+
+
+# the color map of a heat map: blue for a negative score, white for zero and red for a positive score
+_HEAT_MAP_COLORS = "RdBu_r"
+# the width of the panel of each class of a heat map; one panel keeps the width of the image of a feature
+_PANEL_WIDTH_INCHES = 3.2
+
+
+@attrs.frozen(kw_only=True)
+class PairImageOptions:
+    """How to draw the heat map of a pair term.
+
+    Attributes
+    ----------
+    score_axis: str, default="score"
+        The title of the color bar, for example ``ModelKind.score_axis``.
+    title: str, optional
+        The title above the plot. If not provided, the title names the term.
+
+    """
+
+    score_axis: str = "score"
+    title: str | None = None
+
+
+def _axis_edges(axis: PairAxis) -> npt.NDArray[np.float64]:
+    """Find the edges of the cells along one axis of a pair term.
+
+    Parameters
+    ----------
+    axis: PairAxis
+        The axis.
+
+    Returns
+    -------
+    npt.NDArray[np.float64]
+        The edges of the bins of a continuous feature, as in the image of a feature. A category is one unit wide, and
+        its center is its position.
+
+    """
+    if axis.simplifiable:
+        return _edges(axis.x_vals)
+    return np.arange(len(axis.x_vals) + 1, dtype=float) - 0.5
+
+
+def _label_categories(axis: PairAxis, set_ticks: Callable[..., list[Tick]]) -> None:
+    """Write the name of each category under its cells. An axis of a continuous feature keeps its number ticks.
+
+    Parameters
+    ----------
+    axis: PairAxis
+        The axis.
+    set_ticks: Callable[..., list[Tick]]
+        ``Axes.set_xticks`` or ``Axes.set_yticks`` of the plot area.
+
+    """
+    if not axis.simplifiable:
+        set_ticks(np.arange(len(axis.x_vals), dtype=float), labels=[str(category) for category in axis.x_vals])
+
+
+def pair_graph_figure(graph: PairGraph, options: PairImageOptions | None = None) -> Figure:
+    """Draw the graph of a pair term as a heat map in a matplotlib figure.
+
+    The column feature is on the horizontal axis and the row feature on the vertical axis, so the image has the layout
+    of the table of the text. ``pair_graph_svg`` and ``pair_graph_png`` save this figure with fixed settings.
+
+    Parameters
+    ----------
+    graph: PairGraph
+        The graph.
+    options: PairImageOptions, optional
+        The labels. If not provided, the defaults of ``PairImageOptions`` apply.
+
+    Returns
+    -------
+    Figure
+        The figure: one heat map for each class, with one color scale for all of them. The scale is centred at 0, so
+        white is a score of 0. A heat map shows no confidence interval, so the caption says that the text has the
+        bounds.
+
+    """
+    options = PairImageOptions() if options is None else options
+    series = graph.series()
+    width = max(_SIZE_INCHES[0], _PANEL_WIDTH_INCHES * len(series))
+    figure = Figure(figsize=(width, _SIZE_INCHES[1]), dpi=_DOTS_PER_INCH, layout="constrained", facecolor="white")
+    panels = figure.subplots(1, len(series), sharey=True, squeeze=False)[0]
+    largest = float(np.max(np.abs(graph.scores)))
+    # a term of scores that are all zero still needs a scale with two different ends
+    limit = largest if largest > 0 else 1.0
+    column_edges, row_edges = _axis_edges(graph.column), _axis_edges(graph.row)
+    meshes = [
+        panel.pcolormesh(column_edges, row_edges, table.scores, cmap=_HEAT_MAP_COLORS, vmin=-limit, vmax=limit)
+        for panel, table in zip(panels, series, strict=True)
+    ]
+    for panel, table in zip(panels, series, strict=True):
+        _label_categories(graph.column, panel.set_xticks)
+        panel.set_xlabel(graph.column.feature_name)
+        if table.label is not None:
+            panel.set_title(f"class {table.label}")
+    _label_categories(graph.row, panels[0].set_yticks)
+    panels[0].set_ylabel(graph.row.feature_name)
+    figure.colorbar(meshes[0], ax=list(panels), label=options.score_axis)
+    figure.suptitle(f"Graph of {graph.term_name}" if options.title is None else options.title)
+    # a figure label takes its own space in the constrained layout, so it does not cover the label of the x-axis
+    figure.supxlabel("color: score; the text of the graph has the confidence intervals", x=0.99, ha="right", fontsize=8)
+    return figure
+
+
+def pair_graph_svg(graph: PairGraph, options: PairImageOptions | None = None) -> str:
+    """Draw the graph of a pair term as an SVG heat map, on a white background.
+
+    The image is 640 by 360 pixels, and 320 pixels wider for each class after the second. The labels stay text in the
+    document. The same graph gives the same document from run to run.
+
+    Parameters
+    ----------
+    graph: PairGraph
+        The graph to draw.
+    options: PairImageOptions, optional
+        The options of ``pair_graph_figure``.
+
+    Returns
+    -------
+    str
+        The SVG document.
+
+    Examples
+    --------
+    >>> age = PairAxis("age", "continuous", [(18.0, 30.0), (30.0, 60.0)])
+    >>> color = PairAxis("color", "nominal", ["red", "blue"])
+    >>> graph = PairGraph("age & color", age, color, [[0.5, -0.5], [0.0, 0.25]], [[0.1, 0.1], [0.1, 0.1]])
+    >>> "Graph of age &amp; color" in pair_graph_svg(graph)
+    True
+
+    """
+    return _render(lambda: pair_graph_figure(graph, options), _ImageFormat.SVG).decode()
+
+
+def pair_graph_png(graph: PairGraph, options: PairImageOptions | None = None) -> bytes:
+    """Draw the graph of a pair term as a PNG heat map, the format that a vision model reads.
+
+    The image has the size of ``pair_graph_svg``. The same graph gives the same bytes from run to run.
+
+    Parameters
+    ----------
+    graph: PairGraph
+        The graph that the model reads.
+    options: PairImageOptions, optional
+        The labels, as ``pair_graph_figure`` reads them.
+
+    Returns
+    -------
+    bytes
+        The PNG image.
+
+    """
+    return _render(lambda: pair_graph_figure(graph, options), _ImageFormat.PNG)

@@ -1311,6 +1311,17 @@
     "kind": "class",
     "signature": "(term_name: str, row: ebaml.graphs.pair_graph.PairAxis, column: ebaml.graphs.pair_graph.PairAxis, scores: ArrayLike, stds: ArrayLike, classes: collections.abc.Sequence[str] = ()) -> None"
   },
+  "PairImageOptions": {
+    "bases": [
+      "object"
+    ],
+    "fields": [
+      "score_axis: <class 'str'>",
+      "title: str | None"
+    ],
+    "kind": "class",
+    "signature": "(*, score_axis: str = 'score', title: str | None = None) -> None"
+  },
   "PairTextOptions": {
     "bases": [
       "object"
@@ -1981,6 +1992,18 @@
   "model_structure": {
     "kind": "function",
     "signature": "(ebm: interpret.glassbox._ebm._ebm.ExplainableBoostingClassifier | interpret.glassbox._ebm._ebm.ExplainableBoostingRegressor) -> ebaml.graphs.model_structure.ModelStructure"
+  },
+  "pair_graph_figure": {
+    "kind": "function",
+    "signature": "(graph: ebaml.graphs.pair_graph.PairGraph, options: ebaml.graphs.graph_image.PairImageOptions | None = None) -> matplotlib.figure.Figure"
+  },
+  "pair_graph_png": {
+    "kind": "function",
+    "signature": "(graph: ebaml.graphs.pair_graph.PairGraph, options: ebaml.graphs.graph_image.PairImageOptions | None = None) -> bytes"
+  },
+  "pair_graph_svg": {
+    "kind": "function",
+    "signature": "(graph: ebaml.graphs.pair_graph.PairGraph, options: ebaml.graphs.graph_image.PairImageOptions | None = None) -> str"
   },
   "points_towards": {
     "kind": "function",

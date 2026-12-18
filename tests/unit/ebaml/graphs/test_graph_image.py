@@ -10,6 +10,7 @@ import matplotlib as mpl
 import numpy as np
 import numpy.typing as npt
 import pytest
+from matplotlib.collections import QuadMesh
 from matplotlib.container import BarContainer
 from matplotlib.figure import Figure
 from matplotlib.patches import StepPatch
@@ -20,9 +21,19 @@ from ebaml.core.ebm_classes import ExplainableBoostingClassifier, ExplainableBoo
 from ebaml.core.exceptions import EBMGraphShapeError, MissingExtraError
 from ebaml.graphs import graph_image
 from ebaml.graphs.ebm_graph import EBMGraph
-from ebaml.graphs.graph_image import GraphImageOptions, graph_figure, graph_png, graph_svg
+from ebaml.graphs.graph_image import (
+    GraphImageOptions,
+    PairImageOptions,
+    graph_figure,
+    graph_png,
+    graph_svg,
+    pair_graph_figure,
+    pair_graph_png,
+    pair_graph_svg,
+)
 from ebaml.graphs.graph_text import confidence_factor
 from ebaml.graphs.model_kinds import model_kind
+from ebaml.graphs.pair_graph import PairAxis, PairGraph
 
 INF = float("inf")
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
@@ -292,6 +303,10 @@ def test_the_image_functions_load_from_ebaml_on_first_use() -> None:
     assert ebaml.graph_svg is graph_svg
     assert ebaml.graph_figure is graph_figure
     assert ebaml.GraphImageOptions is GraphImageOptions
+    assert ebaml.pair_graph_png is pair_graph_png
+    assert ebaml.pair_graph_svg is pair_graph_svg
+    assert ebaml.pair_graph_figure is pair_graph_figure
+    assert ebaml.PairImageOptions is PairImageOptions
 
 
 def test_an_import_without_matplotlib_names_the_extra(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -299,3 +314,98 @@ def test_an_import_without_matplotlib_names_the_extra(monkeypatch: pytest.Monkey
     monkeypatch.delitem(sys.modules, graph_image.__name__)
     with pytest.raises(MissingExtraError, match=re.escape('pip install "ebaml[vision]"')):
         importlib.import_module("ebaml.graphs.graph_image")
+
+
+# heat maps of pair terms
+
+AGE = PairAxis("age", "continuous", [(18.0, 30.0), (30.0, 60.0), (60.0, INF)])
+COLOR = PairAxis("color", "nominal", ["red", "blue"])
+
+
+def pair_graph(classes: tuple[str, ...] = ()) -> PairGraph:
+    scores = np.array([[0.5, -0.5], [0.0, 0.25], [-1.0, 2.0]])
+    if classes:
+        scores = np.stack([scores, -scores], axis=-1)
+    return PairGraph("age & color", AGE, COLOR, scores, np.full_like(scores, 0.1), classes)
+
+
+def meshes_of(figure: Figure) -> list[QuadMesh]:
+    # the color bar is the last axes, and it draws its own mesh
+    return [mesh for axes in figure.axes[:-1] for mesh in axes.collections if isinstance(mesh, QuadMesh)]
+
+
+def cells_of(figure: Figure) -> list[npt.NDArray[np.float64]]:
+    return [np.asarray(mesh.get_array(), dtype=float) for mesh in meshes_of(figure)]
+
+
+def test_each_cell_of_the_heat_map_is_a_score_of_the_table() -> None:
+    (cells,) = cells_of(pair_graph_figure(pair_graph()))
+    assert cells.reshape(3, 2).tolist() == pair_graph().scores.tolist()
+
+
+def test_the_heat_map_has_the_rows_on_the_vertical_axis_and_the_categories_as_ticks() -> None:
+    figure = pair_graph_figure(pair_graph())
+    panel = figure.axes[0]
+    assert (panel.get_ylabel(), panel.get_xlabel()) == ("age", "color")
+    assert [tick.get_text() for tick in panel.get_xticklabels()] == ["red", "blue"]
+    # the infinite end of the last row is drawn one median bin width beyond the next edge
+    (mesh,) = meshes_of(figure)
+    coordinates = np.asarray(mesh.get_coordinates())
+    assert coordinates[:, 0, 1].tolist() == [18.0, 30.0, 60.0, 81.0]
+
+
+def test_a_continuous_column_keeps_its_number_ticks() -> None:
+    graph = PairGraph("color & age", COLOR, AGE, pair_graph().scores.T, np.zeros((2, 3)))
+    panel = pair_graph_figure(graph).axes[0]
+    assert [tick.get_text() for tick in panel.get_yticklabels()] == ["red", "blue"]
+    assert "red" not in [tick.get_text() for tick in panel.get_xticklabels()]
+
+
+def test_the_color_scale_is_centred_at_zero_and_shared_by_the_classes() -> None:
+    figure = pair_graph_figure(pair_graph(("a", "b")))
+    meshes = meshes_of(figure)
+    assert len(meshes) == 2
+    assert {mesh.get_clim() for mesh in meshes} == {(-2.0, 2.0)}
+    assert [cells.reshape(3, 2).tolist() for cells in cells_of(figure)] == [
+        series.scores.tolist() for series in pair_graph(("a", "b")).series()
+    ]
+
+
+def test_a_term_of_zero_scores_has_a_scale_of_two_different_ends() -> None:
+    graph = PairGraph("age & color", AGE, COLOR, np.zeros((3, 2)), np.zeros((3, 2)))
+    (mesh,) = meshes_of(pair_graph_figure(graph))
+    assert mesh.get_clim() == (-1.0, 1.0)
+
+
+def test_the_svg_of_a_heat_map_names_the_term_the_classes_and_the_score_axis() -> None:
+    texts = texts_of(pair_graph_svg(pair_graph(("low", "high")), PairImageOptions(score_axis="log-odds")))
+    for text in ("Graph of age & color", "class low", "class high", "log-odds", "age", "color"):
+        assert text in texts
+    assert "color: score; the text of the graph has the confidence intervals" in texts
+
+
+def test_a_title_replaces_the_default_title_of_a_heat_map() -> None:
+    texts = texts_of(pair_graph_svg(pair_graph(), PairImageOptions(title="Age by color")))
+    assert "Age by color" in texts
+    assert "Graph of age & color" not in texts
+
+
+@pytest.mark.parametrize(("classes", "width"), [((), 640), (("a", "b"), 640), (("a", "b", "c"), 960)])
+def test_the_png_of_a_heat_map_grows_wider_for_each_class_after_the_second(
+    classes: tuple[str, ...],
+    width: int,
+) -> None:
+    png = pair_graph_png(pair_graph(classes) if len(classes) < 3 else three_class_graph())
+    assert png.startswith(PNG_SIGNATURE)
+    assert (int.from_bytes(png[16:20]), int.from_bytes(png[20:24])) == (width, 360)
+
+
+def three_class_graph() -> PairGraph:
+    scores = np.stack([pair_graph().scores, -pair_graph().scores, np.zeros((3, 2))], axis=-1)
+    return PairGraph("age & color", AGE, COLOR, scores, np.zeros((3, 2, 3)), ("a", "b", "c"))
+
+
+def test_the_same_heat_map_gives_the_same_bytes_with_any_matplotlib_settings() -> None:
+    png = pair_graph_png(pair_graph())
+    with mpl.rc_context({"font.size": 20.0, "image.cmap": "viridis"}):
+        assert pair_graph_png(pair_graph()) == png
