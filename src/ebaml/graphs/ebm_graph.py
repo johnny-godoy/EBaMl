@@ -25,7 +25,7 @@ from ebaml.graphs.bin_groups import group_starts
 from ebaml.graphs.feature_bins import feature_bins
 from ebaml.graphs.graph_fitting import BudgetCheck, BudgetRequest, auto_y_precision, fit_to_budget
 from ebaml.graphs.graph_outputs import normalized, select_outputs
-from ebaml.graphs.graph_text import JSONKeys, confidence_factor, parse_graph_text
+from ebaml.graphs.graph_text import JSONKeys, confidence_factor, parse_graph_text, rounded_x_vals
 from ebaml.graphs.model_kinds import model_kind
 from ebaml.graphs.model_structure import model_structure
 from ebaml.graphs.terms import main_term
@@ -387,22 +387,7 @@ class EBMGraph:
             before the means and the bounds of each class.
 
         """
-        x_vals = self.x_vals
-        # adjust the precision on the x-axis. this can be dangerous if we don't know the distribution of the data
-        # (it can impact the accuracy). however, this is a necessary formatting feature because certain (old?)
-        # versions of EBMs introduce trailing digits for the xbins (e.g. age as a floating point number with 10
-        # significant digits)
-        # only an interval has ends to round: a category name stays as it is
-        if x_axis_precision is not None:
-            x_vals = [
-                (
-                    np.round(float(x[0]), x_axis_precision).astype(str),
-                    np.round(float(x[1]), x_axis_precision).astype(str),
-                )
-                if isinstance(x, tuple)
-                else x
-                for x in x_vals
-            ]
+        x_vals = rounded_x_vals(self.x_vals, x_axis_precision)
         # formatting for boolean features
         match feature_format:
             case FeatureType.BOOLEAN:

@@ -11,7 +11,7 @@ import numpy as np
 import numpy.typing as npt
 import scipy
 
-from ebaml.core.custom_types import FeatureType, Interval, normalize_feature_type
+from ebaml.core.custom_types import FeatureType, Interval, XValues, normalize_feature_type
 from ebaml.core.exceptions import GraphTextError, InvalidOptionError, OptionRangeError
 from ebaml.core.json_codec import JSONDecodeError, from_json_as, to_json
 
@@ -102,6 +102,44 @@ class JSONKeys:
 
         """
         return "{" + ", ".join(f"{key}: {y}" for key, y in zip(self.texts, y_vals, strict=True)) + "}"
+
+
+def rounded_x_vals(
+    x_vals: XValues,
+    x_axis_precision: int | None,
+) -> list[str | tuple[float | str, float | str]]:  # nosemgrep: ebaml-return-attrs-not-container -- bins
+    """Round the ends of the intervals of a graph axis, for the text.
+
+    Rounding can hide a cut that matters, so it is an option of the caller. It removes the trailing digits that some
+    EBMs write in their cuts (for example an age with 10 significant digits). A category has no ends, so it stays as
+    it is.
+
+    Parameters
+    ----------
+    x_vals: XValues
+        The bins of the axis: intervals or categories.
+    x_axis_precision: int, optional
+        The number of decimals of the ends. If None, the bins stay as they are.
+
+    Returns
+    -------
+    list[str | tuple[float | str, float | str]]
+        The bins, with each end of an interval written as a rounded string.
+
+    Examples
+    --------
+    >>> rounded_x_vals([(0.123, 1.987), "red"], 1)
+    [('0.1', '2.0'), 'red']
+
+    """
+    if x_axis_precision is None:
+        return list(x_vals)
+    return [
+        (str(np.round(float(x[0]), x_axis_precision)), str(np.round(float(x[1]), x_axis_precision)))
+        if isinstance(x, tuple)
+        else x
+        for x in x_vals
+    ]
 
 
 # The factor of each confidence level that a call asked for. scipy takes about 0.1 ms for one factor, and to_text asks
