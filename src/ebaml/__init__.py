@@ -3,9 +3,9 @@
 Import every public name from ``ebaml``. The names ``describe_graph``, ``describe_ebm``, ``explain_instance``,
 ``propose_difficulties``, their ``_async`` forms, ``LocalExplanation``, ``EBMDescription`` and ``FeatureFailure`` load
 on first use, because the modules that hold them import the BAML runtime and can run ``baml generate``. The names
-``graph_png``, ``graph_svg``, ``graph_figure`` and ``GraphImageOptions`` load on first use too, because they need the
-extra ``vision``. ``OrToolsBackend`` and ``OrToolsSolver`` load on first use, because OR-Tools takes about 0.1 s to
-import and only a MIP search needs it.
+``graph_png``, ``graph_svg``, ``graph_figure``, ``GraphImageOptions`` and their ``pair_`` and ``Pair`` forms load on
+first use too, because they need the extra ``vision``. ``OrToolsBackend`` and ``OrToolsSolver`` load on first use,
+because OR-Tools takes about 0.1 s to import and only a MIP search needs it.
 """
 
 import importlib
@@ -168,7 +168,16 @@ from ebaml.local.minimality import MinimalityStatus
 from ebaml.local.recourse import Levels, RangeMatch, RecourseOptions, ValueRange
 
 if TYPE_CHECKING:
-    from ebaml.graphs.graph_image import GraphImageOptions, graph_figure, graph_png, graph_svg
+    from ebaml.graphs.graph_image import (
+        GraphImageOptions,
+        PairImageOptions,
+        graph_figure,
+        graph_png,
+        graph_svg,
+        pair_graph_figure,
+        pair_graph_png,
+        pair_graph_svg,
+    )
     from ebaml.llm.async_descriptors import (
         describe_ebm_async,
         describe_graph_async,
@@ -293,6 +302,7 @@ __all__ = [
     "OutputKind",
     "PairAxis",
     "PairGraph",
+    "PairImageOptions",
     "PairTextOptions",
     "Pairwise",
     "Prediction",
@@ -363,6 +373,9 @@ __all__ = [
     "load_gamchanger",
     "model_kind",
     "model_structure",
+    "pair_graph_figure",
+    "pair_graph_png",
+    "pair_graph_svg",
     "points_towards",
     "propose_difficulties",
     "propose_difficulties_async",
@@ -435,6 +448,10 @@ def __getattr__(name: str) -> object:
         "graph_figure": load_graph_image,
         "graph_png": load_graph_image,
         "graph_svg": load_graph_image,
+        "PairImageOptions": load_graph_image,
+        "pair_graph_figure": load_graph_image,
+        "pair_graph_png": load_graph_image,
+        "pair_graph_svg": load_graph_image,
         "OrToolsBackend": load_ortools_backend,
         "OrToolsSolver": load_ortools_backend,
     }

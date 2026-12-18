@@ -107,7 +107,7 @@ capabilities:
     status: active
 
   - id: graph-image-rendering
-    responsibility: Draw the graph of a feature as an SVG or PNG image
+    responsibility: Draw the graph of a feature or the heat map of a pair term as an SVG or PNG image
     owner: ebaml.graphs
     symbol: ebaml.graphs.graph_image:graph_figure
     consumers: [ebaml.llm, ebaml.mcp]
