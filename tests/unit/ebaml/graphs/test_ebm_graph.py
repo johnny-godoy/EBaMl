@@ -1,5 +1,6 @@
 """Tests for the EBM graphs."""
 
+import builtins
 import itertools
 import warnings
 from typing import TYPE_CHECKING, Any
@@ -1101,3 +1102,24 @@ def test_the_boolean_check_reads_no_label_of_a_graph_of_more_than_two_bins() -> 
 def test_from_ebm_rejects_a_model_with_a_term_of_three_features(three_feature_model: FittedClassifier) -> None:
     with pytest.raises(UnsupportedModelError, match="terms of one or two features"):
         EBMGraph.from_ebm(three_feature_model[0], 0)
+
+
+def compile_calls_of_a_second_call(render: "Callable[[], str]", monkeypatch: pytest.MonkeyPatch) -> int:
+    render()
+    calls: list[object] = []
+    compile_code = builtins.compile
+
+    def counted(*arguments: Any, **options: Any) -> Any:  # ruff: ignore[any-type] -- the signature of builtins.compile
+        calls.append(arguments)
+        return compile_code(*arguments, **options)
+
+    monkeypatch.setattr(builtins, "compile", counted)
+    render()
+    return len(calls)
+
+
+def test_to_text_compiles_no_code_at_each_call(monkeypatch: pytest.MonkeyPatch) -> None:
+    # to_text defined a typed helper at each call, and beartype compiled a new wrapper for it each time: about half of
+    # the time of the call for a graph of a few bins
+    graph = cont_graph()
+    assert compile_calls_of_a_second_call(lambda: graph.to_text(check_budget=checker("ok")), monkeypatch) == 0

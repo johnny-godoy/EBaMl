@@ -487,20 +487,18 @@ class EBMGraph:
         if y_axis_precision in {None, "auto"}:
             y_axis_precision = auto_y_precision(self.scores)
 
-        def text_of(graph: EBMGraph) -> str:
-            body = graph.to_body_text(
-                feature_format=feature_format,
-                x_axis_precision=x_axis_precision,
-                y_axis_precision=y_axis_precision,
-                confidence_bounds=confidence_bounds,
-                confidence_level=confidence_level,
-            )
-            return description_text + body if include_description else body
-
+        writer = _GraphTextWriter(
+            feature_format=feature_format,
+            x_axis_precision=x_axis_precision,
+            y_axis_precision=y_axis_precision,
+            confidence_bounds=confidence_bounds,
+            confidence_level=confidence_level,
+            description=description_text if include_description else "",
+        )
         fitted = fit_to_budget(
             lambda share: self.simplify(min_variation_per_cent=share) if simplifiable else self,
             lambda graph: graph.x_vals,
-            text_of,
+            writer.text_of,
             BudgetRequest(
                 subject=f"The graph for feature {self.feature_name}",
                 detailed_subject=f"The graph for feature {self.feature_name} of type {self.feature_type}",
@@ -532,3 +530,43 @@ class EBMGraph:
 
         """
         return cls(**attrs.asdict(parse_graph_text(text), recurse=False))
+
+
+@attrs.frozen(kw_only=True)
+class _GraphTextWriter:
+    """The settings of one call of ``EBMGraph.to_text``, with the method that writes the text of a graph.
+
+    ``to_text`` passes ``text_of`` to ``fit_to_budget``. beartype wraps a function when Python defines it, so it wraps
+    this method once, when the module loads. A function defined inside ``to_text`` gets a new wrapper at each call,
+    and the wrapper takes about half of the time of a call for a graph of a few bins.
+    """
+
+    feature_format: FeatureType
+    x_axis_precision: int | None
+    y_axis_precision: int
+    confidence_bounds: bool
+    confidence_level: float
+    # the preamble, or "" for a text without it
+    description: str
+
+    def text_of(self, graph: EBMGraph) -> str:
+        """Write the text of one simplification level of the graph.
+
+        Parameters
+        ----------
+        graph: EBMGraph
+            The graph at that level.
+
+        Returns
+        -------
+        str
+            The preamble, then the body of the text.
+
+        """
+        return self.description + graph.to_body_text(
+            feature_format=self.feature_format,
+            x_axis_precision=self.x_axis_precision,
+            y_axis_precision=self.y_axis_precision,
+            confidence_bounds=self.confidence_bounds,
+            confidence_level=self.confidence_level,
+        )
