@@ -24,6 +24,7 @@ from ebaml.core.exceptions import (
 from ebaml.graphs.pair_graph import PAIR_MAX_TOKENS, PairAxis, PairGraph, PairTextOptions
 from tests.unit.ebaml.conftest import THREE_FEATURE_TERM, PandasFrame, frame_of_columns
 from tests.unit.ebaml.graphs.conftest import checker
+from tests.unit.ebaml.graphs.test_ebm_graph import compile_calls_of_a_second_call
 
 type FittedModel = ExplainableBoostingClassifier | ExplainableBoostingRegressor
 type PartialModels = dict[tuple[str, str], tuple[FittedModel, PandasFrame]]
@@ -463,3 +464,9 @@ def test_infinite_ends_survive_the_text() -> None:
     row = PairAxis("age", "continuous", [(-INF, 1.0), (1.0, INF)])
     graph = PairGraph("age & color", row, COLUMN, np.arange(4.0).reshape(2, 2), np.ones((2, 2)))
     assert PairGraph.from_text(graph.to_text()).row.x_vals == row.x_vals
+
+
+def test_to_text_compiles_no_code_at_each_call(monkeypatch: pytest.MonkeyPatch) -> None:
+    # beartype compiled a new wrapper for a typed helper that to_text defined at each call
+    graph = small_graph()
+    assert compile_calls_of_a_second_call(lambda: graph.to_text(check_budget=checker("ok")), monkeypatch) == 0

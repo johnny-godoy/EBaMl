@@ -138,6 +138,31 @@ def _as_scores(values: npt.ArrayLike) -> npt.NDArray[np.float64]:
     return np.array(values, dtype=float)
 
 
+def _rows_object(row_keys: JSONKeys, values: npt.NDArray[np.float64], y_axis_precision: int) -> str:
+    """Write one line of a pair term: a JSON object from each row bin to the list of the values of its columns.
+
+    The function lives at module level, and not inside ``PairGraph.to_body_text``: beartype wraps a function when Python
+    defines it, so a function defined inside a method gets a new wrapper at each call.
+
+    Parameters
+    ----------
+    row_keys: JSONKeys
+        The keys of the row bins.
+    values: npt.NDArray[np.float64]
+        The value of each cell: one row for each row bin and one column for each column bin.
+    y_axis_precision: int
+        The number of decimals of the values.
+
+    Returns
+    -------
+    str
+        The JSON object, with each value written as rounded.
+
+    """
+    rounded = np.round(values, y_axis_precision).astype(str)
+    return row_keys.object("[" + ", ".join(cells) + "]" for cells in rounded)
+
+
 @attrs.frozen(kw_only=True)
 class PairTextOptions:
     """How to write the text of a pair term. The options have the meaning of the options of ``EBMGraph.to_text``.
@@ -446,10 +471,6 @@ class PairGraph:
         row_keys = JSONKeys.of(rounded_x_vals(self.row.x_vals, x_axis_precision))
         column_keys = JSONKeys.of(rounded_x_vals(self.column.x_vals, x_axis_precision))
 
-        def line(values: npt.NDArray[np.float64]) -> str:
-            rounded = np.round(values, y_axis_precision).astype(str)
-            return row_keys.object("[" + ", ".join(cells) + "]" for cells in rounded)
-
         prompt = (
             f"Term Name: {self.term_name}\n"
             f"Row Feature Name: {self.row.feature_name}\n"
@@ -461,13 +482,13 @@ class PairGraph:
         for series in self.series():
             if series.label is not None:
                 prompt += f"Class: {series.label}\n"
-            prompt += f"Means: {line(series.scores)}\n"
+            prompt += f"Means: {_rows_object(row_keys, series.scores, y_axis_precision)}\n"
             if confidence_bounds:
                 factor = confidence_factor(confidence_level)
                 for label, sign in (("Lower", -1), ("Upper", 1)):
                     prompt += (
                         f"{label} Bounds ({confidence_level * 100:.10g}%-Confidence Interval):"
-                        f" {line(series.scores + sign * factor * series.stds)}\n"
+                        f" {_rows_object(row_keys, series.scores + sign * factor * series.stds, y_axis_precision)}\n"
                     )
         return prompt
 
@@ -506,19 +527,15 @@ class PairGraph:
             y_axis_precision = auto_y_precision(self.scores)
         description = _DESCRIPTION + (_MULTICLASS_DESCRIPTION if self.classes else "")
 
-        def text_of(graph: PairGraph) -> str:
-            body = graph.to_body_text(
-                x_axis_precision=options.x_axis_precision,
-                y_axis_precision=y_axis_precision,
-                confidence_bounds=options.confidence_bounds,
-                confidence_level=options.confidence_level,
-            )
-            return description + body if options.include_description else body
-
+        writer = _PairTextWriter(
+            options=options,
+            y_axis_precision=y_axis_precision,
+            description=description if options.include_description else "",
+        )
         fitted = fit_to_budget(
             lambda share: self.simplify(min_variation_per_cent=share) if self.simplifiable else self,
             lambda graph: (graph.row.x_vals, graph.column.x_vals),
-            text_of,
+            writer.text_of,
             BudgetRequest(
                 subject=f"The graph for the pair term {self.term_name}",
                 detailed_subject=(
@@ -565,4 +582,40 @@ class PairGraph:
             parsed.scores,
             parsed.stds,
             parsed.classes,
+        )
+
+
+@attrs.frozen(kw_only=True)
+class _PairTextWriter:
+    """The settings of one call of ``PairGraph.to_text``, with the method that writes the text of a pair term.
+
+    beartype wraps this method once, when the module loads, and not at each call of ``to_text``, as
+    ``_GraphTextWriter`` of ``ebm_graph`` explains.
+    """
+
+    options: PairTextOptions
+    # the precision of the scores, found from the full table when the options ask for "auto"
+    y_axis_precision: int
+    # the preamble, or "" for a text without it
+    description: str
+
+    def text_of(self, graph: PairGraph) -> str:
+        """Write the text of one simplification level of the pair term.
+
+        Parameters
+        ----------
+        graph: PairGraph
+            The pair term at that level.
+
+        Returns
+        -------
+        str
+            The preamble, then the body of the text.
+
+        """
+        return self.description + graph.to_body_text(
+            x_axis_precision=self.options.x_axis_precision,
+            y_axis_precision=self.y_axis_precision,
+            confidence_bounds=self.options.confidence_bounds,
+            confidence_level=self.options.confidence_level,
         )
