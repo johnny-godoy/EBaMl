@@ -34,6 +34,22 @@ capabilities:
     keywords: [graph, extract, simplify, ebm, feature]
     status: active
 
+  - id: pair-graph
+    responsibility: Extract the graph of a pair term from an EBM, simplify it and write it as text
+    owner: ebaml.graphs
+    symbol: ebaml.graphs.pair_graph:PairGraph
+    consumers: [ebaml.graphs]
+    keywords: [pair, interaction, term, table, graph, simplify, text]
+    status: active
+
+  - id: graph-series-reading
+    responsibility: Read the means and the confidence bounds of each series of a graph text
+    owner: ebaml.graphs
+    symbol: ebaml.graphs.graph_text:read_series
+    consumers: [ebaml.graphs]
+    keywords: [series, bounds, means, classes, parse]
+    status: active
+
   - id: kernel-binding
     responsibility: Call a compiled kernel, a Rust function whose Lean translation refines a Lean kernel
     owner: ebaml.core

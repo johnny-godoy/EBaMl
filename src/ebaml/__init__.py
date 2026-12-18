@@ -113,6 +113,7 @@ from ebaml.graphs.model_kinds import (
     model_kind,
 )
 from ebaml.graphs.model_structure import Additive, ModelStructure, Pairwise, model_structure
+from ebaml.graphs.pair_graph import PairAxis, PairGraph, PairTextOptions
 from ebaml.graphs.token_budget import check_token_budget
 from ebaml.llm.difficulties import DifficultyProposal, FeatureDifficulty
 from ebaml.llm.options import GraphOptions, ModelOptions, PromptOptions
@@ -290,6 +291,9 @@ __all__ = [
     "OrToolsBackend",
     "OrToolsSolver",
     "OutputKind",
+    "PairAxis",
+    "PairGraph",
+    "PairTextOptions",
     "Pairwise",
     "Prediction",
     "PromptOptions",

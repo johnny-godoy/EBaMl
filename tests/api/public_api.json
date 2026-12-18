@@ -1284,6 +1284,49 @@
     ],
     "signature": "(*values)"
   },
+  "PairAxis": {
+    "bases": [
+      "object"
+    ],
+    "fields": [
+      "feature_name: <class 'str'>",
+      "feature_type: <enum 'FeatureType'>",
+      "x_vals: XValues"
+    ],
+    "kind": "class",
+    "signature": "(feature_name: str, feature_type: str, x_vals: XValues) -> None"
+  },
+  "PairGraph": {
+    "bases": [
+      "object"
+    ],
+    "fields": [
+      "term_name: <class 'str'>",
+      "row: <class 'ebaml.graphs.pair_graph.PairAxis'>",
+      "column: <class 'ebaml.graphs.pair_graph.PairAxis'>",
+      "scores: NDArray[numpy.float64]",
+      "stds: NDArray[numpy.float64]",
+      "classes: collections.abc.Sequence[str]"
+    ],
+    "kind": "class",
+    "signature": "(term_name: str, row: ebaml.graphs.pair_graph.PairAxis, column: ebaml.graphs.pair_graph.PairAxis, scores: ArrayLike, stds: ArrayLike, classes: collections.abc.Sequence[str] = ()) -> None"
+  },
+  "PairTextOptions": {
+    "bases": [
+      "object"
+    ],
+    "fields": [
+      "include_description: <class 'bool'>",
+      "x_axis_precision: int | None",
+      "y_axis_precision: AxisPrecision",
+      "confidence_bounds: <class 'bool'>",
+      "confidence_level: <class 'float'>",
+      "max_tokens: <class 'int'>",
+      "overbudget_percent: <class 'int'>"
+    ],
+    "kind": "class",
+    "signature": "(*, include_description: bool = True, x_axis_precision: int | None = None, y_axis_precision: AxisPrecision = None, confidence_bounds: bool = True, confidence_level: float = 0.95, max_tokens: int = 16000, overbudget_percent: int = 50) -> None"
+  },
   "Pairwise": {
     "bases": [
       "ModelStructure",
