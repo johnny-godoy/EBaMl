@@ -68,6 +68,8 @@ Import every public name from `ebaml`, for example `from ebaml import describe_e
 
 ::: ebaml.graphs.token_budget
 
+::: ebaml.graphs.graph_fitting
+
 ::: ebaml.graphs.token_weights
 
 ::: ebaml.graphs.request_text
