@@ -58,6 +58,14 @@ capabilities:
     keywords: [classes, multiclass, centre, normalization, outputs, scores]
     status: active
 
+  - id: feature-bins
+    responsibility: Read the bins of a feature in a term of an EBM, at the level of cuts that the term uses
+    owner: ebaml.graphs
+    symbol: ebaml.graphs.feature_bins:feature_bins
+    consumers: [ebaml.graphs]
+    keywords: [bins, cuts, intervals, categories, levels, term]
+    status: active
+
   - id: model-structure
     responsibility: Tell whether the terms of an EBM are main effects only or include pair terms, and reject larger terms
     owner: ebaml.graphs

@@ -1,12 +1,11 @@
 """Graphs for EBM models."""
 
 from collections.abc import Callable, Sequence
-from typing import Self, cast
+from typing import Self
 
 import attrs
 import numpy as np
 import numpy.typing as npt
-from interpret.glassbox._ebm._utils import convert_to_intervals  # ruff: ignore[import-private-name] -- interpret has no public convert_to_intervals
 
 from ebaml.core.custom_types import (
     AxisPrecision,
@@ -23,6 +22,7 @@ from ebaml.core.exceptions import (
     OptionRangeError,
 )
 from ebaml.graphs.bin_groups import group_starts
+from ebaml.graphs.feature_bins import feature_bins
 from ebaml.graphs.graph_fitting import BudgetCheck, BudgetRequest, auto_y_precision, fit_to_budget
 from ebaml.graphs.graph_outputs import normalized, select_outputs
 from ebaml.graphs.graph_text import JSONKeys, confidence_factor, parse_graph_text
@@ -170,7 +170,8 @@ class EBMGraph:
         ebm: ExplainableBoostingModel
             The EBM model.
         feature_index: int
-            The index of the feature in the EBM. A feature that ``exclude`` or ``remove_terms`` left out has no
+            The index of the feature in the EBM. ``feature_bins`` raises ``InvalidOptionError`` for a feature that is
+            not continuous or nominal. A feature that ``exclude`` or ``remove_terms`` left out has no
             main-effect term, and raises ``UnsupportedModelError``. So does a model with a term of three or more
             features (``model_structure``).
         normalization: Normalization | str, default=Normalization.NONE
@@ -192,8 +193,6 @@ class EBMGraph:
 
         Raises
         ------
-        InvalidOptionError
-            If the feature type is not continuous or nominal.
         EBMGraphShapeError
             If the number of bins does not match the number of scores.
 
@@ -218,23 +217,7 @@ class EBMGraph:
         selected = select_outputs(model_kind(ebm).outputs, feature_name, scores, stds, classes)
         scores, stds = normalized(selected.scores, normalization), selected.stds
 
-        # read the x-axis bins from the ebm
-        match feature_type:
-            case FeatureType.CONTINUOUS:
-                x_vals = convert_to_intervals(ebm.bins_[feature_index][0])
-                # feature bounds apply to continuous features only
-                if use_feature_bounds:
-                    x_vals[0] = (ebm.feature_bounds_[feature_index][0], x_vals[0][1])
-                    x_vals[-1] = (x_vals[-1][0], ebm.feature_bounds_[feature_index][1])
-            case FeatureType.NOMINAL:
-                # the bins map each category to its (1-based, after the missing bin) position
-                # interpret types bins_ as arrays, but the bins of a nominal feature are a dict of category to position
-                bins = cast(dict[str, int], ebm.bins_[feature_index][0])
-                positions = {position - 1: category for category, position in bins.items()}
-                # nosemgrep: ebaml-no-range-len -- positions is a dict, so the indexes look up its keys in order
-                x_vals = [positions[idx] for idx in range(len(positions))]
-            case _:
-                raise InvalidOptionError(feature_type, [FeatureType.CONTINUOUS, FeatureType.NOMINAL])
+        x_vals = feature_bins(ebm, feature_index, term_size=1, use_feature_bounds=use_feature_bounds)
         if len(x_vals) != len(scores):
             msg = (
                 f"The number of bins ({len(x_vals)}) and scores ({len(scores)}) does not match"
