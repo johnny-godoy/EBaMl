@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!-- scriv-insert-here -->
 
+<a id='changelog-0.18.3'></a>
+## [0.18.3] - 2026-12-18
+
+### Added
+
+- `model_structure` reads the structure of the terms of an EBM: `Additive` (main effects only) or `Pairwise` (at least one pair term with a score other than zero). It is the first step of the support for pair terms.
+- `LocalFacts.zero_pair_terms` names the pair terms whose scores are all zero. Such a term changes no prediction, so the local explanations leave it out and name it.
+
+### Changed
+
+- The BAML agent (`explain_with_mcp`) and the chat (`ebaml-chat`, `chat_with_mcp`) know the edit tools of `ebaml-mcp`. They check business constraints with `check_constraints`, preview a repair before they recommend it, apply an edit only when you ask for it, and then report its effect on the data and on subgroups. They call the tools that ask another language model only on request.
+- In the chat, the agent lists the edits of the session with `list_edits` and takes one back with `undo_edit` when you ask.
+
+- **BREAKING:** Every entry point rejects a model with a term of three or more features with an `UnsupportedModelError`, before any LLM call. The message names the terms and the fix steps: fit with pairs only, or remove the terms with `ebm.remove_terms`.
+- The local explanations accept a model whose pair terms have zero scores, because such a model predicts as a model without pair terms.
+
 <a id='changelog-0.18.2'></a>
 ## [0.18.2] - 2026-12-14
 
