@@ -27,7 +27,7 @@ READ_TOOLS: Mapping[str, dict[str, object]] = {
     "get_graph": {"term": "age"},
     "get_graph_image": {"term": "age"},
     "explain_prediction": {"row": 0},
-    "list_bins": {"feature": "age"},
+    "list_bins": {"term": "age"},
     "preview_edit": {"edit": SHIFT},
     "list_edits": {},
     "check_constraints": {"constraints": [{"kind": "Unused", "feature": "age"}]},
