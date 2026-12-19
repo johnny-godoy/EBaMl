@@ -1,0 +1,328 @@
+"""A marimo notebook that shows the pair terms of an EBM: their table, their heat map, their words and their tools."""
+
+import marimo
+
+__generated_with = "0.25.2"
+app = marimo.App(width="medium")
+
+
+@app.cell
+def _():
+    import sys
+    import tempfile
+    from pathlib import Path
+
+    import marimo as mo
+    import msgspec
+    import numpy as np
+    import polars as pl
+    import skops.io
+    from interpret.glassbox import ExplainableBoostingClassifier
+
+    from ebaml import (
+        DescribeEBMRequest,
+        DescribePairGraphRequest,
+        EBMGraphSimplificationError,
+        PairGraph,
+        PairImageOptions,
+        PairTextOptions,
+        UnsupportedModelError,
+        check_token_budget,
+        describe_ebm,
+        describe_pair_graph,
+        model_structure,
+        pair_graph_png,
+    )
+
+    return (
+        DescribeEBMRequest,
+        DescribePairGraphRequest,
+        EBMGraphSimplificationError,
+        ExplainableBoostingClassifier,
+        PairGraph,
+        PairImageOptions,
+        PairTextOptions,
+        Path,
+        UnsupportedModelError,
+        check_token_budget,
+        describe_ebm,
+        describe_pair_graph,
+        mo,
+        model_structure,
+        msgspec,
+        np,
+        pair_graph_png,
+        pl,
+        skops,
+        sys,
+        tempfile,
+    )
+
+
+@app.cell
+def _(mo) -> None:
+    mo.md(r"""
+    # Pair terms
+
+    An EBM that you fit with `interactions=N` adds pair terms to the main effects. A pair term is a graph of two
+    features, such as `"age & income"`: the score that it adds depends on both values together. This notebook shows how
+    EBaMl finds the pair terms, writes their table, draws their heat map, describes them in words and serves them to
+    an agent.
+
+    - You need no data download: the notebook fits a small EBM on made-up data.
+    - Everything outside the buttons runs without a key and sends no request to an LLM.
+    - The buttons send real requests. The default model, `openrouter/free`, needs `OPENROUTER_API_KEY`.
+    - The section on the MCP server needs the extra `mcp`, and the heat map needs the extra `vision`:
+      `pip install "ebaml[mcp,vision]"`.
+    """)
+
+
+@app.cell
+def _(mo) -> None:
+    mo.md(r"""
+    ## Fit a model with a pair term
+
+    The made-up approval depends on the age, the income and the city. The effect of the income is strong for young
+    people and weak for old people, so the model needs the pair term `age & income` to fit it.
+    `interactions=[("age", "income")]` asks `interpret` for that pair term only.
+    """)
+
+
+@app.cell
+def _(ExplainableBoostingClassifier, np, pl):
+    random_generator = np.random.default_rng(0)
+    row_count = 1000
+    people = pl.DataFrame(
+        {
+            "age": random_generator.integers(18, 80, row_count),
+            "income": random_generator.normal(50, 15, row_count).round(1),
+            "city": random_generator.choice(["north", "south"], row_count),
+        },
+    )
+    youth = (80 - people["age"].to_numpy()) / 62
+    income_effect = (people["income"].to_numpy() - 50) / 15
+    score = 2 * youth * income_effect + (people["city"].to_numpy() == "north") + random_generator.normal(size=row_count)
+    approval_threshold = 0.5
+    approved = (score > approval_threshold).astype(int)
+    pairwise = ExplainableBoostingClassifier(
+        feature_names=people.columns,
+        interactions=[("age", "income")],
+        random_state=0,
+    ).fit(people, approved)
+    pairwise.term_names_
+    return approved, pairwise, people
+
+
+@app.cell
+def _(mo) -> None:
+    mo.md(r"""
+    `model_structure` tells which terms the model has. A model with main effects only is `Additive`. A model with pair
+    terms is `Pairwise`: `pair_terms` names the pair terms with a score, and `zero_pair_terms` names the pair terms
+    whose scores are all zero. A zero pair term changes no prediction, so EBaMl counts it as absent and names it.
+    """)
+
+
+@app.cell
+def _(model_structure, pairwise):
+    structure = model_structure(pairwise)
+    structure
+
+
+@app.cell
+def _(mo) -> None:
+    mo.md(r"""
+    ## The table of a pair term
+
+    `PairGraph.from_ebm` takes the name of the term as `interpret` writes it in `term_names_`. `PairGraph.to_text`
+    writes the table that the LLM reads: the bins of the first feature as rows, the bins of the second feature as
+    columns, and the score of each cell. The number of cells grows fast, so the text merges neighbouring bins until
+    the estimated size fits `max_tokens`. Move the slider to see the table grow or shrink.
+    """)
+
+
+@app.cell
+def _(mo):
+    pair_budget_slider = mo.ui.slider(4000, 16000, step=1000, value=8000, label="max_tokens", show_value=True)
+    pair_budget_slider
+    return (pair_budget_slider,)
+
+
+@app.cell
+def _(PairGraph, PairTextOptions, check_token_budget, mo, pair_budget_slider, pairwise):
+    pair_graph = PairGraph.from_ebm(pairwise, "age & income")
+    pair_text = pair_graph.to_text(
+        PairTextOptions(max_tokens=pair_budget_slider.value),
+        check_budget=check_token_budget,
+    )
+    mo.md(f"**{len(pair_text)}** characters.\n\n```text\n{pair_text}\n```")
+    return (pair_graph,)
+
+
+@app.cell
+def _(mo) -> None:
+    mo.md(r"""
+    ## The heat map
+
+    `pair_graph_png` draws the same table as a heat map. The column feature is on the horizontal axis, and the color
+    scale is centred at 0. A heat map shows no confidence bounds, so the text has them. The vision mode of the
+    descriptions sends this image.
+    """)
+
+
+@app.cell
+def _(PairImageOptions, mo, pair_graph, pair_graph_png):
+    mo.image(pair_graph_png(pair_graph, PairImageOptions(score_axis="log-odds")))
+
+
+@app.cell
+def _(mo) -> None:
+    mo.md(r"""
+    ## Errors and their fix steps
+
+    Each error says what to change. The cell below shows two of them, and it sends no request.
+
+    - A term of three or more features is outside the scope of EBaMl, so every entry point refuses it.
+    - A table that cannot fit the token budget raises `EBMGraphSimplificationError`.
+    """)
+
+
+@app.cell
+def _(
+    EBMGraphSimplificationError,
+    ExplainableBoostingClassifier,
+    PairTextOptions,
+    UnsupportedModelError,
+    approved,
+    check_token_budget,
+    mo,
+    model_structure,
+    pair_graph,
+    people,
+):
+    problems = {}
+    triple = ExplainableBoostingClassifier(
+        feature_names=people.columns,
+        interactions=[("age", "income", "city")],
+        random_state=0,
+    ).fit(people, approved)
+    try:
+        model_structure(triple)
+    except UnsupportedModelError as structure_error:
+        problems["A term of three features"] = structure_error
+    try:
+        pair_graph.to_text(PairTextOptions(max_tokens=100), check_budget=check_token_budget)
+    except EBMGraphSimplificationError as budget_error:
+        problems["A budget of 100 tokens"] = budget_error
+    mo.vstack([
+        mo.callout(mo.md(f"**{name}**: `{type(error).__name__}`\n\n{error}"), kind="danger")
+        for name, error in problems.items()
+    ])
+
+
+@app.cell
+def _(mo) -> None:
+    mo.md(r"""
+    ## Put a pair term in words
+
+    `describe_pair_graph` describes one pair term in plain words. It takes a `DescribePairGraphRequest` with the name of
+    the term. The button sends one conversation of three turns.
+    """)
+
+
+@app.cell
+def _(mo):
+    pair_button = mo.ui.run_button(label="Describe age & income")
+    pair_button
+    return (pair_button,)
+
+
+@app.cell
+def _(DescribePairGraphRequest, describe_pair_graph, mo, pair_button, pairwise) -> None:
+    mo.stop(not pair_button.value, mo.md("Press the button to describe the pair term."))
+    with mo.status.spinner("Asking the LLM (three turns)..."):
+        pair_words = describe_pair_graph(DescribePairGraphRequest(pairwise, "age & income", num_sentences=4))
+    mo.md(pair_words)
+
+
+@app.cell
+def _(mo) -> None:
+    mo.md(r"""
+    `describe_ebm` describes the main effects only by default, because each pair term costs one more conversation.
+    The summary then names the pair terms that it leaves out. `DescribeEBMRequest(describe_pairs=True)` also describes
+    each pair term with a score, and the summary covers them. Each button sends one conversation for each term, and
+    one for the summary.
+    """)
+
+
+@app.cell
+def _(mo):
+    summary_buttons = {
+        describe_pairs: mo.ui.run_button(label=f"Summarize with describe_pairs={describe_pairs}")
+        for describe_pairs in (False, True)
+    }
+    mo.hstack(list(summary_buttons.values()), justify="start")
+    return (summary_buttons,)
+
+
+@app.cell
+def _(DescribeEBMRequest, describe_ebm, mo, pairwise, summary_buttons) -> None:
+    pressed = [describe_pairs for describe_pairs, button in summary_buttons.items() if button.value]
+    mo.stop(not pressed, mo.md("Press a button to summarize the model."))
+    summaries = {}
+    with mo.status.progress_bar(total=len(pressed), title="Asking the LLM") as bar:
+        for describe_pairs in pressed:
+            request = DescribeEBMRequest(pairwise, num_sentences=6, describe_pairs=describe_pairs)
+            summaries[describe_pairs] = describe_ebm(request).text
+            bar.update()
+    mo.vstack([mo.md(f"### describe_pairs={flag}\n\n{text}") for flag, text in summaries.items()])
+
+
+@app.cell
+def _(mo) -> None:
+    mo.md(r"""
+    ## Give the pair terms to an agent
+
+    `ebaml-mcp` serves the model to an agent ([The MCP server](https://johnny-godoy.github.io/EBaMl/mcp/)). The
+    summary names `pair_terms` and `zero_pair_terms`, and `list_features` lists the pair terms with their importance.
+    The graph tools take a `term`: the name of a feature, or the name of a pair term. The graph of a feature shows its
+    main effect only, so its first line names the pair terms of the feature. The cell starts the real server, calls the
+    tools as a client does, and stops the server.
+    """)
+
+
+@app.cell
+def _(Path, pairwise, skops, tempfile):
+    workdir = Path(tempfile.mkdtemp(prefix="ebaml-pairs-"))
+    model_file = workdir / "model.skops"
+    skops.io.dump(pairwise, model_file)
+    return (model_file,)
+
+
+@app.cell
+async def _(Path, mo, model_file, msgspec, sys):
+    from mcp import Client, StdioServerParameters
+
+    # the ebaml-mcp script that `pip install "ebaml[mcp]"` puts next to the Python of this notebook
+    server = StdioServerParameters(
+        command=str(Path(sys.executable).parent / "ebaml-mcp"),
+        args=["--model", str(model_file)],
+    )
+    async with Client(server) as session:
+        tool_summary = msgspec.json.decode((await session.call_tool("get_model_summary", {})).content[0].text)
+        tool_list = msgspec.json.decode((await session.call_tool("list_features", {})).content[0].text)
+        age_graph = (await session.call_tool("get_graph", {"term": "age"})).content[0].text
+        pair_tool_text = (await session.call_tool("get_graph", {"term": "age & income"})).content[0].text
+    age_head = "\n".join(age_graph.splitlines()[:4])
+    pair_head = "\n".join(pair_tool_text.splitlines()[:8])
+    mo.vstack([
+        mo.md("### get_model_summary"),
+        tool_summary,
+        mo.md("### list_features: the pair terms"),
+        mo.ui.table(tool_list["pair_terms"], selection=None),
+        mo.md(f"### get_graph of age, first lines\n\n```text\n{age_head}\n```"),
+        mo.md(f"### get_graph of age & income, first lines\n\n```text\n{pair_head}\n```"),
+    ])
+
+
+if __name__ == "__main__":
+    app.run()

@@ -159,6 +159,9 @@ png = pair_graph_png(pair, PairImageOptions(score_axis="log-odds"))
 - `pair_graph_png` and `pair_graph_svg` draw the table as a heat map, with one panel for each class of a multiclass
   classifier. The color scale is centred at 0. A heat map shows no confidence bounds, so the text has them.
 
+The [pair terms notebook](pair-terms-notebook.md) shows the table, the heat map, the descriptions and the MCP tools of
+a pair term.
+
 ### Descriptions of pair terms
 
 `describe_pair_graph` describes the graph of one pair term in plain words. It takes a `DescribePairGraphRequest` with
