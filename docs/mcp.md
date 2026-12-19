@@ -150,8 +150,8 @@ The recourse arguments of `explain_prediction` make the counterfactual a plan th
 | `max_changes` | The most changes of a plan. |
 | `plans` | How many diverse plans to return. |
 
-`explain_prediction` works for classifiers and regressors without pair terms. For other models, it returns an error
-with the reason. A package error is a tool error with its message.
+`explain_prediction` works for classifiers and regressors, with or without pair terms. For other models, it returns an
+error with the reason. A package error is a tool error with its message.
 
 Each JSON result has a `session` field. It names the revision that the call read, the head of the session, and the
 number of edits that the head holds. `get_graph` writes the same facts in its first line.

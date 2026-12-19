@@ -63,7 +63,7 @@ checked against the data.
 
 They are the explainability queries of Barceló, Monet, Pérez and Subercaseaux,
 [*Model Interpretability through the Lens of Computational Complexity*](https://arxiv.org/abs/2010.12265). An EBM without interactions predicts `intercept + Σ score_i(value_i)`, one independent effect per feature, which
-makes the first two queries solvable exactly: the [proof](local-explanations-proof.md) shows that the sorting rules below find the smallest set.
+makes the first two queries solvable exactly by sorting: the [proof](local-explanations-proof.md) shows that the sorting rules below find the smallest set.
 
 | Explanation | Query in the paper | Question | How it is computed |
 | --- | --- | --- | --- |
@@ -569,10 +569,13 @@ To compute the facts alone, with no LLM and no key, call `compute_local_facts(eb
   [definitions for every model kind](local-explanations-proof.md#definitions-for-every-model-kind) say what the
   explanations of each kind mean. The [model kinds notebook](model-kinds-notebook.md) shows the fields of the result
   types.
-- **No interactions.** Fit with `interactions=0`. With pair terms the effects do not add up per feature, so the
-  greedy solutions are not exact. The function raises `UnsupportedModelError`, a `ValueError`, and does not give an
-  approximate answer. A pair term whose scores are all zero changes no prediction, so the function accepts the model
-  and names the term in `facts.zero_pair_terms`. `model_structure` tells which case a model is.
+- **Pair terms use integer programs.** With pair terms the effects do not add up per feature, so sorting is not
+  exact. The counterfactual and the sufficient reason are the solutions of integer programs over the finest bins of each
+  feature (the atoms), and `LocalOptions.search` must be a `MipCover`. A solver proves the optimum up to a small margin
+  tolerance (`SOLVER_PROOF`), or the result says that it is `UNPROVED` at the time limit. No Lean theorem covers these
+  programs yet, so the guarantee is that of the solver. A model with a pair term of three or more features raises
+  `UnsupportedModelError`, a `ValueError`. A pair term whose scores are all zero changes no prediction, so the function
+  names it in `facts.zero_pair_terms`. `model_structure` tells which case a model is.
 - **Every input is needed.** A missing value, a feature name that is absent or a category not seen in training raises
   `ValueError`. Impute, or drop the row.
 - **The words are not guaranteed.** The facts are exact; the LLM can still misread them. The prompts forbid inventing
