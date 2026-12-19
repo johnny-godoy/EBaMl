@@ -142,10 +142,12 @@ def test_the_summary_names_the_interaction_terms_that_it_leaves_out(llm_model: M
     ebm = ExplainableBoostingClassifier(interactions=2, random_state=0).fit(features, target)
     description = describe_ebm(DescribeEBMRequest(ebm, model=llm_model, num_sentences=3))
     summaries = [request.prompt for request in fake_llm.requests if _is_summary(request)]
-    assert description.skipped_terms
+    pair_terms = [name for name in ebm.term_names_ if " & " in name]
+    assert pair_terms, "the fit must hold a pair term"
+    assert description.skipped_features == []
     for prompt in summaries:
         assert "<omitted_parts>" in prompt
-        assert all(term in prompt for term in description.skipped_terms)
+        assert all(term in prompt for term in pair_terms)
 
 
 def test_the_summary_of_a_complete_model_has_no_omitted_parts_block(

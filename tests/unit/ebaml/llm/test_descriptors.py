@@ -270,7 +270,6 @@ def test_describe_ebm(
     assert descriptors.describe_ebm(DescribeEBMRequest(fake_ebm, num_sentences=9, max_concurrency=2)) == EBMDescription(
         "answer",
         [],
-        [],
     )
     assert sorted(call["graph"] for call in graph_calls) == ["graph0", "graph1"]
     assert all(call["num_sentences"] == 7 for call in graph_calls)
@@ -1142,19 +1141,22 @@ def test_explain_instance_explains_a_missing_key(monkeypatch: pytest.MonkeyPatch
         descriptors.explain_instance(ExplainInstanceRequest(FAKE_EBM, {}, "G"))
 
 
-def test_describe_ebm_warns_about_the_skipped_interaction_terms(
-    monkeypatch: pytest.MonkeyPatch,
-    counted: baml_sdk.Counted,
-) -> None:
-    # the descriptions skipped the interaction terms without a word, so a user could not know they were left out
-    ebm = fake_model(
+def _pair_model() -> ExplainableBoostingClassifier:
+    return fake_model(
         feature_names_in_=["f0", "f1"],
         term_names_=["f0", "f1", "f0 & f1"],
         term_features_=[(0,), (1,), (0, 1)],
         term_scores_=[np.ones(3), np.ones(3), np.ones((3, 3))],
         term_importances=lambda: [1.0, 2.0, 0.5],
     )
+
+
+def _record_describe_ebm(
+    monkeypatch: pytest.MonkeyPatch,
+    counted: baml_sdk.Counted,
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     monkeypatch.setattr(graph_conversation, "render_graph", returning(rendered("g")))
+    monkeypatch.setattr(graph_conversation, "render_pair_graph", returning(rendered("pair")))
     graph_calls: list[dict[str, Any]] = []
     summary_calls: dict[str, Any] = {}
     monkeypatch.setattr(
@@ -1167,22 +1169,54 @@ def test_describe_ebm_warns_about_the_skipped_interaction_terms(
         "summarize_ebm_sync",
         fake_sdk("summarize_ebm_sync", recording(summary_calls, counted)),
     )
+    return graph_calls, summary_calls
+
+
+def test_describe_ebm_names_the_pair_terms_that_it_leaves_out_by_default(
+    monkeypatch: pytest.MonkeyPatch,
+    counted: baml_sdk.Counted,
+) -> None:
+    graph_calls, summary_calls = _record_describe_ebm(monkeypatch, counted)
     with capture_logs() as logs:
-        described = descriptors.describe_ebm(DescribeEBMRequest(ebm))
-    # a program reads the omitted parts from the result, without a log or the text
-    assert described == EBMDescription("answer", ["f0 & f1"], [])
+        described = descriptors.describe_ebm(DescribeEBMRequest(_pair_model()))
+    assert described == EBMDescription("answer", [])
     assert [log for log in logs if log["log_level"] == "warning"] == [
         {
             "event": "interactions_skipped",
             "terms": ["f0 & f1"],
-            "reason": "the descriptions cover the main effects only",
+            "reason": "describe_pairs is off",
             "log_level": "warning",
         },
     ]
     # a reader of the summary cannot see the log, so the summary prompt names the terms too
     assert summary_calls["omitted_terms"] == ["f0 & f1"]
     assert summary_calls["omitted_features"] == []
-    assert [call["pair_terms"] for call in graph_calls] == [[], []]
+    # the description of each main effect says that its feature also acts in the pair term
+    assert [(call["pair_term"], call["pair_terms"]) for call in graph_calls] == [(False, ["f0 & f1"])] * 2
+
+
+def test_describe_ebm_describes_each_scored_pair_term_when_asked(
+    monkeypatch: pytest.MonkeyPatch,
+    counted: baml_sdk.Counted,
+) -> None:
+    graph_calls, summary_calls = _record_describe_ebm(monkeypatch, counted)
+    with capture_logs() as logs:
+        described = descriptors.describe_ebm(DescribeEBMRequest(_pair_model(), describe_pairs=True))
+    assert described == EBMDescription("answer", [])
+    assert all(log["event"] != "interactions_skipped" for log in logs)
+    # the requests run at the same time and finish in any order
+    assert sorted((call["graph"], call["pair_term"]) for call in graph_calls) == [
+        ("g", False),
+        ("g", False),
+        ("pair", True),
+    ]
+    assert summary_calls["omitted_terms"] == []
+    assert summary_calls["feature_importances"] == "f0: 1.00\nf1: 2.00\nf0 & f1: 0.50"
+    assert [paragraph.split(":")[0] for paragraph in summary_calls["graph_descriptions"].split("\n\n")] == [
+        "f0",
+        "f1",
+        "f0 & f1",
+    ]
 
 
 def test_describe_ebm_does_not_warn_without_interactions(
@@ -1236,7 +1270,7 @@ def test_describe_ebm_of_a_multiclass_classifier_describes_every_feature(
     )
     monkeypatch.setattr(baml_sdk, "summarize_ebm_sync", fake_sdk("summarize_ebm_sync", returning(counted)))
     described = descriptors.describe_ebm(DescribeEBMRequest(multiclass_ebm, graph=GraphOptions(overbudget_percent=0)))
-    assert described == EBMDescription("answer", [], [])
+    assert described == EBMDescription("answer", [])
     assert len(graph_calls) == len(multiclass_ebm.feature_names_in_)
     for call in graph_calls:
         assert [line for line in call["graph"].splitlines() if line.startswith("Class:")] == [
@@ -1246,14 +1280,17 @@ def test_describe_ebm_of_a_multiclass_classifier_describes_every_feature(
         ]
 
 
-@pytest.mark.parametrize(("feature_index", "terms"), [(0, ["f0 & f1"]), (2, ["f1 & f2"])])
-def test_describe_graph_warns_about_the_interaction_terms_of_its_feature(
+@pytest.mark.parametrize(
+    ("feature_index", "terms"),
+    [(0, ["f0 & f1"]), (1, ["f0 & f1", "f1 & f2"]), (2, ["f1 & f2"])],
+)
+def test_describe_graph_names_the_pair_terms_of_its_feature(
     monkeypatch: pytest.MonkeyPatch,
     counted: baml_sdk.Counted,
     feature_index: int,
     terms: list[str],
 ) -> None:
-    # describe_graph skipped the interaction terms of its feature without a word
+    # the graph of a feature shows only its main effect, so the description names the pair terms that it leaves out
     ebm = fake_model(
         feature_names_in_=["f0", "f1", "f2"],
         term_names_=["f0", "f1", "f2", "f0 & f1", "f1 & f2"],
@@ -1267,11 +1304,9 @@ def test_describe_graph_warns_about_the_interaction_terms_of_its_feature(
         "describe_graph_cot_sync",
         fake_sdk("describe_graph_cot_sync", recording(calls, counted)),
     )
-    with capture_logs() as logs:
-        descriptors.describe_graph(DescribeGraphRequest(ebm, feature_index))
-    assert [log["terms"] for log in logs if log["event"] == "interactions_skipped"] == [terms]
-    # the prompt names the terms, so the description says that it leaves them out
+    descriptors.describe_graph(DescribeGraphRequest(ebm, feature_index))
     assert calls["pair_terms"] == terms
+    assert calls["pair_term"] is False
 
 
 def test_describe_ebm_skips_a_feature_without_a_term(
@@ -1304,7 +1339,7 @@ def test_describe_ebm_skips_a_feature_without_a_term(
     )
     with capture_logs() as logs:
         described = descriptors.describe_ebm(DescribeEBMRequest(ebm))
-    assert described == EBMDescription("answer", [], ["f0"])
+    assert described == EBMDescription("answer", ["f0"])
     assert [call["graph"] for call in graph_calls] == ["graph1"]
     assert summary_calls["feature_importances"] == "f1: 2.00"
     assert summary_calls["graph_descriptions"] == "f1: answer"
@@ -1315,7 +1350,7 @@ def test_describe_ebm_skips_a_feature_without_a_term(
         {
             "event": "features_skipped",
             "features": ["f0"],
-            "reason": "the features have no main-effect term",
+            "reason": "no described term holds the features",
             "log_level": "warning",
         },
     ]
@@ -1369,13 +1404,27 @@ def test_each_entry_point_names_or_rejects_a_model_with_an_interaction(
     calls = sdk_calls
     graph_options = GraphOptions(max_tokens=20_000, mode=mode)
 
-    # describe_ebm: named in the summary prompt and in the log, in every mode
+    # describe_ebm by default: named in the summary prompt, in the log and in the description of each of its features
     with capture_logs() as logs:
         described = form.describe_ebm(DescribeEBMRequest(ebm, graph=graph_options))
-    assert (described.skipped_terms, described.skipped_features) == ([term], [])
+    assert described.skipped_features == []
     assert [call["omitted_terms"] for call in calls["summarize_ebm_sync"]] == [[term]]
     assert [log["terms"] for log in logs if log["event"] == "interactions_skipped"] == [[term]]
-    assert all(call["pair_terms"] == [] for call in calls["describe_graph_cot_sync"])
+    # the requests run at the same time and finish in any order
+    assert sorted(call["pair_terms"] for call in calls["describe_graph_cot_sync"]) == sorted(
+        [term] if index in features else [] for index, _ in enumerate(ebm.feature_names_in_)
+    )
+
+    # describe_ebm with describe_pairs: one description request for the pair term, and the summary reads it
+    calls["describe_graph_cot_sync"].clear()
+    calls["summarize_ebm_sync"].clear()
+    form.describe_ebm(DescribeEBMRequest(ebm, graph=graph_options, describe_pairs=True))
+    assert sorted(call["pair_term"] for call in calls["describe_graph_cot_sync"]) == [False] * len(
+        ebm.feature_names_in_,
+    ) + [True]
+    (summary,) = calls["summarize_ebm_sync"]
+    assert summary["omitted_terms"] == []
+    assert summary["graph_descriptions"].split("\n\n")[-1].startswith(f"{term}: ")
 
     # describe_graph: named in the prompt of a feature of the term only
     calls["describe_graph_cot_sync"].clear()
@@ -1387,6 +1436,29 @@ def test_each_entry_point_names_or_rejects_a_model_with_an_interaction(
     with pytest.raises(UnsupportedModelError, match="without interactions"):
         form.explain_instance(ExplainInstanceRequest(ebm, instance_of(data, 0), "G"))
     assert calls["explain_local_sync"] == []
+
+
+@pytest.mark.parametrize("kind", PARTIAL_KINDS)
+def test_each_entry_point_names_a_pair_term_whose_scores_are_all_zero(
+    zero_pair_models: dict[str, tuple[ExplainableBoostingClassifier | ExplainableBoostingRegressor, Any]],
+    sdk_calls: dict[str, list[dict[str, Any]]],
+    form: Form,
+    kind: str,
+) -> None:
+    # contract 4: a pair term that changes no prediction is absent, and the summary still names it
+    ebm, _ = zero_pair_models[kind]
+    term = next(name for name, features in zip(ebm.term_names_, ebm.term_features_, strict=True) if len(features) > 1)
+    calls = sdk_calls
+    with capture_logs() as logs:
+        form.describe_ebm(DescribeEBMRequest(ebm, graph=GraphOptions(max_tokens=20_000), describe_pairs=True))
+    assert [call["omitted_terms"] for call in calls["summarize_ebm_sync"]] == [[term]]
+    assert [log["reason"] for log in logs if log["event"] == "interactions_skipped"] == [
+        "the scores of the pair terms are all zero",
+    ]
+    # the graph of each feature shows all its effect, so no description names the pair term or describes it
+    assert [(call["pair_term"], call["pair_terms"]) for call in calls["describe_graph_cot_sync"]] == [
+        (False, []),
+    ] * len(ebm.feature_names_in_)
 
 
 @pytest.mark.parametrize("kind", PARTIAL_KINDS)
@@ -1404,7 +1476,7 @@ def test_each_entry_point_names_or_rejects_a_model_with_a_removed_term(
     # describe_ebm: named in the summary prompt and in the log
     with capture_logs() as logs:
         described = form.describe_ebm(DescribeEBMRequest(ebm, graph=graph_options))
-    assert (described.skipped_terms, described.skipped_features) == ([], [REMOVED_FEATURE])
+    assert described.skipped_features == [REMOVED_FEATURE]
     assert [call["omitted_features"] for call in calls["summarize_ebm_sync"]] == [[REMOVED_FEATURE]]
     assert [call["omitted_terms"] for call in calls["summarize_ebm_sync"]] == [[]]
     assert [log["features"] for log in logs if log["event"] == "features_skipped"] == [[REMOVED_FEATURE]]

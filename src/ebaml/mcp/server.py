@@ -661,8 +661,8 @@ def _register_llm_tools(server: MCPServer, store: ModelStore, llm: ModelOptions)
         Returns
         -------
         str
-            JSON with the description in text, the interaction terms and the features that it leaves out in
-            skipped_terms and skipped_features, and the features that failed in failed_features.
+            JSON with the description in text, the features that it leaves out in skipped_features, and the features
+            that failed in failed_features. The text names the pair terms that it leaves out.
 
         """
         with _tool_errors():

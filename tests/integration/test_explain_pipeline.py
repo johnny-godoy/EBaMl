@@ -7,12 +7,10 @@ import structlog.testing
 from ebaml import (
     Audience,
     DataScientist,
-    DescribeEBMRequest,
     ExplainInstanceRequest,
     Layperson,
     ModelOptions,
     UnsupportedModelError,
-    describe_ebm,
     explain_instance,
     facts_to_texts,
 )
@@ -127,18 +125,6 @@ def test_a_model_with_an_interaction_is_rejected_before_any_request(llm_model: M
     with pytest.raises(UnsupportedModelError):
         explain_instance(_request(ebm, llm_model))
     assert fake_llm.requests == []
-
-
-def test_a_description_of_a_model_with_an_interaction_names_the_skipped_term(
-    llm_model: ModelOptions,
-    fake_llm: FakeLLM,
-) -> None:
-    features, target = training_data()
-    ebm = ExplainableBoostingClassifier(interactions=2, random_state=0).fit(features, target)
-    description = describe_ebm(DescribeEBMRequest(ebm, model=llm_model, num_sentences=3))
-    assert description.skipped_terms, "the description must say which terms it leaves out"
-    assert all(" & " in name for name in description.skipped_terms)
-    assert fake_llm.requests
 
 
 def test_the_usage_of_the_replies_is_logged(

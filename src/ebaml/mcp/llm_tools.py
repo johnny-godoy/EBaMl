@@ -45,9 +45,7 @@ class ModelDescription:
     Attributes
     ----------
     text: str
-        The description.
-    skipped_terms: list[str]
-        The interaction terms that the description leaves out.
+        The description. It names the pair terms that it leaves out.
     skipped_features: list[str]
         The features that have no graph, so the description leaves them out.
     failed_features: list[FailedFeature]
@@ -56,7 +54,6 @@ class ModelDescription:
     """
 
     text: str
-    skipped_terms: list[str]
     skipped_features: list[str]
     failed_features: list[FailedFeature]
 
@@ -79,7 +76,7 @@ class ModelDescription:
             FailedFeature(failure.feature, type(failure.error).__name__, str(failure.error))
             for failure in description.failed_features
         ]
-        return cls(description.text, description.skipped_terms, description.skipped_features, failed)
+        return cls(description.text, description.skipped_features, failed)
 
 
 @attrs.frozen
