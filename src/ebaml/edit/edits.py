@@ -56,12 +56,17 @@ class EditOutcome:
 
     ``feature`` is ``None`` for an edit that names terms and not one feature. ``positions`` holds the positions in
     ``term_scores_`` that the edit set, in increasing order. ``removed_terms`` names the terms that the edit removed.
+    An edit of a pair term names it in ``pair_term`` and gives the positions of the changed rows and columns, and
+    ``feature`` is ``None``. The changed cells are the cells where a changed row meets a changed column.
     """
 
     feature: str | None
     positions: tuple[int, ...]
     description: str
     removed_terms: tuple[str, ...] = ()
+    pair_term: str | None = None
+    row_positions: tuple[int, ...] = ()
+    column_positions: tuple[int, ...] = ()
 
 
 class Edit(abc.ABC):

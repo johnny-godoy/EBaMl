@@ -286,3 +286,78 @@ def test_replace_bins_splices_every_class_of_a_multiclass_model(
 def test_check_editable_rejects_a_model_with_a_term_of_three_features(three_feature_model: FittedClassifier) -> None:
     with pytest.raises(UnsupportedModelError, match="terms of one or two features"):
         check_editable(three_feature_model[0])
+
+
+def test_set_cell_scores_writes_a_block_in_every_bag_and_zeroes_its_deviation(
+    edit_ebm: ExplainableBoostingClassifier,
+    edit_data: PandasFrame,
+) -> None:
+    ebm = edit_ebm.copy()
+    model_write.set_cell_scores(
+        ebm,
+        model_write.CellBlock(4, [1, 3], [2, 5, 6]),
+        [[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]],
+    )
+    block = np.ix_([1, 3], [2, 5, 6])
+    assert ebm.term_scores_[4][block].tolist() == [[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]]
+    assert np.all(ebm.bagged_scores_[4][:, *block] == ebm.term_scores_[4][block])
+    assert not ebm.standard_deviations_[4][block].any()
+    assert ebm.term_scores_[4][2, 2] == edit_ebm.term_scores_[4][2, 2]
+    assert_consistent(ebm, edit_data)
+
+
+def test_set_cell_scores_writes_one_class_of_a_multiclass_model(
+    multiclass_edit_ebm: ExplainableBoostingClassifier,
+) -> None:
+    ebm = multiclass_edit_ebm.copy()
+    model_write.set_cell_scores(ebm, model_write.CellBlock(4, [1], [1], 2), 0.5)
+    assert ebm.term_scores_[4][1, 1, 2] == pytest.approx(0.5)
+    assert np.array_equal(ebm.term_scores_[4][1, 1, :2], multiclass_edit_ebm.term_scores_[4][1, 1, :2])
+    assert np.allclose(ebm.bagged_scores_[4][:, 1, 1, 2], 0.5)
+
+
+def test_set_cell_scores_refuses_a_value_that_is_not_finite(edit_ebm: ExplainableBoostingClassifier) -> None:
+    with pytest.raises(EditError, match="finite scores"):
+        model_write.set_cell_scores(edit_ebm.copy(), model_write.CellBlock(4, [1], [1]), float("nan"))
+
+
+def test_add_to_scores_moves_the_scores_and_the_bags_and_keeps_the_deviations(
+    edit_ebm: ExplainableBoostingClassifier,
+) -> None:
+    ebm = edit_ebm.copy()
+    delta = np.full(np.asarray(edit_ebm.term_scores_[4]).shape, 0.25)
+    model_write.add_to_scores(ebm, 4, delta)
+    assert np.allclose(ebm.term_scores_[4], edit_ebm.term_scores_[4] + 0.25)
+    assert np.allclose(ebm.bagged_scores_[4], edit_ebm.bagged_scores_[4] + 0.25)
+    assert np.array_equal(ebm.standard_deviations_[4], edit_ebm.standard_deviations_[4])
+    with pytest.raises(EditError, match="finite scores"):
+        model_write.add_to_scores(ebm, 4, float("inf"))
+
+
+def test_add_to_intercept_moves_the_intercept_and_each_bagged_intercept(
+    edit_ebm: ExplainableBoostingClassifier,
+    multiclass_edit_ebm: ExplainableBoostingClassifier,
+) -> None:
+    ebm = edit_ebm.copy()
+    model_write.add_to_intercept(ebm, 0.5)
+    assert np.allclose(ebm.intercept_, edit_ebm.intercept_ + 0.5)
+    assert np.allclose(ebm.bagged_intercept_, edit_ebm.bagged_intercept_ + 0.5)
+    multiclass = multiclass_edit_ebm.copy()
+    offsets = np.array([0.1, 0.2, 0.3])
+    model_write.add_to_intercept(multiclass, offsets)
+    assert np.allclose(multiclass.intercept_, multiclass_edit_ebm.intercept_ + offsets)
+    assert np.allclose(multiclass.bagged_intercept_, multiclass_edit_ebm.bagged_intercept_ + offsets)
+    with pytest.raises(EditError, match="finite scores"):
+        model_write.add_to_intercept(ebm, float("nan"))
+
+
+def test_shift_and_scale_of_a_pair_term_change_one_class_of_a_multiclass_model_only(
+    multiclass_edit_ebm: ExplainableBoostingClassifier,
+) -> None:
+    ebm = multiclass_edit_ebm.copy()
+    model_write.shift_term(ebm, 4, 1.0, intercept_shift=0.0, column=1)
+    model_write.scale_term(ebm, 4, 2.0, column=0)
+    original = np.asarray(multiclass_edit_ebm.term_scores_[4])
+    assert np.allclose(ebm.term_scores_[4][..., 1], original[..., 1] + 1.0)
+    assert np.allclose(ebm.term_scores_[4][..., 0], original[..., 0] * 2.0)
+    assert np.array_equal(ebm.term_scores_[4][..., 2], original[..., 2])
