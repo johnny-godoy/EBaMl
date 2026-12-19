@@ -77,8 +77,8 @@ async def test_describe_model_names_a_feature_that_the_provider_rate_limits(
     fake_llm.handler = lambda request: Reply(status=429) if "Feature Name: fare" in request.prompt else Reply()
     is_error, text = await _call(store, llm, "describe_model", {})
     assert not is_error, text
-    failed = msgspec.json.decode(text)["failed_features"]
-    assert [(failure["feature"], failure["error_type"]) for failure in failed] == [("fare", "RateLimitedError")]
+    failed = msgspec.json.decode(text)["failed_terms"]
+    assert [(failure["term"], failure["error_type"]) for failure in failed] == [("fare", "RateLimitedError")]
 
 
 async def test_an_edit_makes_the_server_describe_the_new_head_again(

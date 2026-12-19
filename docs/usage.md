@@ -22,8 +22,8 @@ print(describe_ebm(DescribeEBMRequest(ebm, num_sentences=30, prompt=PromptOption
 the features that no described term holds, which the description leaves out. The text says so too, and a
 `features_skipped` warning names them. The text also names the pair terms that the description leaves out, and an
 `interactions_skipped` warning names them (see [Descriptions of pair terms](#descriptions-of-pair-terms)). Its field
-`failed_features` names each feature whose request failed on its own, for example after a rate limit, with the error.
-The summary covers the other features and names the failed ones, and a `features_failed` warning names them too. See
+`failed_terms` names each term (a feature or a pair term) whose request failed on its own, for example after a rate
+limit, with the error. The summary covers the other terms and names the failed ones, and a `terms_failed` warning names them too. See
 [Partial results of describe_ebm](async.md#partial-results-of-describe_ebm).
 
 Each function has an async form with the suffix `_async`, for a program that runs an event loop. See

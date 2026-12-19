@@ -9,7 +9,7 @@ import pytest
 
 import baml_sdk
 from ebaml.core.exceptions import LLMRequestError, RateLimitedError
-from ebaml.llm.sdk_steps import Described, FanOut, FeatureOutcome, LocalWork, Outcome, PipelineRun, SDKCall, Step
+from ebaml.llm.sdk_steps import Described, FanOut, LocalWork, Outcome, PipelineRun, SDKCall, Step, TermOutcome
 
 _COUNTED: baml_sdk.Counted = baml_sdk.Counted(
     text="t",
@@ -182,16 +182,16 @@ def test_an_outcome_of_an_awaitable_keeps_its_error() -> None:
 def test_a_fan_out_keeps_the_description_of_a_pipeline() -> None:
     described = Described(counted=_COUNTED, truncated_attempts=0)
     fan_out = FanOut([], 1, lambda: None, _settle_nothing)
-    assert fan_out.feature_outcome(Outcome(reply=described)) == FeatureOutcome(described=described)
+    assert fan_out.term_outcome(Outcome(reply=described)) == TermOutcome(described=described)
 
 
 def test_a_fan_out_settles_the_error_of_a_pipeline() -> None:
-    feature_error = RateLimitedError("slow down")
-    fan_out = FanOut([], 1, lambda: None, lambda _error: feature_error)
-    assert fan_out.feature_outcome(Outcome(error=KeyError("x"))) == FeatureOutcome(error=feature_error)
+    term_error = RateLimitedError("slow down")
+    fan_out = FanOut([], 1, lambda: None, lambda _error: term_error)
+    assert fan_out.term_outcome(Outcome(error=KeyError("x"))) == TermOutcome(error=term_error)
 
 
 def test_a_fan_out_raises_an_error_that_its_settle_raises() -> None:
     fan_out = FanOut([], 1, lambda: None, _settle_nothing)
     with pytest.raises(KeyError):
-        fan_out.feature_outcome(Outcome(error=KeyError("x")))
+        fan_out.term_outcome(Outcome(error=KeyError("x")))

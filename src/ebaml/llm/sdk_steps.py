@@ -232,15 +232,15 @@ class Outcome:
 
 
 @attrs.frozen
-class FeatureOutcome:
-    """The outcome of one graph pipeline of a ``FanOut``: its description, or the error of its feature.
+class TermOutcome:
+    """The outcome of one graph pipeline of a ``FanOut``: its description, or the error of its term.
 
     Attributes
     ----------
     described: Described | None
         The description, or ``None`` if the pipeline failed.
     error: LLMRequestError | None
-        The error that concerns this feature only, or ``None`` if the pipeline succeeded.
+        The error that concerns this term only, or ``None`` if the pipeline succeeded.
 
     """
 
@@ -252,7 +252,7 @@ class FeatureOutcome:
 class FanOut:
     """Several pipelines that describe one graph each, and that a driver runs at the same time.
 
-    The driver replies with the ``FeatureOutcome`` of each pipeline, in the order of ``pipelines``. It passes the error
+    The driver replies with the ``TermOutcome`` of each pipeline, in the order of ``pipelines``. It passes the error
     of a pipeline to ``settle``. If ``settle`` raises, the error concerns every request: the driver cancels the
     pipelines that have not started and raises that error.
 
@@ -265,7 +265,7 @@ class FanOut:
     finish_step: Callable[[], None]
         The driver calls it once for each pipeline that finishes or fails, in one thread.
     settle: Callable[[Exception], LLMRequestError]
-        Turns the error of one pipeline into the error of its feature, or raises it again if it stops the whole call.
+        Turns the error of one pipeline into the error of its term, or raises it again if it stops the whole call.
 
     """
 
@@ -274,8 +274,8 @@ class FanOut:
     finish_step: Callable[[], None]
     settle: Callable[[Exception], LLMRequestError]
 
-    def feature_outcome(self, outcome: Outcome) -> FeatureOutcome:
-        """Turn the outcome of one pipeline into the outcome of its feature.
+    def term_outcome(self, outcome: Outcome) -> TermOutcome:
+        """Turn the outcome of one pipeline into the outcome of its term.
 
         Parameters
         ----------
@@ -284,13 +284,13 @@ class FanOut:
 
         Returns
         -------
-        FeatureOutcome
-            The description, or the error of the feature. ``settle`` raises an error that stops the whole call.
+        TermOutcome
+            The description, or the error of the term. ``settle`` raises an error that stops the whole call.
 
         """
         if outcome.error is not None:
-            return FeatureOutcome(error=self.settle(outcome.error))
-        return FeatureOutcome(described=outcome.reply)
+            return TermOutcome(error=self.settle(outcome.error))
+        return TermOutcome(described=outcome.reply)
 
     def dispatch[T](self, driver: Driver[T]) -> T:
         """Let the driver run the pipelines.

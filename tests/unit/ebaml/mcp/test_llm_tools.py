@@ -10,7 +10,7 @@ from ebaml.edit.edits import SetScores
 from ebaml.edit.model_view import term_view
 from ebaml.edit.selections import Bins
 from ebaml.llm.difficulties import DifficultyProposal, FeatureDifficulty
-from ebaml.llm.ebm_description import EBMDescription, FeatureFailure
+from ebaml.llm.ebm_description import EBMDescription, TermFailure
 from ebaml.llm.options import GraphOptions, ModelOptions
 from ebaml.llm.requests import DescribeEBMRequest, DescribeGraphRequest, ProposeDifficultiesRequest
 from ebaml.local.costs import DataCost, Difficulty, ScaledCost
@@ -172,8 +172,8 @@ def test_describe_model_names_each_failed_feature_and_keeps_no_partial_result(
 
     def fake_describe_ebm(_request: DescribeEBMRequest) -> EBMDescription:
         calls.append(len(calls))
-        failure = FeatureFailure("b", RateLimitedError("The provider limited the rate.\nTo fix it:\n  1. Wait."))
-        return EBMDescription("partial text", [], failed_features=[failure])
+        failure = TermFailure("b", RateLimitedError("The provider limited the rate.\nTo fix it:\n  1. Wait."))
+        return EBMDescription("partial text", [], failed_terms=[failure])
 
     monkeypatch.setattr(llm_tools, "describe_ebm_async", awaiting(fake_describe_ebm))
     store = ModelStore(ebm=continuous_ebm[0])
@@ -182,7 +182,7 @@ def test_describe_model_names_each_failed_feature_and_keeps_no_partial_result(
     assert described == llm_tools.ModelDescription(
         "partial text",
         [],
-        [llm_tools.FailedFeature("b", "RateLimitedError", message)],
+        [llm_tools.FailedTerm("b", "RateLimitedError", message)],
     )
     asyncio.run(llm_tools.describe_model(store, LLM, TEXT))
     # the store keeps no partial text, so the second call asks again

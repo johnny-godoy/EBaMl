@@ -13,3 +13,4 @@
 ### Removed
 
 - **BREAKING:** `EBMDescription.skipped_terms` and the `skipped_terms` field of the result of the MCP tool `describe_model`. The summary text and the `interactions_skipped` warning name the pair terms that a description leaves out.
+- **BREAKING:** `EBMDescription.failed_features` is `failed_terms`, and `FeatureFailure` is `TermFailure` with the field `term`, because a failed description can be of a pair term. The result of the MCP tool `describe_model` has `failed_terms`, each with `term`. The log events are `terms_failed`, with the key `terms`, and `truncated_reply`, with the key `term`.

@@ -2222,5 +2222,5 @@ def test_describe_pair_graph_simplifies_the_table_after_a_truncated_reply(
     )
     assert second == expected
     assert estimate_tokens(second) < estimate_tokens(first)
-    assert [log["feature"] for log in logs if log["event"] == "truncated_reply"] == [PAIR]
+    assert [log["term"] for log in logs if log["event"] == "truncated_reply"] == [PAIR]
     assert [log["what"] for log in logs if log["event"] == "usage"] == [f"describe_graph({PAIR})"]

@@ -24,7 +24,7 @@ from ebaml.core.exceptions import DataFileError, HistoryError, RateLimitedError
 from ebaml.graphs.ebm_graph import EBMGraph
 from ebaml.graphs.graph_image import GraphImageOptions, graph_png
 from ebaml.graphs.model_kinds import model_kind
-from ebaml.llm.ebm_description import EBMDescription, FeatureFailure
+from ebaml.llm.ebm_description import EBMDescription, TermFailure
 from ebaml.llm.options import GraphOptions, ModelOptions
 from ebaml.llm.requests import DescribeEBMRequest, DescribeGraphRequest
 from ebaml.mcp import llm_tools as llm_tools_module
@@ -373,15 +373,15 @@ async def test_llm_tools_reach_the_llm_once_through_the_client(
     assert model_calls == [options]
 
 
-async def test_describe_model_gives_json_with_the_failed_features(
+async def test_describe_model_gives_json_with_the_failed_terms(
     continuous_ebm: FittedClassifier,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     # contract 4: the tool names each part of the model that the description does not cover
-    failure = FeatureFailure("b", RateLimitedError("The provider limited the rate."))
+    failure = TermFailure("b", RateLimitedError("The provider limited the rate."))
 
     def fake_describe_ebm(_request: DescribeEBMRequest) -> EBMDescription:
-        return EBMDescription("partial", [], failed_features=[failure])
+        return EBMDescription("partial", [], failed_terms=[failure])
 
     monkeypatch.setattr(llm_tools_module, "describe_ebm_async", awaiting(fake_describe_ebm))
     server = create_server(ModelStore(ebm=continuous_ebm[0]), ModelOptions(provider="ollama", model="llama3"))
@@ -390,8 +390,8 @@ async def test_describe_model_gives_json_with_the_failed_features(
     assert msgspec.json.decode(output) == {
         "text": "partial",
         "skipped_features": [],
-        "failed_features": [
-            {"feature": "b", "error_type": "RateLimitedError", "message": "The provider limited the rate."},
+        "failed_terms": [
+            {"term": "b", "error_type": "RateLimitedError", "message": "The provider limited the rate."},
         ],
     }
 
