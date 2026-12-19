@@ -364,7 +364,33 @@ EBaMl differs from GAM Changer in these points:
 - EBaMl edits binary classifiers, multiclass classifiers and regressors. GAM Changer reads one intercept, so it handles
   no multiclass model. A `.gamchanger` file holds one score in each bin, so `load_gamchanger` and `save_gamchanger`
   raise `UnsupportedModelError` for a multiclass model.
-- A feature with a pair term has its main effect edited only. The report names the pair terms.
+- A feature with a pair term has its main effect edited by the edits above. The report names the pair terms. The edits of a pair term are in "Edit a pair term".
+
+### Edit a pair term
+
+A pair term has one score for each cell, which is a bin of the first feature and a bin of the second feature. Name the
+term as `term_names_` writes it, for example `"age & income"`. An edit of a pair term selects the rows and the columns
+with the selections of a main effect (`Bins`, `Categories`, `ValueInterval`, `WholeGraph`). It changes the cells where a
+selected row meets a selected column. A row is one bin of `rows` with `WholeGraph()` as `columns`.
+
+| Edit | What it does |
+| --- | --- |
+| `ShiftCells(term, rows, columns, delta)` | Adds `delta` to each selected cell. |
+| `SetCells(term, rows, columns, value)` | Sets each selected cell to `value`. |
+| `ScalePairTerm(term, factor)` | Multiplies every score of the term by `factor`. |
+| `ZeroPairTerm(term)` | Sets every score of the term to 0 and keeps the term. |
+| `PurifyPairTerm(term)` | Moves the weighted mean of each row and of each column into the main effects. |
+
+A multiclass classifier takes `class_label` for each edit. A direct edit never re-centres the term, and a cell that you
+set has a standard deviation of 0.
+
+`PurifyPairTerm` changes no prediction. It splits the bins of each main effect at the cuts of the pair term, so the main
+effect holds the move exactly. Nothing purifies a model by itself, because a purified pair term has other scores than the
+model that you fitted.
+
+The report of an edit of a pair term sets `feature` to `None` and `pair_term` to the name of the term. Each change names
+a cell, as `age 18 to 40, income missing`. `Monotonize` and the constraint `Monotone` read the main effect only. The
+report names the pair terms that can still break the order.
 
 ### Load a `.gamchanger` file
 
@@ -429,10 +455,13 @@ If you pass `data`, the file holds those rows in plain text. A `.gamchanger` fil
 share it as you share the data. Without `data`, the file holds one synthetic row for each bin number, made from the
 bins of the model and labelled with the predictions of the original model, because the widget needs rows to start.
 
+GAM Changer shows main effects only. `save_gamchanger` raises an `UnsupportedModelError` for a model with a pair term that
+has a score. The message names the pair terms. Remove them with `RemoveTerms`, or save the model with `EditSession.save`.
+A pair term with all scores 0 counts as absent.
+
 The file cannot hold everything that EBaMl edits. The result lists each part that the file leaves out, in `left_out`:
 
 - the edited scores of the missing bin and the unseen bin, which GAM Changer cannot show;
-- the pair terms, so the metrics of the widget leave out their effect;
 - the edits that remove terms and name no feature;
 - the rows of the data with a missing value, which the widget cannot read.
 
