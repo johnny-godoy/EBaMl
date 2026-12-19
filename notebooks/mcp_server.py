@@ -69,8 +69,8 @@ def _(mo) -> None:
 
     The server loads a saved model and, if you want, a CSV file with rows to explain. The notebook fits a binary
     classifier on three features and saves it with `skops.io`. A skops file runs no code when the server loads it,
-    and the server trusts only the EBM classes. Pass `interactions=0`, because `explain_prediction` works for a
-    model without pair terms.
+    and the server trusts only the EBM classes. Pass `interactions=0` to keep the model
+    additive, so that the first explanation is the exact sorting result.
     """)
 
 
@@ -593,9 +593,9 @@ def _(mo) -> None:
     mo.md(r"""
     ## Serve each kind of model
 
-    The read tools work for the three kinds of EBM, with or without pair terms. `explain_prediction` works for a
-    model without pair terms only. The notebook fits a regressor, a multiclass classifier (low, mid and high income)
-    and a classifier with one pair term. Then it asks each server for the summary, and for an explanation.
+    The tools work for the three kinds of EBM, with or without pair terms. The notebook fits a regressor, a multiclass
+    classifier (low, mid and high income) and a classifier with one pair term. Then it asks each server for the summary,
+    and for an explanation. The explanation of the model with a pair term comes from integer programs.
     """)
 
 

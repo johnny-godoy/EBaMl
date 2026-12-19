@@ -25,6 +25,8 @@ def _():
         DescribePairGraphRequest,
         EBMGraphSimplificationError,
         EditSession,
+        ExplainInstanceRequest,
+        LocalOptions,
         PairGraph,
         PairImageOptions,
         PairTextOptions,
@@ -33,8 +35,10 @@ def _():
         UnsupportedModelError,
         WholeGraph,
         check_token_budget,
+        compute_local_facts,
         describe_ebm,
         describe_pair_graph,
+        explain_instance,
         model_structure,
         pair_graph_png,
         save_gamchanger,
@@ -47,6 +51,8 @@ def _():
         EBMGraphSimplificationError,
         EditSession,
         ExplainableBoostingClassifier,
+        ExplainInstanceRequest,
+        LocalOptions,
         PairGraph,
         PairImageOptions,
         PairTextOptions,
@@ -56,8 +62,10 @@ def _():
         UnsupportedModelError,
         WholeGraph,
         check_token_budget,
+        compute_local_facts,
         describe_ebm,
         describe_pair_graph,
+        explain_instance,
         mo,
         model_structure,
         msgspec,
@@ -345,6 +353,65 @@ def _(Path, UnsupportedModelError, edit_session, mo, save_gamchanger, tempfile):
     except UnsupportedModelError as error:
         refusal = mo.callout(mo.md(f"`{type(error).__name__}`\n\n{error}"), kind="danger")
     refusal
+
+
+@app.cell
+def _(mo) -> None:
+    mo.md(r"""
+    ## Explain one prediction
+
+    With pair terms, the effects do not add up per feature: a change of the age moves the main effect of the age and
+    the cell of `age & income`. Sorting the features by their effect is then not exact. `compute_local_facts` writes
+    each search as an integer program over the finest bins of each feature, and a solver finds the optimum.
+    `LocalOptions.search` must be a `MipCover`, which is the default. The solver proves the optimum up to a small
+    margin tolerance, or the result says that it is `UNPROVED` at the time limit. No Lean theorem covers these programs
+    yet. The cell below needs no key.
+    """)
+
+
+@app.cell
+def _(LocalOptions, compute_local_facts, pairwise, people):
+    applicant = people.row(0, named=True)
+    pair_facts = compute_local_facts(pairwise, applicant, LocalOptions(confidence_level=0.9))
+    pair_facts.counterfactuals, pair_facts.sufficient_reason, [c.feature for c in pair_facts.contributions]
+
+
+@app.cell
+def _(mo) -> None:
+    mo.md(r"""
+    The contributions list the pair term `age & income` next to the main effects, with the value of both features.
+    The counterfactual names the fewest features to change, and its `minimality` says what the solver proved. Press
+    the button to put the facts in words. It sends one request to the LLM of your key.
+    """)
+
+
+@app.cell
+def _(mo):
+    explain_button = mo.ui.run_button(label="Explain this prediction")
+    explain_button
+
+
+@app.cell
+def _(ExplainInstanceRequest, LocalOptions, explain_button, explain_instance, mo, pairwise, people):
+    mo.stop(not explain_button.value, mo.md("Press the button to explain the prediction."))
+    with mo.status.spinner("Asking the LLM (three explanations, concurrently)..."):
+        explanation = explain_instance(
+            ExplainInstanceRequest(
+                pairwise,
+                people.row(0, named=True),
+                "The approval depends on the age, the income and the city.",
+                local=LocalOptions(confidence_level=0.9),
+            ),
+        )
+    mo.md(f"""
+    ### What would have to change
+
+    {explanation.counterfactual}
+
+    ### Which inputs settle it
+
+    {explanation.sufficient_reason}
+    """)
 
 
 @app.cell
