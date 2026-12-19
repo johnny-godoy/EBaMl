@@ -1180,7 +1180,7 @@ def test_describe_ebm_warns_about_the_skipped_interaction_terms(
     # a reader of the summary cannot see the log, so the summary prompt names the terms too
     assert summary_calls["omitted_terms"] == ["f0 & f1"]
     assert summary_calls["omitted_features"] == []
-    assert [call["omitted_terms"] for call in graph_calls] == [[], []]
+    assert [call["pair_terms"] for call in graph_calls] == [[], []]
 
 
 def test_describe_ebm_does_not_warn_without_interactions(
@@ -1269,7 +1269,7 @@ def test_describe_graph_warns_about_the_interaction_terms_of_its_feature(
         descriptors.describe_graph(DescribeGraphRequest(ebm, feature_index))
     assert [log["terms"] for log in logs if log["event"] == "interactions_skipped"] == [terms]
     # the prompt names the terms, so the description says that it leaves them out
-    assert calls["omitted_terms"] == terms
+    assert calls["pair_terms"] == terms
 
 
 def test_describe_ebm_skips_a_feature_without_a_term(
@@ -1373,13 +1373,13 @@ def test_each_entry_point_names_or_rejects_a_model_with_an_interaction(
     assert (described.skipped_terms, described.skipped_features) == ([term], [])
     assert [call["omitted_terms"] for call in calls["summarize_ebm_sync"]] == [[term]]
     assert [log["terms"] for log in logs if log["event"] == "interactions_skipped"] == [[term]]
-    assert all(call["omitted_terms"] == [] for call in calls["describe_graph_cot_sync"])
+    assert all(call["pair_terms"] == [] for call in calls["describe_graph_cot_sync"])
 
     # describe_graph: named in the prompt of a feature of the term only
     calls["describe_graph_cot_sync"].clear()
     form.describe_graph(DescribeGraphRequest(ebm, features[0], graph=graph_options))
     form.describe_graph(DescribeGraphRequest(ebm, outside, graph=graph_options))
-    assert [call["omitted_terms"] for call in calls["describe_graph_cot_sync"]] == [[term], []]
+    assert [call["pair_terms"] for call in calls["describe_graph_cot_sync"]] == [[term], []]
 
     # explain_instance: rejected before any LLM call
     with pytest.raises(UnsupportedModelError, match="without interactions"):

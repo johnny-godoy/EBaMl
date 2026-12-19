@@ -166,6 +166,15 @@ function live_age_graph_png() -> string {
     baml.media.Image.from_file("baml_src/tests/live/age_graph.png", "image/png").base64()
 }
 
+// The pair term of the pair tests: its text, and its heat map in baml_src/tests/live/age_income_pair.png. The PNG is the
+// image that `pair_graph_png` draws of this graph, with the score axis "change of the log-odds of default". The sign of
+// the effect of income flips with age: a high income lowers the score of the young and raises the score of the old.
+const LIVE_PAIR_GRAPH_TEXT = "Term Name: age & income\nRow Feature Name: age\nRow Feature Type: continuous\nColumn Feature Name: income\nColumn Feature Type: continuous\nColumns: [\"(0.0, 50000.0)\", \"(50000.0, 200000.0)\"]\nMeans: {\"(18.0, 40.0)\": [0.3, -0.3], \"(40.0, 90.0)\": [-0.4, 0.4]}\nLower Bounds (95%-Confidence Interval): {\"(18.0, 40.0)\": [0.202, -0.398], \"(40.0, 90.0)\": [-0.498, 0.302]}\nUpper Bounds (95%-Confidence Interval): {\"(18.0, 40.0)\": [0.398, -0.202], \"(40.0, 90.0)\": [-0.302, 0.498]}";
+
+function live_pair_graph_png() -> string {
+    baml.media.Image.from_file("baml_src/tests/live/age_income_pair.png", "image/png").base64()
+}
+
 // The decimal numbers of `text`, such as "0.8" or "-0.6".
 function decimals_of(text: string) -> string[] {
     baml.regex
@@ -366,7 +375,7 @@ testset "Live" {
         assert.is_true(result.usage.output_tokens > 0)
     }
 
-    test "summarize_ebm: says that the summary leaves out the interaction term" {
+    test "summarize_ebm: says that the summary leaves out the pair term" {
         let result = summarize_ebm(
             "age: 0.80\nincome: 0.50",
             "age: The risk rises with age, with a jump after 60.\n\nincome: The risk falls as the income grows.",
@@ -376,7 +385,7 @@ testset "Live" {
         );
         log_reply(result.text);
         let text = result.text.to_lower_case();
-        assert.is_true(text.includes("interaction"));
+        assert.is_true(text.includes("interaction") || text.includes("pair"));
         assert.is_true(text.includes("age") && text.includes("income"));
         assert.is_true(count_sentences(result.text) <= 4)
     }
@@ -452,6 +461,66 @@ testset "Live" {
         assert.is_true(
             decimals_of(result.text).every((number) -> { LIVE_AGE_GRAPH_TEXT.includes(number) }),
         )
+    }
+
+    test "describe_graph_cot of a pair term: names both features, within the sentence limit" {
+        let result = describe_graph_cot(
+            LIVE_PAIR_GRAPH_TEXT,
+            3,
+            default_graph_options(),
+            pair_term = true,
+        );
+        log_reply(result.text);
+        let text = result.text.to_lower_case();
+        assert.is_true(text.includes("age") && text.includes("income"));
+        assert.is_true(count_sentences(result.text) <= 4);
+        assert.is_true(
+            decimals_of(result.text).every((number) -> { LIVE_PAIR_GRAPH_TEXT.includes(number) }),
+        )
+    }
+
+    test "describe_graph_cot of a pair term in vision mode: names both features and calls the values estimates" {
+        let result = describe_graph_cot(
+            null,
+            3,
+            default_graph_options(),
+            png_base64 = live_pair_graph_png(),
+            pair_term = true,
+        );
+        log_reply(result.text);
+        let text = result.text.to_lower_case();
+        assert.is_true(text.includes("age") && text.includes("income"));
+        assert.is_true(marks_numbers_as_estimates(result.text))
+    }
+
+    test "describe_graph_cot of a main effect: names the pair terms of its feature" {
+        let result = describe_graph_cot(
+            LIVE_AGE_GRAPH_TEXT,
+            3,
+            default_graph_options(),
+            pair_terms = ["age & income"],
+        );
+        log_reply(result.text);
+        let text = result.text.to_lower_case();
+        assert.is_true(text.includes("income"));
+        assert.is_true(
+            text.includes("pair") || text.includes("interaction") || text.includes("joint"),
+        );
+        assert.is_true(count_sentences(result.text) <= 4)
+    }
+
+    test "summarize_ebm: says how the features of an important pair term act together" {
+        let result = summarize_ebm(
+            "age: 0.80\nincome: 0.50\nage & income: 0.60",
+            "age: The risk falls with age.\n\nincome: The risk falls as the income grows.\n\nage & income: A high income lowers the risk of people under 40 and raises the risk of people over 40.",
+            3,
+            default_graph_options(),
+        );
+        log_reply(result.text);
+        let text = result.text.to_lower_case();
+        assert.is_true(text.includes("age") && text.includes("income"));
+        assert.is_true(text.includes("40"));
+        assert.is_true(count_sentences(result.text) <= 4)
     }
 
     test "answer_benchmark_question in vision mode: the final turn follows the requested format" {
