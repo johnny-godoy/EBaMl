@@ -8,6 +8,7 @@ the only module of ``ebaml`` that imports ``ortools``. Reach HiGHS only through 
 
 import datetime as dt
 import enum
+import math
 from collections.abc import Callable, Mapping
 
 import attrs
@@ -15,6 +16,7 @@ from ortools.math_opt.python import mathopt
 from ortools.sat import sat_parameters_pb2
 
 from ebaml.core import model_kernels
+from ebaml.local.binary_program import BinaryProgram, ProgramResult
 from ebaml.local.covering_backend import CoveringModel, ModelResult, ModelStatus, SolveSettings, Stop
 
 # The feasibility tolerance of the solvers, far below the ε of the models, so that a solution almost always passes the
@@ -187,3 +189,45 @@ class OrToolsBackend:
         positions = model_kernels.picked([values[variable] for variable in built.variables], _PICKED)
         picks = [model.choices[position] for position in positions]
         return ModelResult(status, sorted(picks), result.objective_value())
+
+    def solve_program(self, program: BinaryProgram, settings: SolveSettings) -> ProgramResult:
+        """Solve a binary program on the chosen solver, and read the answer back.
+
+        Parameters
+        ----------
+        program: BinaryProgram
+            The program.
+        settings: SolveSettings
+            The seed, the time limit and the stopping rule.
+
+        Returns
+        -------
+        ProgramResult
+            ``OPTIMAL`` or ``INFEASIBLE`` when the solver proves it, ``FEASIBLE`` for a solution with no proof, and
+            ``NO_SOLUTION`` otherwise. The bound is the best bound that the solver proved.
+
+        """
+        built = mathopt.Model(name="program")
+        variables = [built.add_binary_variable() for _ in program.costs]
+        for constraint in program.constraints:
+            total = mathopt.fast_sum(
+                coefficient * variables[index]
+                for index, coefficient in zip(constraint.indices, constraint.coefficients, strict=True)
+            )
+            lower = -math.inf if constraint.lower is None else constraint.lower
+            upper = math.inf if constraint.upper is None else constraint.upper
+            built.add_linear_constraint(lb=lower, ub=upper, expr=total)
+        built.minimize(
+            mathopt.fast_sum(cost * variable for cost, variable in zip(program.costs, variables, strict=True)),
+        )
+        solver = _SOLVERS[self.solver]
+        result = self.solve_function(built, solver.solver_type, params=solver.parameters(settings))
+        status = _STATUS.get(result.termination.reason, ModelStatus.FEASIBLE)
+        if status is ModelStatus.INFEASIBLE:
+            return ProgramResult(status)
+        bound = result.termination.objective_bounds.dual_bound
+        if not result.has_primal_feasible_solution():
+            return ProgramResult(ModelStatus.NO_SOLUTION, bound=bound if math.isfinite(bound) else None)
+        values = result.variable_values()
+        picked = model_kernels.picked([values[variable] for variable in variables], _PICKED)
+        return ProgramResult(status, picked, result.objective_value(), bound if math.isfinite(bound) else None)

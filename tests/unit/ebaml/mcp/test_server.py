@@ -667,7 +667,7 @@ async def test_the_tools_name_or_reject_a_model_that_they_cover_in_part(
     case: str,
 ) -> None:
     # contract 4: the summary and the list name the pair terms, the graph tools read each of them, the feature list has
-    # the features with a graph only, and the explain tool gives an error and no partial answer
+    # the features with a graph only, and the explain tool serves a pair term and rejects a removed main effect
     ebm, data = partial_models[kind, case]
     server = create_server(ModelStore(ebm=ebm))
     summary = msgspec.json.decode((await _call(server, "get_model_summary"))[1])
@@ -686,8 +686,9 @@ async def test_the_tools_name_or_reject_a_model_that_they_cover_in_part(
     assert {feature["name"] for feature in listing["features"]} == with_graph
     assert (REMOVED_FEATURE in with_graph) == (case == "interaction")
     is_error, message = await _call(server, "explain_prediction", {"instance": instance_of(data, 0)})
-    assert is_error
-    assert ("without interactions" if case == "interaction" else "main-effect term for every feature") in message
+    assert is_error == (case != "interaction")
+    if case != "interaction":
+        assert "main-effect term for every feature" in message
 
 
 async def test_an_agent_edits_the_model_from_the_bins_to_the_history(binary_server: MCPServer) -> None:

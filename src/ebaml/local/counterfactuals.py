@@ -455,7 +455,7 @@ def _cost_lower_bound(problem: CoveringProblem, cover: Cover) -> float:
     return kernels.cost_bound(float(cover.lower_bound), cheapest)
 
 
-def _exclude(features: Sequence[Feature], plan: Counterfactual) -> list[Feature]:
+def exclude_used_bins(features: Sequence[Feature], plan: Counterfactual) -> list[Feature]:
     """Remove from the reachable bins each pair of a feature and a bin that a plan uses, as the code of GAM Coach does.
 
     Returns
@@ -547,12 +547,46 @@ def choose_counterfactuals(
         first search that proves that no further plan exists.
 
     """
+    return collect_plans(
+        list(features),
+        count=options.recourse.plans,
+        find=lambda current: _one_plan(current, frame, totals, kind, options),
+        exclude=exclude_used_bins,
+    )
+
+
+def collect_plans[State](
+    start: State,
+    *,
+    count: int,
+    find: Callable[[State], Counterfactual | None],
+    exclude: Callable[[State, Counterfactual], State],
+) -> list[Counterfactual]:
+    """Find up to ``count`` plans, each one with the bins of the earlier plans left out.
+
+    Parameters
+    ----------
+    start: State
+        The features, or the model, that the first plan searches.
+    count: int
+        The most plans to find (``RecourseOptions.plans``).
+    find: Callable[[State], Counterfactual | None]
+        Finds the cheapest plan of a state, or ``None`` if none exists.
+    exclude: Callable[[State, Counterfactual], State]
+        Leaves the bins of a plan out of a state.
+
+    Returns
+    -------
+    list[Counterfactual]
+        The plans, in the order found. The list stops at the first search that finds none.
+
+    """
     plans: list[Counterfactual] = []
-    current = list(features)
-    for _ in range(options.recourse.plans):
-        plan = _one_plan(current, frame, totals, kind, options)
+    current = start
+    for _ in range(count):
+        plan = find(current)
         if plan is None:
             break
         plans.append(plan)
-        current = _exclude(current, plan)
+        current = exclude(current, plan)
     return plans
