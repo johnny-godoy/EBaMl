@@ -20,30 +20,41 @@ def _():
     from interpret.glassbox import ExplainableBoostingClassifier
 
     from ebaml import (
+        Bins,
         DescribeEBMRequest,
         DescribePairGraphRequest,
         EBMGraphSimplificationError,
+        EditSession,
         PairGraph,
         PairImageOptions,
         PairTextOptions,
+        PurifyPairTerm,
+        SetCells,
         UnsupportedModelError,
+        WholeGraph,
         check_token_budget,
         describe_ebm,
         describe_pair_graph,
         model_structure,
         pair_graph_png,
+        save_gamchanger,
     )
 
     return (
+        Bins,
         DescribeEBMRequest,
         DescribePairGraphRequest,
         EBMGraphSimplificationError,
+        EditSession,
         ExplainableBoostingClassifier,
         PairGraph,
         PairImageOptions,
         PairTextOptions,
         Path,
+        PurifyPairTerm,
+        SetCells,
         UnsupportedModelError,
+        WholeGraph,
         check_token_budget,
         describe_ebm,
         describe_pair_graph,
@@ -53,6 +64,7 @@ def _():
         np,
         pair_graph_png,
         pl,
+        save_gamchanger,
         skops,
         sys,
         tempfile,
@@ -280,11 +292,70 @@ def _(DescribeEBMRequest, describe_ebm, mo, pairwise, summary_buttons) -> None:
 @app.cell
 def _(mo) -> None:
     mo.md(r"""
+    ## Edit a pair term
+
+    An edit of a feature changes its main effect only. Five edits change a pair term: `ShiftCells`, `SetCells`,
+    `ScalePairTerm`, `ZeroPairTerm` and `PurifyPairTerm`. `ShiftCells` and `SetCells` select the `rows` and the
+    `columns` of the term with the selections of a main effect, and they change the cells where a selected row meets
+    a selected column. The report names each changed cell. Nothing here sends a request to an LLM.
+    """)
+
+
+@app.cell
+def _(Bins, EditSession, SetCells, WholeGraph, pairwise):
+    edit_session = EditSession(pairwise)
+    flatten = SetCells("age & income", Bins(0, 3), WholeGraph(), 0.0)
+    flatten_report = edit_session.preview(flatten)
+    return edit_session, flatten_report
+
+
+@app.cell
+def _(mo) -> None:
+    mo.md(r"""
+    `PurifyPairTerm` moves the weighted mean of each row and of each column of the pair term into the main effects of
+    its two features. The effect that one feature has alone then lives in its main effect, and the pair term holds only
+    what the two features do together. The sum of the terms stays the same, so no prediction changes. Nothing purifies
+    a model by itself, because a purified pair term has other scores than the model that you fitted.
+    """)
+
+
+@app.cell
+def _(PurifyPairTerm, edit_session, np, people):
+    purify_report = edit_session.apply(PurifyPairTerm("age & income"), "Show the effect of each feature alone")
+    probability_change = np.abs(
+        edit_session.model.predict_proba(people) - edit_session.model_at("original").predict_proba(people),
+    ).max()
+    return probability_change, purify_report
+
+
+@app.cell
+def _(mo) -> None:
+    mo.md(r"""
+    GAM Changer shows main effects only, so `save_gamchanger` refuses a model with a pair term that has a score. The
+    error names the pair terms and the fix: remove them with `RemoveTerms`, or save the model with
+    `EditSession.save`.
+    """)
+
+
+@app.cell
+def _(Path, UnsupportedModelError, edit_session, mo, save_gamchanger, tempfile):
+    refusal = mo.md("The export raised no error.")
+    try:
+        save_gamchanger(edit_session, Path(tempfile.mkdtemp(prefix="ebaml-pairs-")) / "edit.gamchanger")
+    except UnsupportedModelError as error:
+        refusal = mo.callout(mo.md(f"`{type(error).__name__}`\n\n{error}"), kind="danger")
+    refusal
+
+
+@app.cell
+def _(mo) -> None:
+    mo.md(r"""
     ## Give the pair terms to an agent
 
     `ebaml-mcp` serves the model to an agent ([The MCP server](https://johnny-godoy.github.io/EBaMl/mcp/)). The
     summary names `pair_terms` and `zero_pair_terms`, and `list_features` lists the pair terms with their importance.
-    The graph tools take a `term`: the name of a feature, or the name of a pair term. The graph of a feature shows its
+    The graph tools and `list_bins` take a `term`: the name of a feature, or the name of a pair term. An edit of a
+    pair term selects its `rows` and `columns` with the bin numbers of `list_bins`. The graph of a feature shows its
     main effect only, so its first line names the pair terms of the feature. The cell starts the real server, calls the
     tools as a client does, and stops the server.
     """)
@@ -312,6 +383,19 @@ async def _(Path, mo, model_file, msgspec, sys):
         tool_list = msgspec.json.decode((await session.call_tool("list_features", {})).content[0].text)
         age_graph = (await session.call_tool("get_graph", {"term": "age"})).content[0].text
         pair_tool_text = (await session.call_tool("get_graph", {"term": "age & income"})).content[0].text
+        pair_bins = msgspec.json.decode(
+            (await session.call_tool("list_bins", {"term": "age & income"})).content[0].text,
+        )
+        flatten_edit = {
+            "kind": "SetCells",
+            "term": "age & income",
+            "rows": {"kind": "Bins", "first": 0, "last": 3},
+            "columns": {"kind": "WholeGraph"},
+            "value": 0.0,
+        }
+        edit_preview = msgspec.json.decode(
+            (await session.call_tool("preview_edit", {"edit": flatten_edit})).content[0].text,
+        )
     age_head = "\n".join(age_graph.splitlines()[:4])
     pair_head = "\n".join(pair_tool_text.splitlines()[:8])
     mo.vstack([
@@ -321,6 +405,9 @@ async def _(Path, mo, model_file, msgspec, sys):
         mo.ui.table(tool_list["pair_terms"], selection=None),
         mo.md(f"### get_graph of age, first lines\n\n```text\n{age_head}\n```"),
         mo.md(f"### get_graph of age & income, first lines\n\n```text\n{pair_head}\n```"),
+        mo.md("### list_bins of age & income: the first rows"),
+        mo.ui.table(pair_bins["rows"]["bins"][:5], selection=None),
+        mo.md(f"### preview_edit of SetCells\n\n{edit_preview['report_text']}"),
     ])
 
 
