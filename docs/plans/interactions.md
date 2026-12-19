@@ -24,9 +24,9 @@ These facts were true when the plan was written. Check each one again before you
 <current_state>
 | Area | What happens to a pair term today | Code |
 | --- | --- | --- |
-| Graph text, images, descriptions | Skipped. The prompt names it, the result lists it in `interactions_skipped`, and a warning logs it. | `llm/model_parts.py` (`skipped_interactions`), `llm/pipelines.py`, `graphs/terms.py` (`main_term`, `main_effect_features`) |
+| Structure, graph text, images, descriptions | Done in stages 1 to 3. `model_structure` finds the structure, `PairGraph` holds the table and the heat map of a pair term, and `describe_pair_graph` and `describe_ebm(describe_pairs=True)` describe it. | `graphs/model_structure.py`, `graphs/pair_graph.py`, `llm/graph_conversation.py` (`GraphSubject`), `llm/model_parts.py` |
 | Local explanations, recourse | Refused with `UnsupportedModelError` before any LLM call. | `local/fact_features.py` |
-| MCP read and explain tools | Skipped or refused, as above. `get_model_summary` names the skipped terms. | `mcp/read_tools.py`, `mcp/server.py` |
+| MCP read and explain tools | The read tools skip a pair term, and `get_model_summary` names it in `skipped_terms`. `describe_model` describes the main effects only. `explain_prediction` refuses a pairwise model. | `mcp/read_tools.py`, `mcp/server.py` |
 | Editing | An edit changes a main effect only. The report names the pair terms that still use the feature (`interactions_still_using`). `RemoveFeature` and the constraint `Unused` reach pair terms too. A bin edit gives the main effect its own cuts, so a pair term that reads the same cuts does not change. | `edit/model_view.py` (`interaction_names`), `edit/edit_report.py`, `edit/bin_edits.py` |
 | `.gamchanger` files | The reader skips entries of type `interaction`. | `edit/gamchanger_files.py` |
 
@@ -63,6 +63,19 @@ again, and do not reinterpret it.
    call.
 2. **No milestone version.** Each stage below is one pull request, and each one releases as a PATCH of the current
    minor version (`changelog-and-versioning.md`). Do not set `version` in `pyproject.toml`.
+3. **A zero pair term is absent.** A pair term whose scores are all zero changes no prediction, so the structure counts
+   it as absent (`ModelStructure.zero_pair_terms`). Each result that leaves it out names it (contract 4).
+4. **Pair terms are described on request.** `DescribeEBMRequest(describe_pairs=True)` describes each pair term with a
+   score. By default the summary names the pair terms as left out, because each one costs a conversation of three
+   requests. The description of a main effect always names the pair terms of its feature. Text, vision and mixed modes
+   all serve pair terms.
+5. **A term is named as `interpret` names it.** A pair term is `"a & b"`. A name that holds a feature or a pair term is
+   a term: `failed_terms`, `TermFailure.term`. `EBMDescription` has no `skipped_terms`: the summary text and the
+   `interactions_skipped` warning name the pair terms that a description leaves out.
+6. **The MCP tools take a term.** A tool that reads or describes one graph takes `term`: a feature name or a pair term
+   name. `get_graph(term)`, `get_graph_image(term)`, the resource `ebm://graphs/{term}` and `describe_graph(term)`
+   (the tool `describe_feature` renamed). `get_model_summary` has `pair_terms` (with a score) and `zero_pair_terms`
+   (absent), and `list_features` lists the pair terms with their importance.
 </decisions>
 
 <design>
@@ -119,13 +132,20 @@ README table "Supported models" and the user docs.
    feature also acts in the pair terms that it names. `interactions_skipped` then holds nothing for a pairwise model.
    Decide with the user whether to rename or remove the field (`renames.md`). Change the guards of contract 4 only with
    the approval of the user (`semantic-contracts.md`, "Evidence", step 4).
-4. **MCP read tools.** `get_graph`, `get_graph_image` and `get_model_summary` serve pair terms. A tool names a pair term
-   as `"a & b"`, as `interpret` does. Update the tool snapshot and `docs/mcp.md`.
+4. **MCP read and describe tools, and the notebook of pair terms.** The tools serve pair terms as decision 6 says, and
+   `describe_model` takes `describe_pairs` (decision 4), so an agent describes the pair terms when it needs them.
+   `explain_prediction` still refuses a pairwise model until stage 6. Update the tool snapshot, `docs/mcp.md`, the
+   MCP notebook and the guard `test_the_tools_name_or_reject_a_model_that_they_cover_in_part` (contract 4).
+   Add the marimo notebook `notebooks/pair_terms.py` (`notebooks.md`): stage 4 completes the read path of a pair term
+   (text, heat map, description, MCP), so a reader can try each step on one model. Run each step without a key first,
+   and put each LLM call behind a button. Register the notebook as `notebooks.md` says. Stages 5 to 7 each add a
+   section to this notebook for their feature.
 5. **Editing of pair terms.** Add 2-D selections (a rectangle of bins, a row, a column) and the edits that make sense on
    them (`Shift`, `SetScores`, `ZeroTerm`, `Scale`, the purification of `<purification>`). Define monotonicity for a
    feature with pair terms: in the main effect only, or in each row of the pair term too. Ask the user, and say in the
    report which one an edit enforces. Extend the edit effect on data, the history, `.gamchanger` export (which has no
-   pair terms: write them as GAM Changer does, or refuse with the fix steps), and the MCP edit tools.
+   pair terms: write them as GAM Changer does, or refuse with the fix steps), and the MCP edit tools. Add a section on
+   the edits of a pair term to `notebooks/pair_terms.py`.
 6. **Local explanations with pair terms.** The facts of a prediction are a margin, a counterfactual and a sufficient
    reason. With pair terms, a change of one feature changes the score of each pair term that holds it, so the effects
    do not add up per feature.
@@ -139,8 +159,11 @@ README table "Supported models" and the user docs.
    - Write the proofs: a new topic in `proofs/` for the integer programs and their link to the model (`proofs.md`). Ask
      the user first, because the proof looks large. Until it exists, say in each docstring and in the docs that the
      result is not proved.
+   - `explain_prediction` of the MCP server then serves a pairwise model too. Add a section on the explanation of one
+     prediction to `notebooks/pair_terms.py`.
 7. **Recourse plans with pair terms.** Extend the costs, the difficulties and the plans of `local/recourse.py` to the
-   search of stage 6, with the same guards. Update the `recourse` paper.
+   search of stage 6, with the same guards. Update the `recourse` paper. Add a section on recourse plans to
+   `notebooks/pair_terms.py`.
 8. **Performance.** Run `benchmark/run.py performance` on an additive and on a pairwise model, before and after the
    plan. The additive path must keep its time within the noise. Report the time of the pairwise path, and add a
    kernel in `rust/kernels` only if a profile shows a hot loop (`docs/float-kernels.md`).
