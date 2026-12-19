@@ -212,7 +212,13 @@ def _llm_functions() -> list[str]:
 
 
 def test_the_public_functions_that_call_an_llm_are_found() -> None:
-    assert set(_llm_functions()) == {"describe_ebm", "describe_graph", "explain_instance", "propose_difficulties"}
+    assert set(_llm_functions()) == {
+        "describe_ebm",
+        "describe_graph",
+        "describe_pair_graph",
+        "explain_instance",
+        "propose_difficulties",
+    }
 
 
 @pytest.mark.parametrize("name", _llm_functions())

@@ -7,8 +7,8 @@ the same result for the same request.
 
 The facts of a local explanation and the graphs of ``describe_ebm_async`` run in a thread, so the event loop serves
 other work meanwhile. The other steps that need no LLM run in the event loop and block it while they run: the text of
-the graph of ``describe_graph_async``, and the images of the vision mode. These steps take less than a second for a
-usual model.
+the graph of ``describe_graph_async`` and ``describe_pair_graph_async``, and the images of the vision mode. These
+steps take less than a second for a usual model.
 """
 
 from ebaml.llm.difficulties import DifficultyProposal
@@ -18,12 +18,14 @@ from ebaml.llm.pipelines import (
     LocalExplanation,
     describe_ebm_pipeline,
     describe_graph_pipeline,
+    describe_pair_graph_pipeline,
     explain_instance_pipeline,
     propose_difficulties_pipeline,
 )
 from ebaml.llm.requests import (
     DescribeEBMRequest,
     DescribeGraphRequest,
+    DescribePairGraphRequest,
     ExplainInstanceRequest,
     ProposeDifficultiesRequest,
 )
@@ -56,6 +58,36 @@ async def describe_graph_async(request: DescribeGraphRequest) -> str:
 
     """
     return await run_async(describe_graph_pipeline(request, SDK_TYPES))
+
+
+async def describe_pair_graph_async(request: DescribePairGraphRequest) -> str:
+    """Ask the LLM to describe the graph of a pair term, and await the reply. The async form of ``describe_pair_graph``.
+
+    The function sends the same requests as ``describe_pair_graph`` and returns the same description. The extraction
+    and the text of the graph run in the event loop and block it while they run.
+
+    Parameters
+    ----------
+    request: DescribePairGraphRequest
+        The request, as ``describe_pair_graph`` takes it.
+
+    Returns
+    -------
+    str
+        The text that ``describe_pair_graph`` returns for the request.
+
+    Examples
+    --------
+    >>> import asyncio
+    >>> from interpret.glassbox import ExplainableBoostingClassifier
+    >>> from ebaml import DescribePairGraphRequest, describe_pair_graph_async
+    >>> ebm = ExplainableBoostingClassifier(interactions=[(0, 1)], outer_bags=1).fit(X, y)
+    >>> request = DescribePairGraphRequest(ebm, ebm.term_names_[-1])
+    >>> print(asyncio.run(describe_pair_graph_async(request)))
+    A fake reply, which stands in for the text of the LLM.
+
+    """
+    return await run_async(describe_pair_graph_pipeline(request, SDK_TYPES))
 
 
 async def describe_ebm_async(request: DescribeEBMRequest) -> EBMDescription:

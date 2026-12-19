@@ -1,11 +1,11 @@
 """Talk 2 EBM in BAML.
 
-Import every public name from ``ebaml``. The names ``describe_graph``, ``describe_ebm``, ``explain_instance``,
-``propose_difficulties``, their ``_async`` forms, ``LocalExplanation``, ``EBMDescription`` and ``FeatureFailure`` load
-on first use, because the modules that hold them import the BAML runtime and can run ``baml generate``. The names
-``graph_png``, ``graph_svg``, ``graph_figure``, ``GraphImageOptions`` and their ``pair_`` and ``Pair`` forms load on
-first use too, because they need the extra ``vision``. ``OrToolsBackend`` and ``OrToolsSolver`` load on first use,
-because OR-Tools takes about 0.1 s to import and only a MIP search needs it.
+Import every public name from ``ebaml``. The names ``describe_graph``, ``describe_pair_graph``, ``describe_ebm``,
+``explain_instance``, ``propose_difficulties``, their ``_async`` forms, ``LocalExplanation``, ``EBMDescription`` and
+``FeatureFailure`` load on first use, because the modules that hold them import the BAML runtime and can run
+``baml generate``. The names ``graph_png``, ``graph_svg``, ``graph_figure``, ``GraphImageOptions`` and their ``pair_``
+and ``Pair`` forms load on first use too, because they need the extra ``vision``. ``OrToolsBackend`` and
+``OrToolsSolver`` load on first use, because OR-Tools takes about 0.1 s to import and only a MIP search needs it.
 """
 
 import importlib
@@ -120,6 +120,7 @@ from ebaml.llm.options import GraphOptions, ModelOptions, PromptOptions
 from ebaml.llm.requests import (
     DescribeEBMRequest,
     DescribeGraphRequest,
+    DescribePairGraphRequest,
     ExplainInstanceRequest,
     ProposeDifficultiesRequest,
 )
@@ -181,12 +182,14 @@ if TYPE_CHECKING:
     from ebaml.llm.async_descriptors import (
         describe_ebm_async,
         describe_graph_async,
+        describe_pair_graph_async,
         explain_instance_async,
         propose_difficulties_async,
     )
     from ebaml.llm.descriptors import (
         describe_ebm,
         describe_graph,
+        describe_pair_graph,
         explain_instance,
         propose_difficulties,
     )
@@ -230,6 +233,7 @@ __all__ = [
     "Decision",
     "DescribeEBMRequest",
     "DescribeGraphRequest",
+    "DescribePairGraphRequest",
     "Difficulty",
     "DifficultyProposal",
     "EBMDescription",
@@ -362,6 +366,8 @@ __all__ = [
     "describe_ebm_async",
     "describe_graph",
     "describe_graph_async",
+    "describe_pair_graph",
+    "describe_pair_graph_async",
     "edit_effect",
     "explain_instance",
     "explain_instance_async",
@@ -438,10 +444,12 @@ def __getattr__(name: str) -> object:
         "FeatureFailure": load_ebm_description,
         "describe_ebm": load_descriptors,
         "describe_graph": load_descriptors,
+        "describe_pair_graph": load_descriptors,
         "explain_instance": load_descriptors,
         "propose_difficulties": load_descriptors,
         "describe_ebm_async": load_async_descriptors,
         "describe_graph_async": load_async_descriptors,
+        "describe_pair_graph_async": load_async_descriptors,
         "explain_instance_async": load_async_descriptors,
         "propose_difficulties_async": load_async_descriptors,
         "GraphImageOptions": load_graph_image,

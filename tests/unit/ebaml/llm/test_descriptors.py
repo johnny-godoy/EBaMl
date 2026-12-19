@@ -30,8 +30,9 @@ from ebaml.core.exceptions import (
     VisionUnsupportedError,
 )
 from ebaml.graphs.ebm_graph import EBMGraph
-from ebaml.graphs.graph_image import GraphImageOptions, graph_png
+from ebaml.graphs.graph_image import GraphImageOptions, PairImageOptions, graph_png, pair_graph_png
 from ebaml.graphs.model_kinds import model_kind
+from ebaml.graphs.pair_graph import PairGraph, PairTextOptions
 from ebaml.graphs.token_budget import check_token_budget, estimate_tokens
 from ebaml.graphs.token_weights import ModelKey, TokenWeights, WeightsEntry, WeightsTable
 from ebaml.llm import descriptors, drivers, graph_conversation, pipelines
@@ -41,6 +42,7 @@ from ebaml.llm.options import GraphOptions, ModelOptions, PromptOptions
 from ebaml.llm.requests import (
     DescribeEBMRequest,
     DescribeGraphRequest,
+    DescribePairGraphRequest,
     ExplainInstanceRequest,
     ProposeDifficultiesRequest,
 )
@@ -2023,6 +2025,7 @@ def test_each_entry_point_rejects_a_model_with_a_term_of_three_features_before_a
     instance = instance_of(data, 0)
     calls: list[Callable[[], object]] = [
         lambda: form.describe_graph(DescribeGraphRequest(ebm, 0)),
+        lambda: form.describe_pair_graph(DescribePairGraphRequest(ebm, "a & b")),
         lambda: form.describe_ebm(DescribeEBMRequest(ebm)),
         lambda: form.explain_instance(ExplainInstanceRequest(ebm, instance, "G")),
         lambda: form.propose_difficulties(ProposeDifficultiesRequest(ebm, instance)),
@@ -2031,3 +2034,108 @@ def test_each_entry_point_rejects_a_model_with_a_term_of_three_features_before_a
         with pytest.raises(UnsupportedModelError, match="terms of one or two features"):
             call()
     assert called == []
+
+
+PAIR = "a & b"
+
+type PartialModels = dict[tuple[str, str], tuple[ExplainableBoostingClassifier | ExplainableBoostingRegressor, Any]]
+
+
+@pytest.mark.parametrize("kind", PARTIAL_KINDS)
+def test_describe_pair_graph_sends_the_table_of_the_term(
+    partial_models: PartialModels,
+    monkeypatch: pytest.MonkeyPatch,
+    counted: baml_sdk.Counted,
+    form: Form,
+    kind: str,
+) -> None:
+    ebm = partial_models[kind, "interaction"][0]
+    calls: list[dict[str, Any]] = []
+    fake_both_forms(monkeypatch, "describe_graph_cot", appending(calls, counted))
+    options = GraphOptions(pair_max_tokens=30_000, confidence_bounds=False)
+    request = DescribePairGraphRequest(
+        ebm,
+        PAIR,
+        num_sentences=4,
+        graph=options,
+        prompt=PromptOptions(task_description="T"),
+    )
+    assert form.describe_pair_graph(request) == "answer"
+    (call,) = calls
+    expected = PairGraph.from_ebm(ebm, PAIR).to_text(
+        PairTextOptions(confidence_bounds=False, max_tokens=30_000),
+        check_budget=check_token_budget,
+    )
+    assert (call["graph"], call["pair_term"], call["pair_terms"], call["png_base64"]) == (expected, True, [], None)
+    assert (call["num_sentences"], call["opts"].task_description) == (4, "T")
+
+
+@pytest.mark.parametrize("mode", [GraphMode.VISION, GraphMode.MIXED])
+def test_describe_pair_graph_sends_the_heat_map_in_vision_and_mixed_mode(
+    partial_models: PartialModels,
+    monkeypatch: pytest.MonkeyPatch,
+    counted: baml_sdk.Counted,
+    mode: GraphMode,
+) -> None:
+    ebm = partial_models["binary", "interaction"][0]
+    calls: list[dict[str, Any]] = []
+    fake_both_forms(monkeypatch, "describe_graph_cot", appending(calls, counted))
+    descriptors.describe_pair_graph(DescribePairGraphRequest(ebm, PAIR, graph=GraphOptions(mode=mode)))
+    (call,) = calls
+    graph = PairGraph.from_ebm(ebm, PAIR)
+    # vision mode draws the graph with no simplification, and mixed mode the graph that the text renders
+    shown: list[PairGraph] = []
+    text = graph.to_text(check_budget=check_token_budget, on_render=shown.append)
+    drawn = graph if mode is GraphMode.VISION else shown[0]
+    png = pair_graph_png(drawn, PairImageOptions(score_axis=model_kind(ebm).score_axis))
+    assert base64.b64decode(call["png_base64"]) == png
+    assert call["graph"] == (None if mode is GraphMode.VISION else text)
+    assert call["pair_term"] is True
+
+
+@pytest.mark.parametrize("name", ["a", "a & c", "b & a", "nothing"])
+def test_describe_pair_graph_rejects_a_name_that_is_not_a_pair_term_before_any_request(
+    partial_models: PartialModels,
+    monkeypatch: pytest.MonkeyPatch,
+    form: Form,
+    name: str,
+) -> None:
+    ebm = partial_models["binary", "interaction"][0]
+    calls: list[dict[str, Any]] = []
+    fake_both_forms(monkeypatch, "describe_graph_cot", appending(calls, None))
+    with pytest.raises(InvalidOptionError):
+        form.describe_pair_graph(DescribePairGraphRequest(ebm, name))
+    assert calls == []
+
+
+def test_describe_pair_graph_simplifies_the_table_after_a_truncated_reply(
+    partial_models: PartialModels,
+    monkeypatch: pytest.MonkeyPatch,
+    counted: baml_sdk.Counted,
+) -> None:
+    ebm = partial_models["binary", "interaction"][0]
+    replies: list[BamlError | baml_sdk.Counted] = [_finish_error("MaxTokens"), counted]
+    texts: list[str] = []
+
+    def cot(*, graph: str, **_arguments: object) -> baml_sdk.Counted:
+        texts.append(graph)
+        reply = replies.pop(0)
+        if isinstance(reply, BamlError):
+            raise reply
+        return reply
+
+    monkeypatch.setattr(baml_sdk, "describe_graph_cot_sync", fake_sdk("describe_graph_cot_sync", cot))
+    options = GraphOptions(pair_max_tokens=30_000)
+    with capture_logs() as logs:
+        assert descriptors.describe_pair_graph(DescribePairGraphRequest(ebm, PAIR, graph=options)) == "answer"
+    first, second = texts
+    # the retry asks for 75% of the estimate of the first table, with no tolerance, as for the graph of a feature
+    budget = int(estimate_tokens(first) * 0.75)
+    expected = PairGraph.from_ebm(ebm, PAIR).to_text(
+        PairTextOptions(max_tokens=budget, overbudget_percent=0),
+        check_budget=check_token_budget,
+    )
+    assert second == expected
+    assert estimate_tokens(second) < estimate_tokens(first)
+    assert [log["feature"] for log in logs if log["event"] == "truncated_reply"] == [PAIR]
+    assert [log["what"] for log in logs if log["event"] == "usage"] == [f"describe_graph({PAIR})"]

@@ -15,6 +15,7 @@ from ebaml.llm.pipelines import LocalExplanation
 from ebaml.llm.requests import (
     DescribeEBMRequest,
     DescribeGraphRequest,
+    DescribePairGraphRequest,
     ExplainInstanceRequest,
     ProposeDifficultiesRequest,
 )
@@ -23,10 +24,11 @@ from tests.unit.ebaml.conftest import fake_sdk
 
 @attrs.frozen
 class Form:
-    """The four functions that call an LLM, in one form. Each one takes its request and returns its result."""
+    """The five functions that call an LLM, in one form. Each one takes its request and returns its result."""
 
     name: str
     describe_graph: Callable[[DescribeGraphRequest], str]
+    describe_pair_graph: Callable[[DescribePairGraphRequest], str]
     describe_ebm: Callable[[DescribeEBMRequest], EBMDescription]
     explain_instance: Callable[[ExplainInstanceRequest], LocalExplanation]
     propose_difficulties: Callable[[ProposeDifficultiesRequest], DifficultyProposal]
@@ -35,6 +37,7 @@ class Form:
 SYNC: Form = Form(
     "sync",
     descriptors.describe_graph,
+    descriptors.describe_pair_graph,
     descriptors.describe_ebm,
     descriptors.explain_instance,
     descriptors.propose_difficulties,
@@ -42,6 +45,7 @@ SYNC: Form = Form(
 ASYNC: Form = Form(
     "async",
     lambda request: asyncio.run(async_descriptors.describe_graph_async(request)),
+    lambda request: asyncio.run(async_descriptors.describe_pair_graph_async(request)),
     lambda request: asyncio.run(async_descriptors.describe_ebm_async(request)),
     lambda request: asyncio.run(async_descriptors.explain_instance_async(request)),
     lambda request: asyncio.run(async_descriptors.propose_difficulties_async(request)),
