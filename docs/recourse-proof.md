@@ -45,6 +45,10 @@ any number of margins.
   costs other than 1, the bound of the cost can be one rounding above the exact product, so it is not a guaranteed
   floor of the cost in floating point.
 - The rule for ties between plans of the same cost. The proof allows any cheapest plan.
+- Models with pair terms. The theorems cover a sum of one table for each feature. For a pair term, the same limits go
+  into integer programs, and the solver, not a theorem, finds the cheapest plan. Lean covers the cell variables of
+  those programs only ([pair-term programs](pair-programs-proof.md)). Unit tests compare the cost of each plan with an
+  exhaustive oracle under immutable features, an allowed range, weighted costs and a cap.
 - The link to the code. Unit tests compare the cost of each plan, the diverse plans included, with an exhaustive
   oracle on small models.
 - The number of changes in the lower bound of the cost. It comes from the optimum of a linear relaxation that the LP
