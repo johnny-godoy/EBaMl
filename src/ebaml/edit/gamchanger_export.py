@@ -7,9 +7,10 @@ graph of the edited feature after the edit, and an ``original`` commit before th
 widget does. The format follows a file that GAM Changer 0.1.13 saved.
 
 The file cannot hold everything that EBaMl edits. The result names each part that it leaves out, so nothing is lost in
-silence: the missing bin and the unseen bin, which GAM Changer cannot show; the pair terms, which this file leaves out,
-so the metrics of the widget leave out their effect; the edits that name terms and no feature; and the rows of the data
-with a missing value, which the widget cannot read. ``load_gamchanger`` reads the file back.
+silence: the missing bin and the unseen bin, which GAM Changer cannot show; the edits that name terms and no feature;
+and the rows of the data with a missing value, which the widget cannot read. A model with a pair term that has a score
+raises an ``UnsupportedModelError``, because the widget shows main effects only. ``load_gamchanger`` reads the file
+back.
 """
 
 import hashlib
@@ -36,7 +37,8 @@ from ebaml.core.json_codec import to_json
 from ebaml.edit.edit_session import ORIGINAL, EditSession
 from ebaml.edit.gamchanger_files import GAMCHANGER_DECIMALS, check_one_score
 from ebaml.edit.history import HistoryKind, HistoryRow
-from ebaml.edit.model_view import TermView, interaction_names, term_view
+from ebaml.edit.model_view import TermView, term_view
+from ebaml.graphs.model_structure import model_structure
 from ebaml.graphs.terms import main_effect_features
 
 _MILLISECONDS = 1000
@@ -403,6 +405,24 @@ def _samples(ebm: ExplainableBoostingModel, data: Frame | None, labels: npt.NDAr
     return _Samples(sample_data, len(encoded), left_out)
 
 
+def _check_no_pair_terms(*models: ExplainableBoostingModel) -> None:
+    """Refuse a model with a pair term that has a score, because GAM Changer shows main effects only.
+
+    Raises
+    ------
+    UnsupportedModelError
+        If a model has a pair term with a score other than zero. The message names the terms and the fix.
+
+    """
+    pairs = sorted({name for model in models for name in model_structure(model).scored_pair_terms()})
+    if pairs:
+        msg = (
+            f"A .gamchanger file holds main effects only, and the model has the pair terms {pairs}. Remove them with"
+            f" RemoveTerms({pairs}) in an EditSession, or save the model with EditSession.save, which keeps them."
+        )
+        raise UnsupportedModelError(msg)
+
+
 def save_gamchanger(
     session: EditSession,
     path: PathLike,
@@ -431,26 +451,21 @@ def save_gamchanger(
     Returns
     -------
     GamChangerExport
-        The file, the number of commits and rows, and each part that the file leaves out. A multiclass model or a
-        model with an ordinal feature raises an ``UnsupportedModelError``, data that lacks a column of the model or
-        labels of another length raise an ``InvalidInstanceError``, and a path that exists raises a
-        ``FileExistsError``.
+        The file, the number of commits and rows, and each part that the file leaves out. A multiclass model, a model
+        with an ordinal feature or a model with a scored pair term raises an ``UnsupportedModelError``. Data that lacks
+        a column of the model, or labels of another length, raise an ``InvalidInstanceError``. A path that exists raises
+        a ``FileExistsError``.
 
     """
     original = session.model_at(ORIGINAL)
     check_one_score(original)
+    _check_no_pair_terms(original, session.model)
     model_data = _model_data(original)
     history = _history(session, original)
     samples = _samples(original, data, None if labels is None else np.asarray(labels))
-    pairs = sorted({
-        name
-        for index in main_effect_features(original)
-        for name in interaction_names(original, original.feature_names_in_[index])
-    })
     left_out = [
         *history.left_out,
         *_outer_bins_left_out(original, session.model),
-        *([f"the pair terms {', '.join(pairs)}, so the metrics of the widget leave out their effect"] if pairs else []),
         *samples.left_out,
     ]
     document = {"modelData": model_data, "sampleData": samples.data, "historyList": history.commits}
