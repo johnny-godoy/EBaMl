@@ -691,7 +691,7 @@ async def test_the_tools_name_or_reject_a_model_that_they_cover_in_part(
 
 
 async def test_an_agent_edits_the_model_from_the_bins_to_the_history(binary_server: MCPServer) -> None:
-    bins = msgspec.json.decode((await _call(binary_server, "list_bins", {"feature": "a"}))[1])
+    bins = msgspec.json.decode((await _call(binary_server, "list_bins", {"term": "a"}))[1])
     assert bins["bins"][0]["number"] == 0
     assert bins["session"] == {"revision": "original", "head": "original", "edit_count": 0}
     before = await _call(binary_server, "get_graph", {"term": "a"})
@@ -771,7 +771,7 @@ async def test_the_edit_tools_report_a_bad_call_as_a_tool_error_that_says_how_to
         "preview_edit",
         {"edit": {**LOW_BINS, "selection": {"kind": "Bins", "first": 0, "last": 999}}},
     )
-    unknown_feature = await _call(binary_server, "list_bins", {"feature": "zzz"})
+    unknown_feature = await _call(binary_server, "list_bins", {"term": "zzz"})
     unknown_revision = await _call(binary_server, "get_graph", {"term": "a", "revision": "abc"})
     nothing_to_undo = await _call(binary_server, "undo_edit")
     assert all(is_error for is_error, _ in (unknown_kind, no_reason, bad_bins, unknown_feature, unknown_revision))
@@ -828,7 +828,7 @@ async def test_the_edit_tools_edit_a_multiclass_model_by_class(
     server = create_server(ModelStore(ebm=multiclass_ebm))
     one_class = {**LOW_BINS, "class_label": "mid"}
     calls: tuple[tuple[str, dict[str, object]], ...] = (
-        ("list_bins", {"feature": "a"}),
+        ("list_bins", {"term": "a"}),
         ("preview_edit", {"edit": one_class}),
         ("apply_edit", {"edit": one_class, "reason": "Test"}),
         ("list_edits", {}),

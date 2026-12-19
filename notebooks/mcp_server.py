@@ -355,7 +355,7 @@ async def _(ElicitationFnT, data_file, model_file, open_session, msgspec, types,
             for tool in (await edit_session.list_tools()).tools
             if "edit" in tool.name or tool.name in {"list_bins", "save_model"}
         ]
-        edit_steps["bins"] = msgspec.json.decode((await edit_call("list_bins", {"feature": "age"}))[1])
+        edit_steps["bins"] = msgspec.json.decode((await edit_call("list_bins", {"term": "age"}))[1])
         edit_steps["preview"] = msgspec.json.decode((await edit_call("preview_edit", {"edit": monotone_age}))[1])
         edit_steps["apply"] = msgspec.json.decode(
             (
