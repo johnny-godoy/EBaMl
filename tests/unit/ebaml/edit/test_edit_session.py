@@ -11,6 +11,7 @@ from pathlib import Path
 
 import attrs
 import msgspec
+import narwhals as nw
 import numpy as np
 import pytest
 import skops.io
@@ -26,10 +27,12 @@ from ebaml.core.exceptions import (
     UnreviewedEditError,
     UnsupportedModelError,
 )
+from ebaml.edit.edit_effect import edit_effect
 from ebaml.edit.edit_session import EditSession, RevisionInfo
 from ebaml.edit.edits import Edit, EditOutcome, Monotonize, Recenter, SetScores, Shift
 from ebaml.edit.history import EditEntry, SaveEntry
 from ebaml.edit.model_view import term_view
+from ebaml.edit.pair_edits import PurifyPairTerm, ShiftCells
 from ebaml.edit.selections import Bins, MissingBin, WholeGraph
 from tests.unit.ebaml.conftest import FittedClassifier, PandasFrame
 from tests.unit.ebaml.edit.conftest import assert_consistent, fixed_clock, move_cuts
@@ -700,3 +703,38 @@ def test_a_session_applies_undoes_and_replays_the_edits_of_a_multiclass_model(
 def test_a_session_rejects_a_model_with_a_term_of_three_features(three_feature_model: FittedClassifier) -> None:
     with pytest.raises(UnsupportedModelError, match="terms of one or two features"):
         EditSession(three_feature_model[0])
+
+
+def test_a_session_applies_undoes_and_replays_the_edits_of_a_pair_term(
+    edit_ebm: ExplainableBoostingClassifier,
+    edit_data: PandasFrame,
+) -> None:
+    session = _session(edit_ebm)
+    report = session.apply(ShiftCells("age & score", Bins(0, 3), WholeGraph(), 0.5), "Raise the low ages")
+    session.apply(PurifyPairTerm("score & grade"), "Move the means into the main effects")
+    assert report.pair_term == "age & score"
+    assert [(row.feature, row.edit_type) for row in session.history_table()] == [
+        (None, "ShiftCells"),
+        (None, "PurifyPairTerm"),
+    ]
+    replayed = EditSession.replay(edit_ebm, session.to_json(), clock=fixed_clock(), new_id=_ids())
+    assert replayed.history == session.history
+    assert isinstance(replayed.model, ExplainableBoostingClassifier)
+    assert isinstance(session.model, ExplainableBoostingClassifier)
+    assert np.allclose(replayed.model.predict_proba(edit_data), session.model.predict_proba(edit_data))
+    session.undo()
+    session.undo()
+    assert isinstance(session.model, ExplainableBoostingClassifier)
+    assert np.allclose(session.model.predict_proba(edit_data), edit_ebm.predict_proba(edit_data))
+
+
+def test_the_effect_of_a_pair_edit_on_data_counts_the_rows_in_the_changed_cells(
+    edit_ebm: ExplainableBoostingClassifier,
+    edit_data: PandasFrame,
+) -> None:
+    session = _session(edit_ebm)
+    session.apply(ShiftCells("age & score", WholeGraph(), WholeGraph(), 2.0), "Raise the pair term")
+    effect = edit_effect(session, nw.from_native(edit_data))  # pyrefly: ignore[no-matching-overload] -- pyrefly rejects every overload of narwhals.from_native for a pandas frame
+    assert effect.edited_feature is None
+    assert effect.changes_since_original.row_count == len(edit_data)
+    assert effect.changes_since_original.rows_with_changed_value > 0
