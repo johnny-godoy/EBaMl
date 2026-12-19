@@ -1,15 +1,16 @@
 ---
 title: Pair terms notebook
-description: "A marimo notebook that shows the pair terms of an EBM: their table, their heat map, their words and their MCP tools."
+description: "A marimo notebook that shows the pair terms of an EBM: their table, heat map, words, edits and MCP tools."
 ---
 
 # Pair terms notebook
 
 A [marimo](https://marimo.io) notebook that shows the pair terms of an EBM. It fits a model with the pair term
 `age & income` on made-up data, finds the pair terms with `model_structure`, writes the table of `PairGraph`, draws
-its heat map, puts it in words and serves it to an agent through `ebaml-mcp`.
+its heat map, puts it in words, edits and purifies it, and serves it to an agent through `ebaml-mcp`.
 
-- Everything up to "Put a pair term in words" runs without an API key, and so does the section on the MCP server.
+- Everything up to "Put a pair term in words" runs without an API key. So do the section on the edits of a pair term and the
+  section on the MCP server.
 - The cells that call the LLM (`describe_pair_graph`, and `describe_ebm` with and without `describe_pairs`) only run
   when you press their button. The default model needs `OPENROUTER_API_KEY`. Pass `model=` to use another model, see
   [Choosing the model](providers.md).
