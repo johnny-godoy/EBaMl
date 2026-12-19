@@ -13,8 +13,8 @@ search alternates between two binary programs, in the way of a counterexample-gu
    of the master program. Otherwise the fixed features are sufficient.
 
 The master program is a relaxation of the question, so its optimum is a lower bound. A set that the worst-case programs
-accept, at the optimum of the master program, is the smallest sufficient set. No Lean theorem covers the search yet, so
-each result says so (``docs/pair-terms-proof.md``).
+accept, at the optimum of the master program, is the smallest sufficient set. No Lean theorem covers the search, so
+each result says so (``docs/pair-programs-proof.md`` states what the proof covers).
 """
 
 import attrs

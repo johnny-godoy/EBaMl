@@ -364,8 +364,8 @@ def _(mo) -> None:
     the cell of `age & income`. Sorting the features by their effect is then not exact. `compute_local_facts` writes
     each search as an integer program over the finest bins of each feature, and a solver finds the optimum.
     `LocalOptions.search` must be a `MipCover`, which is the default. The solver proves the optimum up to a small
-    margin tolerance, or the result says that it is `UNPROVED` at the time limit. No Lean theorem covers these programs
-    yet. The cell below needs no key.
+    margin tolerance, or the result says that it is `UNPROVED` at the time limit. A Lean proof covers the cell
+    variables of these programs only. The cell below needs no key.
     """)
 
 

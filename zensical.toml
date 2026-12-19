@@ -49,6 +49,7 @@ nav = [
     { "Graph simplification" = "graph-simplification-proof.md" },
     { "Local explanations" = "local-explanations-proof.md" },
     { "Multiclass scores" = "multiclass-scores-proof.md" },
+    { "Pair-term programs" = "pair-programs-proof.md" },
     { "Recourse plans" = "recourse-proof.md" },
   ] },
   { Benchmarks = [

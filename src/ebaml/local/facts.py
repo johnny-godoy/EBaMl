@@ -92,10 +92,11 @@ def compute_local_facts(
     """Compute the three local explanations of one prediction of a classifier or a regressor.
 
     The classifier is binary or multiclass. The function raises an ``UnsupportedModelError`` for an EBM that is not a
-    classifier or a regressor, and for an EBM with a term of three or more features. A model with a pair term that has a
-    score other than zero gets its facts from integer programs (``ebaml.local.pair_facts``), and ``LocalOptions.search``
-    must be a ``MipCover``. No Lean theorem covers those programs, so their ``minimality`` is the claim of the solver.
-    A pair term whose scores are all zero changes no prediction, so the facts leave it out and name it in
+    classifier or a regressor, and for an EBM with a term of three or more features. A model with a pair term that
+    has a score other than zero gets its facts from integer programs (``ebaml.local.pair_facts``), and
+    ``LocalOptions.search`` must be a ``MipCover``. A Lean proof covers the cell variables of those programs only, so
+    their ``minimality`` is the claim of the solver. A pair term whose scores are all zero changes no prediction, so
+    the facts leave it out and name it in
     ``LocalFacts.zero_pair_terms``. The function raises an ``InvalidInstanceError`` for an instance that
     lacks a value or has an unknown category. It raises a ``RecourseOptionError`` when ``LocalOptions.recourse`` names
     a feature that the model does not have, or values that do not fit a feature. A regressor explains the answer

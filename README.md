@@ -91,7 +91,7 @@ The free router picks a model for each request, so the text changes from run to 
 ✅ supported. ⚠️ partly supported. ❌ not supported. The MCP server reads and describes the pair terms, and its tool
 `explain_prediction` serves them. An edit changes a main effect, and its report names the pair terms of the feature.
 For a model with pair terms, the local explanations and the recourse plans come from integer programs. A solver proves
-the optimum of each program, or the result says that it is not proved, and no Lean theorem covers these programs.
+the optimum of each program, or the result says that it is not proved. A Lean proof covers the cell variables of the programs only.
 `describe_ebm` describes the pair terms with `DescribeEBMRequest(describe_pairs=True)`. Without it, the summary names
 the pair terms that it leaves out.
 

@@ -9,9 +9,10 @@ pair term depends on two features together. A ``Layout`` writes this as a progra
   the atoms in that bin, and the cells of a column bin sum to the ``x`` of the atoms in that bin. Then exactly one
   cell is 1, and it is the cell of the two atoms.
 
-The margin of the assignment is then linear in ``x`` and ``z``. ``proofs/papers/pair-search/paper.typ`` proves that
-the program has the assignments of the features as its solutions, with the margin of each assignment as the value of the
-margin expression. This module imports no solver library, so its code runs in a plain unit test.
+The margin of the assignment is then linear in ``x`` and ``z``. ``proofs/papers/pair-programs/paper.typ`` proves that
+the equations of the cells have the assignments of the features as their solutions, with the score of the cell of each
+assignment as the value of the cell terms. It does not prove the solver, the search for a sufficient reason, the pruning
+of atoms or the strict margins. This module imports no solver library, so its code runs in a plain unit test.
 """
 
 import itertools

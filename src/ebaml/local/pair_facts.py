@@ -3,7 +3,8 @@
 ``compute_pair_facts`` builds the same ``LocalFacts`` as the additive path, with the search for a counterfactual, the
 search for a sufficient reason and the sampling of completions of ``ebaml.local.pair_counterfactuals``,
 ``ebaml.local.pair_reasons`` and ``ebaml.local.pair_completions``. Each pair term with a score adds a contribution
-with the name of the term. No Lean theorem covers these searches yet (``docs/pair-terms-proof.md``).
+with the name of the term. A Lean proof covers the cell variables of the programs only
+(``docs/pair-programs-proof.md``).
 """
 
 import statistics
