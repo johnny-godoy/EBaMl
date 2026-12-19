@@ -234,6 +234,14 @@ capabilities:
     keywords: [backend, mip, lp, solver, ortools, highs, scip, optimization, model]
     status: active
 
+  - id: binary-program-backend
+    responsibility: Solve the binary programs of the searches of a model with pair terms with an optimization library
+    owner: ebaml.local
+    symbol: ebaml.local.binary_program:ProgramBackend
+    consumers: [ebaml.local]
+    keywords: [backend, binary, program, integer, solver, ortools, pair, atoms, optimization]
+    status: active
+
   - id: model-edit
     responsibility: Change the graph of one feature of a fitted EBM, as one frozen class for each kind of edit
     owner: ebaml.edit

@@ -1445,10 +1445,10 @@ def test_each_entry_point_names_or_rejects_a_model_with_an_interaction(
     form.describe_graph(DescribeGraphRequest(ebm, outside, graph=graph_options))
     assert [call["pair_terms"] for call in calls["describe_graph_cot_sync"]] == [[term], []]
 
-    # explain_instance: rejected before any LLM call
-    with pytest.raises(UnsupportedModelError, match="without interactions"):
-        form.explain_instance(ExplainInstanceRequest(ebm, instance_of(data, 0), "G"))
-    assert calls["explain_local_sync"] == []
+    # explain_instance: the facts of the integer programs name the pair term
+    form.explain_instance(ExplainInstanceRequest(ebm, instance_of(data, 0), "G"))
+    (explanation,) = calls["explain_local_sync"]
+    assert term in explanation["facts"].prediction
 
 
 @pytest.mark.parametrize("kind", PARTIAL_KINDS)

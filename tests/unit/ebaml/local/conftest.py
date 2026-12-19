@@ -31,14 +31,20 @@ from hypothesis import strategies as st
 from ebaml.core.custom_types import FeatureValue
 from ebaml.core.ebm_classes import ExplainableBoostingClassifier, ExplainableBoostingRegressor
 from ebaml.graphs.ebm_graph import EBMGraph
+from ebaml.graphs.model_structure import Pairwise, model_structure
 from ebaml.local import counterfactuals as counterfactuals_module
 from ebaml.local import fact_features as fact_features_module
+from ebaml.local import facts as facts_module
+from ebaml.local.binary_program import BinaryProgram, ProgramResult
+from ebaml.local.counterfactuals import Totals
 from ebaml.local.covering_backend import CoveringModel, ModelResult, ModelStatus, SolveSettings
 from ebaml.local.covering_problem import Choice, Cover, CoveringProblem
-from ebaml.local.fact_types import Counterfactual
-from ebaml.local.local_kinds import Outcome
+from ebaml.local.fact_features import read_main_effects
+from ebaml.local.fact_types import Counterfactual, LocalOptions
+from ebaml.local.local_kinds import LocalKind, Outcome, PredictionFrame
 from ebaml.local.minimality import MinimalityStatus
 from ebaml.local.ortools_backend import OrToolsBackend
+from ebaml.local.pair_model import PairwiseModel, read_pairwise
 from ebaml.local.recourse import Levels, RangeMatch, RecourseOptions, ValueRange
 from tests.unit.ebaml.conftest import (
     FitOptions,
@@ -215,6 +221,43 @@ class ScriptedBackend:
         if self.answer is not None:
             return self.answer(model)
         return OrToolsBackend().solve(model, settings)
+
+
+@attrs.define
+class ScriptedPrograms:
+    """A ``ProgramBackend`` that records each program and answers from a script, or with the real backend.
+
+    ``answer`` gets the number of the call and the program, and returns the result, or ``None`` to ask the real
+    backend. A scripted result obeys the contract: a status, and picks only with a solution.
+    """
+
+    answer: Callable[[int, BinaryProgram], ProgramResult | None] = lambda _call, _program: None
+    calls: list[tuple[BinaryProgram, SolveSettings]] = attrs.field(factory=list)
+
+    @staticmethod
+    def solve(model: CoveringModel, settings: SolveSettings) -> ModelResult:
+        """Answer a covering model with the real backend, so that ``MipCover`` accepts this object.
+
+        Returns
+        -------
+        ModelResult
+            The answer of ``OrToolsBackend``.
+
+        """
+        return OrToolsBackend().solve(model, settings)
+
+    def solve_program(self, program: BinaryProgram, settings: SolveSettings) -> ProgramResult:
+        """Answer one program.
+
+        Returns
+        -------
+        ProgramResult
+            The scripted answer, or the answer of ``OrToolsBackend``.
+
+        """
+        self.calls.append((program, settings))
+        scripted = self.answer(len(self.calls) - 1, program)
+        return scripted if scripted is not None else OrToolsBackend().solve_program(program, settings)
 
 
 # An LP that ends with no solution, so that the lower bound of a solver is the trivial one.
@@ -1154,3 +1197,68 @@ AT_BOUND: MinimalityStatus = MinimalityStatus.AT_LOWER_BOUND
 
 
 UNPROVED: MinimalityStatus = MinimalityStatus.UNPROVED
+
+
+@attrs.frozen
+class PairCase:
+    """The inputs of the searches of a model with pair terms, built as ``compute_pair_facts`` builds them."""
+
+    model: PairwiseModel
+    frame: PredictionFrame
+    totals: Totals
+    kind: LocalKind
+    options: LocalOptions
+
+
+def pair_case(
+    ebm: FittedModel,
+    instance: Mapping[str, FeatureValue],
+    options: LocalOptions | None = None,
+) -> PairCase:
+    """Read the pair model of an instance and its prediction.
+
+    Returns
+    -------
+    PairCase
+        The model, the prediction, the totals, the kind and the options.
+
+    """
+    options = options or LocalOptions(confidence_level=0, min_support=0)
+    deviation_weight = statistics.NormalDist().inv_cdf((1 + options.confidence_level) / 2)
+    features = options.recourse.restrict(read_main_effects(ebm, instance, options.min_support))
+    structure = model_structure(ebm)
+    assert isinstance(structure, Pairwise)
+    model = read_pairwise(ebm, structure, features)
+    kind = facts_module._local_kind(ebm)
+    current = model.output_scores(model.instance)
+    frame = kind.frame(
+        current.scores,
+        current.stds,
+        intercepts=model.intercepts,
+        confidence_level=options.confidence_level,
+        decision=options.decision,
+    )
+    return PairCase(model, frame, Totals(current.scores, model.intercepts, deviation_weight), kind, options)
+
+
+# few bins keep the number of atoms small, so that a test can enumerate them
+FEW_BINS = FitOptions(outer_bags=2, max_bins=6, max_interaction_bins=4)
+PAIR_INSTANCE: dict[str, float] = {"a": 0.5, "b": -0.5, "c": 0.0}
+
+
+@pytest.fixture(scope="session")
+def pair_ebm(fit_ebm: Callable[..., FittedModel]) -> ExplainableBoostingClassifier:
+    """Fit a binary classifier with two pair terms, with few bins so that each search is quick.
+
+    Returns
+    -------
+    ExplainableBoostingClassifier
+        The model. Its pair terms are ``a & b`` and ``b & c``.
+
+    """
+    rng = np.random.default_rng(1)
+    frame = frame_of_matrix(rng.normal(size=(500, 3)), list("abc"))
+    target = ((frame["a"] * frame["b"] > 0) ^ (frame["c"] > 0.5)).astype(int)
+    ebm = fit_ebm(frame, target, interactions=2, random_state=1, options=FEW_BINS)
+    assert isinstance(ebm, ExplainableBoostingClassifier)
+    return ebm

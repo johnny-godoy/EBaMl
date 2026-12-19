@@ -1,11 +1,13 @@
 """Tests for the OR-Tools backend: the model it writes, the parameters of each solver, and how it reads an answer."""
 
 import datetime as dt
+import math
 
 import attrs
 import pytest
 from ortools.math_opt.python import mathopt
 
+from ebaml.local.binary_program import BinaryProgram, Constraint, ProgramResult
 from ebaml.local.covering_backend import CoveringModel, ModelResult, ModelStatus, SolveSettings, Stop
 from ebaml.local.covering_problem import Choice
 from ebaml.local.ortools_backend import OrToolsBackend, OrToolsSolver
@@ -185,3 +187,65 @@ def test_a_solution_at_the_time_limit_is_feasible_with_its_picks() -> None:
 
     result = OrToolsBackend(solve_function=feasible_at_limit).solve(MODEL, SolveSettings(seed=0))
     assert result == ModelResult(ModelStatus.FEASIBLE, [Choice(2, 0)], 1.0)
+
+
+def _program(*constraints: Constraint) -> BinaryProgram:
+    return BinaryProgram([1.0, 2.0], list(constraints))
+
+
+@pytest.mark.parametrize("solver", list(OrToolsSolver))
+def test_each_solver_proves_the_optimum_of_the_program(solver: OrToolsSolver) -> None:
+    program = _program(Constraint([0, 1], [1.0, 1.0], lower=1.0))
+    result = OrToolsBackend(solver).solve_program(program, SolveSettings(seed=0))
+    assert result == ProgramResult(ModelStatus.OPTIMAL, [0], 1.0, 1.0)
+
+
+def test_a_constraint_with_both_limits_fixes_the_sum() -> None:
+    program = _program(Constraint([0, 1], [1.0, 1.0], lower=2.0, upper=2.0))
+    result = OrToolsBackend().solve_program(program, SolveSettings(seed=0))
+    assert (result.status, result.picked, result.objective) == (ModelStatus.OPTIMAL, [0, 1], 3.0)
+
+
+def test_a_constraint_with_an_upper_limit_only_caps_the_sum() -> None:
+    program = BinaryProgram([-1.0, -2.0], [Constraint([0, 1], [1.0, 1.0], upper=1.0)])
+    result = OrToolsBackend().solve_program(program, SolveSettings(seed=0))
+    assert (result.picked, result.objective) == ([1], -2.0)
+
+
+def test_a_program_with_no_solution_is_infeasible_and_picks_nothing() -> None:
+    program = _program(Constraint([0], [1.0], lower=2.0))
+    assert OrToolsBackend().solve_program(program, SolveSettings(seed=0)) == ProgramResult(ModelStatus.INFEASIBLE)
+
+
+@pytest.mark.parametrize(("dual_bound", "bound"), [(-math.inf, None), (3.0, 3.0)])
+def test_an_end_of_a_program_with_no_solution_keeps_a_finite_bound_only(dual_bound: float, bound: float | None) -> None:
+    ended = mathopt.SolveResult(
+        termination=mathopt.Termination(
+            reason=mathopt.TerminationReason.NO_SOLUTION_FOUND,
+            limit=mathopt.Limit.TIME,
+            objective_bounds=mathopt.ObjectiveBounds(primal_bound=math.inf, dual_bound=dual_bound),
+        ),
+    )
+    backend = OrToolsBackend(solve_function=RecordingSolve(result=ended))
+    result = backend.solve_program(_program(), SolveSettings(seed=0))
+    assert result == ProgramResult(ModelStatus.NO_SOLUTION, bound=bound)
+
+
+def test_a_program_solution_at_the_time_limit_is_feasible_with_a_finite_bound_only() -> None:
+    def feasible_at_limit(
+        opt_model: mathopt.Model,
+        solver_type: mathopt.SolverType,
+        *,
+        params: mathopt.SolveParameters | None = None,
+    ) -> mathopt.SolveResult:
+        solved = mathopt.solve(opt_model, solver_type, params=params)
+        solved.termination = mathopt.Termination(
+            reason=mathopt.TerminationReason.FEASIBLE,
+            limit=mathopt.Limit.TIME,
+            objective_bounds=mathopt.ObjectiveBounds(primal_bound=1.0, dual_bound=-math.inf),
+        )
+        return solved
+
+    program = _program(Constraint([0, 1], [1.0, 1.0], lower=1.0))
+    result = OrToolsBackend(solve_function=feasible_at_limit).solve_program(program, SolveSettings(seed=0))
+    assert result == ProgramResult(ModelStatus.FEASIBLE, [0], 1.0, None)
