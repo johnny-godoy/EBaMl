@@ -17,6 +17,7 @@ from ebaml.llm.pipelines import (
     chat_with_mcp_pipeline,
     describe_ebm_pipeline,
     describe_graph_pipeline,
+    describe_pair_graph_pipeline,
     explain_instance_pipeline,
     propose_difficulties_pipeline,
     sample_graph_tokens_pipeline,
@@ -24,6 +25,7 @@ from ebaml.llm.pipelines import (
 from ebaml.llm.requests import (
     DescribeEBMRequest,
     DescribeGraphRequest,
+    DescribePairGraphRequest,
     ExplainInstanceRequest,
     ProposeDifficultiesRequest,
 )
@@ -54,6 +56,37 @@ def describe_graph(request: DescribeGraphRequest) -> str:
 
     """
     return run_sync(describe_graph_pipeline(request, SDK_TYPES))
+
+
+def describe_pair_graph(request: DescribePairGraphRequest) -> str:
+    """Ask the LLM to describe the graph of a pair term. Uses chain-of-thought reasoning.
+
+    The graph is the table of the term, as ``PairGraph.to_text`` writes it, or its heat map in vision mode, or both in
+    mixed mode. The budget of the text is ``GraphOptions.pair_max_tokens``. A reply cut off by ``max_tokens`` is retried
+    with a simplified table, as for ``describe_graph``. The description covers the pair term only: the main effects of
+    its two features are other graphs.
+
+    Parameters
+    ----------
+    request: DescribePairGraphRequest
+        The EBM, the name of the pair term, the number of sentences, the options of the graph, the prompts and the
+        model. A name that is not a pair term of the model raises ``InvalidOptionError`` before any request.
+
+    Returns
+    -------
+    str
+        The description of the graph.
+
+    Examples
+    --------
+    >>> from interpret.glassbox import ExplainableBoostingClassifier
+    >>> from ebaml import DescribePairGraphRequest, describe_pair_graph
+    >>> ebm = ExplainableBoostingClassifier(interactions=[(0, 1)], outer_bags=1).fit(X, y)
+    >>> print(describe_pair_graph(DescribePairGraphRequest(ebm, ebm.term_names_[-1])))
+    A fake reply, which stands in for the text of the LLM.
+
+    """
+    return run_sync(describe_pair_graph_pipeline(request, SDK_TYPES))
 
 
 def sample_graph_tokens(

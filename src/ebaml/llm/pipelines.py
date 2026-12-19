@@ -23,7 +23,14 @@ from ebaml.graphs.model_structure import model_structure
 from ebaml.graphs.terms import main_effect_features
 from ebaml.llm.difficulties import DifficultyProposal, features_text, read_proposal
 from ebaml.llm.ebm_description import EBMDescription, feature_error, settle_outcomes
-from ebaml.llm.graph_conversation import GraphJob, MainEffect, describe_graph_counted, graph_pipelines
+from ebaml.llm.graph_conversation import (
+    GraphJob,
+    GraphSubject,
+    MainEffect,
+    PairTerm,
+    describe_graph_counted,
+    graph_pipelines,
+)
 from ebaml.llm.graph_views import ImageSettings, VisionSwitch
 from ebaml.llm.model_parts import feature_importances_text, features_without_graph, skipped_interactions
 from ebaml.llm.options import ModelOptions, PromptOptions
@@ -32,6 +39,7 @@ from ebaml.llm.provider_errors import provider_errors
 from ebaml.llm.requests import (
     DescribeEBMRequest,
     DescribeGraphRequest,
+    DescribePairGraphRequest,
     ExplainInstanceRequest,
     ProposeDifficultiesRequest,
 )
@@ -174,8 +182,58 @@ class _TokenTotals:
     output_tokens: int
 
 
+def _describe_subject_pipeline(
+    request: DescribeGraphRequest | DescribePairGraphRequest,
+    subject: GraphSubject,
+    types: SDKTypes,
+) -> Generator[Step, SDKValue, str]:
+    """Describe the graph of one subject: the shared steps of ``describe_graph`` and ``describe_pair_graph``.
+
+    Parameters
+    ----------
+    request: DescribeGraphRequest | DescribePairGraphRequest
+        The EBM, the number of sentences, the options of the graph, the prompts and the model.
+    subject: GraphSubject
+        The feature or the pair term to describe.
+    types: SDKTypes
+        The classes of ``baml_sdk``.
+
+    Returns
+    -------
+    str
+        The description of the graph.
+
+    Yields
+    ------
+    Step
+        The calls of the description.
+
+    """
+    ebm = request.ebm
+    model_spec = yield from model_spec_pipeline(request.model, types)
+    switch = VisionSwitch.for_call(request.graph, request.model)
+    rendered = subject.render(ebm, request.graph, model_spec)
+    prompt_options = yield from prompt_options_pipeline(request.prompt)
+    job = GraphJob(
+        ebm=ebm,
+        num_sentences=request.num_sentences,
+        graph_options=request.graph,
+        prompt_options=prompt_options,
+        model=model_spec,
+        switch=switch,
+        image=ImageSettings.from_options(ebm, request.graph),
+    )
+    described = yield from describe_graph_counted(job, subject, rendered)
+    log_usage(
+        f"describe_graph({subject.label(ebm)})",
+        described.counted.usage,
+        truncated_attempts=described.truncated_attempts,
+    )
+    return described.counted.text
+
+
 def describe_graph_pipeline(request: DescribeGraphRequest, types: SDKTypes) -> Generator[Step, SDKValue, str]:
-    """Describe a graph: the pipeline of ``describe_graph`` and its async form.
+    """Describe the graph of a feature: the pipeline of ``describe_graph`` and its async form.
 
     Parameters
     ----------
@@ -200,26 +258,38 @@ def describe_graph_pipeline(request: DescribeGraphRequest, types: SDKTypes) -> G
     model_structure(ebm)
     feature_index = request.feature_index
     subject = MainEffect(feature_index, skipped_interactions(ebm, {feature_index}))
-    model_spec = yield from model_spec_pipeline(request.model, types)
-    switch = VisionSwitch.for_call(request.graph, request.model)
-    rendered = subject.render(ebm, request.graph, model_spec)
-    prompt_options = yield from prompt_options_pipeline(request.prompt)
-    job = GraphJob(
-        ebm=ebm,
-        num_sentences=request.num_sentences,
-        graph_options=request.graph,
-        prompt_options=prompt_options,
-        model=model_spec,
-        switch=switch,
-        image=ImageSettings.from_options(ebm, request.graph),
-    )
-    described = yield from describe_graph_counted(job, subject, rendered)
-    log_usage(
-        f"describe_graph({ebm.feature_names_in_[feature_index]})",
-        described.counted.usage,
-        truncated_attempts=described.truncated_attempts,
-    )
-    return described.counted.text
+    return (yield from _describe_subject_pipeline(request, subject, types))
+
+
+def describe_pair_graph_pipeline(
+    request: DescribePairGraphRequest,
+    types: SDKTypes,
+) -> Generator[Step, SDKValue, str]:
+    """Describe the graph of a pair term: the pipeline of ``describe_pair_graph`` and its async form.
+
+    Parameters
+    ----------
+    request: DescribePairGraphRequest
+        The EBM, the name of the pair term, the number of sentences, the options of the graph, the prompts and the
+        model.
+    types: SDKTypes
+        The classes of ``baml_sdk``.
+
+    Returns
+    -------
+    str
+        The description of the pair term.
+
+    Yields
+    ------
+    Step
+        The checks of the model and the three turns of the description.
+
+    """
+    # a term of three or more features fails here, and a name that is not a pair term fails when the graph renders,
+    # both before any request to the LLM
+    model_structure(request.ebm)
+    return (yield from _describe_subject_pipeline(request, PairTerm(request.term_name), types))
 
 
 def describe_ebm_pipeline(request: DescribeEBMRequest, types: SDKTypes) -> Generator[Step, SDKValue, EBMDescription]:

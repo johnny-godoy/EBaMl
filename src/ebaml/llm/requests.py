@@ -44,7 +44,7 @@ class _GraphRequest(_EBMRequest):
     Attributes
     ----------
     graph: GraphOptions
-        The options of ``EBMGraph.from_ebm`` and ``EBMGraph.to_text``.
+        The options of the graph text and the graph mode. The graph of a feature and the graph of a pair term read it.
 
     """
 
@@ -65,6 +65,23 @@ class DescribeGraphRequest(_GraphRequest):
     """
 
     feature_index: int
+    num_sentences: int = 7
+
+
+@attrs.frozen
+class DescribePairGraphRequest(_GraphRequest):
+    """The input of ``describe_pair_graph``.
+
+    Attributes
+    ----------
+    term_name: str
+        The name of the pair term to describe, as ``interpret`` names it in ``term_names_``: ``"a & b"``.
+    num_sentences: int
+        The desired number of sentences for the description.
+
+    """
+
+    term_name: str
     num_sentences: int = 7
 
 

@@ -45,9 +45,6 @@ class GraphOptions:
         See ``EBMGraph.to_text``.
     max_tokens: int
         See ``EBMGraph.to_text``.
-    pair_max_tokens: int
-        The token budget of the text of a pair term, as ``PairTextOptions.max_tokens``. A table has many cells, so
-        its default is larger than ``max_tokens``.
     overbudget_percent: int
         See ``EBMGraph.to_text``.
     token_learner: TokenLearner | None
@@ -61,6 +58,9 @@ class GraphOptions:
         What a call in vision or mixed mode does when the model reads no images. ``VisionFallback.RAISE`` raises
         ``VisionUnsupportedError``. ``VisionFallback.TEXT`` describes the graphs from their text and emits one
         ``VisionFallbackWarning``. Text mode ignores it.
+    pair_max_tokens: int
+        The token budget of the text of a pair term, as ``PairTextOptions.max_tokens``. A table has many cells, so
+        its default is larger than ``max_tokens``.
 
     """
 
@@ -74,11 +74,11 @@ class GraphOptions:
     confidence_bounds: bool = True
     confidence_level: float = 0.95
     max_tokens: int = 3000
-    pair_max_tokens: int = PAIR_MAX_TOKENS
     overbudget_percent: int = 50
     token_learner: TokenLearner | None = None
     mode: GraphMode = GraphMode.TEXT
     vision_fallback: VisionFallback = VisionFallback.RAISE
+    pair_max_tokens: int = PAIR_MAX_TOKENS
 
 
 @attrs.frozen
