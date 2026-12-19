@@ -94,14 +94,19 @@ class DescribeEBMRequest(_GraphRequest):
     num_sentences: int
         The desired number of sentences for the description.
     max_concurrency: int
-        The maximum number of features described at the same time.
+        The maximum number of terms described at the same time.
     progress_bar: bool
-        Whether to show a progress bar on the error stream: one step for each feature and one for the summary.
+        Whether to show a progress bar on the error stream: one step for each described term and one for the summary.
         Without a terminal, the bar writes one line for each step.
     render_timing: RenderTiming
         When the graphs are rendered. ``RenderTiming.BEFORE_REQUESTS`` (the default) renders every graph first, so a
         graph that cannot fit the token budget fails before the LLM is paid. ``RenderTiming.WITH_REQUESTS`` renders each
         graph in the task of its request, so the rendering runs while the other requests wait for the LLM.
+    describe_pairs: bool
+        Whether to describe each pair term with a score other than zero, with one more conversation of three requests
+        for each term, and a table of up to ``GraphOptions.pair_max_tokens`` tokens. If false (the default), the summary
+        names the pair terms as left out. The description of each main effect names the pair terms of its feature in
+        both cases.
 
     """
 
@@ -109,6 +114,7 @@ class DescribeEBMRequest(_GraphRequest):
     max_concurrency: int = 8
     progress_bar: bool = attrs.field(default=False, kw_only=True)
     render_timing: RenderTiming = attrs.field(default=RenderTiming.BEFORE_REQUESTS, kw_only=True)
+    describe_pairs: bool = attrs.field(default=False, kw_only=True)
 
 
 @attrs.frozen

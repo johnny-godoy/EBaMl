@@ -16,6 +16,7 @@ import attrs
 import structlog
 from baml_bridge.errors import BamlError
 
+from ebaml.core.custom_types import ExplainableBoostingModel
 from ebaml.core.exceptions import (
     InvalidOptionError,
 )
@@ -32,7 +33,13 @@ from ebaml.llm.graph_conversation import (
     graph_pipelines,
 )
 from ebaml.llm.graph_views import ImageSettings, VisionSwitch
-from ebaml.llm.model_parts import feature_importances_text, features_without_graph, skipped_interactions
+from ebaml.llm.model_parts import (
+    feature_importances_text,
+    features_of_terms,
+    features_without_graph,
+    omitted_pair_terms,
+    pair_terms_of_feature,
+)
 from ebaml.llm.options import ModelOptions, PromptOptions
 from ebaml.llm.progress_bars import progress
 from ebaml.llm.provider_errors import provider_errors
@@ -255,9 +262,9 @@ def describe_graph_pipeline(request: DescribeGraphRequest, types: SDKTypes) -> G
     """
     ebm = request.ebm
     # a term of three or more features fails here, before any request to the LLM
-    model_structure(ebm)
+    pair_terms = model_structure(ebm).scored_pair_terms()
     feature_index = request.feature_index
-    subject = MainEffect(feature_index, skipped_interactions(ebm, {feature_index}))
+    subject = MainEffect(feature_index, pair_terms_of_feature(ebm, feature_index, pair_terms))
     return (yield from _describe_subject_pipeline(request, subject, types))
 
 
@@ -292,13 +299,60 @@ def describe_pair_graph_pipeline(
     return (yield from _describe_subject_pipeline(request, PairTerm(request.term_name), types))
 
 
+@attrs.frozen
+class _DescribedParts:
+    """The terms that ``describe_ebm`` describes, and the parts of the model that it names as left out."""
+
+    subjects: list[GraphSubject]
+    labels: list[str]
+    importances: str
+    omitted_terms: list[str]
+    omitted_features: list[str]
+
+
+def _described_parts(ebm: ExplainableBoostingModel, *, describe_pairs: bool) -> _DescribedParts:
+    """Choose the terms that ``describe_ebm`` describes, and name the parts that it leaves out.
+
+    Parameters
+    ----------
+    ebm: ExplainableBoostingModel
+        The EBM.
+    describe_pairs: bool
+        Whether to describe the pair terms with a score other than zero.
+
+    Returns
+    -------
+    _DescribedParts
+        A subject for each main effect, then one for each described pair term, with their labels, their importances
+        and the omitted parts.
+
+    """
+    # a term of three or more features fails here, before any request to the LLM
+    structure = model_structure(ebm)
+    scored = structure.scored_pair_terms()
+    described_pairs = list(scored) if describe_pairs else []
+    # a feature that exclude or remove_terms left without a main effect has no graph of its own
+    features = main_effect_features(ebm)
+    subjects: list[GraphSubject] = [
+        MainEffect(feature_index, pair_terms_of_feature(ebm, feature_index, scored)) for feature_index in features
+    ]
+    subjects += [PairTerm(name) for name in described_pairs]
+    return _DescribedParts(
+        subjects=subjects,
+        labels=[subject.label(ebm) for subject in subjects],
+        importances=feature_importances_text(ebm, described_pairs),
+        omitted_terms=omitted_pair_terms(structure, describe_pairs=describe_pairs),
+        omitted_features=features_without_graph(ebm, {*features, *features_of_terms(ebm, described_pairs)}),
+    )
+
+
 def describe_ebm_pipeline(request: DescribeEBMRequest, types: SDKTypes) -> Generator[Step, SDKValue, EBMDescription]:
     """Describe an EBM: the pipeline of ``describe_ebm`` and its async form.
 
     Parameters
     ----------
     request: DescribeEBMRequest
-        The EBM, the number of sentences, the number of features described at the same time, the progress bar, the
+        The EBM, the number of sentences, the number of terms described at the same time, the progress bar, the
         options of the graph, the prompts and the model.
     types: SDKTypes
         The classes of ``baml_sdk``.
@@ -306,7 +360,7 @@ def describe_ebm_pipeline(request: DescribeEBMRequest, types: SDKTypes) -> Gener
     Returns
     -------
     EBMDescription
-        The description of the EBM, and the names of the interaction terms and the features that it leaves out.
+        The description of the EBM, and the names of the features that it leaves out.
 
     Yields
     ------
@@ -316,14 +370,8 @@ def describe_ebm_pipeline(request: DescribeEBMRequest, types: SDKTypes) -> Gener
     """
     # Check the model before prompting the LLM the first time, so that its errors surface before any LLM call is paid
     # for. RenderTiming.BEFORE_REQUESTS also renders every graph before that call, so the errors of a graph do too.
-    # a feature that exclude or remove_terms left out has no graph to describe
     ebm = request.ebm
-    model_structure(ebm)
-    features = main_effect_features(ebm)
-    feature_names = [ebm.feature_names_in_[feature_index] for feature_index in features]
-    omitted_terms = skipped_interactions(ebm, features)
-    omitted_features = features_without_graph(ebm, features)
-    feature_importances = feature_importances_text(ebm)
+    parts = _described_parts(ebm, describe_pairs=request.describe_pairs)
     model_spec = yield from model_spec_pipeline(request.model, types)
     opts = yield from prompt_options_pipeline(request.prompt)
     job = GraphJob(
@@ -336,31 +384,27 @@ def describe_ebm_pipeline(request: DescribeEBMRequest, types: SDKTypes) -> Gener
         image=ImageSettings.from_options(ebm, request.graph),
     )
     # RenderTiming.BEFORE_REQUESTS renders every graph here, before the first request of the LLM
-    conversations = yield from graph_pipelines(
-        request.render_timing,
-        job,
-        [MainEffect(feature_index) for feature_index in features],
-    )
+    conversations = yield from graph_pipelines(request.render_timing, job, parts.subjects)
 
-    with progress(len(features) + 1, "describe_ebm", enabled=request.progress_bar) as finish_step:
+    with progress(len(parts.subjects) + 1, "describe_ebm", enabled=request.progress_bar) as finish_step:
         outcomes: list[FeatureOutcome] = yield FanOut(
             conversations,
             request.max_concurrency,
             finish_step,
             feature_error,
         )
-        settled = settle_outcomes(feature_names, outcomes)
+        settled = settle_outcomes(parts.labels, outcomes)
         with provider_errors(job.switch.model):
             summary = yield SDKCall(
                 "summarize_ebm",
                 {
-                    "feature_importances": feature_importances,
+                    "feature_importances": parts.importances,
                     "graph_descriptions": settled.graph_descriptions(),
                     "num_sentences": request.num_sentences,
                     "opts": opts,
                     "model": model_spec,
-                    "omitted_terms": omitted_terms,
-                    "omitted_features": omitted_features,
+                    "omitted_terms": parts.omitted_terms,
+                    "omitted_features": parts.omitted_features,
                     "failed_features": [failure.feature for failure in settled.failed_features],
                 },
             )
@@ -371,7 +415,7 @@ def describe_ebm_pipeline(request: DescribeEBMRequest, types: SDKTypes) -> Gener
         output_tokens=summary.usage.output_tokens + sum(item.counted.usage.output_tokens for item in described),
     )
     log_usage("describe_ebm", usage, truncated_attempts=sum(item.truncated_attempts for item in described))
-    return EBMDescription(summary.text, omitted_terms, omitted_features, failed_features=settled.failed_features)
+    return EBMDescription(summary.text, parts.omitted_features, failed_features=settled.failed_features)
 
 
 @attrs.frozen

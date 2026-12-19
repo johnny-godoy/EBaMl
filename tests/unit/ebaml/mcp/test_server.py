@@ -242,7 +242,6 @@ async def test_llm_tools_exist_only_with_an_llm_and_call_the_llm_tools(
             f"model text in {graph.mode} mode, fallback {graph.vision_fallback}",
             [],
             [],
-            [],
         )
 
     monkeypatch.setattr(server_module.llm_tools, "describe_feature", awaiting(fake_describe_feature))
@@ -356,7 +355,7 @@ async def test_llm_tools_reach_the_llm_once_through_the_client(
         assert request.ebm.term_scores_[0].tolist() == ebm.term_scores_[0].tolist()
         assert isinstance(request.model, ModelOptions)
         model_calls.append(request.model)
-        return EBMDescription(f"words about the model, call {len(model_calls)}", [], [])
+        return EBMDescription(f"words about the model, call {len(model_calls)}", [])
 
     monkeypatch.setattr(llm_tools_module, "describe_graph_async", awaiting(fake_describe_graph))
     monkeypatch.setattr(llm_tools_module, "describe_ebm_async", awaiting(fake_describe_ebm))
@@ -382,7 +381,7 @@ async def test_describe_model_gives_json_with_the_failed_features(
     failure = FeatureFailure("b", RateLimitedError("The provider limited the rate."))
 
     def fake_describe_ebm(_request: DescribeEBMRequest) -> EBMDescription:
-        return EBMDescription("partial", ["a x b"], [], failed_features=[failure])
+        return EBMDescription("partial", [], failed_features=[failure])
 
     monkeypatch.setattr(llm_tools_module, "describe_ebm_async", awaiting(fake_describe_ebm))
     server = create_server(ModelStore(ebm=continuous_ebm[0]), ModelOptions(provider="ollama", model="llama3"))
@@ -390,7 +389,6 @@ async def test_describe_model_gives_json_with_the_failed_features(
     assert not is_error
     assert msgspec.json.decode(output) == {
         "text": "partial",
-        "skipped_terms": ["a x b"],
         "skipped_features": [],
         "failed_features": [
             {"feature": "b", "error_type": "RateLimitedError", "message": "The provider limited the rate."},

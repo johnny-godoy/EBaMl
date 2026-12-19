@@ -208,7 +208,7 @@ def test_a_model_that_the_edits_do_not_support_has_reads_and_no_session(
 
 
 def _described(text: str) -> EBMDescription:
-    return EBMDescription(text, [], [])
+    return EBMDescription(text, [])
 
 
 def test_a_multiclass_model_has_an_edit_session(multiclass_ebm: ExplainableBoostingClassifier) -> None:

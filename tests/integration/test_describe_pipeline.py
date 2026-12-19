@@ -51,7 +51,6 @@ def test_the_result_is_the_summary_text_and_names_no_skipped_part(
     fake_llm.handler = lambda _request: Reply(text="The summary.")
     description = describe_ebm(describe_request)
     assert description.text == "The summary."
-    assert description.skipped_terms == []
     assert description.skipped_features == []
 
 
@@ -212,3 +211,37 @@ def test_each_turn_of_a_pair_term_holds_its_table_and_the_format_of_a_pair_term(
     for prompt in fake_llm.prompts:
         assert f"Term Name: {term}" in prompt
         assert "The graph is the table of a pair term" in prompt
+
+
+def test_describe_ebm_with_describe_pairs_takes_one_conversation_more_for_the_pair_term(
+    llm_model: ModelOptions,
+    fake_llm: FakeLLM,
+) -> None:
+    ebm = _pair_model()
+    describe_ebm(DescribeEBMRequest(ebm, model=llm_model, num_sentences=3, describe_pairs=True))
+    # one conversation for each term: the main effects and the pair term
+    term_count = len(ebm.term_names_)
+    assert len(fake_llm.requests) == term_count * GRAPH_TURNS + SUMMARY_TURNS
+
+
+def test_describe_ebm_with_describe_pairs_sends_the_table_of_the_pair_term(
+    llm_model: ModelOptions,
+    fake_llm: FakeLLM,
+) -> None:
+    ebm = _pair_model()
+    (term,) = [name for name, features in zip(ebm.term_names_, ebm.term_features_, strict=True) if len(features) == 2]
+    describe_ebm(DescribeEBMRequest(ebm, model=llm_model, num_sentences=3, describe_pairs=True))
+    pair_prompts = [prompt for prompt in fake_llm.prompts if f"Term Name: {term}" in prompt]
+    assert len(pair_prompts) == GRAPH_TURNS
+
+
+def test_the_description_of_a_main_effect_names_the_pair_terms_of_its_feature(
+    llm_model: ModelOptions,
+    fake_llm: FakeLLM,
+) -> None:
+    ebm = _pair_model()
+    (term,) = [name for name, features in zip(ebm.term_names_, ebm.term_features_, strict=True) if len(features) == 2]
+    describe_graph(DescribeGraphRequest(ebm, 0, model=llm_model, num_sentences=3))
+    final_prompt = max(fake_llm.requests, key=lambda request: request.turns).prompt
+    assert "<pair_terms>" in final_prompt
+    assert term in final_prompt

@@ -47,7 +47,7 @@ def test_describe_model_keeps_one_text_for_each_mode(
 
     def fake_describe_ebm(request: DescribeEBMRequest) -> EBMDescription:
         seen.append(request.graph.mode)
-        return EBMDescription(f"described in {request.graph.mode}", [], [])
+        return EBMDescription(f"described in {request.graph.mode}", [])
 
     monkeypatch.setattr(llm_tools, "describe_ebm_async", awaiting(fake_describe_ebm))
     store = ModelStore(ebm=continuous_ebm[0])
@@ -88,14 +88,14 @@ def test_describe_model_computes_the_text_once(
         assert request.ebm.term_scores_[0].tolist() == ebm.term_scores_[0].tolist()
         assert isinstance(request.model, ModelOptions)
         calls.append(request.model)
-        return EBMDescription("model text", [], [])
+        return EBMDescription("model text", [])
 
     monkeypatch.setattr(llm_tools, "describe_ebm_async", awaiting(fake_describe_ebm))
     store = ModelStore(ebm=ebm)
     assert asyncio.run(llm_tools.describe_model(store, LLM, TEXT)).text == "model text"
     assert asyncio.run(llm_tools.describe_model(store, LLM, TEXT)).text == "model text"
     assert calls == [LLM]
-    assert store.described("original", GraphMode.TEXT) == EBMDescription("model text", [], [])
+    assert store.described("original", GraphMode.TEXT) == EBMDescription("model text", [])
 
 
 def test_describe_model_never_returns_the_description_of_the_model_before_an_edit(
@@ -108,7 +108,7 @@ def test_describe_model_never_returns_the_description_of_the_model_before_an_edi
 
     def fake_describe_ebm(request: DescribeEBMRequest) -> EBMDescription:
         scores_seen.append(float(term_view(request.ebm, "a").scores[1]))
-        return EBMDescription(f"description {len(scores_seen)}", [], [])
+        return EBMDescription(f"description {len(scores_seen)}", [])
 
     monkeypatch.setattr(llm_tools, "describe_ebm_async", awaiting(fake_describe_ebm))
     assert asyncio.run(llm_tools.describe_model(store, LLM, TEXT)).text == "description 1"
@@ -132,7 +132,7 @@ def test_an_edit_during_the_llm_call_leaves_no_stale_description(
         calls.append("call")
         if len(calls) == 1:
             store.editing().apply(SetScores("a", Bins(0, 1), 5.0), "An edit while the LLM works")
-        return EBMDescription(f"description {len(calls)}", [], [])
+        return EBMDescription(f"description {len(calls)}", [])
 
     monkeypatch.setattr(llm_tools, "describe_ebm_async", awaiting(fake_describe_ebm))
     assert asyncio.run(llm_tools.describe_model(store, LLM, TEXT)).text == "description 1"
@@ -173,7 +173,7 @@ def test_describe_model_names_each_failed_feature_and_keeps_no_partial_result(
     def fake_describe_ebm(_request: DescribeEBMRequest) -> EBMDescription:
         calls.append(len(calls))
         failure = FeatureFailure("b", RateLimitedError("The provider limited the rate.\nTo fix it:\n  1. Wait."))
-        return EBMDescription("partial text", [], [], failed_features=[failure])
+        return EBMDescription("partial text", [], failed_features=[failure])
 
     monkeypatch.setattr(llm_tools, "describe_ebm_async", awaiting(fake_describe_ebm))
     store = ModelStore(ebm=continuous_ebm[0])
@@ -181,7 +181,6 @@ def test_describe_model_names_each_failed_feature_and_keeps_no_partial_result(
     message = "The provider limited the rate.\nTo fix it:\n  1. Wait."
     assert described == llm_tools.ModelDescription(
         "partial text",
-        [],
         [],
         [llm_tools.FailedFeature("b", "RateLimitedError", message)],
     )

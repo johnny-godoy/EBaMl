@@ -94,3 +94,13 @@ def test_a_pairwise_model_refuses_the_additive_algorithms_with_the_fix_steps() -
         " the model with interactions=0, or remove the pair terms with RemoveTerms(['a & b', 'b & c']) in an"
         " EditSession."
     )
+
+
+def test_an_additive_model_has_no_scored_pair_term() -> None:
+    structure: ModelStructure = Additive(zero_pair_terms=("a & b",))
+    assert structure.scored_pair_terms() == ()
+
+
+def test_a_pairwise_model_names_its_scored_pair_terms_and_not_its_zero_ones() -> None:
+    structure: ModelStructure = Pairwise(zero_pair_terms=("a & c",), pair_terms=("a & b", "b & c"))
+    assert structure.scored_pair_terms() == ("a & b", "b & c")

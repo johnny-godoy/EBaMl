@@ -128,26 +128,24 @@ def settle_outcomes(feature_names: Sequence[str], outcomes: Sequence[FeatureOutc
 class EBMDescription:
     """The description of an EBM, and the parts of the model that it leaves out.
 
-    A reader of ``text`` learns from the text itself what the description leaves out. A program reads the same
-    information from the three lists, with no need to parse a log or the text.
+    A reader of ``text`` learns from the text itself what the description leaves out: the features without a described
+    term, the pair terms that it does not describe, and the terms whose description failed. A program reads the
+    features and the failures from the two lists, with no need to parse a log or the text.
 
     Attributes
     ----------
     text: str
         The description. Pass it as ``global_explanation`` to ``explain_instance``.
-    skipped_terms: list[str]
-        The names of the interaction terms that the description leaves out. The list is empty for a model without
-        interactions.
     skipped_features: list[str]
-        The names of the features that have no main-effect term, because ``exclude`` or ``remove_terms`` left them
-        out. The description has no graph for them.
+        The names of the features that no described term holds, because ``exclude`` or ``remove_terms`` left them
+        without a main effect. The description has no graph for them.
     failed_features: list[FeatureFailure]
-        The features whose graph description failed, each with its error, in the order of the features. The summary
-        names them and does not cover them. The list is empty when every graph description succeeded.
+        The features and pair terms whose graph description failed, each with its error, in the order of the
+        description. The summary names them and does not cover them. The list is empty when every graph description
+        succeeded.
 
     """
 
     text: str
-    skipped_terms: list[str]
     skipped_features: list[str]
     failed_features: list[FeatureFailure] = attrs.field(factory=list, kw_only=True)
