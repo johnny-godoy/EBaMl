@@ -18,9 +18,10 @@ print(describe_graph(DescribeGraphRequest(ebm, feature_index=0)))
 print(describe_ebm(DescribeEBMRequest(ebm, num_sentences=30, prompt=PromptOptions(dataset_description="..."))).text)
 ```
 
-`describe_ebm` returns an `EBMDescription`. Its field `text` is the description. Its fields `skipped_terms` and
-`skipped_features` name the interaction terms and the features without a graph that the description leaves out. The text
-says so too, and the same names reach the log as `interactions_skipped` and `features_skipped` warnings. Its field
+`describe_ebm` returns an `EBMDescription`. Its field `text` is the description. Its field `skipped_features` names
+the features that no described term holds, which the description leaves out. The text says so too, and a
+`features_skipped` warning names them. The text also names the pair terms that the description leaves out, and an
+`interactions_skipped` warning names them (see [Descriptions of pair terms](#descriptions-of-pair-terms)). Its field
 `failed_features` names each feature whose request failed on its own, for example after a rate limit, with the error.
 The summary covers the other features and names the failed ones, and a `features_failed` warning names them too. See
 [Partial results of describe_ebm](async.md#partial-results-of-describe_ebm).
@@ -78,7 +79,7 @@ print(describe_graph(DescribeGraphRequest(ebm, feature_index=0, graph=GraphOptio
 
 A picture gives no exact values. In vision mode, the prompt tells the LLM to call each value that it reads from the
 image an estimate. In mixed mode, the prompt tells the LLM to take every number from the text and to use the image for
-the shape of the graph. Every mode names the interaction terms that the description leaves out.
+the shape of the graph. In every mode, the description of a main effect names the pair terms of its feature.
 
 The image and the text of a graph agree bin for bin. Draw the image yourself with `graph_png` or `graph_svg`.
 `GraphImageOptions` sets the title, the title of the score axis, the feature format and the confidence level.
@@ -157,6 +158,31 @@ png = pair_graph_png(pair, PairImageOptions(score_axis="log-odds"))
   `RemoveTerms` in an `EditSession`.
 - `pair_graph_png` and `pair_graph_svg` draw the table as a heat map, with one panel for each class of a multiclass
   classifier. The color scale is centred at 0. A heat map shows no confidence bounds, so the text has them.
+
+### Descriptions of pair terms
+
+`describe_pair_graph` describes the graph of one pair term in plain words. It takes a `DescribePairGraphRequest` with
+the name of the term, as `interpret` writes it in `term_names_`. It works in the text, vision and mixed modes. In the
+text mode, the LLM reads the table. In the vision mode, the LLM reads the heat map. `GraphOptions(pair_max_tokens=...)`
+sets the token budget of the table, and a pair term ignores `feature_format`.
+
+```python
+from ebaml import DescribePairGraphRequest, describe_pair_graph
+
+print(describe_pair_graph(DescribePairGraphRequest(pairwise, "age & fare")))
+```
+
+- The graph of a feature shows its main effect only. So the description of a main effect names the pair terms that the
+  feature also acts in.
+- `describe_ebm` describes the main effects only by default, because each pair term costs one more conversation with
+  the LLM. The summary names the pair terms that it leaves out.
+- `DescribeEBMRequest(describe_pairs=True)` also describes each pair term, and the summary covers them.
+- A pair term whose scores are all zero changes no prediction. `describe_ebm` does not describe it, and the summary
+  names it as left out.
+
+```python
+print(describe_ebm(DescribeEBMRequest(pairwise, num_sentences=10, describe_pairs=True)).text)
+```
 
 ## Explaining one prediction
 

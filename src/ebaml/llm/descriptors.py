@@ -41,8 +41,8 @@ def describe_graph(request: DescribeGraphRequest) -> str:
     A reply cut off by ``max_tokens`` is retried with a simplified graph, up to 4 times. The logged usage leaves out the
     cut-off attempts, because the provider error carries no token count. It is a lower bound, and the ``usage`` log
     event has the number of those attempts in ``truncated_attempts``. The description covers the main effect of the
-    feature. The prompt names the interaction terms of the feature, so that the description says that it leaves them
-    out, and an ``interactions_skipped`` warning names them too.
+    feature. The prompt names the pair terms with a score that hold the feature, so that the description says that the
+    feature also acts in them. ``describe_pair_graph`` describes a pair term.
 
     Parameters
     ----------
@@ -160,8 +160,9 @@ def describe_ebm(request: DescribeEBMRequest) -> EBMDescription:
 
     Each feature graph is described like in ``describe_graph`` (concurrently, at most ``max_concurrency`` at a time,
     each retried with a simplified graph if the reply is cut off by ``max_tokens``), and then the LLM summarizes the
-    descriptions. The descriptions skip the interaction terms, and a feature that ``exclude`` or ``remove_terms`` left
-    out, because it has no graph. The summary prompt names both, so that the text says what it leaves out. An
+    descriptions. With ``describe_pairs``, each pair term with a score is described too, like in
+    ``describe_pair_graph``. The summary prompt names the pair terms that the descriptions leave out, and a feature that
+    ``exclude`` or ``remove_terms`` left without a described term, so that the text says what it leaves out. An
     ``interactions_skipped`` and a ``features_skipped`` warning name them too.
     The logged usage leaves out the cut-off attempts, because the provider error carries no token count. It is a lower
     bound, and the ``usage`` log event has the number of those attempts in ``truncated_attempts``.
@@ -169,14 +170,15 @@ def describe_ebm(request: DescribeEBMRequest) -> EBMDescription:
     Parameters
     ----------
     request: DescribeEBMRequest
-        The EBM, the number of sentences, the number of features described at the same time, whether to show a progress
-        bar on the error stream (one step for each feature and one for the summary; without a terminal, the bar writes
-        one line for each step), the options of the graph, the prompts and the model.
+        The EBM, the number of sentences, the number of terms described at the same time, whether to show a progress
+        bar on the error stream (one step for each described term and one for the summary; without a terminal, the bar
+        writes one line for each step), whether to describe the pair terms, the options of the graph, the prompts and
+        the model.
 
     Returns
     -------
     EBMDescription
-        The description of the EBM, and the names of the interaction terms and the features that it leaves out.
+        The description of the EBM, and the names of the features that it leaves out.
 
     """
     return run_sync(describe_ebm_pipeline(request, SDK_TYPES))

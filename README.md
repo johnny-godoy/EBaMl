@@ -78,19 +78,19 @@ The free router picks a model for each request, so the text changes from run to 
 <!-- --8<-- [start:supported-models] -->
 | Feature | Binary classifier | Regressor | Multiclass classifier | Interactions |
 | --- | :---: | :---: | :---: | :---: |
-| Graph descriptions (`describe_graph`) | ✅ | ✅ | ✅ | ⚠️ |
-| Model summary (`describe_ebm`) | ✅ | ✅ | ✅ | ⚠️ |
+| Graph descriptions (`describe_graph`, `describe_pair_graph`) | ✅ | ✅ | ✅ | ✅ |
+| Model summary (`describe_ebm`) | ✅ | ✅ | ✅ | ✅ |
 | Graph text (`EBMGraph`, `PairGraph`) | ✅ | ✅ | ✅ | ✅ |
 | Graph images (`graph_png`, `pair_graph_png`) | ✅ | ✅ | ✅ | ✅ |
-| Vision mode (`GraphOptions(mode=...)`) | ✅ | ✅ | ✅ | ⚠️ |
+| Vision mode (`GraphOptions(mode=...)`) | ✅ | ✅ | ✅ | ✅ |
 | Local explanations (`explain_instance`) | ✅ | ✅ | ✅ | ❌ |
 | Recourse plans (`RecourseOptions`, `propose_difficulties`) | ✅ | ✅ | ✅ | ❌ |
 | MCP server (`ebaml-mcp`) | ✅ | ✅ | ✅ | ⚠️ |
 | Editing (`EditSession`) | ✅ | ✅ | ✅ | ⚠️ |
 
-✅ supported. ⚠️ partly supported: the main effects are described, and the interaction terms are skipped.
-`describe_graph` and `describe_ebm` name them in the prompt, so the description says that it leaves them out, and they
-log an `interactions_skipped` warning. ❌ not supported.
+✅ supported. ⚠️ partly supported: the main effects work, and the pair terms do not. ❌ not supported.
+`describe_ebm` describes the pair terms with `DescribeEBMRequest(describe_pairs=True)`. Without it, the summary names
+the pair terms that it leaves out.
 
 The column "Interactions" is for pair terms: terms of two features, as `interactions=N` fits them. Every feature
 rejects a term of three or more features with an `UnsupportedModelError` that gives the fix steps. A pair term whose
