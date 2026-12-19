@@ -706,6 +706,19 @@ def test_describe_ebm_shows_one_step_for_each_graph_and_the_summary(
     assert all(line.startswith("describe_ebm ") for line in lines)
 
 
+def test_describe_ebm_shows_one_step_for_each_described_pair_term(
+    monkeypatch: pytest.MonkeyPatch,
+    counted: baml_sdk.Counted,
+    error_stream: io.StringIO,
+) -> None:
+    _record_describe_ebm(monkeypatch, counted)
+    descriptors.describe_ebm(DescribeEBMRequest(_pair_model(), progress_bar=True, describe_pairs=True))
+    # two main effects, one pair term and the summary
+    lines = error_stream.getvalue().splitlines()
+    assert "(0 of 4)" in lines[0]
+    assert "(4 of 4)" in lines[-1]
+
+
 def test_describe_ebm_shows_no_progress_bar_by_default(
     monkeypatch: pytest.MonkeyPatch,
     fake_ebm: ExplainableBoostingClassifier,
