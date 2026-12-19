@@ -12,12 +12,9 @@ from types import NoneType, UnionType
 from typing import Protocol, TypeAliasType, Union, cast, get_args, get_origin, runtime_checkable
 
 import attrs
-import numpy as np
 
 from ebaml.core.custom_types import (
-    ClassLabel,
     ExplainableBoostingModel,
-    FeatureType,
     JSONMapping,
     JSONObject,
     JSONValue,
@@ -29,6 +26,7 @@ from ebaml.edit.edit_records import (
     CONSTRAINT_TYPES,
     EDIT_TYPES,
     SELECTION_FIELD,
+    SELECTION_FIELDS,
     SELECTION_TYPES,
     constraint_from_record,
     edit_from_record,
@@ -38,7 +36,6 @@ from ebaml.edit.edit_report import EditReport
 from ebaml.edit.edit_session import CURRENT, RevisionInfo
 from ebaml.edit.edits import Edit
 from ebaml.edit.history import HistoryKind, HistoryRow
-from ebaml.edit.model_view import interaction_names, term_view
 from ebaml.edit.selections import Selection
 from ebaml.mcp.model_store import ModelStore
 
@@ -48,45 +45,8 @@ _CLASS_NAMES = {NoneType: "None"}
 
 _KIND = "kind"
 _RECORD_TYPE = "type"
+PAIR_TERM_EXAMPLE = "age & income"
 _NO_DATA = "The server has no data (--data), so the effect of the edit on rows is not checked."
-
-
-@attrs.frozen
-class BinInfo:
-    """One bin of a graph, as the edit tools address it.
-
-    ``number`` is the number that ``Bins`` uses, counted from 0 among the real bins. It is ``None`` for the missing bin
-    and the unseen bin. ``left`` and ``right`` are the edges of a continuous bin, and ``None`` for any other bin.
-    ``score`` is the score of the bin. A multiclass model has one score per class, so ``score`` is ``None`` and
-    ``class_scores`` holds the score of each class, in the order of ``BinList.classes``.
-    """
-
-    number: int | None
-    label: str
-    left: float | None
-    right: float | None
-    score: float | None
-    weight: float
-    weight_share: float
-    class_scores: list[float] | None = None
-
-
-@attrs.frozen
-class BinList:
-    """The bins of one feature at one revision, with the training weight and the score of each bin.
-
-    ``classes`` names the classes of a multiclass model, in the order of ``BinInfo.class_scores``. It is empty for a
-    model with one score per bin.
-    """
-
-    session: RevisionInfo
-    feature: str
-    feature_type: FeatureType
-    bins: list[BinInfo]
-    missing: BinInfo
-    unseen: BinInfo
-    pair_terms_using_feature: list[str]
-    classes: list[ClassLabel] = attrs.Factory(list)
 
 
 @attrs.frozen
@@ -194,58 +154,6 @@ class ConstraintCheck:
     revision: str
     constraint_count: int
     violations: list[ViolationInfo]
-
-
-def list_bins(store: ModelStore, feature: str, revision: str = CURRENT) -> BinList:
-    """List the bins of a feature with their training weight and their score.
-
-    Parameters
-    ----------
-    store: ModelStore
-        The session.
-    feature: str
-        The name of the feature, as ``list_features`` gives it.
-    revision: str, default="current"
-        The revision to read. See ``model_summary``.
-
-    Returns
-    -------
-    BinList
-        The real bins in the order of the graph, then the missing bin and the unseen bin.
-
-    """
-    store.editing()
-    read = store.read(revision)
-    view = term_view(read.model, feature)
-    scores, weights = view.scores, view.weights
-    per_class = scores.ndim > 1
-    total = float(weights.sum())
-    edges = view.bin_edges() if view.feature_type is FeatureType.CONTINUOUS else []
-
-    def info(position: int) -> BinInfo:
-        real = view.is_real([position])
-        left, right = edges[position - 1] if edges and real else (None, None)
-        return BinInfo(
-            number=position - 1 if real else None,
-            label=view.label(position),
-            left=left,
-            right=right,
-            score=None if per_class else float(scores[position]),
-            weight=float(weights[position]),
-            weight_share=float(weights[position]) / total if total > 0 else 0.0,
-            class_scores=scores[position].tolist() if per_class else None,
-        )
-
-    return BinList(
-        session=read.info,
-        feature=feature,
-        feature_type=view.feature_type,
-        bins=[info(position) for position in range(1, view.real_bin_count + 1)],
-        missing=info(0),
-        unseen=info(view.unseen_position),
-        pair_terms_using_feature=list(interaction_names(read.model, feature)),
-        classes=np.asarray(read.model.classes_).tolist() if per_class else [],
-    )
 
 
 def _hint_text(hint: object) -> str:  # nosemgrep: ebaml-no-object-type -- the type hint of any field of an edit class
@@ -356,9 +264,14 @@ def edit_kinds_help() -> str:
     edit_lines = "\n".join(_signature(item) for item in EDIT_TYPES.values())
     return (
         f"The edit is a JSON object. Its field {_KIND!r} names the edit, and the other fields are the fields of that"
-        f" edit. The field {SELECTION_FIELD!r} is a JSON object with a {_KIND!r} too.\n\nThe edits:\n{edit_lines}"
+        f" edit. The fields {sorted(SELECTION_FIELDS)} are JSON objects with a {_KIND!r} too. An edit of a pair term"
+        f" names the term as {PAIR_TERM_EXAMPLE!r} and selects its rows and its columns with the bin numbers that"
+        f" list_bins gives for the term.\n\nThe edits:\n{edit_lines}"
         f'\n\nThe selections:\n{_selection_lines()}\n\nExample: {{"{_KIND}": "Shift", "feature": "age",'
         f' "{SELECTION_FIELD}": {{"{_KIND}": "Bins", "first": 3, "last": 5}}, "delta": -0.2}}'
+        f'\nExample of a pair term: {{"{_KIND}": "ShiftCells", "term": "{PAIR_TERM_EXAMPLE}",'
+        f' "rows": {{"{_KIND}": "Bins", "first": 0, "last": 4}}, "columns": {{"{_KIND}": "WholeGraph"}},'
+        f' "delta": -0.2}}'
     )
 
 
@@ -404,13 +317,21 @@ def _check_kind(record: JSONMapping, registry: Mapping[str, type], what: str) ->
         raise EditError(msg)
 
 
+def _check_selections(arguments: JSONMapping) -> None:
+    for field_name in sorted(SELECTION_FIELDS):
+        selection = arguments.get(field_name)
+        if isinstance(selection, Mapping):
+            _check_kind(selection, SELECTION_TYPES, "selection")
+
+
 def parse_edit(arguments: JSONMapping) -> Edit:
     """Build an edit from the JSON object that a tool takes.
 
     Parameters
     ----------
     arguments: JSONMapping
-        The object. The field ``kind`` names the edit, and the field ``selection`` is an object with a ``kind`` too.
+        The object. The field ``kind`` names the edit. The fields ``selection``, ``rows`` and ``columns`` are
+        objects with a ``kind`` too.
 
     Returns
     -------
@@ -420,9 +341,7 @@ def parse_edit(arguments: JSONMapping) -> Edit:
 
     """
     _check_kind(arguments, EDIT_TYPES, "edit")
-    selection = arguments.get(SELECTION_FIELD)
-    if isinstance(selection, Mapping):
-        _check_kind(selection, SELECTION_TYPES, "selection")
+    _check_selections(arguments)
     return edit_from_record(_record(arguments))
 
 
@@ -442,9 +361,7 @@ def parse_constraint(arguments: JSONMapping) -> Constraint:
 
     """
     _check_kind(arguments, CONSTRAINT_TYPES, "constraint")
-    selection = arguments.get(SELECTION_FIELD)
-    if isinstance(selection, Mapping):
-        _check_kind(selection, SELECTION_TYPES, "selection")
+    _check_selections(arguments)
     return constraint_from_record(_record(arguments))
 
 

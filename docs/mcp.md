@@ -119,7 +119,7 @@ reaches the port can read the model and the rows of the data file.
 | `get_graph` | `term`, optional `revision`, `normalization`, `x_axis_precision`, `y_axis_precision`, `max_tokens` | The graph text of `EBMGraph.to_text` for a feature, or the table of `PairGraph.to_text` for a pair term. By default, `max_tokens` is 3000 for a feature and 16000 for a pair term. |
 | `get_graph_image` | `term`, optional `revision`, `normalization` | A note with the revision and the pair terms of a feature that its image leaves out, then the PNG image of the graph, or the heat map of a pair term, as MCP image content. It needs the extra `vision`. |
 | `explain_prediction` | `instance` or `row`, optional `revision`, `confidence_level`, and the recourse arguments below | The `LocalFacts` and their texts, as JSON. The plans are the list `counterfactuals`, cheapest first. |
-| `list_bins` | `feature`, optional `revision` | The bins of a feature with the number, the edges, the training weight and the score of each bin, and the missing and the unseen bin. |
+| `list_bins` | `term`, optional `revision` | The bins of a feature with the number, the edges, the training weight and the score of each bin, and the missing and the unseen bin. For a pair term: the bins of its rows and of its columns, with the training weight of each bin. |
 | `get_edit_effect` | optional `subgroup_feature`, `subgroup_value`, `revision` | The counts of the rows that the edits change, and with `--labels` the metrics of the original model, the model before the last edit and the current model, in three scopes. It needs `--data`. |
 | `get_affected_profile` | optional `revision` | For each other feature, the mix of its bins among the rows that the last edit changes and among all rows, with the l1 distance. It needs `--data`. |
 | `check_constraints` | `constraints`, optional `revision`, `tolerance` | One violation for each business constraint that the model breaks, with the bins, the excess and the edit that repairs it. It changes nothing. |
@@ -254,6 +254,10 @@ The `edit` argument is one JSON object. Its field `kind` names the edit, and the
 edit. The description of `preview_edit` and `apply_edit` lists every edit with its fields. A new edit of `ebaml.edit`
 appears in the list with no new tool. A selection is a JSON object with a `kind` too.
 
+An edit of a pair term names the term as `term`, for example `"age & income"`. It selects the rows and the columns with the
+fields `rows` and `columns`, which use the bin numbers that `list_bins` gives for the term. The edits of a feature change
+its main effect only, and the report names the pair terms that still use the feature.
+
 | `kind` of the edit | Effect |
 | --- | --- |
 | `Shift` | Adds a value to the selected scores. |
@@ -266,6 +270,9 @@ appears in the list with no new tool. A selection is a JSON object with a `kind`
 | `Scale` | Multiplies the graph by a factor. |
 | `ZeroTerm`, `RemoveTerms`, `RemoveFeature` | Set a graph to 0, or remove terms. The model keeps its input columns. |
 | `Recenter` | Moves the weighted mean of a graph into the intercept. No prediction changes. |
+| `ShiftCells`, `SetCells` | Add a value to the selected cells of a pair term, or set them to one value. The fields `rows` and `columns` select the cells. |
+| `ScalePairTerm`, `ZeroPairTerm` | Multiply every score of a pair term by a factor, or set every score to 0. |
+| `PurifyPairTerm` | Moves the weighted mean of each row and column of a pair term into the main effects. No prediction changes. |
 
 | `kind` of the selection | Bins |
 | --- | --- |
@@ -359,7 +366,7 @@ shortened.
 1. The agent reads the bins of `city`.
 
     ```json
-    {"name": "list_bins", "arguments": {"feature": "city"}}
+    {"name": "list_bins", "arguments": {"term": "city"}}
     ```
 
     ```json

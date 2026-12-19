@@ -23,7 +23,7 @@ from ebaml.core.json_codec import to_json
 from ebaml.edit.constraints import DEFAULT_TOLERANCE
 from ebaml.edit.edit_session import EditSession
 from ebaml.llm.options import GraphOptions, ModelOptions
-from ebaml.mcp import edit_tools, effect_tools, explain_tools, llm_tools, read_tools, save_tools
+from ebaml.mcp import bin_lists, edit_tools, effect_tools, explain_tools, llm_tools, read_tools, save_tools
 from ebaml.mcp.model_store import ModelStore, load_data, load_model
 
 _INSTRUCTIONS = (
@@ -49,6 +49,10 @@ _EDIT_WORKFLOW = (
     " A multiclass model has one score per class in each bin, so its edits take class_label: the class to change, or"
     " null for every class. Only the differences between the classes change a probability: an edit of one class"
     " also changes the probabilities of the other classes, and the same shift of every class changes none."
+    " An edit of a feature changes its main effect only, and the report names the pair terms that still use the"
+    " feature. To change a pair term, use ShiftCells, SetCells, ScalePairTerm, ZeroPairTerm or PurifyPairTerm, and read"
+    " the bins of its rows and columns with list_bins(term). PurifyPairTerm moves the means of the term into the main"
+    " effects and changes no prediction."
 )
 
 _CONSTRAINT_WORKFLOW = (
@@ -344,23 +348,27 @@ def _register_bin_tools(server: MCPServer, store: ModelStore) -> None:
     edit_help = edit_tools.edit_kinds_help()
 
     @server.tool()
-    def list_bins(feature: str, revision: str = "current") -> str:
-        """List the bins of one feature with the training weight and the score of each bin.
+    def list_bins(term: str, revision: str = "current") -> str:
+        """List the bins of a feature or of a pair term with their training weight, and the score of a feature bin.
 
         An edit must name bins that exist, so read the bins first. A continuous bin has its edges. The missing bin and
-        the unseen bin have no number, and an edit addresses them by name. The result also names the pair terms that
-        use the feature, because an edit changes the graph of the feature only.
+        the unseen bin have no number, and an edit addresses them by name. For a feature, the result also names the
+        pair terms that use the feature, because an edit of a feature changes its main effect only. For a pair term,
+        the result lists the bins of the rows and of the columns: these are the numbers that the fields rows and
+        columns of an edit of the pair term select.
 
         Returns
         -------
         str
-            JSON with the session, the bins (number, label, edges, score, weight, weight_share), the missing bin, the
-            unseen bin and the pair terms. For a multiclass model, score is null, class_scores holds the score of
-            each class, and classes names the classes in the same order.
+            For a feature: JSON with the session, the bins (number, label, edges, score, weight, weight_share), the
+            missing bin, the unseen bin and the pair terms. For a multiclass model, score is null, class_scores holds
+            the score of each class, and classes names the classes in the same order. For a pair term: JSON with the
+            session, the term, and rows and columns, each with the feature, its bins (number, label, edges, weight,
+            weight_share), the missing bin and the unseen bin.
 
         """
         with _tool_errors():
-            return _json(attrs.asdict(edit_tools.list_bins(store, feature, revision)))
+            return _json(attrs.asdict(bin_lists.list_bins(store, term, revision)))
 
     @server.tool(description=f"{_EDIT_WORKFLOW}\n\nCompute the report of one edit and change nothing.\n\n{edit_help}")
     def preview_edit(edit: dict[str, JSONValue], revision: str = "current") -> str:

@@ -45,7 +45,7 @@ READ_ONLY: dict[str, dict[str, object]] = {
     "get_graph": {"term": "age"},
     "get_graph_image": {"term": "age"},
     "explain_prediction": {"row": 0},
-    "list_bins": {"feature": "age"},
+    "list_bins": {"term": "age"},
     "preview_edit": {"edit": {"kind": "Shift", "feature": "age", "selection": {"kind": "WholeGraph"}, "delta": 1.0}},
     "list_edits": {},
     "check_constraints": {"constraints": [{"kind": "Unused", "feature": "age"}]},
@@ -126,7 +126,7 @@ async def test_a_read_tool_leaves_the_revision_of_the_session_as_it_is(store: Mo
     [
         ("get_graph", {"term": "no_such_feature"}),
         ("get_graph_image", {"term": "no_such_feature"}),
-        ("list_bins", {"feature": "no_such_feature"}),
+        ("list_bins", {"term": "no_such_feature"}),
         ("explain_prediction", {}),
         ("explain_prediction", {"row": 10**9}),
         ("undo_edit", {}),

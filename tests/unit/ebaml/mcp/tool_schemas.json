@@ -563,18 +563,18 @@
     },
     "list_bins": {
       "properties": {
-        "feature": {
-          "title": "Feature",
-          "type": "string"
-        },
         "revision": {
           "default": "current",
           "title": "Revision",
           "type": "string"
+        },
+        "term": {
+          "title": "Term",
+          "type": "string"
         }
       },
       "required": [
-        "feature"
+        "term"
       ],
       "title": "list_binsArguments",
       "type": "object"
