@@ -11,6 +11,7 @@ result.
 | Sync form | Async form |
 | --- | --- |
 | `describe_graph` | `describe_graph_async` |
+| `describe_pair_graph` | `describe_pair_graph_async` |
 | `describe_ebm` | `describe_ebm_async` |
 | `explain_instance` | `explain_instance_async` |
 | `propose_difficulties` | `propose_difficulties_async` |
