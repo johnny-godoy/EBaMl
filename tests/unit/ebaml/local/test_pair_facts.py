@@ -6,7 +6,7 @@ the integer programs (contract 1 of ``.claude/rules/semantic-contracts.md``).
 """
 
 import itertools
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 
 import numpy as np
 import pytest
@@ -14,8 +14,10 @@ import pytest
 from ebaml.core.custom_types import FeatureValue
 from ebaml.core.ebm_classes import ExplainableBoostingClassifier
 from ebaml.local import facts as facts_module
+from ebaml.local.costs import UserCost
 from ebaml.local.fact_types import LocalFacts, LocalOptions, SufficientReason
 from ebaml.local.minimality import MinimalityStatus
+from ebaml.local.recourse import RecourseOptions, ValueRange
 from tests.unit.ebaml.conftest import PandasFrame, frame_of_columns, frame_of_matrix
 from tests.unit.ebaml.local.conftest import FEW_BINS
 
@@ -105,6 +107,33 @@ class PairOracle:
 
         """
         return min(self._distances(atom, lambda other: self.predicted[other] == target), default=None)
+
+    def cheapest_flip(
+        self,
+        atom: tuple[int, ...],
+        weights: Sequence[float],
+        allowed: Sequence[Collection[int] | None],
+        max_changes: int | None = None,
+    ) -> float | None:
+        """Find the cheapest change of atoms that flips the predicted class, under the limits of a recourse plan.
+
+        Returns
+        -------
+        float | None
+            The sum of the weights of the changed features, or ``None`` if no allowed combination flips the class.
+
+        """
+        choices = [
+            range(size) if limit is None else sorted({*limit, atom[feature]})
+            for feature, (size, limit) in enumerate(zip(self.shape, allowed, strict=True))
+        ]
+        costs = [
+            sum(weight for weight, a, b in zip(weights, atom, other, strict=True) if a != b)
+            for other in itertools.product(*choices)
+            if self.predicted[other] != self.predicted[atom]
+            and (max_changes is None or sum(a != b for a, b in zip(atom, other, strict=True)) <= max_changes)
+        ]
+        return min(costs, default=None)
 
     def smallest_sufficient(self, atom: tuple[int, ...]) -> int:
         """Find the fewest features that fix the predicted class whatever the other features are.
@@ -266,3 +295,87 @@ def test_the_facts_of_a_multiclass_model_match_the_oracle_for_a_flip_and_for_a_t
             atom,
             label,
         )
+
+
+def _recourse_facts(
+    ebm: ExplainableBoostingClassifier,
+    frame: PandasFrame,
+    row: int,
+    recourse: RecourseOptions,
+) -> LocalFacts:
+    instance: dict[str, FeatureValue] = {name: float(frame[name].iloc[row]) for name in FEATURES}
+    options = LocalOptions(confidence_level=0, min_support=0, recourse=recourse)
+    return facts_module.compute_local_facts(ebm, instance, options)
+
+
+def _cheapest(facts: LocalFacts) -> float | None:
+    return facts.counterfactuals[0].cost if facts.counterfactuals else None
+
+
+@pytest.mark.parametrize("row", INSTANCE_ROWS)
+@pytest.mark.parametrize("seed", SEEDS)
+def test_the_plan_with_immutable_features_and_weighted_costs_is_the_cheapest_of_the_oracle(
+    pair_models: list[tuple[ExplainableBoostingClassifier, PandasFrame]],
+    seed: int,
+    row: int,
+) -> None:
+    ebm, frame = pair_models[seed]
+    oracle = PairOracle(ebm)
+    atom = oracle.atom_of([float(frame[name].iloc[row]) for name in FEATURES])
+    weights = {"a": 3.0, "b": 1.0, "c": 2.0}
+    for immutable in [(), ("b",), ("a", "c")]:
+        recourse = RecourseOptions(immutable=immutable, costs=UserCost(per_feature=weights))
+        limits = [{atom[position]} if name in immutable else None for position, name in enumerate(FEATURES)]
+        expected = oracle.cheapest_flip(atom, list(weights.values()), limits)
+        assert _cheapest(_recourse_facts(ebm, frame, row, recourse)) == expected
+
+
+@pytest.mark.parametrize("row", INSTANCE_ROWS)
+@pytest.mark.parametrize("seed", SEEDS)
+def test_the_plan_inside_an_allowed_range_is_the_cheapest_of_the_oracle(
+    pair_models: list[tuple[ExplainableBoostingClassifier, PandasFrame]],
+    seed: int,
+    row: int,
+) -> None:
+    ebm, frame = pair_models[seed]
+    oracle = PairOracle(ebm)
+    atom = oracle.atom_of([float(frame[name].iloc[row]) for name in FEATURES])
+    main_cuts = np.asarray(ebm.bins_[0][0])
+    low = float(main_cuts[len(main_cuts) // 2])
+    # the range keeps the main bins that start at or above a cut of the main effect of "a"
+    allowed_atoms = {index for index, value in enumerate(oracle.values[0]) if float(str(value)) > low}
+    recourse = RecourseOptions(allowed={"a": ValueRange(low=low)})
+    expected = oracle.cheapest_flip(atom, [1.0, 1.0, 1.0], [allowed_atoms, None, None])
+    assert _cheapest(_recourse_facts(ebm, frame, row, recourse)) == expected
+
+
+@pytest.mark.parametrize("row", INSTANCE_ROWS)
+@pytest.mark.parametrize("seed", SEEDS)
+def test_a_cap_on_the_changes_leaves_the_cheapest_plan_within_the_cap_of_the_oracle(
+    pair_models: list[tuple[ExplainableBoostingClassifier, PandasFrame]],
+    seed: int,
+    row: int,
+) -> None:
+    ebm, frame = pair_models[seed]
+    oracle = PairOracle(ebm)
+    atom = oracle.atom_of([float(frame[name].iloc[row]) for name in FEATURES])
+    expected = oracle.cheapest_flip(atom, [1.0, 1.0, 1.0], [None, None, None], max_changes=1)
+    assert _cheapest(_recourse_facts(ebm, frame, row, RecourseOptions(max_changes=1))) == expected
+
+
+@pytest.mark.parametrize("corner", CORNERS)
+def test_the_plan_of_a_far_corner_under_a_cap_and_a_weight_is_the_cheapest_of_the_oracle(
+    additive_with_pair: tuple[ExplainableBoostingClassifier, PandasFrame],
+    corner: tuple[float, float, float],
+) -> None:
+    ebm, _ = additive_with_pair
+    oracle = PairOracle(ebm)
+    atom = oracle.atom_of(corner)
+    weights = {"a": 3.0, "b": 1.0, "c": 2.0}
+    instance = dict[str, FeatureValue](zip(FEATURES, corner, strict=True))
+    for max_changes in [1, 2]:
+        recourse = RecourseOptions(max_changes=max_changes, costs=UserCost(per_feature=weights))
+        options = LocalOptions(confidence_level=0, min_support=0, recourse=recourse)
+        facts = facts_module.compute_local_facts(ebm, instance, options)
+        expected = oracle.cheapest_flip(atom, list(weights.values()), [None, None, None], max_changes)
+        assert _cheapest(facts) == expected
