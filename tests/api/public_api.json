@@ -584,10 +584,11 @@
       "graph_after: str | None",
       "base_revision: <class 'str'>",
       "revision: str | None",
-      "class_shifts: tuple[ebaml.edit.edit_report.ClassShift, ...]"
+      "class_shifts: tuple[ebaml.edit.edit_report.ClassShift, ...]",
+      "pair_term: str | None"
     ],
     "kind": "class",
-    "signature": "(feature: str | None, edit_type: str, description: str, changes: tuple[ebaml.edit.edit_report.BinChange, ...], largest_change: float, covered_range: str | None, weight_share: float, weighted_mean_shift: float, intercept_change: float, interactions_still_using: tuple[str, ...], removed_terms: tuple[str, ...], graph_before: str | None, graph_after: str | None, base_revision: str, revision: str | None = None, class_shifts: tuple[ebaml.edit.edit_report.ClassShift, ...] = ()) -> None"
+    "signature": "(feature: str | None, edit_type: str, description: str, changes: tuple[ebaml.edit.edit_report.BinChange, ...], largest_change: float, covered_range: str | None, weight_share: float, weighted_mean_shift: float, intercept_change: float, interactions_still_using: tuple[str, ...], removed_terms: tuple[str, ...], graph_before: str | None, graph_after: str | None, base_revision: str, revision: str | None = None, class_shifts: tuple[ebaml.edit.edit_report.ClassShift, ...] = (), pair_term: str | None = None) -> None"
   },
   "EditSession": {
     "bases": [
@@ -1414,6 +1415,17 @@
     "kind": "exception",
     "signature": null
   },
+  "PurifyPairTerm": {
+    "bases": [
+      "Edit",
+      "object"
+    ],
+    "fields": [
+      "term: <class 'str'>"
+    ],
+    "kind": "class",
+    "signature": "(term: str) -> None"
+  },
   "RangeMatch": {
     "bases": [
       "str",
@@ -1586,6 +1598,19 @@
     "kind": "class",
     "signature": "(feature: str, factor: float, class_label: ClassLabel | None = None) -> None"
   },
+  "ScalePairTerm": {
+    "bases": [
+      "Edit",
+      "object"
+    ],
+    "fields": [
+      "term: <class 'str'>",
+      "factor: <class 'float'>",
+      "class_label: ClassLabel | None"
+    ],
+    "kind": "class",
+    "signature": "(term: str, factor: float, class_label: ClassLabel | None = None) -> None"
+  },
   "ScaledCost": {
     "bases": [
       "object"
@@ -1641,6 +1666,21 @@
     "kind": "exception",
     "signature": null
   },
+  "SetCells": {
+    "bases": [
+      "Edit",
+      "object"
+    ],
+    "fields": [
+      "term: <class 'str'>",
+      "rows: <class 'ebaml.edit.selections.Selection'>",
+      "columns: <class 'ebaml.edit.selections.Selection'>",
+      "value: <class 'float'>",
+      "class_label: ClassLabel | None"
+    ],
+    "kind": "class",
+    "signature": "(term: str, rows: ebaml.edit.selections.Selection, columns: ebaml.edit.selections.Selection = NOTHING, value: float = 0.0, class_label: ClassLabel | None = None) -> None"
+  },
   "SetScores": {
     "bases": [
       "Edit",
@@ -1668,6 +1708,21 @@
     ],
     "kind": "class",
     "signature": "(feature: str, selection: ebaml.edit.selections.Selection, delta: float, class_label: ClassLabel | None = None) -> None"
+  },
+  "ShiftCells": {
+    "bases": [
+      "Edit",
+      "object"
+    ],
+    "fields": [
+      "term: <class 'str'>",
+      "rows: <class 'ebaml.edit.selections.Selection'>",
+      "columns: <class 'ebaml.edit.selections.Selection'>",
+      "delta: <class 'float'>",
+      "class_label: ClassLabel | None"
+    ],
+    "kind": "class",
+    "signature": "(term: str, rows: ebaml.edit.selections.Selection, columns: ebaml.edit.selections.Selection = NOTHING, delta: float = 0.0, class_label: ClassLabel | None = None) -> None"
   },
   "SolveSettings": {
     "bases": [
@@ -1914,6 +1969,18 @@
     "fields": [],
     "kind": "class",
     "signature": "() -> None"
+  },
+  "ZeroPairTerm": {
+    "bases": [
+      "Edit",
+      "object"
+    ],
+    "fields": [
+      "term: <class 'str'>",
+      "class_label: ClassLabel | None"
+    ],
+    "kind": "class",
+    "signature": "(term: str, class_label: ClassLabel | None = None) -> None"
   },
   "ZeroTerm": {
     "bases": [

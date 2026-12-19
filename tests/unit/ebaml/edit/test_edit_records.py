@@ -32,6 +32,7 @@ from ebaml.edit.edits import (
     Shift,
     ZeroTerm,
 )
+from ebaml.edit.pair_edits import PurifyPairTerm, ScalePairTerm, SetCells, ShiftCells, ZeroPairTerm
 from ebaml.edit.selections import Bins, Categories, EveryBin, MissingBin, UnseenBin, ValueInterval, WholeGraph
 
 EXAMPLES: list[Edit] = [
@@ -56,6 +57,12 @@ EXAMPLES: list[Edit] = [
     Recenter("grade"),
     RemoveTerms(["age", "score & grade"]),
     RemoveFeature("group"),
+    ShiftCells("age & score", Bins(0, 1), Bins(2, 3), -0.5),
+    ShiftCells("age & score", ValueInterval(0.0, 1.0), delta=0.5, class_label="low"),
+    SetCells("age & group", Categories(["x"]), UnseenBin(), 0.25),
+    ScalePairTerm("age & score", 0.5),
+    ZeroPairTerm("age & score", class_label=2),
+    PurifyPairTerm("age & score"),
 ]
 
 
@@ -103,6 +110,17 @@ def test_a_constraint_record_holds_its_selection_as_a_record_and_an_unknown_name
 def test_an_edit_survives_a_round_trip_through_json_text(edit: Edit) -> None:
     text = msgspec.json.encode(to_record(edit))
     assert edit_from_record(msgspec.json.decode(text)) == edit
+
+
+def test_a_pair_edit_record_holds_the_selection_of_each_axis_as_a_record() -> None:
+    assert to_record(ShiftCells("age & score", Bins(0, 1), delta=0.5)) == {
+        "type": "ShiftCells",
+        "term": "age & score",
+        "rows": {"type": "Bins", "first": 0, "last": 1},
+        "columns": {"type": "WholeGraph"},
+        "delta": 0.5,
+        "class_label": None,
+    }
 
 
 def test_a_record_names_the_class_and_holds_a_selection_as_a_record() -> None:

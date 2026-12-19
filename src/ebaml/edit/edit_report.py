@@ -15,6 +15,7 @@ from ebaml.core.custom_types import ClassLabel, ExplainableBoostingModel, Featur
 from ebaml.core.exceptions import EBaMlError
 from ebaml.edit.edits import EditOutcome
 from ebaml.edit.model_view import TermView, interaction_names, interval_label, term_view
+from ebaml.edit.pair_view import PairView, pair_view
 from ebaml.graphs.ebm_graph import EBMGraph
 
 _TEXT_CHANGE_LIMIT = 10
@@ -64,6 +65,10 @@ class EditReport:
     A multiclass model has one weighted mean and one intercept per class. ``class_shifts`` then holds the shifts of
     each class, and ``weighted_mean_shift`` and ``intercept_change`` hold the shift with the largest size over the
     classes, with its sign. ``class_shifts`` is empty for a model with one score per bin.
+
+    The report of an edit of a pair term has ``feature`` set to ``None`` and ``pair_term`` set to the name of the term.
+    Each change then names a cell, and its ``position`` is the row position times the number of columns, plus the
+    column position. The weighted mean is the mean over the cells, and the graph texts are ``None``.
     """
 
     feature: str | None
@@ -82,6 +87,7 @@ class EditReport:
     base_revision: str
     revision: str | None = None
     class_shifts: tuple[ClassShift, ...] = ()
+    pair_term: str | None = None
 
     @property
     def bins_changed(self) -> int:
@@ -102,7 +108,11 @@ class EditReport:
         if self.removed_terms:
             lines.append(f"Removed terms: {', '.join(self.removed_terms)}.")
         else:
-            noun = "bin" if self.bins_changed == 1 else "bins"
+            noun = (
+                ("cell" if self.bins_changed == 1 else "cells")
+                if self.pair_term
+                else ("bin" if self.bins_changed == 1 else "bins")
+            )
             lines.append(
                 f"{self.bins_changed} {noun} changed. The largest change of a score is {self.largest_change:.4g}.",
             )
@@ -113,7 +123,8 @@ class EditReport:
             if len(self.changes) > _TEXT_CHANGE_LIMIT:
                 lines.append(f"  and {len(self.changes) - _TEXT_CHANGE_LIMIT} more changes")
             lines.append(
-                f"The changed bins hold {self.weight_share:.1%} of the training weight."
+                f"The changed {'cells' if self.pair_term else 'bins'} hold"
+                f" {self.weight_share:.1%} of the training weight."
                 f" The weighted mean of the graph moves by {self.weighted_mean_shift:.4g}"
                 f" and the intercept by {self.intercept_change:.4g}.",
             )
@@ -375,6 +386,89 @@ def _class_shifts(
     )
 
 
+def _pair_columns(view: PairView) -> npt.NDArray[np.float64]:
+    """Give the scores of a pair term with one row for each cell and one column for each class.
+
+    Returns
+    -------
+    npt.NDArray[np.float64]
+        The scores, with the row of each cell at the row position times the number of columns plus the column position.
+
+    """
+    scores = view.all_scores
+    return scores.reshape(scores.shape[0] * scores.shape[1], -1)
+
+
+def _cell_means(scores: npt.NDArray[np.float64], weights: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
+    """Compute the weighted mean of each class column over the cells, or 0 when no cell has weight.
+
+    Returns
+    -------
+    npt.NDArray[np.float64]
+        One mean for each class column.
+
+    """
+    if weights.sum() <= 0:
+        return np.zeros(scores.shape[1])
+    return np.asarray(np.average(scores, axis=0, weights=weights), dtype=float)
+
+
+def _pair_report(
+    before: ExplainableBoostingModel,
+    after: ExplainableBoostingModel,
+    edit_type: str,
+    outcome: EditOutcome,
+    base_revision: str,
+) -> EditReport:
+    """Compare the pair term of an edit before and after the edit, cell by cell.
+
+    Returns
+    -------
+    EditReport
+        The report. Each change names a cell, and the training weight is the weight of the changed cells.
+
+    """
+    term = str(outcome.pair_term)
+    view_before, view_after = pair_view(before, term), pair_view(after, term)
+    scores_before, scores_after = _pair_columns(view_before), _pair_columns(view_after)
+    classes = _class_labels(view_after.rows) if scores_after.shape[1] > 1 else [None]
+    width = view_after.all_scores.shape[1]
+    changed = np.flatnonzero((scores_after != scores_before).any(axis=1))
+    changes = tuple(
+        change
+        for position in changed.tolist()
+        for change in _row_changes(
+            position,
+            view_after.cell_label(*divmod(position, width)),
+            scores_before[position],
+            scores_after[position],
+            classes,
+        )
+    )
+    weights = view_before.weights.reshape(-1)
+    total_weight = float(weights.sum())
+    mean_shifts = _cell_means(scores_after, weights) - _cell_means(scores_before, weights)
+    intercept_changes = _intercepts(after) - _intercepts(before)
+    return EditReport(
+        feature=None,
+        edit_type=edit_type,
+        description=outcome.description,
+        changes=changes,
+        largest_change=float(np.abs(scores_after - scores_before).max(initial=0.0)),
+        covered_range=None,
+        weight_share=float(weights[changed].sum()) / total_weight if total_weight > 0 else 0.0,
+        weighted_mean_shift=_largest(mean_shifts),
+        intercept_change=_largest(intercept_changes),
+        interactions_still_using=(),
+        removed_terms=(),
+        graph_before=None,
+        graph_after=None,
+        base_revision=base_revision,
+        class_shifts=_class_shifts(after, mean_shifts, intercept_changes),
+        pair_term=term,
+    )
+
+
 def build_report(
     before: ExplainableBoostingModel,
     after: ExplainableBoostingModel,
@@ -404,6 +498,8 @@ def build_report(
 
     """
     intercept_changes = _intercepts(after) - _intercepts(before)
+    if outcome.pair_term is not None:
+        return _pair_report(before, after, edit_type, outcome, base_revision)
     if outcome.removed_terms or outcome.feature is None:
         return EditReport(
             feature=outcome.feature,

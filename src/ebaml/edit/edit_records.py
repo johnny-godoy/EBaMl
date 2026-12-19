@@ -13,7 +13,7 @@ from beartype.roar import BeartypeCallHintViolation
 
 from ebaml.core.custom_types import JSONMapping, JSONObject, JSONValue
 from ebaml.core.exceptions import HistoryError
-from ebaml.edit import bin_edits, constraints, edits, selections
+from ebaml.edit import bin_edits, constraints, edits, pair_edits, selections
 from ebaml.edit.constraints import Constraint
 from ebaml.edit.edits import Edit
 from ebaml.edit.selections import Selection
@@ -38,6 +38,11 @@ EDIT_TYPES: dict[str, type[Edit]] = {
         edits.Recenter,
         edits.RemoveTerms,
         edits.RemoveFeature,
+        pair_edits.ShiftCells,
+        pair_edits.SetCells,
+        pair_edits.ScalePairTerm,
+        pair_edits.ZeroPairTerm,
+        pair_edits.PurifyPairTerm,
     )
 }
 CONSTRAINT_TYPES: dict[str, type[Constraint]] = {
@@ -50,8 +55,9 @@ CONSTRAINT_TYPES: dict[str, type[Constraint]] = {
         constraints.Unused,
     )
 }
-# the name of the field of an edit or a constraint that holds a selection
+# the names of the fields of an edit or a constraint that hold a selection: a pair edit has one for each axis
 SELECTION_FIELD = "selection"
+SELECTION_FIELDS = frozenset({SELECTION_FIELD, "rows", "columns"})
 SELECTION_TYPES: dict[str, type[Selection]] = {
     selection_class.__name__: selection_class
     for selection_class in (
@@ -73,7 +79,8 @@ def to_record(item: Edit | Constraint | Selection) -> JSONObject:
     Parameters
     ----------
     item : Edit | Constraint | Selection
-        An attrs class of ``ebaml.edit``. The field ``selection`` holds a selection, and it becomes a nested record.
+        An attrs class of ``ebaml.edit``. The fields ``selection``, ``rows`` and ``columns`` hold selections.
+        They become nested records.
 
     Returns
     -------
@@ -82,8 +89,8 @@ def to_record(item: Edit | Constraint | Selection) -> JSONObject:
 
     """
     fields = attrs.asdict(item, recurse=False)
-    # the field "selection" of an edit holds a selection, and a tuple of texts is a valid JSON value for msgspec
-    nested = {name: to_record(value) for name, value in fields.items() if name == SELECTION_FIELD}
+    # a selection field of an edit holds a selection, and a tuple of texts is a valid JSON value for msgspec
+    nested = {name: to_record(value) for name, value in fields.items() if name in SELECTION_FIELDS}
     return {"type": type(item).__name__} | fields | nested
 
 

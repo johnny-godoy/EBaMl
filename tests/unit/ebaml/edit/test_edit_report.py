@@ -1,6 +1,7 @@
 """Tests for the report of an edit."""
 
 import copy
+import itertools
 
 import numpy as np
 import pytest
@@ -8,8 +9,10 @@ import pytest
 from ebaml.core.ebm_classes import ExplainableBoostingClassifier
 from ebaml.edit.bin_edits import Rebin
 from ebaml.edit.edit_report import build_report
-from ebaml.edit.edits import Edit, Recenter, RemoveTerms, SetScores, Shift
+from ebaml.edit.edits import Edit, Monotonize, Recenter, RemoveTerms, SetScores, Shift
 from ebaml.edit.model_view import term_view
+from ebaml.edit.pair_edits import ShiftCells, ZeroPairTerm
+from ebaml.edit.pair_view import pair_view
 from ebaml.edit.selections import Bins, MissingBin, WholeGraph
 
 
@@ -180,3 +183,58 @@ def test_the_report_of_a_multiclass_rebin_compares_the_ranges_of_each_class(
     report = _report(Rebin("age", Bins(0, 3), 1), multiclass_edit_ebm)
     assert {change.class_label for change in report.changes} == {"high", "low", "mid"}
     assert report.class_shifts != ()
+
+
+def test_the_report_of_a_pair_edit_names_each_changed_cell_and_the_weight_that_it_holds(
+    edit_ebm: ExplainableBoostingClassifier,
+) -> None:
+    report = _report(ShiftCells("age & score", Bins(0, 1), Bins(2, 3), 0.5), edit_ebm)
+    view = pair_view(edit_ebm, "age & score")
+    width = np.asarray(edit_ebm.term_scores_[4]).shape[1]
+    assert (report.feature, report.pair_term, report.edit_type) == (None, "age & score", "ShiftCells")
+    assert [change.position for change in report.changes] == [
+        row * width + column for row, column in itertools.product((1, 2), (3, 4))
+    ]
+    assert report.changes[0].label == view.cell_label(1, 3)
+    assert report.bins_changed == 4
+    assert report.largest_change == pytest.approx(0.5)
+    assert report.weight_share == pytest.approx(view.weights[1:3, 3:5].sum() / view.weights.sum())
+    assert (report.graph_before, report.graph_after, report.interactions_still_using) == (None, None, ())
+    assert "4 cells changed" in report.to_text()
+    assert "The changed cells hold" in report.to_text()
+
+
+def test_the_report_of_a_pair_edit_of_a_multiclass_model_holds_the_shift_of_each_class(
+    multiclass_edit_ebm: ExplainableBoostingClassifier,
+) -> None:
+    report = _report(ShiftCells("age & group", WholeGraph(), WholeGraph(), 0.5, class_label="mid"), multiclass_edit_ebm)
+    assert {change.class_label for change in report.changes} == {"mid"}
+    assert len(report.class_shifts) == len(multiclass_edit_ebm.classes_)
+    assert {shift.class_label: shift.weighted_mean_shift != 0 for shift in report.class_shifts}["mid"]
+
+
+def test_the_report_of_an_edit_that_changes_no_cell_has_no_change(edit_ebm: ExplainableBoostingClassifier) -> None:
+    zeroed = _report(ZeroPairTerm("age & score"), edit_ebm)
+    again = copy.deepcopy(edit_ebm)
+    ZeroPairTerm("age & score").run(again)
+    outcome = ZeroPairTerm("age & score").run(copy.deepcopy(again))
+    repeated = build_report(again, again, "ZeroPairTerm", outcome, "original")
+    assert zeroed.bins_changed > 0
+    assert (repeated.bins_changed, repeated.largest_change, repeated.weight_share) == (0, 0.0, 0.0)
+
+
+def test_the_report_of_a_pair_term_without_weight_has_a_weight_share_of_zero(
+    edit_ebm: ExplainableBoostingClassifier,
+) -> None:
+    ebm = copy.deepcopy(edit_ebm)
+    ebm.bin_weights_[4] = np.zeros_like(ebm.bin_weights_[4])
+    report = _report(ShiftCells("age & score", WholeGraph(), WholeGraph(), 0.5), ebm)
+    assert (report.weight_share, report.weighted_mean_shift) == (0.0, 0.0)
+
+
+def test_a_monotone_edit_of_a_main_effect_names_the_pair_terms_that_it_does_not_change(
+    edit_ebm: ExplainableBoostingClassifier,
+) -> None:
+    report = _report(Monotonize("score", "increasing"), edit_ebm)
+    assert report.interactions_still_using == ("age & score", "score & grade")
+    assert "still use the feature, and the edit does not change them" in report.to_text()
