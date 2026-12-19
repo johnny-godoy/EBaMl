@@ -2,7 +2,7 @@
 
 Import every public name from ``ebaml``. The names ``describe_graph``, ``describe_pair_graph``, ``describe_ebm``,
 ``explain_instance``, ``propose_difficulties``, their ``_async`` forms, ``LocalExplanation``, ``EBMDescription`` and
-``FeatureFailure`` load on first use, because the modules that hold them import the BAML runtime and can run
+``TermFailure`` load on first use, because the modules that hold them import the BAML runtime and can run
 ``baml generate``. The names ``graph_png``, ``graph_svg``, ``graph_figure``, ``GraphImageOptions`` and their ``pair_``
 and ``Pair`` forms load on first use too, because they need the extra ``vision``. ``OrToolsBackend`` and
 ``OrToolsSolver`` load on first use, because OR-Tools takes about 0.1 s to import and only a MIP search needs it.
@@ -193,7 +193,7 @@ if TYPE_CHECKING:
         explain_instance,
         propose_difficulties,
     )
-    from ebaml.llm.ebm_description import EBMDescription, FeatureFailure
+    from ebaml.llm.ebm_description import EBMDescription, TermFailure
     from ebaml.llm.pipelines import LocalExplanation
     from ebaml.local.ortools_backend import OrToolsBackend, OrToolsSolver
 
@@ -254,7 +254,6 @@ __all__ = [
     "ExtendRange",
     "FactTexts",
     "FeatureDifficulty",
-    "FeatureFailure",
     "FeatureProfile",
     "FeatureType",
     "FitLine",
@@ -340,6 +339,7 @@ __all__ = [
     "Stop",
     "Subgroup",
     "SufficientReason",
+    "TermFailure",
     "Threshold",
     "TokenFitError",
     "UnitCost",
@@ -441,7 +441,7 @@ def __getattr__(name: str) -> object:
     loaders: dict[str, Callable[[], ModuleType]] = {
         "EBMDescription": load_ebm_description,
         "LocalExplanation": load_pipelines,
-        "FeatureFailure": load_ebm_description,
+        "TermFailure": load_ebm_description,
         "describe_ebm": load_descriptors,
         "describe_graph": load_descriptors,
         "describe_pair_graph": load_descriptors,

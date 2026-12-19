@@ -122,7 +122,7 @@ def test_stops_after_four_retries_and_logs_each() -> None:
     with capture_logs() as logs, pytest.raises(CutOffError):
         _run(call, "g0", lambda _budget: next(graphs))
     assert sent == ["g0", "g1", "g2", "g3", "g4"]
-    assert [(log["event"], log["feature"], log["retry"], log["log_level"]) for log in logs] == [
+    assert [(log["event"], log["term"], log["retry"], log["log_level"]) for log in logs] == [
         ("truncated_reply", "f0", retry_number, "warning") for retry_number in (1, 2, 3, 4)
     ]
 

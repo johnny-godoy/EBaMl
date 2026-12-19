@@ -226,13 +226,13 @@ function describe_graph_msg(
 
 // The parts of the model that a description leaves out. The reader of a description cannot see a log warning, so the
 // text itself must name them. An empty list gives no block, so a model without such parts gets no text about them.
-// `failed_features` are the features whose graph description failed, for example after a rate limit.
+// `failed_terms` are the terms (features or pair terms) whose graph description failed, for example after a rate limit.
 function omitted_parts_msg(
     omitted_terms: string[],
     omitted_features: string[],
-    failed_features: string[] = [],
+    failed_terms: string[] = [],
 ) -> string {
-    if (omitted_terms.length() + omitted_features.length() + failed_features.length() == 0) {
+    if (omitted_terms.length() + omitted_features.length() + failed_terms.length() == 0) {
         return "";
     };
     let msg = "<omitted_parts>\nEach graph description covers one term of the model: the main effect of one feature, or a pair term of two features.\n";
@@ -244,9 +244,9 @@ function omitted_parts_msg(
         msg = msg
             + `These features have no main effect in the model, and no graph description covers them: ${omitted_features.join(", ")}.\n`;
     };
-    if (failed_features.length() > 0) {
+    if (failed_terms.length() > 0) {
         msg = msg
-            + `The request for the graph description of these features failed, so no graph description covers them: ${failed_features.join(", ")}.\n`;
+            + `The request for the graph description of these terms failed, so no graph description covers them: ${failed_terms.join(", ")}.\n`;
     };
     msg
         + "Say in one sentence that your answer leaves these parts out, and name each of them, because the reader must know that the answer does not cover the whole model.\n</omitted_parts>\n\n"
@@ -262,7 +262,7 @@ function summarize_ebm_msg(
     dataset_description: string,
     omitted_terms: string[] = [],
     omitted_features: string[] = [],
-    failed_features: string[] = [],
+    failed_terms: string[] = [],
 ) -> string {
     let msg = `
         <feature_importances>
@@ -277,20 +277,14 @@ function summarize_ebm_msg(
     if (dataset_description.length() > 0) {
         msg = msg + `<dataset_description>\n${dataset_description}\n</dataset_description>\n\n`;
     };
-    msg
-        + omitted_parts_msg(
-            omitted_terms,
-            omitted_features,
-            failed_features = failed_features,
-        )
-        + `
-            <instructions>
-            Summarize the model. The importances are global, and there is at most one graph description for each feature and for each pair term.
-            The graph of a pair term shows how the effect of one feature changes with the value of the other. If a pair term is important, say how the two features act together, because the reader cannot learn it from the main effects.
-            Cover the most important features and their effect on the outcome. Leave out unimportant features and effects, so the summary stays short.
-            Include any surprising pattern, because the reader wants to know where the model differs from expectation.
-            </instructions>
-        `
+    msg + omitted_parts_msg(omitted_terms, omitted_features, failed_terms = failed_terms) + `
+        <instructions>
+        Summarize the model. The importances are global, and there is at most one graph description for each feature and for each pair term.
+        The graph of a pair term shows how the effect of one feature changes with the value of the other. If a pair term is important, say how the two features act together, because the reader cannot learn it from the main effects.
+        Cover the most important features and their effect on the outcome. Leave out unimportant features and effects, so the summary stays short.
+        Include any surprising pattern, because the reader wants to know where the model differs from expectation.
+        </instructions>
+    `
 }
 
 // Request text shared by the second turn and the replay of that turn in the third.
@@ -399,14 +393,14 @@ function EbmSummaryDraft(
     opts: GraphPromptOptions,
     omitted_terms: string[] = [],
     omitted_features: string[] = [],
-    failed_features: string[] = [],
+    failed_terms: string[] = [],
 ) -> string {
     client: RouterLong
     prompt: `
         ${role("system")}
         ${summarize_ebm_system_msg(opts.expert_description)}
         ${role("user")}
-        ${summarize_ebm_msg(feature_importances, graph_descriptions, opts.dataset_description, omitted_terms = omitted_terms, omitted_features = omitted_features, failed_features = failed_features)}
+        ${summarize_ebm_msg(feature_importances, graph_descriptions, opts.dataset_description, omitted_terms = omitted_terms, omitted_features = omitted_features, failed_terms = failed_terms)}
     `
 }
 
@@ -419,14 +413,14 @@ function EbmSummaryShorten(
     opts: GraphPromptOptions,
     omitted_terms: string[] = [],
     omitted_features: string[] = [],
-    failed_features: string[] = [],
+    failed_terms: string[] = [],
 ) -> string {
     client: Router
     prompt: `
         ${role("system")}
         ${summarize_ebm_system_msg(opts.expert_description)}
         ${role("user")}
-        ${summarize_ebm_msg(feature_importances, graph_descriptions, opts.dataset_description, omitted_terms = omitted_terms, omitted_features = omitted_features, failed_features = failed_features)}
+        ${summarize_ebm_msg(feature_importances, graph_descriptions, opts.dataset_description, omitted_terms = omitted_terms, omitted_features = omitted_features, failed_terms = failed_terms)}
         ${role("assistant")}
         ${draft}
         ${role("user")}
@@ -637,7 +631,7 @@ function summarize_ebm(
     model: ModelSpec? = null,
     omitted_terms: string[] = [],
     omitted_features: string[] = [],
-    failed_features: string[] = [],
+    failed_terms: string[] = [],
 ) -> Counted {
     let draft = run_counted(
         EbmSummaryDraft@spec(
@@ -646,7 +640,7 @@ function summarize_ebm(
             opts,
             omitted_terms = omitted_terms,
             omitted_features = omitted_features,
-            failed_features = failed_features,
+            failed_terms = failed_terms,
         ),
         client = select_client(client, model, long_defaults()),
     );
@@ -662,7 +656,7 @@ function summarize_ebm(
             opts,
             omitted_terms = omitted_terms,
             omitted_features = omitted_features,
-            failed_features = failed_features,
+            failed_terms = failed_terms,
         ),
         client = select_client(client, model, short_defaults()),
     );

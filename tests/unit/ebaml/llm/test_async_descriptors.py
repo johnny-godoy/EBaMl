@@ -283,7 +283,7 @@ def test_a_failed_feature_is_named_in_the_result_and_the_others_are_described(
     recorder.install(monkeypatch)
     description = form.describe_ebm(DescribeEBMRequest(fitted))
     assert description.text == "summary"
-    assert [(failed.feature, type(failed.error)) for failed in description.failed_features] == [("b", expected)]
+    assert [(failed.term, type(failed.error)) for failed in description.failed_terms] == [("b", expected)]
 
 
 def test_the_summary_prompt_names_the_failed_feature_and_leaves_out_its_description(
@@ -296,11 +296,11 @@ def test_the_summary_prompt_names_the_failed_feature_and_leaves_out_its_descript
     recorder.install(monkeypatch)
     form.describe_ebm(DescribeEBMRequest(fitted))
     (summary,) = [kwargs for name, kwargs in recorder.calls if name == "summarize_ebm"]
-    assert summary["failed_features"] == ["b"]
+    assert summary["failed_terms"] == ["b"]
     assert [line.split(":")[0] for line in summary["graph_descriptions"].split("\n\n")] == ["a", "c"]
 
 
-def test_the_failed_features_are_logged(
+def test_the_failed_terms_are_logged(
     monkeypatch: pytest.MonkeyPatch,
     fitted: ExplainableBoostingClassifier,
     form: Form,
@@ -308,7 +308,7 @@ def test_the_failed_features_are_logged(
     Recorder({**_replies(), "describe_graph_cot": _fail_feature("b", _rate_limited)}).install(monkeypatch)
     with capture_logs() as logs:
         form.describe_ebm(DescribeEBMRequest(fitted))
-    assert [log["features"] for log in logs if log["event"] == "features_failed"] == [["b"]]
+    assert [log["terms"] for log in logs if log["event"] == "terms_failed"] == [["b"]]
 
 
 def test_no_failure_gives_no_failed_feature_and_no_warning(
@@ -320,10 +320,10 @@ def test_no_failure_gives_no_failed_feature_and_no_warning(
     recorder.install(monkeypatch)
     with capture_logs() as logs:
         description = form.describe_ebm(DescribeEBMRequest(fitted))
-    assert description.failed_features == []
-    assert not [log for log in logs if log["event"] == "features_failed"]
+    assert description.failed_terms == []
+    assert not [log for log in logs if log["event"] == "terms_failed"]
     (summary,) = [kwargs for name, kwargs in recorder.calls if name == "summarize_ebm"]
-    assert summary["failed_features"] == []
+    assert summary["failed_terms"] == []
 
 
 def test_when_every_feature_fails_the_error_of_the_first_feature_is_raised(

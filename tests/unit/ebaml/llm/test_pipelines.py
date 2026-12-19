@@ -82,7 +82,7 @@ def answer_by_name(replies: dict[str, Any]) -> Answer:
             return step.run()
         if isinstance(step, FanOut):
             return [
-                step.feature_outcome(Outcome.of(functools.partial(drive, pipeline, answer, [])))
+                step.term_outcome(Outcome.of(functools.partial(drive, pipeline, answer, [])))
                 for pipeline in step.pipelines
             ]
         reply = replies[step.name]
@@ -218,7 +218,7 @@ def _graph_answer(prompts: list[str], graph_steps: list[Step] | None = None) -> 
             return step.run()
         if isinstance(step, FanOut):
             return [
-                step.feature_outcome(Outcome.of(functools.partial(drive, pipeline, answer, nested)))
+                step.term_outcome(Outcome.of(functools.partial(drive, pipeline, answer, nested)))
                 for pipeline in step.pipelines
             ]
         if step.name == "describe_graph_cot":

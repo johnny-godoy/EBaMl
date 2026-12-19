@@ -52,7 +52,7 @@ def _(mo) -> None:
 
     You learn how to:
 
-    1. describe the model with `describe_ebm_async`, and read the features whose description failed,
+    1. describe the model with `describe_ebm_async`, and read the terms whose description failed,
     2. explain several predictions at the same time in one `asyncio.TaskGroup`,
     3. compare the time of the calls one after the other with the time of the calls at the same time.
 
@@ -150,8 +150,8 @@ def _(mo) -> None:
     ## Describe the model with the async form
 
     `describe_ebm_async` describes the graphs as tasks of one task group, with at most `max_concurrency` requests in
-    flight. If the request of one feature fails on its own, for example after a rate limit, the description covers the
-    other features, and `failed_features` names the failed ones. An error that affects every request, such as a missing
+    flight. If the request of one term fails on its own, for example after a rate limit, the description covers the
+    other terms, and `failed_terms` names the failed ones. An error that affects every request, such as a missing
     key, stops the call.
     """)
 
@@ -171,10 +171,10 @@ async def _(describe_button, describe_ebm_async, DescribeEBMRequest, ebm, has_ap
         description = await describe_ebm_async(DescribeEBMRequest(ebm, max_concurrency=2))
     failed_view = (
         mo.callout(
-            "These features failed: " + ", ".join(failure.feature for failure in description.failed_features),
+            "These terms failed: " + ", ".join(failure.term for failure in description.failed_terms),
             kind="warn",
         )
-        if description.failed_features
+        if description.failed_terms
         else mo.callout("Every feature has a description.", kind="success")
     )
     mo.vstack([mo.md(description.text), failed_view])

@@ -439,10 +439,10 @@
     "fields": [
       "text: <class 'str'>",
       "skipped_features: list[str]",
-      "failed_features: list[ebaml.llm.ebm_description.FeatureFailure]"
+      "failed_terms: list[ebaml.llm.ebm_description.TermFailure]"
     ],
     "kind": "class",
-    "signature": "(text: str, skipped_features: list[str], *, failed_features: list[ebaml.llm.ebm_description.FeatureFailure] = NOTHING) -> None"
+    "signature": "(text: str, skipped_features: list[str], *, failed_terms: list[ebaml.llm.ebm_description.TermFailure] = NOTHING) -> None"
   },
   "EBMGraph": {
     "bases": [
@@ -662,17 +662,6 @@
     ],
     "kind": "class",
     "signature": "(feature: str, difficulty: ebaml.local.costs.Difficulty, multiplier: float, reason: str) -> None"
-  },
-  "FeatureFailure": {
-    "bases": [
-      "object"
-    ],
-    "fields": [
-      "feature: <class 'str'>",
-      "error: <class 'ebaml.core.exceptions.LLMRequestError'>"
-    ],
-    "kind": "class",
-    "signature": "(feature: str, error: ebaml.core.exceptions.LLMRequestError) -> None"
   },
   "FeatureProfile": {
     "bases": [
@@ -1748,6 +1737,17 @@
     ],
     "kind": "class",
     "signature": "(features: list[str], guaranteed_margin: float, minimality: ebaml.local.minimality.MinimalityStatus, lower_bound: int) -> None"
+  },
+  "TermFailure": {
+    "bases": [
+      "object"
+    ],
+    "fields": [
+      "term: <class 'str'>",
+      "error: <class 'ebaml.core.exceptions.LLMRequestError'>"
+    ],
+    "kind": "class",
+    "signature": "(term: str, error: ebaml.core.exceptions.LLMRequestError) -> None"
   },
   "Threshold": {
     "bases": [

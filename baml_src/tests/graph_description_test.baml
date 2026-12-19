@@ -684,17 +684,17 @@ test "the summary prompts name the omitted parts, and a model without them gets 
     )
 }
 
-test "the summary names the features whose description failed, in both turns" {
-    // Contract 4: describe_ebm keeps the descriptions of the other features when one fails, so the summary must say
-    // which features it does not cover.
-    let failed = omitted_parts_msg([], [], failed_features = ["age", "city"]);
+test "the summary names the terms whose description failed, in both turns" {
+    // Contract 4: describe_ebm keeps the descriptions of the other terms when one fails, so the summary must say
+    // which terms it does not cover.
+    let failed = omitted_parts_msg([], [], failed_terms = ["age", "age & city"]);
     assert.is_true(failed.includes(
-        "graph description of these features failed, so no graph description covers them: age, city.",
+        "graph description of these terms failed, so no graph description covers them: age, age & city.",
     ));
     assert.is_true(
         !failed.includes("pair terms") && !failed.includes("no main effect"),
     );
-    let msg = summarize_ebm_msg("IMPORTANCES", "DESCRIPTIONS", "", failed_features = ["age"]);
+    let msg = summarize_ebm_msg("IMPORTANCES", "DESCRIPTIONS", "", failed_terms = ["age"]);
     assert.is_true(
         position_of(msg, "<omitted_parts>") < position_of(msg, "<instructions>"),
     );
@@ -707,10 +707,10 @@ test "the summary names the features whose description failed, in both turns" {
         3,
         default_graph_options(),
         client = EchoClient {},
-        failed_features = ["age"],
+        failed_terms = ["age"],
     );
     assert.is_true(result.text.includes(
-        "these features failed, so no graph description covers them: age.",
+        "these terms failed, so no graph description covers them: age.",
     ));
     assert.is_true(result.text.includes(
         "keep the sentence that names the parts that the summary leaves out",

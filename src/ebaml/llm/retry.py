@@ -46,7 +46,7 @@ class ShrinkingGraphCall[S, R, E: Exception, G]:
         Called with the error of each attempt that was cut off, the last one included, before the retry or the raise.
         The caller counts the attempts with it, because the error carries no token usage.
     label: str
-        The name of the feature, for the log.
+        The label of the term, a feature or a pair term, for the log.
 
     """
 
@@ -99,7 +99,7 @@ def call_with_shrinking_graph[S, R, E: Exception, G](
             retries_left -= 1
             # like TalkToEBM, answer a rejected prompt by simplifying the graph further and asking again
             budget = int(request.estimate_tokens(graph) * RETRY_SHRINK)
-            logger.warning("truncated_reply", feature=request.label, retry=MAX_TRUNCATION_RETRIES - retries_left)
+            logger.warning("truncated_reply", term=request.label, retry=MAX_TRUNCATION_RETRIES - retries_left)
             try:
                 graph = request.rebuild(budget)
             except (EBMGraphSimplificationError, EBMGraphTokenLimitError):

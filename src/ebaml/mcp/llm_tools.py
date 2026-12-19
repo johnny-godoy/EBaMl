@@ -19,13 +19,13 @@ from ebaml.mcp.model_store import ModelStore
 
 
 @attrs.frozen
-class FailedFeature:
-    """A feature whose description failed, as the output of ``describe_model`` names it.
+class FailedTerm:
+    """A term whose description failed, as the output of ``describe_model`` names it.
 
     Attributes
     ----------
-    feature: str
-        The name of the feature.
+    term: str
+        The name of the term: a feature for a main effect, or ``"a & b"`` for a pair term.
     error_type: str
         The class of the error, for example ``RateLimitedError``.
     message: str
@@ -33,7 +33,7 @@ class FailedFeature:
 
     """
 
-    feature: str
+    term: str
     error_type: str
     message: str
 
@@ -48,14 +48,14 @@ class ModelDescription:
         The description. It names the pair terms that it leaves out.
     skipped_features: list[str]
         The features that have no graph, so the description leaves them out.
-    failed_features: list[FailedFeature]
-        The features whose description failed. Call the tool again to describe them.
+    failed_terms: list[FailedTerm]
+        The terms whose description failed. Call the tool again to describe them.
 
     """
 
     text: str
     skipped_features: list[str]
-    failed_features: list[FailedFeature]
+    failed_terms: list[FailedTerm]
 
     @classmethod
     def of(cls, description: EBMDescription) -> Self:
@@ -73,8 +73,8 @@ class ModelDescription:
 
         """
         failed = [
-            FailedFeature(failure.feature, type(failure.error).__name__, str(failure.error))
-            for failure in description.failed_features
+            FailedTerm(failure.term, type(failure.error).__name__, str(failure.error))
+            for failure in description.failed_terms
         ]
         return cls(description.text, description.skipped_features, failed)
 
@@ -130,7 +130,7 @@ async def describe_model(store: ModelStore, llm: ModelOptions, graph: GraphOptio
     """Ask the LLM to describe the whole model at the head. The store keeps the result of each mode for the revision.
 
     The LLM call runs on a revision with no lock. If an edit moves the head during the call, the store drops the result,
-    so the next call describes the new head. The store keeps no result with failed features, so the next call asks
+    so the next call describes the new head. The store keeps no result with failed terms, so the next call asks
     again.
 
     Parameters
@@ -145,14 +145,14 @@ async def describe_model(store: ModelStore, llm: ModelOptions, graph: GraphOptio
     Returns
     -------
     ModelDescription
-        The description, the parts that it leaves out, and the features that failed.
+        The description, the parts that it leaves out, and the terms that failed.
 
     """
     read = store.read()
     description = store.described(read.info.revision, graph.mode)
     if description is None:
         description = await describe_ebm_async(DescribeEBMRequest(read.model, graph=graph, model=llm))
-        if not description.failed_features:
+        if not description.failed_terms:
             store.keep_description(read.info.revision, description, graph.mode)
     return ModelDescription.of(description)
 

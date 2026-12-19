@@ -134,12 +134,12 @@ def test_a_feature_that_the_provider_rate_limits_is_named_and_the_others_are_des
 ) -> None:
     fake_llm.handler = lambda request: Reply(status=429) if "Feature Name: fare" in request.prompt else Reply()
     description = asyncio.run(describe_ebm_async(describe_request))
-    assert [(failure.feature, type(failure.error)) for failure in description.failed_features] == [
+    assert [(failure.term, type(failure.error)) for failure in description.failed_terms] == [
         ("fare", RateLimitedError),
     ]
 
 
-def test_the_summary_request_names_the_feature_that_failed(
+def test_the_summary_request_names_the_term_that_failed(
     describe_request: DescribeEBMRequest,
     fake_llm: FakeLLM,
 ) -> None:
@@ -147,9 +147,7 @@ def test_the_summary_request_names_the_feature_that_failed(
     asyncio.run(describe_ebm_async(describe_request))
     summary_prompts = [prompt for prompt in fake_llm.prompts if "<graph_descriptions>" in prompt]
     assert summary_prompts
-    assert all(
-        "these features failed, so no graph description covers them: fare." in prompt for prompt in summary_prompts
-    )
+    assert all("these terms failed, so no graph description covers them: fare." in prompt for prompt in summary_prompts)
 
 
 async def _describe_in_a_running_loop(request: DescribeGraphRequest) -> str:

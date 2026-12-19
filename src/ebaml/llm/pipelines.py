@@ -23,7 +23,7 @@ from ebaml.core.exceptions import (
 from ebaml.graphs.model_structure import model_structure
 from ebaml.graphs.terms import main_effect_features
 from ebaml.llm.difficulties import DifficultyProposal, features_text, read_proposal
-from ebaml.llm.ebm_description import EBMDescription, feature_error, settle_outcomes
+from ebaml.llm.ebm_description import EBMDescription, settle_outcomes, term_error
 from ebaml.llm.graph_conversation import (
     GraphJob,
     GraphSubject,
@@ -52,12 +52,12 @@ from ebaml.llm.requests import (
 )
 from ebaml.llm.sdk_steps import (
     FanOut,
-    FeatureOutcome,
     LocalWork,
     SDKCall,
     SDKTypes,
     SDKValue,
     Step,
+    TermOutcome,
     TokenCounts,
 )
 from ebaml.llm.token_learning import RequestSample
@@ -387,11 +387,11 @@ def describe_ebm_pipeline(request: DescribeEBMRequest, types: SDKTypes) -> Gener
     conversations = yield from graph_pipelines(request.render_timing, job, parts.subjects)
 
     with progress(len(parts.subjects) + 1, "describe_ebm", enabled=request.progress_bar) as finish_step:
-        outcomes: list[FeatureOutcome] = yield FanOut(
+        outcomes: list[TermOutcome] = yield FanOut(
             conversations,
             request.max_concurrency,
             finish_step,
-            feature_error,
+            term_error,
         )
         settled = settle_outcomes(parts.labels, outcomes)
         with provider_errors(job.switch.model):
@@ -405,7 +405,7 @@ def describe_ebm_pipeline(request: DescribeEBMRequest, types: SDKTypes) -> Gener
                     "model": model_spec,
                     "omitted_terms": parts.omitted_terms,
                     "omitted_features": parts.omitted_features,
-                    "failed_features": [failure.feature for failure in settled.failed_features],
+                    "failed_terms": [failure.term for failure in settled.failed_terms],
                 },
             )
         finish_step()
@@ -415,7 +415,7 @@ def describe_ebm_pipeline(request: DescribeEBMRequest, types: SDKTypes) -> Gener
         output_tokens=summary.usage.output_tokens + sum(item.counted.usage.output_tokens for item in described),
     )
     log_usage("describe_ebm", usage, truncated_attempts=sum(item.truncated_attempts for item in described))
-    return EBMDescription(summary.text, parts.omitted_features, failed_features=settled.failed_features)
+    return EBMDescription(summary.text, parts.omitted_features, failed_terms=settled.failed_terms)
 
 
 @attrs.frozen

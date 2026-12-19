@@ -654,15 +654,15 @@ def _register_llm_tools(server: MCPServer, store: ModelStore, llm: ModelOptions)
         """Ask a language model to describe the whole model in words.
 
         The first call is slow, and the server keeps the result of each mode. mode and vision_fallback work as in
-        describe_feature. If the description of some features failed, for example after a rate limit, the text covers
-        the other features, and failed_features names each failed feature with its error. Call the tool again to
+        describe_feature. If the description of some terms failed, for example after a rate limit, the text covers
+        the other terms, and failed_terms names each failed term with its error. Call the tool again to
         describe them.
 
         Returns
         -------
         str
-            JSON with the description in text, the features that it leaves out in skipped_features, and the features
-            that failed in failed_features. The text names the pair terms that it leaves out.
+            JSON with the description in text, the features that it leaves out in skipped_features, and the
+            terms that failed in failed_terms. The text names the pair terms that it leaves out.
 
         """
         with _tool_errors():

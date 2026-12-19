@@ -95,7 +95,7 @@ async def describe_ebm_async(request: DescribeEBMRequest) -> EBMDescription:
 
     The function describes the graphs as tasks of one task group, with at most ``max_concurrency`` requests at the same
     time, and then asks for the summary. It returns the same description as ``describe_ebm``, with the same partial
-    results: a feature whose request fails on its own goes into ``failed_features``, and an error that affects every
+    results: a term whose request fails on its own goes into ``failed_terms``, and an error that affects every
     request stops the call at once. A cancelled call cancels the requests of the graphs that have not finished. The
     extraction and the text of the graphs run in a thread, at the time that ``request.render_timing`` chooses.
 
@@ -119,7 +119,7 @@ async def describe_ebm_async(request: DescribeEBMRequest) -> EBMDescription:
     >>> description = asyncio.run(describe_ebm_async(DescribeEBMRequest(ebm, max_concurrency=2)))
     >>> print(description.text)
     A fake reply, which stands in for the text of the LLM.
-    >>> description.failed_features
+    >>> description.failed_terms
     []
 
     """
