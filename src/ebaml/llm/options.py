@@ -12,12 +12,16 @@ import attrs
 
 from ebaml.core.custom_types import AxisPrecision, FeatureType, GraphMode, Normalization, VisionFallback
 from ebaml.core.exceptions import InvalidOptionError, OptionRangeError
+from ebaml.graphs.pair_graph import PAIR_MAX_TOKENS
 from ebaml.llm.token_learning import TokenLearner
 
 
 @attrs.frozen
 class GraphOptions:
-    """Options of ``EBMGraph.from_ebm`` and ``EBMGraph.to_text``, the graph mode, and the token learner.
+    """Options of the graph text of a feature and of a pair term, the graph mode, and the token learner.
+
+    The graph of a feature reads every option. The graph of a pair term (``PairGraph``) reads ``pair_max_tokens`` in
+    place of ``max_tokens``, and ignores ``feature_format``, because the table of a pair term has one format.
 
     Attributes
     ----------
@@ -41,6 +45,9 @@ class GraphOptions:
         See ``EBMGraph.to_text``.
     max_tokens: int
         See ``EBMGraph.to_text``.
+    pair_max_tokens: int
+        The token budget of the text of a pair term, as ``PairTextOptions.max_tokens``. A table has many cells, so
+        its default is larger than ``max_tokens``.
     overbudget_percent: int
         See ``EBMGraph.to_text``.
     token_learner: TokenLearner | None
@@ -67,6 +74,7 @@ class GraphOptions:
     confidence_bounds: bool = True
     confidence_level: float = 0.95
     max_tokens: int = 3000
+    pair_max_tokens: int = PAIR_MAX_TOKENS
     overbudget_percent: int = 50
     token_learner: TokenLearner | None = None
     mode: GraphMode = GraphMode.TEXT

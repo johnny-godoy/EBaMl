@@ -341,6 +341,14 @@ capabilities:
     keywords: [pipeline, run, send, throw, generator, step]
     status: active
 
+  - id: llm-graph-subject
+    responsibility: Name what one graph conversation describes, the main effect of a feature or a pair term, and render its graph
+    owner: ebaml.llm
+    symbol: ebaml.llm.graph_conversation:GraphSubject
+    consumers: [ebaml.llm]
+    keywords: [subject, conversation, main, effect, pair, term, render, describe]
+    status: active
+
 # Approved overlaps of two contracts. Add an entry only for a pair that scripts.architecture.contract_overlap reports, and
 # write why the two contracts stay apart (for example, a consumer defines its own Protocol to keep the import direction).
 exceptions: []

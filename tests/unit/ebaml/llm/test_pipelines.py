@@ -11,6 +11,7 @@ import baml_sdk
 from ebaml.core.custom_types import RenderTiming
 from ebaml.core.ebm_classes import ExplainableBoostingClassifier
 from ebaml.core.exceptions import EBMGraphTokenLimitError, InvalidOptionError, MissingAPIKeyError
+from ebaml.graphs.ebm_graph import EBMGraph
 from ebaml.llm import graph_conversation, pipelines
 from ebaml.llm.graph_views import RenderedGraph
 from ebaml.llm.options import GraphOptions
@@ -263,7 +264,7 @@ def test_a_graph_that_fails_to_render_stops_the_call_before_or_after_the_request
         feature_index: int,
         options: GraphOptions,
         model: ModelIdentity | None,
-    ) -> RenderedGraph:
+    ) -> RenderedGraph[EBMGraph]:
         if feature_index == 1:
             msg = "too long"
             raise EBMGraphTokenLimitError(msg)
