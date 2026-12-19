@@ -94,6 +94,7 @@ from ebaml.edit.edits import (
 from ebaml.edit.gamchanger_export import GamChangerExport, save_gamchanger
 from ebaml.edit.gamchanger_files import GamChangerCommit, apply_gamchanger, load_gamchanger
 from ebaml.edit.history import EditEntry, HistoryEntry, HistoryRow, SaveEntry
+from ebaml.edit.pair_edits import PurifyPairTerm, ScalePairTerm, SetCells, ShiftCells, ZeroPairTerm
 from ebaml.edit.selections import (
     Bins,
     Categories,
@@ -312,6 +313,7 @@ __all__ = [
     "PromptOptions",
     "ProposeDifficultiesRequest",
     "ProviderUnreachableError",
+    "PurifyPairTerm",
     "RangeMatch",
     "RateLimitedError",
     "Rebin",
@@ -326,13 +328,16 @@ __all__ = [
     "SDKUnavailableError",
     "SaveEntry",
     "Scale",
+    "ScalePairTerm",
     "ScaledCost",
     "ScopeMetrics",
     "SearchLimitError",
     "Selection",
     "SelectionError",
+    "SetCells",
     "SetScores",
     "Shift",
+    "ShiftCells",
     "SolveSettings",
     "SplitBin",
     "StaleRevisionError",
@@ -355,6 +360,7 @@ __all__ = [
     "VisionFallbackWarning",
     "VisionUnsupportedError",
     "WholeGraph",
+    "ZeroPairTerm",
     "ZeroTerm",
     "__version__",
     "affected_profile",
