@@ -26,6 +26,8 @@ import EBaMlProofs.Recourse.TargetHardness
 import EBaMlProofs.Recourse.Reduction
 import EBaMlProofs.Recourse.Bounds
 import EBaMlProofs.Recourse.Axioms
+import EBaMlProofs.PairPrograms.Linearization
+import EBaMlProofs.PairPrograms.Axioms
 import EBaMlProofs.MulticlassScores.Softmax
 import EBaMlProofs.MulticlassScores.Model
 import EBaMlProofs.MulticlassScores.Axioms
