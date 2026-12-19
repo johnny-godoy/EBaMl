@@ -122,7 +122,7 @@ class GraphJob:
     model: SDKValue
     switch: VisionSwitch
     image: ImageSettings
-    omitted_terms: Sequence[str] = ()
+    pair_terms: Sequence[str] = ()
 
 
 def _ask_for_view(job: GraphJob, graph: RenderedGraph, sent: list[GraphView]) -> Generator[Step, SDKValue, CountedText]:
@@ -167,7 +167,7 @@ def _ask_for_view(job: GraphJob, graph: RenderedGraph, sent: list[GraphView]) ->
                     "num_sentences": job.num_sentences,
                     "opts": job.prompt_options,
                     "model": job.model,
-                    "omitted_terms": list(job.omitted_terms),
+                    "pair_terms": list(job.pair_terms),
                     "png_base64": view.png_base64,
                 },
             )
@@ -228,8 +228,8 @@ def describe_graph_counted(
     job: GraphJob
         The EBM, the number of sentences, the options of the graph text (a retry changes ``max_tokens`` and
         ``overbudget_percent``), the prompt options, the model of the requests (``None`` selects the default clients),
-        the switch of the graph mode, the settings of the images, and the interaction terms that the description must
-        name as left out.
+        the switch of the graph mode, the settings of the images, and the pair terms of the feature, which the
+        description names.
     feature_index: int
         The index of the feature to describe.
     graph: RenderedGraph

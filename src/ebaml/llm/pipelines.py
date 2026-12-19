@@ -200,7 +200,7 @@ def describe_graph_pipeline(request: DescribeGraphRequest, types: SDKTypes) -> G
     # a term of three or more features fails here, before any request to the LLM
     model_structure(ebm)
     feature_index = request.feature_index
-    omitted_terms = skipped_interactions(ebm, {feature_index})
+    pair_terms = skipped_interactions(ebm, {feature_index})
     model_spec = yield from model_spec_pipeline(request.model, types)
     switch = VisionSwitch.for_call(request.graph, request.model)
     rendered = graph_conversation.render_graph(ebm, feature_index, request.graph, model_spec)
@@ -213,7 +213,7 @@ def describe_graph_pipeline(request: DescribeGraphRequest, types: SDKTypes) -> G
         model=model_spec,
         switch=switch,
         image=ImageSettings.from_options(ebm, request.graph),
-        omitted_terms=omitted_terms,
+        pair_terms=pair_terms,
     )
     described = yield from describe_graph_counted(job, feature_index, rendered)
     log_usage(

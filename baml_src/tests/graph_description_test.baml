@@ -620,7 +620,7 @@ test "omitted_parts_msg names each omitted part and says why, and is empty witho
         both.includes("<omitted_parts>") && both.includes("</omitted_parts>"),
     );
     assert.is_true(both.includes(
-        "interaction terms, and no graph description covers them: age & income, age & city.",
+        "pair terms, and no graph description covers them: age & income, age & city.",
     ));
     assert.is_true(both.includes(
         "no main effect in the model, and no graph description covers them: zip.",
@@ -634,9 +634,7 @@ test "omitted_parts_msg names each omitted part and says why, and is empty witho
         terms.includes("age & income") && !terms.includes("no main effect"),
     );
     let features = omitted_parts_msg([], ["zip"]);
-    assert.is_true(
-        features.includes("zip") && !features.includes("interaction terms"),
-    )
+    assert.is_true(features.includes("zip") && !features.includes("pair terms"))
 }
 
 test "the summary prompts name the omitted parts, and a model without them gets no such text" {
@@ -694,15 +692,15 @@ test "the summary names the features whose description failed, in both turns" {
         "graph description of these features failed, so no graph description covers them: age, city.",
     ));
     assert.is_true(
-        !failed.includes("interaction terms") && !failed.includes("no main effect"),
+        !failed.includes("pair terms") && !failed.includes("no main effect"),
     );
     let msg = summarize_ebm_msg("IMPORTANCES", "DESCRIPTIONS", "", failed_features = ["age"]);
     assert.is_true(
         position_of(msg, "<omitted_parts>") < position_of(msg, "<instructions>"),
     );
-    assert.is_true(
-        msg.includes("at most one graph description for each feature"),
-    );
+    assert.is_true(msg.includes(
+        "at most one graph description for each feature and for each pair term",
+    ));
     let result = summarize_ebm(
         "IMPORTANCES",
         "DESCRIPTIONS",
@@ -719,14 +717,21 @@ test "the summary names the features whose description failed, in both turns" {
     ))
 }
 
-test "describe_graph_cot names the omitted interaction terms in its final turn only" {
-    assert.is_true(!final_description_request(3).includes("omitted_parts"));
+test "describe_graph_cot names the pair terms of the feature in its final turn only" {
+    // Contract 4: the graph of a main effect shows only part of the effect of a feature that acts in pair terms.
+    assert.is_true(!final_description_request(3).includes("pair_terms"));
+    assert.equal(pair_terms_msg([]), "");
+    let named = pair_terms_msg(["age & income", "age & city"]);
+    assert.is_true(named.includes(
+        "also acts in these pair terms of the model, and this graph does not show them: age & income, age & city.",
+    ));
+    assert.is_true(named.includes("name each of them"));
     assert.is_true(
-        final_description_request(3, omitted_terms = ["age & income"]).includes("age & income"),
+        named.includes("shows only part of the effect of the feature"),
     );
     let opts = default_graph_options();
     let first = GraphFirstPass@spec("GRAPH", opts).prompt().text();
-    let final = GraphFinalDescription@spec("GRAPH", "FIRST", "SURPRISES", 3, opts, omitted_terms = [
+    let final = GraphFinalDescription@spec("GRAPH", "FIRST", "SURPRISES", 3, opts, pair_terms = [
         "age & income",
     ])
     .prompt()
@@ -735,7 +740,10 @@ test "describe_graph_cot names the omitted interaction terms in its final turn o
     assert.is_true(
         final.includes("age & income") && final.includes("at most 3 sentences"),
     );
-    let result = describe_graph_cot("GRAPH", 3, opts, client = EchoClient {}, omitted_terms = [
+    assert.is_true(
+        position_of(final, "</pair_terms>") < position_of(final, "at most 3 sentences"),
+    );
+    let result = describe_graph_cot("GRAPH", 3, opts, client = EchoClient {}, pair_terms = [
         "age & income",
     ]);
     assert.is_true(result.text.includes("age & income"))
@@ -860,11 +868,11 @@ test "the mixed prompt of a multiclass graph says how to read the classes" {
     )
 }
 
-test "every mode names the omitted interaction terms in the final turn" {
+test "every mode names the pair terms of the feature in the final turn" {
     let opts = default_graph_options();
     let terms = ["a & b"];
     let text = request_body(
-        GraphFinalDescription@spec("G", "F", "S", 7, opts, omitted_terms = terms),
+        GraphFinalDescription@spec("G", "F", "S", 7, opts, pair_terms = terms),
     );
     let vision = request_body(
         GraphFinalDescription@spec(
@@ -873,7 +881,7 @@ test "every mode names the omitted interaction terms in the final turn" {
             "S",
             7,
             opts,
-            omitted_terms = terms,
+            pair_terms = terms,
             png_base64 = TEST_PNG,
         ),
     );
@@ -884,19 +892,13 @@ test "every mode names the omitted interaction terms in the final turn" {
             "S",
             7,
             opts,
-            omitted_terms = terms,
+            pair_terms = terms,
             png_base64 = TEST_PNG,
         ),
     );
-    assert.is_true(text.includes(
-        "interaction terms, and no graph description covers them: a & b.",
-    ));
-    assert.is_true(vision.includes(
-        "interaction terms, and no graph description covers them: a & b.",
-    ));
-    assert.is_true(mixed.includes(
-        "interaction terms, and no graph description covers them: a & b.",
-    ))
+    assert.is_true(text.includes("this graph does not show them: a & b."));
+    assert.is_true(vision.includes("this graph does not show them: a & b."));
+    assert.is_true(mixed.includes("this graph does not show them: a & b."))
 }
 
 test "describe_graph_cot rejects a call with neither the text nor the image before any request" {
@@ -971,4 +973,163 @@ test "answer_benchmark_question sends the image in both turns" {
         png_base64 = TEST_PNG,
     );
     assert.is_true(echo.text.includes("Summarize your response"))
+}
+
+// Pair terms: the table of two features, as text, as a heat map, or both.
+
+const PAIR_TEXT = "Term Name: age & income\nRow Feature Name: age\nRow Feature Type: continuous\nColumn Feature Name: income\nColumn Feature Type: continuous\nColumns: [\"(0.0, 50.0)\", \"(50.0, 99.0)\"]\nMeans: {\"(18.0, 40.0)\": [0.3, -0.1], \"(40.0, 90.0)\": [-0.2, 0.4]}";
+
+test "the prompt of a pair term says how to read the table, and not the format of one feature" {
+    let msg = describe_graph_msg(PAIR_TEXT, default_graph_options(), pair_term = true);
+    assert.is_true(msg.includes(
+        "The graph is the table of a pair term: the joint effect of two features.",
+    ));
+    assert.is_true(msg.includes("in the order of the \"Columns\" line"));
+    assert.is_true(msg.includes(
+        "The main effects are separate graphs, and this graph does not show them.",
+    ));
+    assert.is_true(msg.includes(
+        "how the effect of one feature changes with the value of the other",
+    ));
+    assert.is_true(msg.includes(PAIR_TEXT));
+    assert.is_true(
+        !msg.includes("Its keys are the x-axis and its values are the y-axis"),
+    );
+    assert.is_true(!msg.includes("multiclass"));
+    let feature = describe_graph_msg("Feature Name: a\nMeans: {}", default_graph_options());
+    assert.is_true(!feature.includes("pair term"))
+}
+
+test "the prompt of a pair term of a multiclass classifier compares the classes within each cell" {
+    let msg = describe_graph_msg(
+        PAIR_TEXT + "\nClass: high",
+        default_graph_options(),
+        pair_term = true,
+    );
+    assert.is_true(msg.includes("repeats items 5 to 7 once for each class"));
+    assert.is_true(msg.includes("In every cell, the scores have the same mean"));
+    assert.is_true(
+        msg.includes("compare the classes with each other within each cell."),
+    );
+    assert.is_true(
+        position_of(msg, "Class: <name>") < position_of(msg, "</graph_format>"),
+    )
+}
+
+test "the vision prompt of a pair term reads the heat map and calls each value an estimate" {
+    let msg = describe_graph_msg(
+        null,
+        default_graph_options(),
+        has_image = true,
+        pair_term = true,
+    );
+    assert.is_true(
+        msg.includes("The image above is a heat map of a pair term of the model"),
+    );
+    assert.is_true(msg.includes(
+        "blue for a negative score, white for a score of zero and red for a positive score",
+    ));
+    assert.is_true(msg.includes("The heat map shows no confidence interval."));
+    assert.is_true(
+        msg.includes("Read each value from the color bar as an estimate"),
+    );
+    assert.is_true(!msg.includes("<graph>"));
+    assert.is_true(!msg.includes("step line"))
+}
+
+test "the mixed prompt of a pair term takes every number from the text and the regions from the heat map" {
+    let msg = describe_graph_msg(
+        PAIR_TEXT,
+        default_graph_options(),
+        has_image = true,
+        pair_term = true,
+    );
+    assert.is_true(msg.includes(
+        "The image above is a heat map of the same table as the text in <graph>.",
+    ));
+    assert.is_true(
+        msg.includes("take every number that you quote from the text"),
+    );
+    assert.is_true(
+        position_of(msg, "</graph>") < position_of(msg, "<image_reading>"),
+    );
+    assert.is_true(!msg.includes("plateaus"))
+}
+
+test "every turn of the chain of a pair term sends the format of a pair term" {
+    let opts = default_graph_options();
+    let first = GraphFirstPass@spec(PAIR_TEXT, opts, pair_term = true)
+        .prompt()
+        .text();
+    let second = GraphSurprises@spec(PAIR_TEXT, "FIRST", opts, pair_term = true)
+        .prompt()
+        .text();
+    let third = GraphFinalDescription@spec(PAIR_TEXT, "FIRST", "SUR", 5, opts, pair_term = true)
+        .prompt()
+        .text();
+    assert.is_true(first.includes("The graph is the table of a pair term"));
+    assert.is_true(second.includes("The graph is the table of a pair term"));
+    assert.is_true(third.includes("The graph is the table of a pair term"));
+    assert.is_true(!third.includes("<pair_terms>"));
+    let vision = request_body(
+        GraphFinalDescription@spec(
+            null,
+            "F",
+            "S",
+            5,
+            opts,
+            png_base64 = TEST_PNG,
+            pair_term = true,
+        ),
+    );
+    assert.equal(count_of(vision, IMAGE_PART), 1);
+    assert.is_true(vision.includes("heat map of a pair term"))
+}
+
+test "describe_graph_cot describes a pair term in three turns, and rejects a call with no graph" {
+    let scripted = ScriptedClient { calls: 0 };
+    let result = describe_graph_cot(
+        PAIR_TEXT,
+        5,
+        default_graph_options(),
+        client = scripted,
+        pair_term = true,
+    );
+    assert.equal(scripted.calls, 3);
+    assert.equal(result.usage.input_tokens, 30);
+    let echo = describe_graph_cot(
+        PAIR_TEXT,
+        5,
+        default_graph_options(),
+        client = EchoClient {},
+        pair_term = true,
+    );
+    assert.is_true(echo.text.includes("The graph is the table of a pair term"));
+    let empty = ScriptedClient { calls: 0 };
+    let outcome = describe_graph_cot(
+        null,
+        5,
+        default_graph_options(),
+        client = empty,
+        pair_term = true,
+    ) catch (e) {
+        baml.errors.InvalidArgument => null,
+    };
+    assert.is_true(outcome == null);
+    assert.equal(empty.calls, 0)
+}
+
+test "the summary prompts read graphs of features and of pair terms" {
+    let system = summarize_ebm_system_msg("an expert");
+    assert.is_true(
+        system.includes("or the joint effect of a pair of features in a pair term"),
+    );
+    let msg = summarize_ebm_msg("age: 0.80\nage & income: 0.30", "DESCRIPTIONS", "");
+    assert.is_true(msg.includes(
+        "If a pair term is important, say how the two features act together",
+    ));
+    let omitted = omitted_parts_msg(["age & income"], []);
+    assert.is_true(omitted.includes(
+        "Each graph description covers one term of the model: the main effect of one feature, or a pair term",
+    ))
 }
