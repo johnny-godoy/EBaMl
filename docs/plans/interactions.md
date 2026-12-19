@@ -27,8 +27,8 @@ These facts were true when the plan was written. Check each one again before you
 | Structure, graph text, images, descriptions | Done in stages 1 to 3. `model_structure` finds the structure, `PairGraph` holds the table and the heat map of a pair term, and `describe_pair_graph` and `describe_ebm(describe_pairs=True)` describe it. | `graphs/model_structure.py`, `graphs/pair_graph.py`, `llm/graph_conversation.py` (`GraphSubject`), `llm/model_parts.py` |
 | Local explanations, recourse | Refused with `UnsupportedModelError` before any LLM call. | `local/fact_features.py` |
 | MCP read and explain tools | Done in stage 4. The graph tools take a `term` (`mcp/graph_terms.py`), `get_model_summary` names `pair_terms` and `zero_pair_terms`, and `describe_model` takes `describe_pairs`. `explain_prediction` refuses a pairwise model. | `mcp/graph_terms.py`, `mcp/read_tools.py`, `mcp/server.py` |
-| Editing | An edit changes a main effect only. The report names the pair terms that still use the feature (`interactions_still_using`). `RemoveFeature` and the constraint `Unused` reach pair terms too. A bin edit gives the main effect its own cuts, so a pair term that reads the same cuts does not change. | `edit/model_view.py` (`interaction_names`), `edit/edit_report.py`, `edit/bin_edits.py` |
-| `.gamchanger` files | The reader skips entries of type `interaction`. | `edit/gamchanger_files.py` |
+| Editing | Done in stage 5a. A main-effect edit changes the main effect only, and the report names the pair terms that still use the feature (`interactions_still_using`). The edits `ShiftCells`, `SetCells`, `ScalePairTerm`, `ZeroPairTerm` and `PurifyPairTerm` change a pair term, with `rows` and `columns` selections. The report of such an edit names the cells (`pair_term`). `RemoveFeature` and the constraint `Unused` reach pair terms too. | `edit/pair_edits.py`, `edit/pair_view.py`, `edit/edit_report.py`, `edit/model_view.py` |
+| `.gamchanger` files | The reader skips entries of type `interaction`. `save_gamchanger` refuses a model with a scored pair term, with the fix steps. | `edit/gamchanger_files.py`, `edit/gamchanger_export.py` |
 
 - The guards of semantic contract 4 ("Do not omit model parts in silence") are
   `test_each_entry_point_names_or_rejects_a_model_with_an_interaction` and its twin in
@@ -140,11 +140,10 @@ README table "Supported models" and the user docs.
    (text, heat map, description, MCP), so a reader can try each step on one model. Run each step without a key first,
    and put each LLM call behind a button. Register the notebook as `notebooks.md` says. Stages 5 to 7 each add a
    section to this notebook for their feature.
-5. **Editing of pair terms.** Add 2-D selections (a rectangle of bins, a row, a column) and the edits that make sense on
-   them (`Shift`, `SetScores`, `ZeroTerm`, `Scale`, the purification of `<purification>`). Define monotonicity for a
-   feature with pair terms: in the main effect only, or in each row of the pair term too. Ask the user, and say in the
-   report which one an edit enforces. Extend the edit effect on data, the history, `.gamchanger` export (which has no
-   pair terms: write them as GAM Changer does, or refuse with the fix steps), and the MCP edit tools. Add a section on
+5. **Editing of pair terms** (two pull requests: 5a for the edit core, 5b for the MCP edit tools and the notebook section). Add 2-D selections (a rectangle of bins, a row, a column) and the edits that make sense on
+   them (`Shift`, `SetScores`, `ZeroTerm`, `Scale`, the purification of `<purification>`). Decided: monotone edits and
+   constraints read the main effect only, and the report names the pair terms that can still break the order. Extend the edit effect on data, the history, `.gamchanger` export (decided: it
+   refuses a model with a scored pair term, with the fix steps), and the MCP edit tools. Add a section on
    the edits of a pair term to `notebooks/pair_terms.py`.
 6. **Local explanations with pair terms.** The facts of a prediction are a margin, a counterfactual and a sufficient
    reason. With pair terms, a change of one feature changes the score of each pair term that holds it, so the effects

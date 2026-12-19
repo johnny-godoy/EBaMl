@@ -20,7 +20,8 @@ from ebaml.edit.edits import Monotonize, RemoveFeature, RemoveTerms, SetScores, 
 from ebaml.edit.gamchanger_export import save_gamchanger
 from ebaml.edit.gamchanger_files import apply_gamchanger, load_gamchanger
 from ebaml.edit.model_view import term_view
-from ebaml.edit.selections import Bins, Categories, MissingBin
+from ebaml.edit.pair_edits import ShiftCells
+from ebaml.edit.selections import Bins, Categories, MissingBin, WholeGraph
 from tests.unit.ebaml.conftest import FitOptions, PandasFrame, as_frame
 from tests.unit.ebaml.edit.conftest import FitEBM, fixed_clock
 
@@ -273,20 +274,39 @@ def test_with_data_the_file_holds_the_complete_rows_and_names_the_rows_that_it_l
     assert _list(samples["labels"]) == labels[data["age"].notna().to_numpy()].tolist()
 
 
+@pytest.fixture(scope="module")
+def gamchanger_ebm(edit_data: PandasFrame, fit_ebm: FitEBM) -> ExplainableBoostingClassifier:
+    """Give a model that GAM Changer can open: continuous and nominal features, a missing value and no pair term.
+
+    Returns
+    -------
+    ExplainableBoostingClassifier
+        The fitted model.
+
+    """
+    data = edit_data[["age", "score", "group"]]
+    random_generator = np.random.default_rng(5)
+    signal = np.nan_to_num(data["age"].to_numpy()) + (data["group"] == "x").to_numpy()
+    target = ((signal + random_generator.normal(size=len(data))) > 0).astype(int)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        model = fit_ebm(data, target, interactions=0, random_state=0, options=FitOptions(outer_bags=2))
+    assert isinstance(model, ExplainableBoostingClassifier)
+    return model
+
+
 def test_the_result_names_what_the_file_cannot_hold(
     gamchanger_ebm: ExplainableBoostingClassifier,
     tmp_path: Path,
 ) -> None:
     session = EditSession(gamchanger_ebm, clock=fixed_clock())
     session.apply(SetScores("age", MissingBin(), 1.0), "A missing age scores 1")
-    session.apply(RemoveTerms([name for name in gamchanger_ebm.term_names_ if " & " in name]), "No pair terms")
+    session.apply(RemoveTerms(["group"]), "No group")
     session.apply(Rebin("score", Bins(0, 3), 2), "Smooth the low scores")
     result = save_gamchanger(session, tmp_path / "edit.gamchanger")
     assert result.commit_count == 2
     assert any("which names terms and not one graph" in part for part in result.left_out)
     assert "the edited scores of the missing bin and the unseen bin of age" in result.left_out
-    pair = next(name for name in gamchanger_ebm.term_names_ if " & " in name)
-    assert any(pair in part and "metrics of the widget" in part for part in result.left_out)
     history = [_dict(entry) for entry in _list(_read(tmp_path / "edit.gamchanger")["historyList"])]
     assert history[-1]["type"] == "Rebin"
 
@@ -309,13 +329,13 @@ def test_a_removed_feature_becomes_a_graph_of_zeros(
 
 
 def test_the_writer_refuses_an_ordinal_feature_a_path_that_exists_and_data_that_does_not_fit(
-    edit_ebm: ExplainableBoostingClassifier,
+    edit_regressor: ExplainableBoostingRegressor,
     gamchanger_ebm: ExplainableBoostingClassifier,
     edit_data: PandasFrame,
     tmp_path: Path,
 ) -> None:
     with pytest.raises(UnsupportedModelError, match="GAM Changer edits continuous and nominal features only"):
-        save_gamchanger(EditSession(edit_ebm), tmp_path / "ordinal.gamchanger")
+        save_gamchanger(EditSession(edit_regressor), tmp_path / "ordinal.gamchanger")
     session = EditSession(gamchanger_ebm)
     (tmp_path / "taken.gamchanger").write_bytes(b"{}")
     with pytest.raises(FileExistsError):
@@ -336,3 +356,28 @@ def test_the_writer_refuses_a_multiclass_model_and_writes_no_file(
     ):
         save_gamchanger(EditSession(multiclass_edit_ebm), tmp_path / "multiclass.gamchanger")
     assert not (tmp_path / "multiclass.gamchanger").exists()
+
+
+def test_the_writer_refuses_a_model_with_a_pair_term_and_names_the_fix(
+    edit_ebm: ExplainableBoostingClassifier,
+    tmp_path: Path,
+) -> None:
+    session = EditSession(edit_ebm, clock=fixed_clock())
+    with pytest.raises(
+        UnsupportedModelError,
+        match=r"main effects only.*\['age & score', 'score & grade'\].*RemoveTerms",
+    ):
+        save_gamchanger(session, tmp_path / "edit.gamchanger")
+    assert not (tmp_path / "edit.gamchanger").exists()
+
+
+def test_the_writer_refuses_a_session_that_a_pair_edit_gave_a_pair_term_with_a_score(
+    zero_pair_models: dict[str, tuple[ExplainableBoostingClassifier | ExplainableBoostingRegressor, PandasFrame]],
+    tmp_path: Path,
+) -> None:
+    zero_pair_model = zero_pair_models["binary"][0]
+    assert isinstance(zero_pair_model, ExplainableBoostingClassifier)
+    session = EditSession(zero_pair_model, clock=fixed_clock())
+    session.apply(ShiftCells("a & b", WholeGraph(), delta=0.5), "Give the pair term a score")
+    with pytest.raises(UnsupportedModelError, match="the pair terms"):
+        save_gamchanger(session, tmp_path / "edit.gamchanger")
