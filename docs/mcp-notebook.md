@@ -12,7 +12,7 @@ kind of model, and see the message of each problem that a user can fix.
 
 - Everything up to the last button runs without an API key. The notebook fits a small EBM on made-up data, and the
   server calls no LLM.
-- The last cell calls the LLM through `describe_feature` and only runs when you press its button. The default model
+- The last cell calls the LLM through `describe_graph` and only runs when you press its button. The default model
   needs `OPENROUTER_API_KEY`. Pass another `PROVIDER/MODEL` to `--llm` to use another model, see
   [Choosing the model](providers.md).
 - The notebook needs the `mcp` extra: `pip install "ebaml[mcp]"`.

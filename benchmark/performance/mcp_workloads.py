@@ -24,8 +24,8 @@ SHIFT = {"kind": "Shift", "feature": "age", "selection": {"kind": "WholeGraph"},
 READ_TOOLS: Mapping[str, dict[str, object]] = {
     "get_model_summary": {},
     "list_features": {},
-    "get_graph": {"feature": "age"},
-    "get_graph_image": {"feature": "age"},
+    "get_graph": {"term": "age"},
+    "get_graph_image": {"term": "age"},
     "explain_prediction": {"row": 0},
     "list_bins": {"feature": "age"},
     "preview_edit": {"edit": SHIFT},
@@ -35,7 +35,7 @@ READ_TOOLS: Mapping[str, dict[str, object]] = {
     "get_affected_profile": {},
 }
 LLM_TOOLS: Mapping[str, dict[str, object]] = {
-    "describe_feature": {"feature": "age"},
+    "describe_graph": {"term": "age"},
     "describe_model": {},
     "propose_difficulties": {"row": 0},
 }

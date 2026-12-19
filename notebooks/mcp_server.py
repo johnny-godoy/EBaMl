@@ -70,7 +70,7 @@ def _(mo) -> None:
     The server loads a saved model and, if you want, a CSV file with rows to explain. The notebook fits a binary
     classifier on three features and saves it with `skops.io`. A skops file runs no code when the server loads it,
     and the server trusts only the EBM classes. Pass `interactions=0`, because `explain_prediction` works for a
-    model without interaction terms.
+    model without pair terms.
     """)
 
 
@@ -166,8 +166,8 @@ def _(mo) -> None:
     mo.md(r"""
     ## Read the model
 
-    An agent starts with `get_model_summary` and `list_features`. The summary names the kind of the model and the
-    interaction terms that the tools skip. The list shows the features, the most important first.
+    An agent starts with `get_model_summary` and `list_features`. The summary names the kind of the model and its
+    pair terms. The list shows the features and the pair terms, the most important first.
     """)
 
 
@@ -213,7 +213,7 @@ async def _(budget_slider, data_file, feature_picker, mo, model_file, open_sessi
     async with open_session("--model", str(model_file), "--data", str(data_file)) as graph_session:
         graph_result = await graph_session.call_tool(
             "get_graph",
-            {"feature": feature_picker.value, "max_tokens": budget_slider.value},
+            {"term": feature_picker.value, "max_tokens": budget_slider.value},
         )
     graph_text = graph_result.content[0].text
     mo.callout(graph_text, kind="danger") if graph_result.is_error else mo.md(
@@ -389,8 +389,8 @@ async def _(ElicitationFnT, data_file, model_file, open_session, msgspec, types,
             "apply_edit",
             {"edit": {"kind": "Explode"}, "reason": "A wrong call."},
         )
-        edit_steps["graph_original"] = (await edit_call("get_graph", {"feature": "city", "revision": "original"}))[1]
-        edit_steps["graph_current"] = (await edit_call("get_graph", {"feature": "city"}))[1]
+        edit_steps["graph_original"] = (await edit_call("get_graph", {"term": "city", "revision": "original"}))[1]
+        edit_steps["graph_current"] = (await edit_call("get_graph", {"term": "city"}))[1]
         edit_steps["undo"] = msgspec.json.decode((await edit_call("undo_edit", {}))[1])
         edit_steps["redo"] = msgspec.json.decode((await edit_call("redo_edit", {}))[1])
         edit_steps["history"] = msgspec.json.decode((await edit_call("list_edits", {}))[1])
@@ -593,9 +593,9 @@ def _(mo) -> None:
     mo.md(r"""
     ## Serve each kind of model
 
-    The read tools work for the three kinds of EBM. `explain_prediction` works for a binary classifier without
-    interaction terms only. The notebook fits a regressor, a multiclass classifier (low, mid and high income) and a
-    classifier with one interaction term. Then it asks each server for the summary, and for an explanation.
+    The read tools work for the three kinds of EBM, with or without pair terms. `explain_prediction` works for a
+    model without pair terms only. The notebook fits a regressor, a multiclass classifier (low, mid and high income)
+    and a classifier with one pair term. Then it asks each server for the summary, and for an explanation.
     """)
 
 
@@ -622,7 +622,7 @@ def _(
             interactions=0,
             random_state=0,
         ).fit(people.drop("income"), income_band),
-        "classifier with an interaction": ExplainableBoostingClassifier(
+        "classifier with a pair term": ExplainableBoostingClassifier(
             feature_names=people.columns,
             interactions=1,
             random_state=0,
@@ -631,7 +631,7 @@ def _(
     other_instances = {
         "regressor": people.drop("income").row(0, named=True),
         "multiclass classifier": people.drop("income").row(0, named=True),
-        "classifier with an interaction": people.row(0, named=True),
+        "classifier with a pair term": people.row(0, named=True),
     }
     other_files: dict[str, Path] = {}
     for kind_name, fitted in other_models.items():
@@ -658,7 +658,7 @@ async def _(mo, open_session, msgspec, other_files, other_instances):
                 "model": row_label,
                 "kind": kind_summary["kind"],
                 "features with a graph": ", ".join(feature["name"] for feature in kind_features),
-                "skipped terms": ", ".join(kind_summary["skipped_terms"]) or "none",
+                "pair terms": ", ".join(kind_summary["pair_terms"]) or "none",
                 "explain_prediction": "tool error: " + kind_explain.content[0].text.split(".")[0]
                 if kind_explain.is_error
                 else "works",
@@ -682,7 +682,7 @@ def _(mo) -> None:
 async def _(data_file, mo, model_file, open_session, other_files):
     problems = {}
     async with open_session("--model", str(model_file), "--data", str(data_file)) as problem_session:
-        problems["Unknown feature"] = await problem_session.call_tool("get_graph", {"feature": "height"})
+        problems["Unknown feature"] = await problem_session.call_tool("get_graph", {"term": "height"})
         problems["Row outside the data"] = await problem_session.call_tool("explain_prediction", {"row": 9999})
         problems["Both row and instance"] = await problem_session.call_tool(
             "explain_prediction",
@@ -747,9 +747,9 @@ async def _(data_file, mo, model_file, open_session):
         "openrouter/openrouter/free",
     ) as keyless_session:
         keyless_tools = [tool.name for tool in (await keyless_session.list_tools()).tools]
-        keyless_result = await keyless_session.call_tool("describe_feature", {"feature": "age"})
+        keyless_result = await keyless_session.call_tool("describe_graph", {"term": "age"})
     mo.md(
-        f"The server offered **{len(keyless_tools)}** tools. The call of `describe_feature` answered:\n\n"
+        f"The server offered **{len(keyless_tools)}** tools. The call of `describe_graph` answered:\n\n"
         f"```text\n{keyless_result.content[0].text}\n```",
     )
 
@@ -788,7 +788,7 @@ def _(mo) -> None:
     mo.md(r"""
     ## Put it in words
 
-    The last cell sends **one real request** to the LLM through `describe_feature`. The server needs
+    The last cell sends **one real request** to the LLM through `describe_graph`. The server needs
     `OPENROUTER_API_KEY`. Pass another `PROVIDER/MODEL` to `--llm` to use another model, as the documentation page
     "Choosing the model" shows.
     """)
@@ -839,7 +839,7 @@ async def _(api_key, data_file, describe_button, feature_picker, mo, model_file,
         "openrouter/openrouter/free",
         env={"PATH": os.environ["PATH"], "OPENROUTER_API_KEY": api_key},
     ) as llm_session:
-        llm_result = await llm_session.call_tool("describe_feature", {"feature": feature_picker.value})
+        llm_result = await llm_session.call_tool("describe_graph", {"term": feature_picker.value})
     mo.callout(llm_result.content[0].text, kind="danger" if llm_result.is_error else "neutral")
 
 

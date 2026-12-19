@@ -43,7 +43,7 @@ def anyio_backend() -> str:
 def interaction_ebm(
     fit_ebm: Callable[..., ExplainableBoostingClassifier | ExplainableBoostingRegressor],
 ) -> ExplainableBoostingClassifier:
-    """Fit a binary classifier with one interaction term, ``p x q``, and the main effects ``p`` and ``q``.
+    """Fit a binary classifier with one pair term, ``p & q``, and the main effects ``p`` and ``q``.
 
     Returns
     -------

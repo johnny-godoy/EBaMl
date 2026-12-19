@@ -114,10 +114,10 @@ reaches the port can read the model and the rows of the data file.
 
 | Tool | Arguments | Result |
 | --- | --- | --- |
-| `get_model_summary` | optional `revision` | The kind, the outputs or classes, the intercept, the number of features, and the interaction terms that the server skips. |
-| `list_features` | optional `revision` | The name, the type and the importance of each feature, the most important first. |
-| `get_graph` | `feature`, optional `revision`, `normalization`, `x_axis_precision`, `y_axis_precision`, `max_tokens` | The graph text of `EBMGraph.to_text`. |
-| `get_graph_image` | `feature`, optional `revision`, `normalization` | A note with the revision and the interaction terms that the image leaves out, then the PNG image of the graph as MCP image content. It needs the extra `vision`. |
+| `get_model_summary` | optional `revision` | The kind, the outputs or classes, the intercept, the number of features, the pair terms in `pair_terms`, and in `zero_pair_terms` the pair terms whose scores are all zero, which change no prediction. |
+| `list_features` | optional `revision` | The name, the type and the importance of each feature, and the name, the two features and the importance of each pair term, the most important first. |
+| `get_graph` | `term`, optional `revision`, `normalization`, `x_axis_precision`, `y_axis_precision`, `max_tokens` | The graph text of `EBMGraph.to_text` for a feature, or the table of `PairGraph.to_text` for a pair term. By default, `max_tokens` is 3000 for a feature and 16000 for a pair term. |
+| `get_graph_image` | `term`, optional `revision`, `normalization` | A note with the revision and the pair terms of a feature that its image leaves out, then the PNG image of the graph, or the heat map of a pair term, as MCP image content. It needs the extra `vision`. |
 | `explain_prediction` | `instance` or `row`, optional `revision`, `confidence_level`, and the recourse arguments below | The `LocalFacts` and their texts, as JSON. The plans are the list `counterfactuals`, cheapest first. |
 | `list_bins` | `feature`, optional `revision` | The bins of a feature with the number, the edges, the training weight and the score of each bin, and the missing and the unseen bin. |
 | `get_edit_effect` | optional `subgroup_feature`, `subgroup_value`, `revision` | The counts of the rows that the edits change, and with `--labels` the metrics of the original model, the model before the last edit and the current model, in three scopes. It needs `--data`. |
@@ -129,11 +129,13 @@ reaches the port can read the model and the rows of the data file.
 | `checkout_edit` | `revision`, optional `expected_revision` | Sets the model to its state after one commit of the history. |
 | `list_edits` | optional `include_replay_json` | The history as a table of commits, and on request the JSON that `--edits` reads. |
 | `save_model` | `message`, optional `expected_revision` | Saves the edited model and its history after a person confirms. It needs `--output-dir`. |
-| `describe_feature` | `feature`, optional `mode`, `vision_fallback` | The words of `describe_graph`. `mode` is `text`, `vision` or `mixed`, as in [Text, vision and mixed modes](usage.md#text-vision-and-mixed-modes). It needs `--llm`. |
-| `describe_model` | optional `mode`, `vision_fallback` | JSON: the words of `describe_ebm` for the current model in `text`, the features that it leaves out in `skipped_features`, and in `failed_terms` each term whose request failed, with its name in `term`, `error_type` and `message`. The server keeps the result of each mode for the revision that it describes, but not a result with failed terms. It needs `--llm`. |
+| `describe_graph` | `term`, optional `mode`, `vision_fallback` | The words of `describe_graph` for a feature, or of `describe_pair_graph` for a pair term. `mode` is `text`, `vision` or `mixed`, as in [Text, vision and mixed modes](usage.md#text-vision-and-mixed-modes). It needs `--llm`. |
+| `describe_model` | optional `mode`, `vision_fallback`, `describe_pairs` | JSON: the words of `describe_ebm` for the current model in `text`, the features that it leaves out in `skipped_features`, and in `failed_terms` each term whose request failed, with its name in `term`, `error_type` and `message`. With `describe_pairs` set to true, the description also covers each pair term with a score. The server keeps the result of each mode and each value of `describe_pairs` for the revision that it describes, but not a result with failed terms. It needs `--llm`. |
 | `propose_difficulties` | `instance` or `row`, optional `cost_strategy` | The difficulty, the multiplier and the reason of each input that the LLM proposes, and the arguments `difficulty`, `cost_strategy` and `difficulty_from_model` to pass to `explain_prediction`. It runs no search, and it needs `--llm`. |
 
-The server also serves each graph as the resource `ebm://graphs/{feature}`.
+A tool that reads one graph takes `term`: the name of a feature, or the name of a pair term as `interpret` writes it,
+for example `"age & income"`. The graph of a feature shows its main effect only, so its first line names the pair terms
+of the feature. The server also serves each graph as the resource `ebm://graphs/{term}`.
 
 The recourse arguments of `explain_prediction` make the counterfactual a plan that the person can carry out
 ([Recourse limits](local-explanations.md#recourse-limits)):
@@ -148,7 +150,7 @@ The recourse arguments of `explain_prediction` make the counterfactual a plan th
 | `max_changes` | The most changes of a plan. |
 | `plans` | How many diverse plans to return. |
 
-`explain_prediction` works for classifiers and regressors without interactions. For other models, it returns an error
+`explain_prediction` works for classifiers and regressors without pair terms. For other models, it returns an error
 with the reason. A package error is a tool error with its message.
 
 Each JSON result has a `session` field. It names the revision that the call read, the head of the session, and the
@@ -177,7 +179,8 @@ The examples below come from a real session over stdio. The model is an EBM with
       "score_meaning": "A score is the change of the log-odds of the class 1.",
       "intercept": [0.611152714154934],
       "feature_count": 3,
-      "skipped_terms": [],
+      "pair_terms": [],
+      "zero_pair_terms": [],
       "session": {"revision": "original", "head": "original", "edit_count": 0}
     }
     ```
@@ -195,7 +198,8 @@ The examples below come from a real session over stdio. The model is an EBM with
         {"name": "income", "type": "continuous", "importance": 1.1480326430918357},
         {"name": "age", "type": "continuous", "importance": 1.1147650229232495},
         {"name": "city", "type": "nominal", "importance": 0.840511802142521}
-      ]
+      ],
+      "pair_terms": []
     }
     ```
 
@@ -204,7 +208,7 @@ The examples below come from a real session over stdio. The model is an EBM with
    `(18.5, 19.5)`, `(19.5, 20.5)` and `(20.5, 21.5)` became the bin `(18.5, 21.5)`.
 
     ```json
-    {"name": "get_graph", "arguments": {"feature": "age", "max_tokens": 1000}}
+    {"name": "get_graph", "arguments": {"term": "age", "max_tokens": 1000}}
     ```
 
     ```text
@@ -220,8 +224,8 @@ The examples below come from a real session over stdio. The model is an EBM with
     If the budget is too small for the graph, the tool returns an error. With `"max_tokens": 100`, the error says:
     `The graph for feature age of type continuous is estimated at 652 tokens even at a simplification level of 10%.`
 
-An agent that asks for a feature that the model lacks, or for an interaction term, gets a tool error that names the
-features of the model.
+An agent that asks for a term that the model lacks gets a tool error that names the features and the pair terms of the
+model.
 
 ## Edit the model
 
@@ -567,11 +571,11 @@ claude mcp add --env OPENROUTER_API_KEY=sk-or-... ebaml -- ebaml-mcp --model /pa
     --llm openrouter/openrouter/free
 ```
 
-The agent then calls `describe_feature` with the name of a feature. This result is the reply of a live call to
-`openrouter/free`, shortened. The words of a model change from call to call.
+The agent then calls `describe_graph` with the name of a feature or a pair term. This result is the reply of a live
+call to `openrouter/free`, shortened. The words of a model change from call to call.
 
 ```json
-{"name": "describe_feature", "arguments": {"feature": "age"}}
+{"name": "describe_graph", "arguments": {"term": "age"}}
 ```
 
 ```text

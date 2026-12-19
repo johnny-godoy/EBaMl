@@ -88,7 +88,8 @@ The free router picks a model for each request, so the text changes from run to 
 | MCP server (`ebaml-mcp`) | ✅ | ✅ | ✅ | ⚠️ |
 | Editing (`EditSession`) | ✅ | ✅ | ✅ | ⚠️ |
 
-✅ supported. ⚠️ partly supported: the main effects work, and the pair terms do not. ❌ not supported.
+✅ supported. ⚠️ partly supported. ❌ not supported. The MCP server reads and describes the pair terms, and its tool
+`explain_prediction` refuses them. An edit changes a main effect, and its report names the pair terms of the feature.
 `describe_ebm` describes the pair terms with `DescribeEBMRequest(describe_pairs=True)`. Without it, the summary names
 the pair terms that it leaves out.
 
