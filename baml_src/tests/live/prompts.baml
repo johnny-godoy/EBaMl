@@ -39,6 +39,22 @@ testset "PromptChecks" {
         ])
     }
 
+    test "quotes_only_numbers_of: compares values, so a trailing zero still quotes the graph" {
+        let graph = "Means: [0.3, -0.4, 0.302]";
+        assert.is_true(
+            quotes_only_numbers_of("adds about +0.30 and subtracts about 0.40", graph),
+        );
+        assert.is_true(quotes_only_numbers_of("falls to -0.4", graph));
+        assert.is_true(quotes_only_numbers_of("no numbers at all", graph))
+    }
+
+    test "quotes_only_numbers_of: rejects a value or a sign that the graph does not hold" {
+        let graph = "Means: [0.3, -0.4, 0.302]";
+        assert.is_true(!quotes_only_numbers_of("adds 0.31", graph));
+        assert.is_true(!quotes_only_numbers_of("falls to -0.3", graph));
+        assert.is_true(!quotes_only_numbers_of("about 0.30 and 0.5", graph))
+    }
+
     test "marks_numbers_as_estimates: a number read from a picture needs a word of estimate" {
         assert.is_true(
             !marks_numbers_as_estimates("The score is 0.8 for young people."),
@@ -181,6 +197,20 @@ function decimals_of(text: string) -> string[] {
         .new("-?\\d+\\.\\d+")
         .match_all(text)
         .map((found) -> { found.text })
+}
+
+// True when each decimal number of `reply` has the value of a decimal number of `graph_text`. The values are compared,
+// not the digits, because "0.40" quotes the 0.4 of the graph. A number with no minus sign matches a value of either
+// sign, because a reply can say "lowers the score by 0.3" for a score of -0.3.
+function quotes_only_numbers_of(reply: string, graph_text: string) -> bool {
+    let graph_values = decimals_of(graph_text).map((number) -> { float.parse(number) });
+    decimals_of(reply).every((number) -> {
+        let value = float.parse(number);
+        let unsigned = !number.starts_with("-");
+        graph_values.some((graph_value) -> {
+            graph_value == value || (unsigned && graph_value == -value)
+        })
+    })
 }
 
 // True when `text` quotes no decimal number, or marks its numbers as estimates. A value read from a picture is an
@@ -458,9 +488,7 @@ testset "Live" {
         );
         log_reply(result.text);
         assert.is_true(result.text.to_lower_case().includes("age"));
-        assert.is_true(
-            decimals_of(result.text).every((number) -> { LIVE_AGE_GRAPH_TEXT.includes(number) }),
-        )
+        assert.is_true(quotes_only_numbers_of(result.text, LIVE_AGE_GRAPH_TEXT))
     }
 
     test "describe_graph_cot of a pair term: names both features, within the sentence limit" {
@@ -474,9 +502,7 @@ testset "Live" {
         let text = result.text.to_lower_case();
         assert.is_true(text.includes("age") && text.includes("income"));
         assert.is_true(count_sentences(result.text) <= 4);
-        assert.is_true(
-            decimals_of(result.text).every((number) -> { LIVE_PAIR_GRAPH_TEXT.includes(number) }),
-        )
+        assert.is_true(quotes_only_numbers_of(result.text, LIVE_PAIR_GRAPH_TEXT))
     }
 
     test "describe_graph_cot of a pair term in vision mode: names both features and calls the values estimates" {
