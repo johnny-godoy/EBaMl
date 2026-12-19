@@ -12,7 +12,7 @@ their views have no column.
 import math
 import operator
 from collections.abc import Sequence
-from typing import cast
+from typing import Protocol, cast, runtime_checkable
 
 import attrs
 import numpy as np
@@ -53,6 +53,18 @@ def _is_missing(value: FeatureValue) -> bool:
     return value is None or isinstance(value, PANDAS_NA_TYPE) or (isinstance(value, float) and math.isnan(value))
 
 
+def class_text(class_label: ClassLabel | None) -> str:
+    """Name the class of an edit for its text.
+
+    Returns
+    -------
+    str
+        For example `` for the class 'low'``, or an empty text for an edit with no class.
+
+    """
+    return "" if class_label is None else f" for the class {class_label!r}"
+
+
 def interval_label(left: float, right: float) -> str:
     """Name a range of values, as the report names a continuous bin.
 
@@ -71,7 +83,9 @@ class TermView:
 
     The view reads the model on demand, so it shows the scores that the model holds when you read them. ``column`` is
     the class whose scores the view reads in a multiclass model, and ``class_label`` names that class. Both are ``None``
-    for a view of every score.
+    for a view of every score. ``term_size`` is the number of features of the term that holds the bins: 1 for a main
+    effect, and 2 for one axis of a pair term, which reads the cuts of its own level (``interpret`` keeps one level of
+    cuts for each term size).
     """
 
     ebm: ExplainableBoostingModel
@@ -82,6 +96,7 @@ class TermView:
     real_bin_count: int
     column: int | None = None
     class_label: ClassLabel | None = None
+    term_size: int = 1
 
     @property
     def ordered(self) -> bool:
@@ -109,15 +124,15 @@ class TermView:
         return scores if self.column is None else scores[:, self.column]
 
     def class_text(self) -> str:
-        """Name the class of the view for the text of an edit.
+        """Name the class of the view for the text of an edit, as the function ``class_text`` does.
 
         Returns
         -------
         str
-            For example `` for the class 'low'``, or an empty text for a view with no class.
+            The text of the class, or an empty text for a model with one score per bin.
 
         """
-        return "" if self.class_label is None else f" for the class {self.class_label!r}"
+        return class_text(self.class_label)
 
     @property
     def weights(self) -> npt.NDArray[np.float64]:
@@ -152,11 +167,17 @@ class TermView:
         if self.feature_type is FeatureType.CONTINUOUS:
             msg = f"The feature {self.feature_name!r} is continuous, so its bins have no categories."
             raise SelectionError(msg)
-        names = cast(dict[str, int], self.ebm.bins_[self.feature_index][0])
+        names = cast(dict[str, int], self._level())
         return [name for name, _ in sorted(names.items(), key=operator.itemgetter(1))]
 
+    # nosemgrep: ebaml-return-attrs-not-container -- the cuts or the categories of one feature, which is the data
+    def _level(self) -> dict[str, int] | npt.NDArray[np.float64]:
+        # the cuts of a continuous feature, or the bin of each category of a nominal one
+        levels = self.ebm.bins_[self.feature_index]
+        return cast(dict[str, int] | npt.NDArray[np.float64], levels[min(self.term_size, len(levels)) - 1])
+
     def _cuts(self) -> list[float]:
-        cuts: list[float] = np.asarray(self.ebm.bins_[self.feature_index][0], dtype=float).tolist()
+        cuts: list[float] = np.asarray(self._level(), dtype=float).tolist()
         return cuts
 
     # nosemgrep: ebaml-return-attrs-not-container -- each item is a homogeneous interval of one bin
@@ -356,23 +377,33 @@ def interaction_names(ebm: ExplainableBoostingModel, feature_name: str) -> tuple
     )
 
 
-def class_views(view: TermView, class_label: ClassLabel | None) -> tuple[TermView, ...]:
+@runtime_checkable  # beartype checks the bound of the type variable of class_views at run time
+class _ClassColumnView(Protocol):
+    """A view of a term that can read one class column: a main effect or a pair term."""
+
+    @property
+    def ebm(self) -> ExplainableBoostingModel:
+        """The model that the view reads."""
+        ...
+
+
+def class_views[View: _ClassColumnView](view: View, class_label: ClassLabel | None) -> tuple[View, ...]:
     """Give the views of the classes that an edit changes.
 
-    A binary classifier and a regressor have one score in each bin, so the edit takes no class, and the view stays as
-    it is. A multiclass classifier has one score per class. ``None`` then gives one view for each class, and a class
-    label gives the view of that class.
+    A binary classifier and a regressor have one score in each bin or cell, so the edit takes no class, and the view
+    stays as it is. A multiclass classifier has one score per class. ``None`` then gives one view for each class, and a
+    class label gives the view of that class.
 
     Parameters
     ----------
-    view : TermView
+    view : TermView | PairView
         The view of the term, with no column.
     class_label : ClassLabel | None
         The class to edit, or ``None`` for every class.
 
     Returns
     -------
-    tuple[TermView, ...]
+    tuple[TermView, ...] | tuple[PairView, ...]
         One view for each class to edit, in the order of ``classes_``.
 
     Raises

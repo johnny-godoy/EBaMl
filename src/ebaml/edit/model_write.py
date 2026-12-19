@@ -17,6 +17,7 @@ score of a binary classifier or a regressor, or every class of a multiclass clas
 """
 
 from collections.abc import Sequence
+from types import EllipsisType
 from typing import cast
 
 import attrs
@@ -55,6 +56,21 @@ def _rows(bins: list[int] | slice, column: int | None) -> tuple[list[int] | slic
 
     """
     return (bins,) if column is None else (bins, column)
+
+
+# nosemgrep: ebaml-return-attrs-not-container -- the tuple is a NumPy index, so its shape is the point
+def _class_index(column: int | None) -> tuple[EllipsisType] | tuple[EllipsisType, int]:
+    """Give the index of every bin or cell of a term, in one class column or in every column.
+
+    The class is the last axis of the scores, so the index holds for a main effect and for a pair term.
+
+    Returns
+    -------
+    tuple[EllipsisType] | tuple[EllipsisType, int]
+        The index of ``term_scores_`` and ``standard_deviations_``. Put ``slice(None)`` before it for the bags.
+
+    """
+    return (...,) if column is None else (..., column)
 
 
 def _intercept_offset(
@@ -167,6 +183,91 @@ def set_scores(
     ebm.standard_deviations_[term] = deviations
 
 
+@attrs.frozen
+class CellBlock:
+    """A block of cells of a pair term: the rows and the columns that meet in it, in one class column or in every one.
+
+    ``row_positions`` are the positions along the first axis of ``term_scores_``, and ``column_positions`` are the
+    positions along the second axis. ``column`` is the class whose scores the block holds, or ``None`` for every score.
+    """
+
+    term: int
+    row_positions: Sequence[int]
+    column_positions: Sequence[int]
+    column: int | None = None
+
+
+def set_cell_scores(ebm: ExplainableBoostingModel, block: CellBlock, values: npt.ArrayLike) -> None:
+    """Set the scores of a block of cells of a pair term, in every bag, with a standard deviation of 0.
+
+    Parameters
+    ----------
+    ebm : ExplainableBoostingModel
+        The EBM to change.
+    block : CellBlock
+        The cells to set.
+    values : npt.ArrayLike
+        The new score of each cell of the block, or one score for all of them.
+
+    """
+    _check_finite(values)
+    repair_uncertainty(ebm)
+    row_index, column_index = np.ix_(list(block.row_positions), list(block.column_positions))
+    index = (row_index, column_index) if block.column is None else (row_index, column_index, block.column)
+    term = block.term
+    scores = np.array(ebm.term_scores_[term], dtype=float)
+    bags = np.array(ebm.bagged_scores_[term], dtype=float)
+    deviations = np.array(ebm.standard_deviations_[term], dtype=float)
+    scores[index] = values
+    bags[slice(None), *index] = scores[index]
+    deviations[index] = 0.0
+    ebm.term_scores_[term] = scores
+    ebm.bagged_scores_[term] = bags
+    ebm.standard_deviations_[term] = deviations
+
+
+def add_to_scores(ebm: ExplainableBoostingModel, term: int, delta: npt.ArrayLike) -> None:
+    """Add one value to each score of a term, in every bag, and keep the standard deviations.
+
+    The bags move with the scores, so a reparametrization of the term keeps its uncertainty.
+
+    Parameters
+    ----------
+    ebm : ExplainableBoostingModel
+        The EBM to change.
+    term : int
+        The index of the term.
+    delta : npt.ArrayLike
+        The value to add to each score. It has the shape of ``term_scores_`` of the term.
+
+    """
+    _check_finite(delta)
+    repair_uncertainty(ebm)
+    ebm.term_scores_[term] = np.array(ebm.term_scores_[term], dtype=float) + np.asarray(delta, dtype=float)
+    ebm.bagged_scores_[term] = np.array(ebm.bagged_scores_[term], dtype=float) + np.asarray(delta, dtype=float)
+
+
+def add_to_intercept(ebm: ExplainableBoostingModel, offset: npt.ArrayLike) -> None:
+    """Add a value to the intercept and to each bagged intercept, with one value for each class of a multiclass model.
+
+    Parameters
+    ----------
+    ebm : ExplainableBoostingModel
+        The EBM to change.
+    offset : npt.ArrayLike
+        The value to add. It is a number for a regressor and a binary classifier, and one number for each class for a
+        multiclass classifier.
+
+    """
+    _check_finite(offset)
+    repair_uncertainty(ebm)
+    shape = np.asarray(ebm.intercept_, dtype=float).shape
+    amount = np.asarray(offset, dtype=float).reshape(shape)
+    # interpret types intercept_ as a float on a regressor and as an array on a classifier
+    vars(ebm)["intercept_"] = ebm.intercept_ + amount
+    ebm.bagged_intercept_ = np.asarray(ebm.bagged_intercept_, dtype=float) + amount
+
+
 def shift_term(
     ebm: ExplainableBoostingModel,
     term: int,
@@ -195,7 +296,7 @@ def shift_term(
     """
     _check_finite([delta, intercept_shift])
     repair_uncertainty(ebm)
-    rows = _rows(slice(None), column)
+    rows = _class_index(column)
     scores = np.array(ebm.term_scores_[term], dtype=float)
     bags = np.array(ebm.bagged_scores_[term], dtype=float)
     scores[rows] += delta
@@ -222,7 +323,7 @@ def scale_term(ebm: ExplainableBoostingModel, term: int, factor: float, *, colum
     """
     _check_finite(factor)
     repair_uncertainty(ebm)
-    rows = _rows(slice(None), column)
+    rows = _class_index(column)
     scores = np.array(ebm.term_scores_[term], dtype=float)
     bags = np.array(ebm.bagged_scores_[term], dtype=float)
     deviations = np.array(ebm.standard_deviations_[term], dtype=float)
