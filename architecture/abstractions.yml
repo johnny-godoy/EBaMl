@@ -349,6 +349,14 @@ capabilities:
     keywords: [subject, conversation, main, effect, pair, term, render, describe]
     status: active
 
+  - id: mcp-graph-term
+    responsibility: Find the feature or the pair term that an MCP tool names, and give its graph as text, picture or description
+    owner: ebaml.mcp
+    symbol: ebaml.mcp.graph_terms:GraphTerm
+    consumers: [ebaml.mcp]
+    keywords: [tool, term, lookup, name, graph, picture, heat, map]
+    status: active
+
 # Approved overlaps of two contracts. Add an entry only for a pair that scripts.architecture.contract_overlap reports, and
 # write why the two contracts stay apart (for example, a consumer defines its own Protocol to keep the import direction).
 exceptions: []

@@ -18,8 +18,11 @@ from ebaml.edit.edits import SetScores
 from ebaml.edit.model_view import term_view
 from ebaml.edit.selections import Bins
 from ebaml.llm.ebm_description import EBMDescription
-from ebaml.mcp.model_store import ModelStore, load_data, load_model
+from ebaml.mcp.model_store import DescriptionScope, ModelStore, load_data, load_model
 from tests.unit.ebaml.conftest import FittedClassifier, as_frame, save_model
+
+TEXT_SCOPE = DescriptionScope(GraphMode.TEXT, describe_pairs=False)
+VISION_SCOPE = DescriptionScope(GraphMode.VISION, describe_pairs=False)
 
 
 class UntrustedType:
@@ -203,8 +206,8 @@ def test_a_model_that_the_edits_do_not_support_has_reads_and_no_session(
         store.read("abc")
     with pytest.raises(UnsupportedModelError, match="no edit session"):
         store.editing()
-    store.keep_description("original", _described("text"), GraphMode.TEXT)
-    assert store.described("original", GraphMode.TEXT) == _described("text")
+    store.keep_description("original", _described("text"), TEXT_SCOPE)
+    assert store.described("original", TEXT_SCOPE) == _described("text")
 
 
 def _described(text: str) -> EBMDescription:
@@ -219,18 +222,18 @@ def test_the_kept_description_belongs_to_the_revision_that_it_describes(continuo
     """Contract: the store never serves the description of a model that is no longer the head."""
     ebm, _ = continuous_ebm
     store = ModelStore(ebm=ebm)
-    assert store.described("original", GraphMode.TEXT) is None
-    store.keep_description("original", _described("words about the original"), GraphMode.TEXT)
-    assert store.described("original", GraphMode.TEXT) == _described("words about the original")
+    assert store.described("original", TEXT_SCOPE) is None
+    store.keep_description("original", _described("words about the original"), TEXT_SCOPE)
+    assert store.described("original", TEXT_SCOPE) == _described("words about the original")
     store.editing().apply(SetScores("a", Bins(0, 1), 5.0), "Raise the lowest bins")
     edit = store.editing().revision
-    assert store.described(edit, GraphMode.TEXT) is None
-    assert store.described("original", GraphMode.TEXT) == _described("words about the original")
-    store.keep_description("original", _described("a late text of the old head"), GraphMode.TEXT)
-    assert store.described("original", GraphMode.TEXT) == _described("words about the original")
-    store.keep_description(edit, _described("words about the edit"), GraphMode.TEXT)
-    assert store.described(edit, GraphMode.TEXT) == _described("words about the edit")
-    assert store.described("original", GraphMode.TEXT) is None
+    assert store.described(edit, TEXT_SCOPE) is None
+    assert store.described("original", TEXT_SCOPE) == _described("words about the original")
+    store.keep_description("original", _described("a late text of the old head"), TEXT_SCOPE)
+    assert store.described("original", TEXT_SCOPE) == _described("words about the original")
+    store.keep_description(edit, _described("words about the edit"), TEXT_SCOPE)
+    assert store.described(edit, TEXT_SCOPE) == _described("words about the edit")
+    assert store.described("original", TEXT_SCOPE) is None
 
 
 _LOADERS = {"joblib.load", "pickle.load", "pickle.loads", "skops.io.load", "skops.io.loads"}
@@ -293,11 +296,11 @@ def test_labels_read_the_label_column_of_the_data_and_name_the_columns_when_it_i
 
 def test_the_kept_description_of_one_mode_is_not_the_description_of_another(continuous_ebm: FittedClassifier) -> None:
     store = ModelStore(ebm=continuous_ebm[0])
-    store.keep_description("original", _described("words from the text"), GraphMode.TEXT)
-    assert store.described("original", GraphMode.VISION) is None
-    store.keep_description("original", _described("words from the image"), GraphMode.VISION)
-    assert store.described("original", GraphMode.TEXT) == _described("words from the text")
-    assert store.described("original", GraphMode.VISION) == _described("words from the image")
+    store.keep_description("original", _described("words from the text"), TEXT_SCOPE)
+    assert store.described("original", VISION_SCOPE) is None
+    store.keep_description("original", _described("words from the image"), VISION_SCOPE)
+    assert store.described("original", TEXT_SCOPE) == _described("words from the text")
+    assert store.described("original", VISION_SCOPE) == _described("words from the image")
 
 
 def test_the_store_rejects_a_model_with_a_term_of_three_features(three_feature_model: FittedClassifier) -> None:

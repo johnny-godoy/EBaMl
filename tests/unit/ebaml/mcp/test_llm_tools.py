@@ -5,6 +5,7 @@ import asyncio
 import pytest
 
 from ebaml.core.custom_types import GraphMode, VisionFallback
+from ebaml.core.ebm_classes import ExplainableBoostingClassifier
 from ebaml.core.exceptions import RateLimitedError
 from ebaml.edit.edits import SetScores
 from ebaml.edit.model_view import term_view
@@ -12,18 +13,25 @@ from ebaml.edit.selections import Bins
 from ebaml.llm.difficulties import DifficultyProposal, FeatureDifficulty
 from ebaml.llm.ebm_description import EBMDescription, TermFailure
 from ebaml.llm.options import GraphOptions, ModelOptions
-from ebaml.llm.requests import DescribeEBMRequest, DescribeGraphRequest, ProposeDifficultiesRequest
+from ebaml.llm.requests import (
+    DescribeEBMRequest,
+    DescribeGraphRequest,
+    DescribePairGraphRequest,
+    ProposeDifficultiesRequest,
+)
 from ebaml.local.costs import DataCost, Difficulty, ScaledCost
-from ebaml.mcp import llm_tools
+from ebaml.mcp import graph_terms, llm_tools
 from ebaml.mcp.explain_tools import CostStrategyName
-from ebaml.mcp.model_store import ModelStore
+from ebaml.mcp.model_store import DescriptionScope, ModelStore
 from tests.unit.ebaml.conftest import FittedClassifier, as_frame, awaiting, instance_of
+
+TEXT_SCOPE = DescriptionScope(GraphMode.TEXT, describe_pairs=False)
 
 LLM: ModelOptions = ModelOptions(provider="ollama", model="llama3")
 TEXT: GraphOptions = GraphOptions()
 
 
-def test_describe_feature_passes_the_graph_options(
+def test_describe_graph_passes_the_graph_options(
     continuous_ebm: FittedClassifier,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -33,9 +41,9 @@ def test_describe_feature_passes_the_graph_options(
         seen.append(request.graph)
         return "graph text"
 
-    monkeypatch.setattr(llm_tools, "describe_graph_async", awaiting(fake_describe_graph))
+    monkeypatch.setattr(graph_terms, "describe_graph_async", awaiting(fake_describe_graph))
     vision = GraphOptions(mode=GraphMode.VISION, vision_fallback=VisionFallback.TEXT)
-    asyncio.run(llm_tools.describe_feature(ModelStore(ebm=continuous_ebm[0]), LLM, "b", vision))
+    asyncio.run(llm_tools.describe_graph(ModelStore(ebm=continuous_ebm[0]), LLM, "b", vision))
     assert seen == [vision]
 
 
@@ -59,7 +67,7 @@ def test_describe_model_keeps_one_text_for_each_mode(
     assert seen == [GraphMode.TEXT, GraphMode.VISION]
 
 
-def test_describe_feature_passes_the_feature_index_and_the_llm(
+def test_describe_graph_passes_the_feature_index_and_the_llm(
     continuous_ebm: FittedClassifier,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -72,9 +80,46 @@ def test_describe_feature_passes_the_feature_index_and_the_llm(
         calls.append((request.feature_index, request.model))
         return "graph text"
 
-    monkeypatch.setattr(llm_tools, "describe_graph_async", awaiting(fake_describe_graph))
-    assert asyncio.run(llm_tools.describe_feature(ModelStore(ebm=ebm), LLM, "b", TEXT)) == "graph text"
+    monkeypatch.setattr(graph_terms, "describe_graph_async", awaiting(fake_describe_graph))
+    assert asyncio.run(llm_tools.describe_graph(ModelStore(ebm=ebm), LLM, "b", TEXT)) == "graph text"
     assert calls == [(1, LLM)]
+
+
+def test_describe_graph_of_a_pair_term_describes_the_pair_graph(
+    interaction_ebm: ExplainableBoostingClassifier,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    seen: list[tuple[str, ModelOptions | str | None]] = []
+
+    def fake_describe_pair_graph(request: DescribePairGraphRequest) -> str:
+        seen.append((request.term_name, request.model))
+        return "pair text"
+
+    monkeypatch.setattr(graph_terms, "describe_pair_graph_async", awaiting(fake_describe_pair_graph))
+    store = ModelStore(ebm=interaction_ebm)
+    assert asyncio.run(llm_tools.describe_graph(store, LLM, "p & q", TEXT)) == "pair text"
+    assert seen == [("p & q", LLM)]
+
+
+def test_describe_model_keeps_the_text_with_pair_terms_apart(
+    interaction_ebm: ExplainableBoostingClassifier,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    seen: list[bool] = []
+
+    def fake_describe_ebm(request: DescribeEBMRequest) -> EBMDescription:
+        seen.append(request.describe_pairs)
+        return EBMDescription(f"pairs described: {request.describe_pairs}", [])
+
+    monkeypatch.setattr(llm_tools, "describe_ebm_async", awaiting(fake_describe_ebm))
+    store = ModelStore(ebm=interaction_ebm)
+    with_pairs = asyncio.run(llm_tools.describe_model(store, LLM, TEXT, describe_pairs=True))
+    assert with_pairs.text == "pairs described: True"
+    assert asyncio.run(llm_tools.describe_model(store, LLM, TEXT)).text == "pairs described: False"
+    assert asyncio.run(llm_tools.describe_model(store, LLM, TEXT, describe_pairs=True)) == with_pairs
+    assert seen == [True, False]
+    pair_scope = DescriptionScope(GraphMode.TEXT, describe_pairs=True)
+    assert store.described("original", pair_scope) == EBMDescription("pairs described: True", [])
 
 
 def test_describe_model_computes_the_text_once(
@@ -95,7 +140,7 @@ def test_describe_model_computes_the_text_once(
     assert asyncio.run(llm_tools.describe_model(store, LLM, TEXT)).text == "model text"
     assert asyncio.run(llm_tools.describe_model(store, LLM, TEXT)).text == "model text"
     assert calls == [LLM]
-    assert store.described("original", GraphMode.TEXT) == EBMDescription("model text", [])
+    assert store.described("original", TEXT_SCOPE) == EBMDescription("model text", [])
 
 
 def test_describe_model_never_returns_the_description_of_the_model_before_an_edit(
@@ -136,8 +181,8 @@ def test_an_edit_during_the_llm_call_leaves_no_stale_description(
 
     monkeypatch.setattr(llm_tools, "describe_ebm_async", awaiting(fake_describe_ebm))
     assert asyncio.run(llm_tools.describe_model(store, LLM, TEXT)).text == "description 1"
-    assert store.described("original", GraphMode.TEXT) is None
-    assert store.described(store.editing().revision, GraphMode.TEXT) is None
+    assert store.described("original", TEXT_SCOPE) is None
+    assert store.described(store.editing().revision, TEXT_SCOPE) is None
     assert asyncio.run(llm_tools.describe_model(store, LLM, TEXT)).text == "description 2"
     assert asyncio.run(llm_tools.describe_model(store, LLM, TEXT)).text == "description 2"
     assert len(calls) == 2

@@ -1,6 +1,6 @@
 {
   "resource_templates": [
-    "ebm://graphs/{feature}"
+    "ebm://graphs/{term}"
   ],
   "tools": {
     "apply_edit": {
@@ -150,7 +150,7 @@
       "title": "checkout_editArguments",
       "type": "object"
     },
-    "describe_feature": {
+    "describe_graph": {
       "$defs": {
         "GraphMode": {
           "description": "How a graph reaches the LLM: as text, as an image, or as both.\n\n``TEXT`` works with every model. ``VISION`` and ``MIXED`` need a model that reads images.",
@@ -173,13 +173,13 @@
         }
       },
       "properties": {
-        "feature": {
-          "title": "Feature",
-          "type": "string"
-        },
         "mode": {
           "$ref": "#/$defs/GraphMode",
           "default": "text"
+        },
+        "term": {
+          "title": "Term",
+          "type": "string"
         },
         "vision_fallback": {
           "$ref": "#/$defs/VisionFallback",
@@ -187,9 +187,9 @@
         }
       },
       "required": [
-        "feature"
+        "term"
       ],
-      "title": "describe_featureArguments",
+      "title": "describe_graphArguments",
       "type": "object"
     },
     "describe_model": {
@@ -215,6 +215,11 @@
         }
       },
       "properties": {
+        "describe_pairs": {
+          "default": false,
+          "title": "Describe Pairs",
+          "type": "boolean"
+        },
         "mode": {
           "$ref": "#/$defs/GraphMode",
           "default": "text"
@@ -455,14 +460,17 @@
         }
       },
       "properties": {
-        "feature": {
-          "title": "Feature",
-          "type": "string"
-        },
         "max_tokens": {
-          "default": 3000,
-          "title": "Max Tokens",
-          "type": "integer"
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Tokens"
         },
         "normalization": {
           "$ref": "#/$defs/Normalization",
@@ -471,6 +479,10 @@
         "revision": {
           "default": "current",
           "title": "Revision",
+          "type": "string"
+        },
+        "term": {
+          "title": "Term",
           "type": "string"
         },
         "x_axis_precision": {
@@ -499,7 +511,7 @@
         }
       },
       "required": [
-        "feature"
+        "term"
       ],
       "title": "get_graphArguments",
       "type": "object"
@@ -518,10 +530,6 @@
         }
       },
       "properties": {
-        "feature": {
-          "title": "Feature",
-          "type": "string"
-        },
         "normalization": {
           "$ref": "#/$defs/Normalization",
           "default": "none"
@@ -530,10 +538,14 @@
           "default": "current",
           "title": "Revision",
           "type": "string"
+        },
+        "term": {
+          "title": "Term",
+          "type": "string"
         }
       },
       "required": [
-        "feature"
+        "term"
       ],
       "title": "get_graph_imageArguments",
       "type": "object"

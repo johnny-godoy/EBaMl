@@ -26,7 +26,7 @@ These facts were true when the plan was written. Check each one again before you
 | --- | --- | --- |
 | Structure, graph text, images, descriptions | Done in stages 1 to 3. `model_structure` finds the structure, `PairGraph` holds the table and the heat map of a pair term, and `describe_pair_graph` and `describe_ebm(describe_pairs=True)` describe it. | `graphs/model_structure.py`, `graphs/pair_graph.py`, `llm/graph_conversation.py` (`GraphSubject`), `llm/model_parts.py` |
 | Local explanations, recourse | Refused with `UnsupportedModelError` before any LLM call. | `local/fact_features.py` |
-| MCP read and explain tools | The read tools skip a pair term, and `get_model_summary` names it in `skipped_terms`. `describe_model` describes the main effects only. `explain_prediction` refuses a pairwise model. | `mcp/read_tools.py`, `mcp/server.py` |
+| MCP read and explain tools | Done in stage 4. The graph tools take a `term` (`mcp/graph_terms.py`), `get_model_summary` names `pair_terms` and `zero_pair_terms`, and `describe_model` takes `describe_pairs`. `explain_prediction` refuses a pairwise model. | `mcp/graph_terms.py`, `mcp/read_tools.py`, `mcp/server.py` |
 | Editing | An edit changes a main effect only. The report names the pair terms that still use the feature (`interactions_still_using`). `RemoveFeature` and the constraint `Unused` reach pair terms too. A bin edit gives the main effect its own cuts, so a pair term that reads the same cuts does not change. | `edit/model_view.py` (`interaction_names`), `edit/edit_report.py`, `edit/bin_edits.py` |
 | `.gamchanger` files | The reader skips entries of type `interaction`. | `edit/gamchanger_files.py` |
 

@@ -9,13 +9,14 @@ from typing import Self
 import attrs
 
 from ebaml.core.custom_types import FeatureValue
-from ebaml.llm.async_descriptors import describe_ebm_async, describe_graph_async, propose_difficulties_async
+from ebaml.llm.async_descriptors import describe_ebm_async, propose_difficulties_async
 from ebaml.llm.difficulties import FeatureDifficulty
 from ebaml.llm.ebm_description import EBMDescription
 from ebaml.llm.options import GraphOptions, ModelOptions
-from ebaml.llm.requests import DescribeEBMRequest, DescribeGraphRequest, ProposeDifficultiesRequest
+from ebaml.llm.requests import DescribeEBMRequest, ProposeDifficultiesRequest
 from ebaml.mcp.explain_tools import BASE_STRATEGIES, CostStrategyName, instance_values
-from ebaml.mcp.model_store import ModelStore
+from ebaml.mcp.graph_terms import graph_term
+from ebaml.mcp.model_store import DescriptionScope, ModelStore
 
 
 @attrs.frozen
@@ -102,8 +103,8 @@ class DifficultyAdvice:
     difficulty_from_model: bool = True
 
 
-async def describe_feature(store: ModelStore, llm: ModelOptions, feature: str, graph: GraphOptions) -> str:
-    """Ask the LLM to describe the graph of one feature.
+async def describe_graph(store: ModelStore, llm: ModelOptions, term: str, graph: GraphOptions) -> str:
+    """Ask the LLM to describe the graph of one term at the head: the main effect of a feature, or a pair term.
 
     Parameters
     ----------
@@ -111,23 +112,29 @@ async def describe_feature(store: ModelStore, llm: ModelOptions, feature: str, g
         The session.
     llm: ModelOptions
         The LLM.
-    feature: str
-        The name of the feature.
+    term: str
+        A feature name, or the name of a pair term as ``"a & b"``.
     graph: GraphOptions
         The options of the graph, with the mode and the fallback.
 
     Returns
     -------
     str
-        The output of ``describe_graph``.
+        The output of ``describe_graph`` or ``describe_pair_graph``.
 
     """
-    request = DescribeGraphRequest(store.read().model, store.feature_index(feature), graph=graph, model=llm)
-    return await describe_graph_async(request)
+    model = store.read().model
+    return await graph_term(model, term).describe(model, llm, graph)
 
 
-async def describe_model(store: ModelStore, llm: ModelOptions, graph: GraphOptions) -> ModelDescription:
-    """Ask the LLM to describe the whole model at the head. The store keeps the result of each mode for the revision.
+async def describe_model(
+    store: ModelStore,
+    llm: ModelOptions,
+    graph: GraphOptions,
+    *,
+    describe_pairs: bool = False,
+) -> ModelDescription:
+    """Ask the LLM to describe the whole model at the head. The store keeps the result of each scope for the revision.
 
     The LLM call runs on a revision with no lock. If an edit moves the head during the call, the store drops the result,
     so the next call describes the new head. The store keeps no result with failed terms, so the next call asks
@@ -141,6 +148,8 @@ async def describe_model(store: ModelStore, llm: ModelOptions, graph: GraphOptio
         The LLM.
     graph: GraphOptions
         The options of the graphs, with the mode and the fallback.
+    describe_pairs: bool, default=False
+        Whether to describe each pair term with a score too. See ``DescribeEBMRequest``.
 
     Returns
     -------
@@ -149,11 +158,13 @@ async def describe_model(store: ModelStore, llm: ModelOptions, graph: GraphOptio
 
     """
     read = store.read()
-    description = store.described(read.info.revision, graph.mode)
+    scope = DescriptionScope(graph.mode, describe_pairs=describe_pairs)
+    description = store.described(read.info.revision, scope)
     if description is None:
-        description = await describe_ebm_async(DescribeEBMRequest(read.model, graph=graph, model=llm))
+        request = DescribeEBMRequest(read.model, graph=graph, model=llm, describe_pairs=describe_pairs)
+        description = await describe_ebm_async(request)
         if not description.failed_terms:
-            store.keep_description(read.info.revision, description, graph.mode)
+            store.keep_description(read.info.revision, description, scope)
     return ModelDescription.of(description)
 
 
