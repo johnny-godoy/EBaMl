@@ -31,8 +31,10 @@ def _():
         PairImageOptions,
         PairTextOptions,
         PurifyPairTerm,
+        RecourseOptions,
         SetCells,
         UnsupportedModelError,
+        UserCost,
         WholeGraph,
         check_token_budget,
         compute_local_facts,
@@ -58,8 +60,10 @@ def _():
         PairTextOptions,
         Path,
         PurifyPairTerm,
+        RecourseOptions,
         SetCells,
         UnsupportedModelError,
+        UserCost,
         WholeGraph,
         check_token_budget,
         compute_local_facts,
@@ -411,6 +415,53 @@ def _(ExplainInstanceRequest, LocalOptions, explain_button, explain_instance, mo
     ### Which inputs settle it
 
     {explanation.sufficient_reason}
+    """)
+
+
+@app.cell
+def _(mo) -> None:
+    mo.md(r"""
+    ## Plan a recourse with pair terms
+
+    A counterfactual is a plan that a person carries out, so it keeps to the limits of `RecourseOptions`: the
+    features that must not change, the values that each feature may take, the cost of each change and the most
+    changes. The search is the same integer program as above, with the limits as constraints. A pair term needs no
+    other option. The cells below need no key. The first cell shows the plan with no limits. The second cell makes
+    the income immutable and makes a change of the age three times as hard as any other change.
+    """)
+
+
+@app.cell
+def _(LocalOptions, RecourseOptions, UserCost, applicant, compute_local_facts, mo, pairwise):
+    open_plan = compute_local_facts(pairwise, applicant, LocalOptions(confidence_level=0.9))
+    limited_plan = compute_local_facts(
+        pairwise,
+        applicant,
+        LocalOptions(
+            confidence_level=0.9,
+            recourse=RecourseOptions(immutable=["income"], costs=UserCost(per_feature={"age": 3.0}), plans=2),
+        ),
+    )
+    mo.vstack([
+        mo.md("### No limits"),
+        [
+            (plan.cost, plan.minimality.value, [change.feature for change in plan.changes])
+            for plan in open_plan.counterfactuals
+        ],
+        mo.md("### Income immutable, age costs 3, two plans"),
+        [
+            (plan.cost, plan.minimality.value, [change.feature for change in plan.changes])
+            for plan in limited_plan.counterfactuals
+        ],
+    ])
+
+
+@app.cell
+def _(mo) -> None:
+    mo.md(r"""
+    The `minimality` of each plan says what the solver proved: `SOLVER_PROOF` for the cheapest plan under the limits,
+    or `UNPROVED` for the best plan found at the time limit. A plan of the second cell never changes the income, and
+    its second plan uses no pair of a feature and a bin of the first plan.
     """)
 
 

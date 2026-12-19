@@ -322,6 +322,11 @@ that its claims hold within them. The sufficient reason and the completions igno
 what the instance can be, not what the person can do. A name that is not a feature of the model, or values that leave
 no plausible bin, raise a `RecourseOptionError`.
 
+A model with pair terms takes the same options. The limits become constraints of the integer programs, so a plan never
+moves an immutable feature, the cap bounds the changed features, and each further plan avoids the bins of the plans
+before it. The cheapest plan is then the optimum of the solver, and `minimality` says whether the solver proved it.
+No theorem covers the solver ([proof page](recourse-proof.md)).
+
 ### Costs of the changes
 
 Some changes are harder than others. Pass a cost strategy as `RecourseOptions(costs=...)`, and the counterfactual is
