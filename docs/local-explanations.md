@@ -572,8 +572,9 @@ To compute the facts alone, with no LLM and no key, call `compute_local_facts(eb
 - **Pair terms use integer programs.** With pair terms the effects do not add up per feature, so sorting is not
   exact. The counterfactual and the sufficient reason are the solutions of integer programs over the finest bins of each
   feature (the atoms), and `LocalOptions.search` must be a `MipCover`. A solver proves the optimum up to a small margin
-  tolerance (`SOLVER_PROOF`), or the result says that it is `UNPROVED` at the time limit. No Lean theorem covers these
-  programs yet, so the guarantee is that of the solver. A model with a pair term of three or more features raises
+  tolerance (`SOLVER_PROOF`), or the result says that it is `UNPROVED` at the time limit. A Lean proof covers
+  the cell variables of the programs ([pair-term programs](pair-programs-proof.md)), and no theorem covers the solver or
+  the search for a sufficient reason, so the guarantee is that of the solver. A model with a pair term of three or more features raises
   `UnsupportedModelError`, a `ValueError`. A pair term whose scores are all zero changes no prediction, so the function
   names it in `facts.zero_pair_terms`. `model_structure` tells which case a model is.
 - **Every input is needed.** A missing value, a feature name that is absent or a category not seen in training raises

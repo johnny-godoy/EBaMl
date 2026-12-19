@@ -47,6 +47,7 @@ documentation, with one line on what it answers.
 - [Graph simplification](https://johnny-godoy.github.io/EBaMl/graph-simplification-proof/): What the Lean proof shows about the merge of neighbouring bins in EBMGraph.simplify, in floating point.
 - [Local explanations](https://johnny-godoy.github.io/EBaMl/local-explanations-proof/): What the Lean proof shows about the counterfactual and the sufficient reason of a local explanation.
 - [Multiclass scores](https://johnny-godoy.github.io/EBaMl/multiclass-scores-proof/): What the Lean proof shows about the scores of a multiclass EBM and the text of its graphs.
+- [Pair-term programs](https://johnny-godoy.github.io/EBaMl/pair-programs-proof/): What the Lean proof shows about the cell variables of the integer programs for a model with pair terms.
 - [Recourse plans](https://johnny-godoy.github.io/EBaMl/recourse-proof/): What the Lean proof shows about the cheapest recourse plans of a local explanation.
 
 ## Benchmarks
