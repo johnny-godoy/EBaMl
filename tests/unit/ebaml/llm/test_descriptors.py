@@ -36,7 +36,7 @@ from ebaml.graphs.token_budget import check_token_budget, estimate_tokens
 from ebaml.graphs.token_weights import ModelKey, TokenWeights, WeightsEntry, WeightsTable
 from ebaml.llm import descriptors, drivers, graph_conversation, pipelines
 from ebaml.llm.ebm_description import EBMDescription
-from ebaml.llm.graph_views import RenderedGraph
+from ebaml.llm.graph_views import RenderedGraph, feature_png
 from ebaml.llm.options import GraphOptions, ModelOptions, PromptOptions
 from ebaml.llm.requests import (
     DescribeEBMRequest,
@@ -80,21 +80,21 @@ pytestmark: pytest.MarkDecorator = pytest.mark.usefixtures("default_options")
 PLAIN_GRAPH: EBMGraph = EBMGraph("f", "continuous", [(0.0, 1.0)], [0.0], [0.0])
 
 
-def rendered(text: str) -> RenderedGraph:
-    return RenderedGraph(extracted=PLAIN_GRAPH, shown=PLAIN_GRAPH, text=text)
+def rendered(text: str) -> RenderedGraph[EBMGraph]:
+    return RenderedGraph(extracted=PLAIN_GRAPH, shown=PLAIN_GRAPH, text=text, draw=feature_png)
 
 
-def rendering(graph_text: Callable[[object, int, GraphOptions, object], str]) -> Callable[..., RenderedGraph]:
+def rendering(graph_text: Callable[[object, int, GraphOptions, object], str]) -> Callable[..., RenderedGraph[EBMGraph]]:
     """Turn a fake of the graph text into a fake of ``_render_graph``.
 
     Returns
     -------
-    Callable[..., RenderedGraph]
+    Callable[..., RenderedGraph[EBMGraph]]
         A function with the arguments of ``_render_graph`` that renders the text of ``graph_text``.
 
     """
 
-    def render(ebm: object, feature_index: int, options: GraphOptions, model: object) -> RenderedGraph:
+    def render(ebm: object, feature_index: int, options: GraphOptions, model: object) -> RenderedGraph[EBMGraph]:
         return rendered(graph_text(ebm, feature_index, options, model))
 
     return render

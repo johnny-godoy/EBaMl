@@ -21,10 +21,9 @@ from ebaml.core.exceptions import (
 )
 from ebaml.graphs.model_structure import model_structure
 from ebaml.graphs.terms import main_effect_features
-from ebaml.llm import graph_conversation
 from ebaml.llm.difficulties import DifficultyProposal, features_text, read_proposal
 from ebaml.llm.ebm_description import EBMDescription, feature_error, settle_outcomes
-from ebaml.llm.graph_conversation import GraphJob, describe_graph_counted, graph_pipelines
+from ebaml.llm.graph_conversation import GraphJob, MainEffect, describe_graph_counted, graph_pipelines
 from ebaml.llm.graph_views import ImageSettings, VisionSwitch
 from ebaml.llm.model_parts import feature_importances_text, features_without_graph, skipped_interactions
 from ebaml.llm.options import ModelOptions, PromptOptions
@@ -200,10 +199,10 @@ def describe_graph_pipeline(request: DescribeGraphRequest, types: SDKTypes) -> G
     # a term of three or more features fails here, before any request to the LLM
     model_structure(ebm)
     feature_index = request.feature_index
-    pair_terms = skipped_interactions(ebm, {feature_index})
+    subject = MainEffect(feature_index, skipped_interactions(ebm, {feature_index}))
     model_spec = yield from model_spec_pipeline(request.model, types)
     switch = VisionSwitch.for_call(request.graph, request.model)
-    rendered = graph_conversation.render_graph(ebm, feature_index, request.graph, model_spec)
+    rendered = subject.render(ebm, request.graph, model_spec)
     prompt_options = yield from prompt_options_pipeline(request.prompt)
     job = GraphJob(
         ebm=ebm,
@@ -213,9 +212,8 @@ def describe_graph_pipeline(request: DescribeGraphRequest, types: SDKTypes) -> G
         model=model_spec,
         switch=switch,
         image=ImageSettings.from_options(ebm, request.graph),
-        pair_terms=pair_terms,
     )
-    described = yield from describe_graph_counted(job, feature_index, rendered)
+    described = yield from describe_graph_counted(job, subject, rendered)
     log_usage(
         f"describe_graph({ebm.feature_names_in_[feature_index]})",
         described.counted.usage,
@@ -268,7 +266,11 @@ def describe_ebm_pipeline(request: DescribeEBMRequest, types: SDKTypes) -> Gener
         image=ImageSettings.from_options(ebm, request.graph),
     )
     # RenderTiming.BEFORE_REQUESTS renders every graph here, before the first request of the LLM
-    conversations = yield from graph_pipelines(request.render_timing, job, features)
+    conversations = yield from graph_pipelines(
+        request.render_timing,
+        job,
+        [MainEffect(feature_index) for feature_index in features],
+    )
 
     with progress(len(features) + 1, "describe_ebm", enabled=request.progress_bar) as finish_step:
         outcomes: list[FeatureOutcome] = yield FanOut(

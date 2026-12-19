@@ -11,12 +11,15 @@ from ebaml.core.custom_types import FeatureType, GraphMode, VisionFallback
 from ebaml.core.ebm_classes import ExplainableBoostingClassifier
 from ebaml.core.exceptions import MissingExtraError, VisionFallbackWarning, VisionUnsupportedError
 from ebaml.graphs.ebm_graph import EBMGraph
-from ebaml.graphs.graph_image import GraphImageOptions, graph_png
+from ebaml.graphs.graph_image import GraphImageOptions, PairImageOptions, graph_png, pair_graph_png
+from ebaml.graphs.pair_graph import PairAxis, PairGraph
 from ebaml.llm.graph_views import (
     ImageSettings,
     RenderedGraph,
     VisionSwitch,
+    feature_png,
     graph_view,
+    pair_png,
     rejected_image_error,
     shrinks_with_text,
 )
@@ -32,8 +35,28 @@ EXTRACTED: EBMGraph = EBMGraph(
     [0.01, 0.02, 0.03],
 )
 SHOWN: EBMGraph = EBMGraph("age", "continuous", [(0.0, 2.0), (2.0, 3.0)], [0.1, 0.5], [0.02, 0.03])
-RENDERED: RenderedGraph = RenderedGraph(extracted=EXTRACTED, shown=SHOWN, text="GRAPH TEXT")
+RENDERED: RenderedGraph[EBMGraph] = RenderedGraph(extracted=EXTRACTED, shown=SHOWN, text="GRAPH TEXT", draw=feature_png)
 SCORE_AXIS = "change of the log-odds of 1"
+PAIR_EXTRACTED: PairGraph = PairGraph(
+    "age & income",
+    PairAxis("age", "continuous", [(0.0, 1.0), (1.0, 2.0)]),
+    PairAxis("income", "continuous", [(0.0, 5.0), (5.0, 9.0)]),
+    [[0.1, -0.1], [0.2, 0.3]],
+    [[0.01, 0.01], [0.01, 0.01]],
+)
+PAIR_SHOWN: PairGraph = PairGraph(
+    "age & income",
+    PairAxis("age", "continuous", [(0.0, 2.0)]),
+    PairAxis("income", "continuous", [(0.0, 5.0), (5.0, 9.0)]),
+    [[0.15, 0.1]],
+    [[0.01, 0.01]],
+)
+PAIR_RENDERED: RenderedGraph[PairGraph] = RenderedGraph(
+    extracted=PAIR_EXTRACTED,
+    shown=PAIR_SHOWN,
+    text="PAIR TEXT",
+    draw=pair_png,
+)
 
 
 @pytest.fixture
@@ -61,6 +84,13 @@ def test_mixed_mode_sends_the_text_and_the_image_of_the_graph_that_the_text_rend
     view = graph_view(GraphMode.MIXED, RENDERED, settings)
     assert view.text == "GRAPH TEXT"
     assert png_of(view.png_base64) == graph_png(SHOWN, GraphImageOptions(score_axis=SCORE_AXIS))
+
+
+@pytest.mark.parametrize(("mode", "drawn"), [(GraphMode.VISION, PAIR_EXTRACTED), (GraphMode.MIXED, PAIR_SHOWN)])
+def test_the_image_of_a_pair_term_is_its_heat_map(settings: ImageSettings, mode: GraphMode, drawn: PairGraph) -> None:
+    # the heat map shows no bounds and no feature format, so it reads only the score axis of the settings
+    view = graph_view(mode, PAIR_RENDERED, settings)
+    assert png_of(view.png_base64) == pair_graph_png(drawn, PairImageOptions(score_axis=SCORE_AXIS))
 
 
 def test_the_settings_take_the_format_and_the_bounds_of_the_text(
