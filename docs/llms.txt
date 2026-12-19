@@ -33,6 +33,7 @@ documentation, with one line on what it answers.
 - [Multiclass](https://johnny-godoy.github.io/EBaMl/multiclass-notebook/): A marimo notebook that reads an EBM of the iris data, which has three classes, and shows its graph options.
 - [Model kinds](https://johnny-godoy.github.io/EBaMl/model-kinds-notebook/): A marimo notebook that compares a binary classifier, a multiclass classifier and a regressor on the iris data.
 - [Vision models](https://johnny-godoy.github.io/EBaMl/vision-notebook/): A marimo notebook that draws the graph images of each model kind and compares the text, vision and mixed modes.
+- [Pair terms](https://johnny-godoy.github.io/EBaMl/pair-terms-notebook/): A marimo notebook that shows the pair terms of an EBM: their table, their heat map, their words and their MCP tools.
 - [Model editing](https://johnny-godoy.github.io/EBaMl/editing-notebook/): A marimo notebook that edits the graphs of an EBM with EditSession and checks business constraints.
 - [MCP server](https://johnny-godoy.github.io/EBaMl/mcp-notebook/): A marimo notebook that starts the ebaml-mcp server and calls its tools as a client does.
 - [BAML agent](https://johnny-godoy.github.io/EBaMl/baml-agent-notebook/): A marimo notebook that runs the BAML agent, which explains an EBM through the tools of the ebaml-mcp server.

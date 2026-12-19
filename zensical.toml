@@ -36,6 +36,7 @@ nav = [
     { Multiclass = "multiclass-notebook.md" },
     { "Model kinds" = "model-kinds-notebook.md" },
     { "Vision models" = "vision-notebook.md" },
+    { "Pair terms" = "pair-terms-notebook.md" },
     { "Model editing" = "editing-notebook.md" },
     { "MCP server" = "mcp-notebook.md" },
     { "BAML agent" = "baml-agent-notebook.md" },
