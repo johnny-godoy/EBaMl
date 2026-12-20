@@ -48,11 +48,16 @@ jobs:
         # The model is not deterministic, so each failed test is retried on its own, up to two more times. A rerun of
         # the whole suite would need every test to pass in the same attempt, which grows unlikely with each new test.
         # A low concurrency keeps the free router below its rate limit. A reasoning model may use most of the output
-        # limit of each call, so a test that makes several calls in a row gets 10 minutes, not the default 5.
+        # limit of each call, so a test that makes several calls in a row gets 10 minutes, not the default 5. The free
+        # router limits the requests per minute, and the failed tests of an attempt often hit that limit, so each retry
+        # waits for the next window.
         run: |
           mkdir -p logs
           selectors=(-i root::Live)
           for attempt in 1 2 3; do
+            if [ "$attempt" -gt 1 ]; then
+              sleep 90
+            fi
             log="logs/prompt-tests-$attempt.log"
             if baml test "${selectors[@]}" --max-concurrency 2 --test-timeout 10m --color never 2>&1 | tee "$log"; then
               exit 0

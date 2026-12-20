@@ -102,13 +102,15 @@ SDK_STUB: Path = Path(baml_sdk.__file__).with_suffix(".pyi")
 class FitOptions:
     """The settings of a model that ``fit_ebm`` fits, other than ``interactions`` and ``random_state``.
 
-    ``regression`` picks a regressor instead of a classifier. ``outer_bags`` and ``feature_types`` keep the defaults of
-    ``interpret``.
+    ``regression`` picks a regressor instead of a classifier. ``outer_bags``, ``feature_types``, ``max_bins`` and
+    ``max_interaction_bins`` keep the defaults of ``interpret``.
     """
 
     regression: bool = False
     outer_bags: int = 14
     feature_types: Sequence[str | Sequence[str]] | None = None
+    max_bins: int = 1024
+    max_interaction_bins: int = 64
 
 
 @pytest.fixture(scope="session")
@@ -144,6 +146,8 @@ def fit_ebm() -> Callable[..., ExplainableBoostingClassifier | ExplainableBoosti
             random_state=random_state,
             outer_bags=options.outer_bags,
             feature_types=options.feature_types,
+            max_bins=options.max_bins,
+            max_interaction_bins=options.max_interaction_bins,
         )
         if not cache:
             return ebm.fit(data, target)

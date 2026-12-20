@@ -36,16 +36,16 @@ BASE_TOOLS = {
     "get_edit_effect",
     "get_affected_profile",
 }
-LLM_TOOLS = {"describe_feature", "describe_model", "propose_difficulties"}
+LLM_TOOLS = {"describe_graph", "describe_model", "propose_difficulties"}
 SAVE_TOOLS = {"save_model"}
 # the tools that must leave the session as it is
 READ_ONLY: dict[str, dict[str, object]] = {
     "get_model_summary": {},
     "list_features": {},
-    "get_graph": {"feature": "age"},
-    "get_graph_image": {"feature": "age"},
+    "get_graph": {"term": "age"},
+    "get_graph_image": {"term": "age"},
     "explain_prediction": {"row": 0},
-    "list_bins": {"feature": "age"},
+    "list_bins": {"term": "age"},
     "preview_edit": {"edit": {"kind": "Shift", "feature": "age", "selection": {"kind": "WholeGraph"}, "delta": 1.0}},
     "list_edits": {},
     "check_constraints": {"constraints": [{"kind": "Unused", "feature": "age"}]},
@@ -124,9 +124,9 @@ async def test_a_read_tool_leaves_the_revision_of_the_session_as_it_is(store: Mo
 @pytest.mark.parametrize(
     ("name", "arguments"),
     [
-        ("get_graph", {"feature": "no_such_feature"}),
-        ("get_graph_image", {"feature": "no_such_feature"}),
-        ("list_bins", {"feature": "no_such_feature"}),
+        ("get_graph", {"term": "no_such_feature"}),
+        ("get_graph_image", {"term": "no_such_feature"}),
+        ("list_bins", {"term": "no_such_feature"}),
         ("explain_prediction", {}),
         ("explain_prediction", {"row": 10**9}),
         ("undo_edit", {}),

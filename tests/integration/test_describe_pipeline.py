@@ -11,15 +11,18 @@ import pytest
 from ebaml import (
     DescribeEBMRequest,
     DescribeGraphRequest,
+    DescribePairGraphRequest,
     MissingAPIKeyError,
     ModelOptions,
     RenderTiming,
     describe_ebm,
     describe_ebm_async,
     describe_graph,
+    describe_pair_graph,
 )
 from ebaml.core.ebm_classes import ExplainableBoostingClassifier
 from tests.conftest import FakeLLM, RecordedRequest, Reply
+from tests.docs.conftest import training_data
 from tests.unit.ebaml.conftest import PandasFrame
 
 GRAPH_TURNS = 3
@@ -48,7 +51,6 @@ def test_the_result_is_the_summary_text_and_names_no_skipped_part(
     fake_llm.handler = lambda _request: Reply(text="The summary.")
     description = describe_ebm(describe_request)
     assert description.text == "The summary."
-    assert description.skipped_terms == []
     assert description.skipped_features == []
 
 
@@ -180,3 +182,66 @@ def test_rendering_with_the_requests_sends_the_prompts_of_rendering_before_them(
     before = run(describe_request)
     with_requests = run(attrs.evolve(describe_request, render_timing=RenderTiming.WITH_REQUESTS))
     assert with_requests == before
+
+
+def _pair_model() -> ExplainableBoostingClassifier:
+    features, target = training_data()
+    return ExplainableBoostingClassifier(interactions=[(0, 1)], random_state=0).fit(features, target)
+
+
+def test_describe_pair_graph_takes_three_turns_with_the_table_of_the_term(
+    llm_model: ModelOptions,
+    fake_llm: FakeLLM,
+) -> None:
+    ebm = _pair_model()
+    (term,) = [name for name, features in zip(ebm.term_names_, ebm.term_features_, strict=True) if len(features) == 2]
+    fake_llm.handler = lambda _request: Reply(text="A pair.")
+    text = describe_pair_graph(DescribePairGraphRequest(ebm, term, model=llm_model, num_sentences=2))
+    assert text == "A pair."
+    assert _turns(fake_llm.requests) == [1, 2, 3]
+
+
+def test_each_turn_of_a_pair_term_holds_its_table_and_the_format_of_a_pair_term(
+    llm_model: ModelOptions,
+    fake_llm: FakeLLM,
+) -> None:
+    ebm = _pair_model()
+    (term,) = [name for name, features in zip(ebm.term_names_, ebm.term_features_, strict=True) if len(features) == 2]
+    describe_pair_graph(DescribePairGraphRequest(ebm, term, model=llm_model))
+    for prompt in fake_llm.prompts:
+        assert f"Term Name: {term}" in prompt
+        assert "The graph is the table of a pair term" in prompt
+
+
+def test_describe_ebm_with_describe_pairs_takes_one_conversation_more_for_the_pair_term(
+    llm_model: ModelOptions,
+    fake_llm: FakeLLM,
+) -> None:
+    ebm = _pair_model()
+    describe_ebm(DescribeEBMRequest(ebm, model=llm_model, num_sentences=3, describe_pairs=True))
+    # one conversation for each term: the main effects and the pair term
+    term_count = len(ebm.term_names_)
+    assert len(fake_llm.requests) == term_count * GRAPH_TURNS + SUMMARY_TURNS
+
+
+def test_describe_ebm_with_describe_pairs_sends_the_table_of_the_pair_term(
+    llm_model: ModelOptions,
+    fake_llm: FakeLLM,
+) -> None:
+    ebm = _pair_model()
+    (term,) = [name for name, features in zip(ebm.term_names_, ebm.term_features_, strict=True) if len(features) == 2]
+    describe_ebm(DescribeEBMRequest(ebm, model=llm_model, num_sentences=3, describe_pairs=True))
+    pair_prompts = [prompt for prompt in fake_llm.prompts if f"Term Name: {term}" in prompt]
+    assert len(pair_prompts) == GRAPH_TURNS
+
+
+def test_the_description_of_a_main_effect_names_the_pair_terms_of_its_feature(
+    llm_model: ModelOptions,
+    fake_llm: FakeLLM,
+) -> None:
+    ebm = _pair_model()
+    (term,) = [name for name, features in zip(ebm.term_names_, ebm.term_features_, strict=True) if len(features) == 2]
+    describe_graph(DescribeGraphRequest(ebm, 0, model=llm_model, num_sentences=3))
+    final_prompt = max(fake_llm.requests, key=lambda request: request.turns).prompt
+    assert "<pair_terms>" in final_prompt
+    assert term in final_prompt

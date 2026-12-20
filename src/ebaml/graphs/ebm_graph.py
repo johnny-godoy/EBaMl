@@ -1,18 +1,14 @@
 """Graphs for EBM models."""
 
-import warnings
 from collections.abc import Callable, Sequence
-from typing import Protocol, Self, cast, runtime_checkable
+from typing import Self
 
 import attrs
 import numpy as np
 import numpy.typing as npt
-from interpret.glassbox._ebm._utils import convert_to_intervals  # ruff: ignore[import-private-name] -- interpret has no public convert_to_intervals
 
-from ebaml.core import kernels
 from ebaml.core.custom_types import (
     AxisPrecision,
-    BudgetLevel,
     ExplainableBoostingModel,
     FeatureType,
     Normalization,
@@ -22,24 +18,20 @@ from ebaml.core.custom_types import (
 )
 from ebaml.core.exceptions import (
     EBMGraphShapeError,
-    EBMGraphSimplificationError,
-    EBMGraphTokenLimitError,
     InvalidOptionError,
     OptionRangeError,
-    UnsupportedModelError,
 )
 from ebaml.graphs.bin_groups import group_starts
-from ebaml.graphs.graph_text import JSONKeys, confidence_factor, parse_graph_text
+from ebaml.graphs.feature_bins import feature_bins
+from ebaml.graphs.graph_fitting import BudgetCheck, BudgetRequest, auto_y_precision, fit_to_budget
+from ebaml.graphs.graph_outputs import normalized, select_outputs
+from ebaml.graphs.graph_text import JSONKeys, confidence_factor, parse_graph_text, rounded_x_vals
 from ebaml.graphs.model_kinds import model_kind
 from ebaml.graphs.model_structure import model_structure
 from ebaml.graphs.terms import main_term
 
 # nominal features are unordered categories
 _FORMAT_ALIASES = {FeatureType.NOMINAL: FeatureType.CATEGORICAL}
-
-# the simplification of a graph that is too large grows by 0.1% per attempt, up to 10%
-_SIMPLIFICATION_STEP = 0.001
-_MAX_SIMPLIFICATION_STEPS = 100
 
 # the preambles that describe a graph to the LLM, by feature format
 _DESCRIPTIONS = {
@@ -65,61 +57,11 @@ _MULTICLASS_DESCRIPTION = (
 )
 
 
-@runtime_checkable
-class TokenBudget(Protocol):
-    """The result of a token budget check."""
-
-    @property
-    def estimated_tokens(self) -> int:
-        """The estimated number of tokens of the text."""
-        ...
-
-    @property
-    def status(self) -> BudgetLevel:
-        """``"ok"`` within ``max_tokens``, ``"warn"`` above it, and ``"over"`` beyond ``overbudget_percent``."""
-        ...
-
-
-@runtime_checkable
-class BudgetCheck(Protocol):
-    """A function that estimates the tokens of a text and compares them with a budget.
-
-    ``ebaml.graphs.token_budget.check_token_budget`` is such a function.
-    """
-
-    def __call__(self, *, text: str, max_tokens: int, overbudget_percent: int) -> TokenBudget:
-        """Compare the estimated tokens of ``text`` with ``max_tokens``, and with the tolerance above it."""
-        ...
-
-
 # the formats whose graphs are simplified until they fit into the token budget
 _SIMPLIFIABLE = {FeatureType.CONTINUOUS}
 
 # we assume that the left key (the lower number, typically -1 or 0), is 'False'
 BOOLEAN_KEYS = ["False", "True"]
-
-
-def _rendered[G](text: str, graph: G, on_render: Callable[[G], None] | None) -> str:
-    """Tell the caller which graph a text renders, and return the text.
-
-    Parameters
-    ----------
-    text: str
-        The text of the graph.
-    graph: G
-        The graph that the text renders.
-    on_render: Callable[[G], None] | None
-        Called with ``graph``, or ``None`` for no call.
-
-    Returns
-    -------
-    str
-        The text.
-
-    """
-    if on_render is not None:
-        on_render(graph)
-    return text
 
 
 _BOOLEAN_KEYS = ("FALSE", "TRUE")
@@ -166,126 +108,6 @@ def _describe_format(feature_format: FeatureType) -> str:
         return _DESCRIPTIONS[feature_format]
     except KeyError:
         raise InvalidOptionError.from_enum(feature_format, FeatureType) from None
-
-
-def _auto_y_precision(scores: Sequence[float] | Sequence[Sequence[float]] | npt.NDArray[np.floating]) -> int:
-    """Compute the y-axis precision that keeps at least 3 significant digits of the variation of the scores.
-
-    Parameters
-    ----------
-    scores: Sequence[float] | Sequence[Sequence[float]] | npt.NDArray[np.floating]
-        The scores of the graph, of every class.
-
-    Returns
-    -------
-    int
-        The number of decimals.
-
-    """
-    total_variation = np.max(scores) - np.min(scores)
-    precision = 1
-    # a flat graph has no scale to adapt to (and would never leave the loop below)
-    if total_variation:
-        y_fraction = total_variation / 100.0
-        while y_fraction < 1:
-            y_fraction *= 10
-            precision += 1
-    return precision
-
-
-def _class_columns(names: Sequence[str], selected: Sequence[str] | None) -> list[int]:
-    """Find the columns of the selected classes.
-
-    Parameters
-    ----------
-    names: Sequence[str]
-        The names of all the classes, in the order of the columns.
-    selected: Sequence[str], optional
-        The classes to keep, in the order to show them. If not provided, every class is kept.
-
-    Returns
-    -------
-    list[int]
-        The column of each selected class, without repeats.
-
-    Raises
-    ------
-    InvalidOptionError
-        If a selected class is not a class of the model, the selection is empty, or it is one string.
-
-    """
-    if selected is None:
-        # nosemgrep: ebaml-no-range-len -- the selection is every position of names, so the positions are the result
-        return list(range(len(names)))
-    # a string is a sequence of strings too, so without this check "setosa" would select the classes "s", "e", ...
-    if isinstance(selected, str):
-        msg = f"classes={selected!r} (pass a list of class names)"
-        raise InvalidOptionError(msg, names)
-    if not selected:
-        raise InvalidOptionError(str(list(selected)), names)
-    for name in selected:
-        if name not in names:
-            raise InvalidOptionError(name, names)
-    return [names.index(name) for name in dict.fromkeys(selected)]
-
-
-@attrs.frozen
-class _Selected:
-    """The scores and the standard deviations of the selected outputs, with the names of the classes."""
-
-    scores: npt.NDArray[np.float64]
-    stds: npt.NDArray[np.float64]
-    classes: list[str]
-
-
-def _select_outputs(
-    outputs: Sequence[str],
-    feature_name: str,
-    scores: npt.NDArray[np.float64],
-    stds: npt.NDArray[np.float64],
-    classes: Sequence[str] | None,
-) -> _Selected:
-    """Centre the scores of a multiclass graph over the classes, and keep the selected classes.
-
-    Parameters
-    ----------
-    outputs: Sequence[str]
-        The names of the outputs of the model.
-    feature_name: str
-        The name of the feature, for the error messages.
-    scores: npt.NDArray[np.float64]
-        The scores of each bin: one per bin, or one row per bin with one column per output.
-    stds: npt.NDArray[np.float64]
-        The standard deviations, with the shape of the scores.
-    classes: Sequence[str], optional
-        The classes to keep. See ``EBMGraph.from_ebm``.
-
-    Returns
-    -------
-    _Selected
-        The scores and the standard deviations of the classes to show. A model with one output has no classes.
-
-    Raises
-    ------
-    EBMGraphShapeError
-        If the scores of a bin do not match the outputs of the model.
-    UnsupportedModelError
-        If ``classes`` is given for a model with one output.
-
-    """
-    # a model with several outputs (a multiclass classifier) has one column of scores per output
-    columns_per_bin = (len(outputs),) if len(outputs) > 1 else ()
-    if scores.shape[1:] != columns_per_bin:
-        msg = f"The scores of {feature_name} have the shape {scores.shape}, but the model has {len(outputs)} outputs."
-        raise EBMGraphShapeError(msg)
-    if not columns_per_bin:
-        if classes is not None:
-            msg = f"The option classes needs a multiclass classifier, but the graph of {feature_name} has one output."
-            raise UnsupportedModelError(msg)
-        return _Selected(scores, stds, [])
-    centred = kernels.centre_rows(scores)
-    columns = _class_columns(outputs, classes)
-    return _Selected(centred[:, columns], stds[:, columns], [outputs[column] for column in columns])
 
 
 @attrs.frozen
@@ -348,11 +170,13 @@ class EBMGraph:
         ebm: ExplainableBoostingModel
             The EBM model.
         feature_index: int
-            The index of the feature in the EBM. A feature that ``exclude`` or ``remove_terms`` left out has no
+            The index of the feature in the EBM. ``feature_bins`` raises ``InvalidOptionError`` for a feature that is
+            not continuous or nominal. A feature that ``exclude`` or ``remove_terms`` left out has no
             main-effect term, and raises ``UnsupportedModelError``. So does a model with a term of three or more
             features (``model_structure``).
         normalization: Normalization | str, default=Normalization.NONE
-            How to normalize the graph (shift on the y-axis).
+            How to normalize the graph (shift on the y-axis). ``normalized`` raises ``InvalidOptionError`` for a value
+            that is not valid.
         use_feature_bounds: bool, default=True
             If True, the first and last x-axis bins are the min and max values of the feature stored in the EBM.
             If false, the first and last value are -inf and inf.
@@ -369,10 +193,6 @@ class EBMGraph:
 
         Raises
         ------
-        InvalidOptionError
-            If the feature type is not continuous or nominal.
-        InvalidOptionError.from_enum
-            If the normalization option is not valid.
         EBMGraphShapeError
             If the number of bins does not match the number of scores.
 
@@ -394,38 +214,10 @@ class EBMGraph:
         term = main_term(ebm, feature_index)
         scores = np.array(ebm.term_scores_[term][1:-1], dtype=float)  # Drop missing and unknown bins
         stds = np.asarray(ebm.standard_deviations_[term][1:-1], dtype=float)
-        selected = _select_outputs(model_kind(ebm).outputs, feature_name, scores, stds, classes)
-        scores, stds = selected.scores, selected.stds
+        selected = select_outputs(model_kind(ebm).outputs, feature_name, scores, stds, classes)
+        scores, stds = normalized(selected.scores, normalization), selected.stds
 
-        # normalize the graph by one constant for all the classes, which keeps the differences between the classes
-        match normalization:
-            case Normalization.Z_SCORE:
-                normalization_constant = np.mean(scores)
-            case Normalization.MIN_MAX:
-                normalization_constant = np.min(scores)
-            case Normalization.NONE:
-                normalization_constant = 0
-            case _:
-                raise InvalidOptionError.from_enum(normalization, Normalization)
-        scores -= normalization_constant
-
-        # read the x-axis bins from the ebm
-        match feature_type:
-            case FeatureType.CONTINUOUS:
-                x_vals = convert_to_intervals(ebm.bins_[feature_index][0])
-                # feature bounds apply to continuous features only
-                if use_feature_bounds:
-                    x_vals[0] = (ebm.feature_bounds_[feature_index][0], x_vals[0][1])
-                    x_vals[-1] = (x_vals[-1][0], ebm.feature_bounds_[feature_index][1])
-            case FeatureType.NOMINAL:
-                # the bins map each category to its (1-based, after the missing bin) position
-                # interpret types bins_ as arrays, but the bins of a nominal feature are a dict of category to position
-                bins = cast(dict[str, int], ebm.bins_[feature_index][0])
-                positions = {position - 1: category for category, position in bins.items()}
-                # nosemgrep: ebaml-no-range-len -- positions is a dict, so the indexes look up its keys in order
-                x_vals = [positions[idx] for idx in range(len(positions))]
-            case _:
-                raise InvalidOptionError(feature_type, [FeatureType.CONTINUOUS, FeatureType.NOMINAL])
+        x_vals = feature_bins(ebm, feature_index, term_size=1, use_feature_bounds=use_feature_bounds)
         if len(x_vals) != len(scores):
             msg = (
                 f"The number of bins ({len(x_vals)}) and scores ({len(scores)}) does not match"
@@ -595,22 +387,7 @@ class EBMGraph:
             before the means and the bounds of each class.
 
         """
-        x_vals = self.x_vals
-        # adjust the precision on the x-axis. this can be dangerous if we don't know the distribution of the data
-        # (it can impact the accuracy). however, this is a necessary formatting feature because certain (old?)
-        # versions of EBMs introduce trailing digits for the xbins (e.g. age as a floating point number with 10
-        # significant digits)
-        # only an interval has ends to round: a category name stays as it is
-        if x_axis_precision is not None:
-            x_vals = [
-                (
-                    np.round(float(x[0]), x_axis_precision).astype(str),
-                    np.round(float(x[1]), x_axis_precision).astype(str),
-                )
-                if isinstance(x, tuple)
-                else x
-                for x in x_vals
-            ]
+        x_vals = rounded_x_vals(self.x_vals, x_axis_precision)
         # formatting for boolean features
         match feature_format:
             case FeatureType.BOOLEAN:
@@ -696,14 +473,9 @@ class EBMGraph:
         Returns
         -------
         str
-            The textual representation of the graph.
-
-        Raises
-        ------
-        EBMGraphSimplificationError
-            If the graph cannot be simplified enough to fit into the max_tokens limit.
-        EBMGraphTokenLimitError
-            If the graph exceeds the max_tokens limit even after simplification.
+            The textual representation of the graph. ``fit_to_budget`` raises ``EBMGraphSimplificationError`` if the
+            graph cannot be simplified enough to fit the budget, and ``EBMGraphTokenLimitError`` if a graph that
+            cannot be simplified is far over it.
 
         """
         # check the shape before the simplification, which would hide or garble a shape that does not fit the classes
@@ -713,72 +485,32 @@ class EBMGraph:
         simplifiable = feature_format in _SIMPLIFIABLE
         # the precision is fixed by the full graph, so that every simplification level is rounded alike
         if y_axis_precision in {None, "auto"}:
-            y_axis_precision = _auto_y_precision(self.scores)
+            y_axis_precision = auto_y_precision(self.scores)
 
-        # simplify the graph until it fits into the max_tokens limit
-        simplification_step = 0
-        previous_bins: XValues | None = None
-        while True:
-            simplified_graph = (
-                self.simplify(min_variation_per_cent=simplification_step * _SIMPLIFICATION_STEP)
-                if simplifiable
-                else self
-            )
-            # equal bins come from equal groups, so the level repeats the text and the verdict of the level before it.
-            # The last level still renders, so that its verdict raises the error.
-            if simplified_graph.x_vals == previous_bins and simplification_step < _MAX_SIMPLIFICATION_STEPS:
-                simplification_step += 1
-                continue
-            previous_bins = simplified_graph.x_vals
-            prompt = simplified_graph.to_body_text(
-                feature_format=feature_format,
-                x_axis_precision=x_axis_precision,
-                y_axis_precision=y_axis_precision,
-                confidence_bounds=confidence_bounds,
-                confidence_level=confidence_level,
-            )
-            if include_description:
-                prompt = description_text + prompt
-
-            if check_budget is None:
-                return _rendered(prompt, simplified_graph, on_render)
-
-            # estimate the number of tokens; the provider error is the real limit
-            budget = check_budget(
-                text=prompt,
+        writer = _GraphTextWriter(
+            feature_format=feature_format,
+            x_axis_precision=x_axis_precision,
+            y_axis_precision=y_axis_precision,
+            confidence_bounds=confidence_bounds,
+            confidence_level=confidence_level,
+            description=description_text if include_description else "",
+        )
+        fitted = fit_to_budget(
+            lambda share: self.simplify(min_variation_per_cent=share) if simplifiable else self,
+            lambda graph: graph.x_vals,
+            writer.text_of,
+            BudgetRequest(
+                subject=f"The graph for feature {self.feature_name}",
+                detailed_subject=f"The graph for feature {self.feature_name} of type {self.feature_type}",
                 max_tokens=max_tokens,
                 overbudget_percent=overbudget_percent,
-            )
-            match budget.status:
-                case BudgetLevel.OK:
-                    return _rendered(prompt, simplified_graph, on_render)
-                case BudgetLevel.WARN:
-                    warnings.warn(
-                        f"The graph for feature {self.feature_name} is estimated at {budget.estimated_tokens} tokens,"
-                        f" above the budget of {max_tokens}. The LLM may reject it.",
-                        stacklevel=2,  # pragma: no mutate -- skip_file_prefixes sets the stack level itself
-                        # skip this file and the frame that beartype adds, so the warning points at the caller
-                        skip_file_prefixes=(__file__, "<@beartype"),
-                    )
-                    return _rendered(prompt, simplified_graph, on_render)
-                case _:
-                    # the status is "over": obviously over budget
-                    if not simplifiable:
-                        msg = (
-                            f"The graph for feature {self.feature_name} of type"
-                            f" {self.feature_type} is estimated at {budget.estimated_tokens} tokens and"
-                            f" exceeds the token budget of {max_tokens}."
-                        )
-                        raise EBMGraphTokenLimitError(msg)
-                    if simplification_step >= _MAX_SIMPLIFICATION_STEPS:
-                        msg = (
-                            f"The graph for feature {self.feature_name} of type"
-                            f" {self.feature_type} is estimated at {budget.estimated_tokens} tokens even at"
-                            " a simplification level of 10%. This graph is too complex to"
-                            f" be passed to the LLM within the token budget of {max_tokens} tokens."
-                        )
-                        raise EBMGraphSimplificationError(msg)
-            simplification_step += 1
+                check_budget=check_budget,
+                simplifiable=simplifiable,
+            ),
+        )
+        if on_render is not None:
+            on_render(fitted.graph)
+        return fitted.text
 
     @classmethod
     def from_text(cls, text: str) -> Self:
@@ -798,3 +530,43 @@ class EBMGraph:
 
         """
         return cls(**attrs.asdict(parse_graph_text(text), recurse=False))
+
+
+@attrs.frozen(kw_only=True)
+class _GraphTextWriter:
+    """The settings of one call of ``EBMGraph.to_text``, with the method that writes the text of a graph.
+
+    ``to_text`` passes ``text_of`` to ``fit_to_budget``. beartype wraps a function when Python defines it, so it wraps
+    this method once, when the module loads. A function defined inside ``to_text`` gets a new wrapper at each call,
+    and the wrapper takes about half of the time of a call for a graph of a few bins.
+    """
+
+    feature_format: FeatureType
+    x_axis_precision: int | None
+    y_axis_precision: int
+    confidence_bounds: bool
+    confidence_level: float
+    # the preamble, or "" for a text without it
+    description: str
+
+    def text_of(self, graph: EBMGraph) -> str:
+        """Write the text of one simplification level of the graph.
+
+        Parameters
+        ----------
+        graph: EBMGraph
+            The graph at that level.
+
+        Returns
+        -------
+        str
+            The preamble, then the body of the text.
+
+        """
+        return self.description + graph.to_body_text(
+            feature_format=self.feature_format,
+            x_axis_precision=self.x_axis_precision,
+            y_axis_precision=self.y_axis_precision,
+            confidence_bounds=self.confidence_bounds,
+            confidence_level=self.confidence_level,
+        )

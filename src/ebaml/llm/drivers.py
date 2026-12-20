@@ -19,7 +19,6 @@ from ebaml.llm.sdk_setup import ensure_sdk
 from ebaml.llm.sdk_steps import (
     Described,
     FanOut,
-    FeatureOutcome,
     LocalWork,
     Outcome,
     PipelineRun,
@@ -27,6 +26,7 @@ from ebaml.llm.sdk_steps import (
     SDKTypes,
     SDKValue,
     Step,
+    TermOutcome,
 )
 
 # `baml_sdk` is generated and gitignored, so a checkout may lack it. Generate it before the import, or explain the fix.
@@ -103,7 +103,7 @@ class _SyncDriver:
         """
         return work.run()
 
-    def fan_out(self, fan_out: FanOut) -> list[FeatureOutcome]:
+    def fan_out(self, fan_out: FanOut) -> list[TermOutcome]:
         """Describe the graphs at the same time, and count each one that finishes.
 
         The method counts the graphs in the thread of the caller, in the order in which they finish, because the
@@ -118,16 +118,16 @@ class _SyncDriver:
 
         Returns
         -------
-        list[FeatureOutcome]
+        list[TermOutcome]
             The outcome of each graph, in the order of the pipelines.
 
         """
         with ThreadPoolExecutor(max_workers=fan_out.max_concurrency) as pool:
             futures: list[Future[Described]] = [pool.submit(self.run, pipeline) for pipeline in fan_out.pipelines]
-            outcomes: dict[Future[Described], FeatureOutcome] = {}
+            outcomes: dict[Future[Described], TermOutcome] = {}
             try:
                 for finished in as_completed(futures):
-                    outcomes[finished] = fan_out.feature_outcome(Outcome.of(finished.result))
+                    outcomes[finished] = fan_out.term_outcome(Outcome.of(finished.result))
                     fan_out.finish_step()
             except BaseException:
                 for future in futures:
@@ -202,7 +202,7 @@ class _AsyncDriver:
         """
         return asyncio.to_thread(work.run)
 
-    async def fan_out(self, fan_out: FanOut) -> list[FeatureOutcome]:
+    async def fan_out(self, fan_out: FanOut) -> list[TermOutcome]:
         """Describe the graphs as tasks of one task group, with at most ``max_concurrency`` of them at the same time.
 
         Each task counts its graph in the thread of the event loop when it finishes, so the progress bar needs no lock.
@@ -217,19 +217,19 @@ class _AsyncDriver:
 
         Returns
         -------
-        list[FeatureOutcome]
+        list[TermOutcome]
             The outcome of each graph, in the order of the pipelines.
 
         """
         limit = asyncio.Semaphore(fan_out.max_concurrency)
 
-        async def describe(pipeline: Generator[Step, SDKValue, Described]) -> FeatureOutcome:
+        async def describe(pipeline: Generator[Step, SDKValue, Described]) -> TermOutcome:
             async with limit:
-                outcome = fan_out.feature_outcome(await Outcome.of_awaitable(self.run(pipeline)))
+                outcome = fan_out.term_outcome(await Outcome.of_awaitable(self.run(pipeline)))
             fan_out.finish_step()
             return outcome
 
-        tasks: list[asyncio.Task[FeatureOutcome]] = []
+        tasks: list[asyncio.Task[TermOutcome]] = []
         stopped: list[Exception] = []
         try:
             async with asyncio.TaskGroup() as group:

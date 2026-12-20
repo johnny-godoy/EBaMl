@@ -5,12 +5,13 @@ import pytest
 
 from ebaml.core.custom_types import JSONMapping
 from ebaml.core.ebm_classes import ExplainableBoostingClassifier
-from ebaml.core.exceptions import EditError, HistoryError, SelectionError, StaleRevisionError, UnsupportedModelError
+from ebaml.core.exceptions import EditError, HistoryError, StaleRevisionError, UnsupportedModelError
 from ebaml.edit.constraints import Bounded, FixedScore, Monotone, Unused
 from ebaml.edit.edit_session import RevisionInfo
 from ebaml.edit.edits import Monotonize, RemoveTerms, SetScores, Shift
 from ebaml.edit.model_view import term_view
-from ebaml.edit.selections import Bins, Categories, EveryBin, MissingBin, ValueInterval
+from ebaml.edit.pair_edits import ShiftCells
+from ebaml.edit.selections import Bins, Categories, EveryBin, MissingBin, ValueInterval, WholeGraph
 from ebaml.mcp import edit_tools
 from ebaml.mcp.model_store import ModelStore
 from tests.unit.ebaml.conftest import FittedClassifier, as_frame
@@ -27,55 +28,6 @@ RAISE_LOW_BINS: JSONMapping = {
 def store(continuous_ebm: FittedClassifier) -> ModelStore:
     ebm, data = continuous_ebm
     return ModelStore(ebm=ebm, data=as_frame(data))
-
-
-def test_list_bins_gives_the_number_the_edges_the_weight_and_the_score_of_each_real_bin(store: ModelStore) -> None:
-    listing = edit_tools.list_bins(store, "a")
-    view = term_view(store.read().model, "a")
-    assert listing.feature_type == "continuous"
-    assert [info.number for info in listing.bins] == list(range(view.real_bin_count))
-    assert [info.score for info in listing.bins] == view.scores[1:-1].tolist()
-    assert [info.weight for info in listing.bins] == view.weights[1:-1].tolist()
-    assert sum(
-        info.weight_share for info in listing.bins
-    ) + listing.missing.weight_share + listing.unseen.weight_share == (pytest.approx(1.0))
-    assert [(info.left, info.right) for info in listing.bins] == view.bin_edges()
-    assert all(info.label == view.label(info.number + 1) for info in listing.bins if info.number is not None)
-    assert listing.missing.label == "missing"
-    assert listing.unseen.label == "unseen"
-    assert listing.missing.number is None
-    assert listing.unseen.number is None
-    assert listing.missing.left is None
-    assert listing.pair_terms_using_feature == []
-    assert listing.session == RevisionInfo("original", "original", 0)
-
-
-def test_list_bins_of_a_nominal_feature_names_the_categories_and_has_no_edges(store: ModelStore) -> None:
-    listing = edit_tools.list_bins(store, "c")
-    assert [info.label for info in listing.bins] == ["x", "y"]
-    assert [info.number for info in listing.bins] == [0, 1]
-    assert all(info.left is None and info.right is None for info in listing.bins)
-
-
-def test_list_bins_reads_the_revision_that_the_caller_names(store: ModelStore) -> None:
-    before = edit_tools.list_bins(store, "a")
-    edit_tools.apply_edit(store, edit_tools.parse_edit(RAISE_LOW_BINS), "Raise the lowest bins")
-    after = edit_tools.list_bins(store, "a")
-    assert before.bins[0].score is not None
-    assert after.bins[0].score == pytest.approx(before.bins[0].score + 0.5)
-    earlier = edit_tools.list_bins(store, "a", "original")
-    assert earlier.bins == before.bins
-    assert earlier.session == RevisionInfo("original", after.session.head, 1)
-
-
-def test_list_bins_names_the_pair_terms_that_use_the_feature(interaction_ebm: ExplainableBoostingClassifier) -> None:
-    listing = edit_tools.list_bins(ModelStore(ebm=interaction_ebm), "p")
-    assert listing.pair_terms_using_feature == ["p & q"]
-
-
-def test_list_bins_of_an_unknown_feature_lists_the_features(store: ModelStore) -> None:
-    with pytest.raises(SelectionError, match=r"no feature 'zzz'. The features are \['a', 'b', 'c'\]"):
-        edit_tools.list_bins(store, "zzz")
 
 
 def test_parse_edit_builds_the_edit_and_its_selection_from_the_kind_fields() -> None:
@@ -379,18 +331,6 @@ def test_check_constraints_takes_a_tolerance(store: ModelStore) -> None:
     assert edit_tools.check_model_constraints(store, [constraint], tolerance=10.0).violations == []
 
 
-def test_the_bins_of_a_multiclass_model_hold_the_score_of_each_class(
-    multiclass_ebm: ExplainableBoostingClassifier,
-) -> None:
-    store = ModelStore(ebm=multiclass_ebm)
-    listed = edit_tools.list_bins(store, "a")
-    scores = term_view(multiclass_ebm, "a").scores
-    assert listed.classes == ["high", "low", "mid"]
-    assert listed.bins[0].score is None
-    assert listed.bins[0].class_scores == scores[1].tolist()
-    assert listed.missing.class_scores == scores[0].tolist()
-
-
 def test_the_edit_tools_edit_one_class_of_a_multiclass_model(multiclass_ebm: ExplainableBoostingClassifier) -> None:
     store = ModelStore(ebm=multiclass_ebm)
     edit = edit_tools.parse_edit({
@@ -414,3 +354,41 @@ def test_the_edit_tools_refuse_a_model_whose_kind_ebaml_cannot_read(
     store = ModelStore(ebm=ebm)
     with pytest.raises(UnsupportedModelError, match="cannot read the kind of this model"):
         edit_tools.list_edits(store)
+
+
+def test_the_help_lists_the_edits_of_a_pair_term_with_their_selection_fields() -> None:
+    text = edit_tools.edit_kinds_help()
+    for name in ("ShiftCells", "SetCells", "ScalePairTerm", "ZeroPairTerm", "PurifyPairTerm"):
+        assert f"kind {name}(" in text
+    assert "kind ShiftCells(term: str, rows: selection, columns: selection = whole graph, delta: float = 0.0," in text
+    assert "['columns', 'rows', 'selection']" in text
+    assert '"kind": "ShiftCells", "term": "age & income"' in text
+
+
+def test_a_pair_edit_is_parsed_previewed_and_applied_with_its_row_and_column_selections(
+    interaction_ebm: ExplainableBoostingClassifier,
+) -> None:
+    record: JSONMapping = {
+        "kind": "ShiftCells",
+        "term": "p & q",
+        "rows": {"kind": "Bins", "first": 0.0, "last": 2.0},
+        "columns": {"kind": "WholeGraph"},
+        "delta": 0.5,
+    }
+    edit = edit_tools.parse_edit(record)
+    assert edit == ShiftCells("p & q", Bins(0, 2), WholeGraph(), 0.5)
+    store = ModelStore(ebm=interaction_ebm)
+    preview = edit_tools.preview_edit(store, edit)
+    assert preview.report.pair_term == "p & q"
+    assert not preview.applied
+    result = edit_tools.apply_edit(store, edit, "Raise the lowest rows")
+    assert result.applied
+    assert result.report.bins_changed == preview.report.bins_changed > 0
+    assert result.effect_on_data_note is not None
+
+
+def test_parse_edit_names_the_selection_kinds_of_a_row_selection_that_does_not_fit() -> None:
+    with pytest.raises(EditError, match=r"The selection needs a field 'kind' with one of .*'Bins'"):
+        edit_tools.parse_edit({"kind": "ShiftCells", "term": "p & q", "rows": {"kind": "Rows"}, "delta": 1.0})
+    with pytest.raises(EditError, match="does not fit its class"):
+        edit_tools.parse_edit({"kind": "ZeroPairTerm", "feature": "p"})

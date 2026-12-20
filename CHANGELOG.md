@@ -7,6 +7,65 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!-- scriv-insert-here -->
 
+<a id='changelog-0.19.0'></a>
+## [0.19.0] - 2026-12-20
+
+### Added
+
+- Pair terms (feature interactions) work in every feature of EBaMl: graph text and images, descriptions, local explanations, recourse plans, editing and the MCP server. The table "Supported models" in the README says what each ⚠️ limit means.
+
+<a id='changelog-0.18.4'></a>
+## [0.18.4] - 2026-12-20
+
+### Added
+
+- `PairGraph` holds the graph of a pair term (`"a & b"`): a table of scores with the bins of one feature on the rows and the bins of the other on the columns. `PairGraph.from_ebm` reads it from a fitted EBM, `simplify` merges neighbouring rows and columns of a continuous feature, and `to_text` and `from_text` write and read its text.
+- `PairTextOptions` sets the text of a pair term. Its default token budget is 16000 tokens, because a table has many cells: with it, a pair term of two continuous features with 62 bins each fits in about 35 by 35 bins.
+- `pair_graph_png`, `pair_graph_svg` and `pair_graph_figure` draw the graph of a pair term as a heat map for the vision mode, with one panel for each class of a multiclass classifier and one color scale centred at 0. `PairImageOptions` sets the labels. They need the extra `vision`.
+
+- `describe_pair_graph` and `describe_pair_graph_async` describe the graph of a pair term (`"a & b"`) in plain words, in the text, vision and mixed modes. `DescribePairGraphRequest` holds the model and the name of the term.
+- `DescribeEBMRequest(describe_pairs=True)` makes `describe_ebm` describe each pair term whose scores are not all zero, and the summary covers these terms too. It is off by default, because each pair term costs one more conversation with the LLM.
+- `GraphOptions(pair_max_tokens=...)` sets the token budget of the table of a pair term. The default is 16000 tokens.
+- `ModelStructure.scored_pair_terms` names the pair terms whose scores are not all zero.
+
+- The MCP tools `get_graph`, `get_graph_image` and `describe_graph` read a pair term by its name, such as `"age & income"`: the table, the heat map and the description of the pair term. The graph of a feature names the pair terms of the feature.
+- `list_features` of the MCP server lists the pair terms with their importance.
+- The MCP tool `describe_model` takes `describe_pairs`, which adds a description of each pair term to the summary.
+
+- The edits `ShiftCells`, `SetCells`, `ScalePairTerm` and `ZeroPairTerm` change the scores of a pair term. `ShiftCells` and `SetCells` select the rows and the columns of the term with the selections of a main effect. A multiclass classifier takes `class_label`.
+- The edit `PurifyPairTerm` moves the weighted mean of each row and of each column of a pair term into the main effects of its two features. It changes no prediction.
+- The report of an edit of a pair term has `pair_term`, and each change names a cell. A session applies, undoes, replays and measures these edits on data like the other edits.
+
+- The MCP edit tools `preview_edit` and `apply_edit` take the edits of a pair term (`ShiftCells`, `SetCells`, `ScalePairTerm`, `ZeroPairTerm`, `PurifyPairTerm`). The fields `rows` and `columns` select the cells with the same selections as a main effect.
+- `list_bins` gives the bins of the rows and of the columns of a pair term, with the training weight of each bin.
+
+- `explain_instance`, `compute_local_facts` and the MCP tool `explain_prediction` explain a model with pair terms. The counterfactual, the sufficient reason and the recourse options are the solutions of integer programs over the finest bins of each feature. `LocalOptions.search` must be a `MipCover`, whose backend and time limit the programs use. The result says if the solver proved the optimum (`SOLVER_PROOF`) or ended at the time limit (`UNPROVED`). A Lean proof covers the cell variables of the programs, and no proof covers the solver.
+- `OrToolsBackend.solve_program` solves a binary program. The protocol `ProgramBackend` names it.
+- The contributions of a model with pair terms list each pair term with the values of both features.
+
+- `RecourseOptions` works for a model with pair terms: immutable features, allowed values, costs, the cap on the changes and diverse plans become constraints of the integer programs of the counterfactual. Each plan reports if the solver proved it cheapest.
+
+### Changed
+
+- The description of a main effect names the pair terms that its feature also acts in, because the graph of the feature does not show them.
+- The summary of `describe_ebm` names the pair terms that it leaves out: each pair term whose scores are all zero, and each other pair term when `describe_pairs` is off. An `interactions_skipped` warning gives the same names with the reason.
+
+- **BREAKING:** The MCP tools `get_graph` and `get_graph_image` take the argument `term` in place of `feature`, and the resource is `ebm://graphs/{term}`. By default, `max_tokens` of `get_graph` is 3000 for a feature and 16000 for a pair term.
+- **BREAKING:** The MCP tool `describe_feature` is `describe_graph`, and it takes `term`.
+- **BREAKING:** The result of `get_model_summary` names the pair terms with a score in `pair_terms`, and the pair terms whose scores are all zero in `zero_pair_terms`, in place of `skipped_terms`.
+- The MCP agent of `ebaml-chat` reads the pair terms of each feature that matters.
+
+- **BREAKING:** `save_gamchanger` raises an `UnsupportedModelError` for a model with a pair term that has a score. The message names the pair terms. Before, the file left them out and the result named them in `left_out`.
+
+- **BREAKING:** The MCP tool `list_bins` takes the argument `term` in place of `feature`.
+
+- A model with a pair term that has a score no longer raises `UnsupportedModelError` in the local explanations. A term of three or more features still does.
+
+### Removed
+
+- **BREAKING:** `EBMDescription.skipped_terms` and the `skipped_terms` field of the result of the MCP tool `describe_model`. The summary text and the `interactions_skipped` warning name the pair terms that a description leaves out.
+- **BREAKING:** `EBMDescription.failed_features` is `failed_terms`, and `FeatureFailure` is `TermFailure` with the field `term`, because a failed description can be of a pair term. The result of the MCP tool `describe_model` has `failed_terms`, each with `term`. The log events are `terms_failed`, with the key `terms`, and `truncated_reply`, with the key `term`.
+
 <a id='changelog-0.18.3'></a>
 ## [0.18.3] - 2026-12-18
 

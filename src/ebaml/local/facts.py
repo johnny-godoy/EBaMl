@@ -34,6 +34,7 @@ the claim harder to prove:
 A claim holds under its own model only. ``confidence_level=0`` gives ``deviation_weight = 0``, so no score moves.
 """
 
+import functools
 import statistics
 from collections.abc import Mapping
 
@@ -42,12 +43,13 @@ import numpy as np
 from ebaml.core.custom_types import ExplainableBoostingModel, FeatureValue
 from ebaml.core.exceptions import OptionRangeError, UnsupportedModelError
 from ebaml.graphs.model_kinds import model_kind
-from ebaml.graphs.model_structure import model_structure
+from ebaml.graphs.model_structure import ModelStructure, Pairwise, model_structure
 from ebaml.local.completions import reveal_order, sample_completions
 from ebaml.local.counterfactuals import Totals, choose_counterfactuals
 from ebaml.local.fact_features import read_features
 from ebaml.local.fact_types import Contribution, LocalFacts, LocalOptions, Prediction
 from ebaml.local.local_kinds import LocalKind, local_kind
+from ebaml.local.pair_facts import compute_pair_facts
 from ebaml.local.sufficient_reasons import Bound, find_reason
 
 
@@ -90,9 +92,12 @@ def compute_local_facts(
     """Compute the three local explanations of one prediction of a classifier or a regressor.
 
     The classifier is binary or multiclass. The function raises an ``UnsupportedModelError`` for an EBM that is not a
-    classifier or a regressor, for an EBM with a pair term that has a score other than zero, and for an EBM with a term
-    of three or more features. A pair term whose scores are all zero changes no prediction, so the facts leave it out
-    and name it in ``LocalFacts.zero_pair_terms``. The function raises an ``InvalidInstanceError`` for an instance that
+    classifier or a regressor, and for an EBM with a term of three or more features. A model with a pair term that
+    has a score other than zero gets its facts from integer programs (``ebaml.local.pair_facts``), and
+    ``LocalOptions.search`` must be a ``MipCover``. A Lean proof covers the cell variables of those programs only, so
+    their ``minimality`` is the claim of the solver. A pair term whose scores are all zero changes no prediction, so
+    the facts leave it out and name it in
+    ``LocalFacts.zero_pair_terms``. The function raises an ``InvalidInstanceError`` for an instance that
     lacks a value or has an unknown category. It raises a ``RecourseOptionError`` when ``LocalOptions.recourse`` names
     a feature that the model does not have, or values that do not fit a feature. A regressor explains the answer
     to ``LocalOptions.decision``.
@@ -125,8 +130,28 @@ def compute_local_facts(
     if not 0 <= options.confidence_level < 1:
         msg = f"confidence_level must be in [0, 1). Got {options.confidence_level}."
         raise OptionRangeError(msg)
-    deviation_weight = statistics.NormalDist().inv_cdf((1 + options.confidence_level) / 2)
     kind = _local_kind(ebm)
+    return _facts_of(model_structure(ebm), ebm, instance, kind, options)
+
+
+@functools.singledispatch
+def _facts_of(
+    structure: ModelStructure,
+    ebm: ExplainableBoostingModel,
+    instance: Mapping[str, FeatureValue],
+    kind: LocalKind,
+    options: LocalOptions,
+) -> LocalFacts:
+    """Compute the facts of an additive model with sorting, as the proofs cover.
+
+    Returns
+    -------
+    LocalFacts
+        The facts.
+
+    """
+    deviation_weight = statistics.NormalDist().inv_cdf((1 + options.confidence_level) / 2)
+    structure.require_additive("Local explanations")
     features = options.recourse.restrict(read_features(ebm, instance, options.min_support))
     intercepts = np.ravel(ebm.intercept_).tolist()
     scores = (np.array(intercepts) + sum(f.outputs(f.bin_index) for f in features)).tolist()
@@ -185,3 +210,22 @@ def compute_local_facts(
         recourse=options.recourse,
         zero_pair_terms=list(model_structure(ebm).zero_pair_terms),
     )
+
+
+@_facts_of.register
+def _pair_facts_of(
+    structure: Pairwise,
+    ebm: ExplainableBoostingModel,
+    instance: Mapping[str, FeatureValue],
+    kind: LocalKind,
+    options: LocalOptions,
+) -> LocalFacts:
+    """Compute the facts of a model with pair terms with the integer programs of ``ebaml.local.pair_facts``.
+
+    Returns
+    -------
+    LocalFacts
+        The facts.
+
+    """
+    return compute_pair_facts(ebm, structure, instance, kind, options)

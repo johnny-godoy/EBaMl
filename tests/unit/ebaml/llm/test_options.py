@@ -10,6 +10,7 @@ from beartype.roar import BeartypeCallHintParamViolation
 from ebaml.core.custom_types import GraphMode, VisionFallback
 from ebaml.core.exceptions import InvalidOptionError, OptionRangeError
 from ebaml.graphs.ebm_graph import EBMGraph
+from ebaml.graphs.pair_graph import PairTextOptions
 from ebaml.llm.options import GraphOptions, ModelOptions, PromptOptions
 
 
@@ -20,13 +21,14 @@ def _defaults(function: Callable[..., object], names: set[str]) -> dict[str, obj
 
 def test_graph_options_default_to_the_defaults_of_the_graph_methods() -> None:
     from_ebm = _defaults(EBMGraph.from_ebm, {"normalization", "use_feature_bounds", "classes"})
-    call_options = {"token_learner", "mode", "vision_fallback"}
+    call_options = {"token_learner", "mode", "vision_fallback", "pair_max_tokens"}
     to_text = _defaults(EBMGraph.to_text, set(attrs.fields_dict(GraphOptions)) - set(from_ebm) - call_options)
     # the token learner, the mode and the fallback are not options of a graph method: they choose how the call sends
     # the graph, and text mode with a fallback that raises sends what a call with no options sends
     assert attrs.asdict(GraphOptions(), recurse=False) == {
         **from_ebm,
         **to_text,
+        "pair_max_tokens": PairTextOptions().max_tokens,
         "token_learner": None,
         "mode": GraphMode.TEXT,
         "vision_fallback": VisionFallback.RAISE,
@@ -36,7 +38,15 @@ def test_graph_options_default_to_the_defaults_of_the_graph_methods() -> None:
 def test_graph_options_cover_the_options_of_the_graph_methods() -> None:
     to_text = set(inspect.signature(EBMGraph.to_text).parameters) - {"self", "check_budget", "on_render"}
     from_ebm = set(inspect.signature(EBMGraph.from_ebm).parameters) - {"cls", "ebm", "feature_index"}
-    assert set(attrs.fields_dict(GraphOptions)) - {"token_learner", "mode", "vision_fallback"} == to_text | from_ebm
+    assert set(attrs.fields_dict(GraphOptions)) - {"token_learner", "mode", "vision_fallback", "pair_max_tokens"} == (
+        to_text | from_ebm
+    )
+
+
+def test_graph_options_cover_the_options_of_the_text_of_a_pair_term() -> None:
+    # the budget of a pair term has a name of its own, so that one options object serves both kinds of graph
+    pair_options = set(attrs.fields_dict(PairTextOptions)) - {"max_tokens"}
+    assert pair_options | {"pair_max_tokens"} <= set(attrs.fields_dict(GraphOptions))
 
 
 def test_prompt_options_keep_the_baml_defaults() -> None:

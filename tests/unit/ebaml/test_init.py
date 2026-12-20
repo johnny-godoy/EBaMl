@@ -26,7 +26,7 @@ def test_int_satisfies_a_float_hint() -> None:
 
 
 LAZY_FUNCTIONS = ("describe_ebm", "describe_graph", "explain_instance")
-LAZY_CLASSES = {"EBMDescription": ebm_description, "FeatureFailure": ebm_description, "LocalExplanation": pipelines}
+LAZY_CLASSES = {"EBMDescription": ebm_description, "TermFailure": ebm_description, "LocalExplanation": pipelines}
 LAZY_NAMES = (*LAZY_CLASSES, *LAZY_FUNCTIONS)
 
 

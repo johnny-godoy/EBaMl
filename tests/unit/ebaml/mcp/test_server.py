@@ -24,9 +24,10 @@ from ebaml.core.exceptions import DataFileError, HistoryError, RateLimitedError
 from ebaml.graphs.ebm_graph import EBMGraph
 from ebaml.graphs.graph_image import GraphImageOptions, graph_png
 from ebaml.graphs.model_kinds import model_kind
-from ebaml.llm.ebm_description import EBMDescription, FeatureFailure
+from ebaml.llm.ebm_description import EBMDescription, TermFailure
 from ebaml.llm.options import GraphOptions, ModelOptions
 from ebaml.llm.requests import DescribeEBMRequest, DescribeGraphRequest
+from ebaml.mcp import graph_terms as graph_terms_module
 from ebaml.mcp import llm_tools as llm_tools_module
 from ebaml.mcp import model_store
 from ebaml.mcp import server as server_module
@@ -89,7 +90,7 @@ async def test_summary_of_a_binary_classifier(binary_server: MCPServer) -> None:
     assert summary["kind"] == "BinaryClassifier"
     assert summary["classes"] == [0, 1]
     assert summary["feature_count"] == 3
-    assert summary["skipped_terms"] == []
+    assert (summary["pair_terms"], summary["zero_pair_terms"]) == ([], [])
 
 
 async def test_features_are_sorted_by_importance(binary_server: MCPServer) -> None:
@@ -102,16 +103,16 @@ async def test_features_are_sorted_by_importance(binary_server: MCPServer) -> No
 
 
 async def test_get_graph_returns_the_graph_text(binary_server: MCPServer) -> None:
-    is_error, text = await _call(binary_server, "get_graph", {"feature": "a"})
+    is_error, text = await _call(binary_server, "get_graph", {"term": "a"})
     assert not is_error
     assert "a" in text
     assert "min_max" not in text
 
 
-async def test_get_graph_with_an_unknown_feature_is_a_tool_error(binary_server: MCPServer) -> None:
-    is_error, text = await _call(binary_server, "get_graph", {"feature": "zzz"})
+async def test_get_graph_with_an_unknown_term_is_a_tool_error(binary_server: MCPServer) -> None:
+    is_error, text = await _call(binary_server, "get_graph", {"term": "zzz"})
     assert is_error
-    assert "no feature 'zzz'" in text
+    assert "no feature or pair term 'zzz'" in text
 
 
 async def test_graph_resource_matches_the_default_tool(binary_server: MCPServer) -> None:
@@ -119,7 +120,7 @@ async def test_graph_resource_matches_the_default_tool(binary_server: MCPServer)
         resource = await session.read_resource("ebm://graphs/a")
     (content,) = resource.contents
     assert isinstance(content, TextResourceContents)
-    _, text = await _call(binary_server, "get_graph", {"feature": "a"})
+    _, text = await _call(binary_server, "get_graph", {"term": "a"})
     assert content.text == text
 
 
@@ -185,7 +186,7 @@ async def test_summary_of_a_regressor_and_a_multiclass_classifier(
 async def test_features_and_graphs_of_a_regressor(regression_ebm: ExplainableBoostingRegressor) -> None:
     server = create_server(ModelStore(ebm=regression_ebm))
     features = msgspec.json.decode((await _call(server, "list_features"))[1])["features"]
-    is_error, graph = await _call(server, "get_graph", {"feature": "a"})
+    is_error, graph = await _call(server, "get_graph", {"term": "a"})
     assert {feature["name"]: feature["type"] for feature in features} == {"a": "continuous", "c": "nominal"}
     assert features[0]["name"] == "a"
     assert not is_error
@@ -195,7 +196,7 @@ async def test_features_and_graphs_of_a_regressor(regression_ebm: ExplainableBoo
 async def test_features_and_graphs_of_a_multiclass_classifier(multiclass_ebm: ExplainableBoostingClassifier) -> None:
     server = create_server(ModelStore(ebm=multiclass_ebm))
     features = msgspec.json.decode((await _call(server, "list_features"))[1])["features"]
-    is_error, graph = await _call(server, "get_graph", {"feature": "c"})
+    is_error, graph = await _call(server, "get_graph", {"term": "c"})
     assert {feature["name"] for feature in features} == {"a", "c"}
     assert not is_error
     assert "Feature Name: c" in graph
@@ -203,18 +204,23 @@ async def test_features_and_graphs_of_a_multiclass_classifier(multiclass_ebm: Ex
         assert label in graph
 
 
-async def test_a_model_with_an_interaction_names_it_and_the_tools_skip_it(
+async def test_an_agent_finds_a_pair_term_and_reads_its_table_and_its_heat_map(
     interaction_ebm: ExplainableBoostingClassifier,
 ) -> None:
     server = create_server(ModelStore(ebm=interaction_ebm))
     summary = msgspec.json.decode((await _call(server, "get_model_summary"))[1])
-    features = msgspec.json.decode((await _call(server, "list_features"))[1])["features"]
-    interaction_graph = await _call(server, "get_graph", {"feature": "p x q"})
-    assert summary["skipped_terms"] == ["p x q"]
-    assert summary["feature_count"] == 2
-    assert {feature["name"] for feature in features} == {"p", "q"}
-    assert interaction_graph[0]
-    assert "no feature 'p x q'" in interaction_graph[1]
+    listing = msgspec.json.decode((await _call(server, "list_features"))[1])
+    is_error, table = await _call(server, "get_graph", {"term": "p & q"})
+    assert (summary["pair_terms"], summary["feature_count"]) == (["p & q"], 2)
+    assert {feature["name"] for feature in listing["features"]} == {"p", "q"}
+    assert [(pair_term["name"], pair_term["features"]) for pair_term in listing["pair_terms"]] == [
+        ("p & q", ["p", "q"]),
+    ]
+    assert not is_error
+    assert "Term Name: p & q" in table
+    image_error, contents = await _call_contents(server, "get_graph_image", {"term": "p & q"})
+    assert not image_error
+    assert isinstance(contents[1], ImageContent)
 
 
 def _described_text(result: tuple[bool, str]) -> str:
@@ -230,38 +236,43 @@ async def test_llm_tools_exist_only_with_an_llm_and_call_the_llm_tools(
 ) -> None:
     ebm, _ = continuous_ebm
 
-    def fake_describe_feature(_store: ModelStore, _llm: ModelOptions, feature: str, graph: GraphOptions) -> str:
-        return f"graph {feature} in {graph.mode} mode, fallback {graph.vision_fallback}"
+    def fake_describe_graph(_store: ModelStore, _llm: ModelOptions, term: str, graph: GraphOptions) -> str:
+        return f"graph {term} in {graph.mode} mode, fallback {graph.vision_fallback}"
 
     def fake_describe_model(
         _store: ModelStore,
         _llm: ModelOptions,
         graph: GraphOptions,
+        *,
+        describe_pairs: bool,
     ) -> llm_tools_module.ModelDescription:
+        pairs = ", pairs" if describe_pairs else ""
         return llm_tools_module.ModelDescription(
-            f"model text in {graph.mode} mode, fallback {graph.vision_fallback}",
-            [],
+            f"model text in {graph.mode} mode, fallback {graph.vision_fallback}{pairs}",
             [],
             [],
         )
 
-    monkeypatch.setattr(server_module.llm_tools, "describe_feature", awaiting(fake_describe_feature))
+    monkeypatch.setattr(server_module.llm_tools, "describe_graph", awaiting(fake_describe_graph))
     monkeypatch.setattr(server_module.llm_tools, "describe_model", awaiting(fake_describe_model))
     options = ModelOptions(provider="ollama", model="llama3")
     names = {}
     for label, llm in (("without", None), ("with", options)):
         async with Client(create_server(ModelStore(ebm=ebm), llm)) as session:
             names[label] = {tool.name for tool in (await session.list_tools()).tools}
-    assert names["with"] - names["without"] == {"describe_feature", "describe_model", "propose_difficulties"}
+    assert names["with"] - names["without"] == {"describe_graph", "describe_model", "propose_difficulties"}
     server = create_server(ModelStore(ebm=ebm), options)
-    assert await _call(server, "describe_feature", {"feature": "a"}) == (False, "graph a in text mode, fallback raise")
+    assert await _call(server, "describe_graph", {"term": "a"}) == (False, "graph a in text mode, fallback raise")
     assert _described_text(await _call(server, "describe_model")) == "model text in text mode, fallback raise"
     vision: dict[str, object] = {"mode": "vision", "vision_fallback": "text"}
-    assert await _call(server, "describe_feature", {"feature": "a", **vision}) == (
+    assert await _call(server, "describe_graph", {"term": "a", **vision}) == (
         False,
         "graph a in vision mode, fallback text",
     )
     assert _described_text(await _call(server, "describe_model", vision)) == "model text in vision mode, fallback text"
+    assert _described_text(await _call(server, "describe_model", {"describe_pairs": True})) == (
+        "model text in text mode, fallback raise, pairs"
+    )
 
 
 async def test_two_llm_tool_calls_run_at_the_same_time(
@@ -280,14 +291,14 @@ async def test_two_llm_tool_calls_run_at_the_same_time(
             await both_started.wait()
         return f"feature {request.feature_index}"
 
-    monkeypatch.setattr(llm_tools_module, "describe_graph_async", fake_describe_graph_async)
+    monkeypatch.setattr(graph_terms_module, "describe_graph_async", fake_describe_graph_async)
     server = create_server(ModelStore(ebm=continuous_ebm[0]), ModelOptions(provider="ollama", model="llama3"))
     texts: dict[str, str] = {}
 
     async with Client(server) as session:
 
         async def call(feature: str) -> None:
-            result = await session.call_tool("describe_feature", {"feature": feature})
+            result = await session.call_tool("describe_graph", {"term": feature})
             content = result.content[0]
             assert isinstance(content, TextContent)
             texts[feature] = content.text
@@ -356,14 +367,14 @@ async def test_llm_tools_reach_the_llm_once_through_the_client(
         assert request.ebm.term_scores_[0].tolist() == ebm.term_scores_[0].tolist()
         assert isinstance(request.model, ModelOptions)
         model_calls.append(request.model)
-        return EBMDescription(f"words about the model, call {len(model_calls)}", [], [])
+        return EBMDescription(f"words about the model, call {len(model_calls)}", [])
 
-    monkeypatch.setattr(llm_tools_module, "describe_graph_async", awaiting(fake_describe_graph))
+    monkeypatch.setattr(graph_terms_module, "describe_graph_async", awaiting(fake_describe_graph))
     monkeypatch.setattr(llm_tools_module, "describe_ebm_async", awaiting(fake_describe_ebm))
     server = create_server(ModelStore(ebm=ebm), options)
     async with Client(server) as session:
-        feature = await session.call_tool("describe_feature", {"feature": "b"})
-        missing = await session.call_tool("describe_feature", {"feature": "zzz"})
+        feature = await session.call_tool("describe_graph", {"term": "b"})
+        missing = await session.call_tool("describe_graph", {"term": "zzz"})
         first = await session.call_tool("describe_model", {})
         second = await session.call_tool("describe_model", {})
     texts = [result.content[0].text for result in (feature, first, second)]  # pyrefly: ignore[missing-attribute] -- the tools return text content
@@ -374,15 +385,15 @@ async def test_llm_tools_reach_the_llm_once_through_the_client(
     assert model_calls == [options]
 
 
-async def test_describe_model_gives_json_with_the_failed_features(
+async def test_describe_model_gives_json_with_the_failed_terms(
     continuous_ebm: FittedClassifier,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     # contract 4: the tool names each part of the model that the description does not cover
-    failure = FeatureFailure("b", RateLimitedError("The provider limited the rate."))
+    failure = TermFailure("b", RateLimitedError("The provider limited the rate."))
 
     def fake_describe_ebm(_request: DescribeEBMRequest) -> EBMDescription:
-        return EBMDescription("partial", ["a x b"], [], failed_features=[failure])
+        return EBMDescription("partial", [], failed_terms=[failure])
 
     monkeypatch.setattr(llm_tools_module, "describe_ebm_async", awaiting(fake_describe_ebm))
     server = create_server(ModelStore(ebm=continuous_ebm[0]), ModelOptions(provider="ollama", model="llama3"))
@@ -390,10 +401,9 @@ async def test_describe_model_gives_json_with_the_failed_features(
     assert not is_error
     assert msgspec.json.decode(output) == {
         "text": "partial",
-        "skipped_terms": ["a x b"],
         "skipped_features": [],
-        "failed_features": [
-            {"feature": "b", "error_type": "RateLimitedError", "message": "The provider limited the rate."},
+        "failed_terms": [
+            {"term": "b", "error_type": "RateLimitedError", "message": "The provider limited the rate."},
         ],
     }
 
@@ -555,7 +565,7 @@ async def test_a_tool_argument_with_a_path_loads_no_file(
     monkeypatch.setattr(model_store.joblib, "load", forbidden)
     server = create_server(ModelStore(ebm=ebm, data=as_frame(data)), ModelOptions(provider="ollama", model="llama3"))
     attempts: tuple[tuple[str, dict[str, object]], ...] = (
-        ("get_graph", {"feature": "/etc/passwd", "path": "/etc/passwd"}),
+        ("get_graph", {"term": "/etc/passwd", "path": "/etc/passwd"}),
         ("explain_prediction", {"row": 0, "model": "../evil.joblib"}),
         ("get_model_summary", {"path": "../evil.joblib"}),
     )
@@ -599,7 +609,7 @@ async def test_the_real_command_serves_the_tools_over_stdio(saved_files: tuple[P
         names = {tool.name for tool in (await session.list_tools()).tools}
         summary = await session.call_tool("get_model_summary", {})
         features = await session.call_tool("list_features", {})
-        graph = await session.call_tool("get_graph", {"feature": "a"})
+        graph = await session.call_tool("get_graph", {"term": "a"})
         explanation = await session.call_tool("explain_prediction", {"row": 0})
     texts = [result.content[0].text for result in (summary, features, graph, explanation)]  # pyrefly: ignore[missing-attribute] -- the tools return text content
     assert names == {
@@ -656,34 +666,40 @@ async def test_the_tools_name_or_reject_a_model_that_they_cover_in_part(
     kind: str,
     case: str,
 ) -> None:
-    # contract 4: the summary names the interaction terms, the feature list has the features with a graph only, and
-    # the explain tool gives an error and no partial answer
+    # contract 4: the summary and the list name the pair terms, the graph tools read each of them, the feature list has
+    # the features with a graph only, and the explain tool serves a pair term and rejects a removed main effect
     ebm, data = partial_models[kind, case]
     server = create_server(ModelStore(ebm=ebm))
     summary = msgspec.json.decode((await _call(server, "get_model_summary"))[1])
-    features = msgspec.json.decode((await _call(server, "list_features"))[1])["features"]
+    listing = msgspec.json.decode((await _call(server, "list_features"))[1])
     names = list(ebm.feature_names_in_)
-    interactions = [" x ".join(names[index] for index in term) for term in ebm.term_features_ if len(term) > 1]
+    pair_terms = [name for name, term in zip(ebm.term_names_, ebm.term_features_, strict=True) if len(term) > 1]
     with_graph = {names[term[0]] for term in ebm.term_features_ if len(term) == 1}
-    assert summary["skipped_terms"] == interactions
-    assert len(interactions) == (1 if case == "interaction" else 0)
+    assert (summary["pair_terms"], summary["zero_pair_terms"]) == (pair_terms, [])
+    assert [pair_term["name"] for pair_term in listing["pair_terms"]] == pair_terms
+    assert len(pair_terms) == (1 if case == "interaction" else 0)
+    for pair_term in pair_terms:
+        is_error, table = await _call(server, "get_graph", {"term": pair_term})
+        assert not is_error
+        assert f"Term Name: {pair_term}" in table
     assert summary["feature_count"] == len(with_graph)
-    assert {feature["name"] for feature in features} == with_graph
+    assert {feature["name"] for feature in listing["features"]} == with_graph
     assert (REMOVED_FEATURE in with_graph) == (case == "interaction")
     is_error, message = await _call(server, "explain_prediction", {"instance": instance_of(data, 0)})
-    assert is_error
-    assert ("without interactions" if case == "interaction" else "main-effect term for every feature") in message
+    assert is_error == (case != "interaction")
+    if case != "interaction":
+        assert "main-effect term for every feature" in message
 
 
 async def test_an_agent_edits_the_model_from_the_bins_to_the_history(binary_server: MCPServer) -> None:
-    bins = msgspec.json.decode((await _call(binary_server, "list_bins", {"feature": "a"}))[1])
+    bins = msgspec.json.decode((await _call(binary_server, "list_bins", {"term": "a"}))[1])
     assert bins["bins"][0]["number"] == 0
     assert bins["session"] == {"revision": "original", "head": "original", "edit_count": 0}
-    before = await _call(binary_server, "get_graph", {"feature": "a"})
+    before = await _call(binary_server, "get_graph", {"term": "a"})
     preview = msgspec.json.decode((await _call(binary_server, "preview_edit", {"edit": LOW_BINS}))[1])
     assert not preview["applied"]
     assert preview["effect_on_data"]["row_count"] == 600
-    assert await _call(binary_server, "get_graph", {"feature": "a"}) == before
+    assert await _call(binary_server, "get_graph", {"term": "a"}) == before
     applied_error, applied_text = await _call(
         binary_server,
         "apply_edit",
@@ -695,8 +711,8 @@ async def test_an_agent_edits_the_model_from_the_bins_to_the_history(binary_serv
     assert applied["applied"]
     assert applied["report"]["revision"] == head
     assert applied["session"]["edit_count"] == 1
-    assert await _call(binary_server, "get_graph", {"feature": "a"}) != before
-    assert (await _call(binary_server, "get_graph", {"feature": "a", "revision": "original"}))[1].split("\n", 1)[1] == (
+    assert await _call(binary_server, "get_graph", {"term": "a"}) != before
+    assert (await _call(binary_server, "get_graph", {"term": "a", "revision": "original"}))[1].split("\n", 1)[1] == (
         before[1].split("\n", 1)[1]
     )
     listing = msgspec.json.decode((await _call(binary_server, "list_edits", {"include_replay_json": True}))[1])
@@ -756,8 +772,8 @@ async def test_the_edit_tools_report_a_bad_call_as_a_tool_error_that_says_how_to
         "preview_edit",
         {"edit": {**LOW_BINS, "selection": {"kind": "Bins", "first": 0, "last": 999}}},
     )
-    unknown_feature = await _call(binary_server, "list_bins", {"feature": "zzz"})
-    unknown_revision = await _call(binary_server, "get_graph", {"feature": "a", "revision": "abc"})
+    unknown_feature = await _call(binary_server, "list_bins", {"term": "zzz"})
+    unknown_revision = await _call(binary_server, "get_graph", {"term": "a", "revision": "abc"})
     nothing_to_undo = await _call(binary_server, "undo_edit")
     assert all(is_error for is_error, _ in (unknown_kind, no_reason, bad_bins, unknown_feature, unknown_revision))
     assert nothing_to_undo[0]
@@ -813,7 +829,7 @@ async def test_the_edit_tools_edit_a_multiclass_model_by_class(
     server = create_server(ModelStore(ebm=multiclass_ebm))
     one_class = {**LOW_BINS, "class_label": "mid"}
     calls: tuple[tuple[str, dict[str, object]], ...] = (
-        ("list_bins", {"feature": "a"}),
+        ("list_bins", {"term": "a"}),
         ("preview_edit", {"edit": one_class}),
         ("apply_edit", {"edit": one_class, "reason": "Test"}),
         ("list_edits", {}),
@@ -957,7 +973,7 @@ async def test_get_graph_image_returns_a_note_and_the_png_of_the_graph(
     continuous_ebm: FittedClassifier,
 ) -> None:
     ebm, _ = continuous_ebm
-    is_error, contents = await _call_contents(binary_server, "get_graph_image", {"feature": "a"})
+    is_error, contents = await _call_contents(binary_server, "get_graph_image", {"term": "a"})
     note, image = contents
     assert not is_error
     assert isinstance(note, TextContent)
@@ -969,7 +985,7 @@ async def test_get_graph_image_returns_a_note_and_the_png_of_the_graph(
 
 
 async def test_get_graph_image_of_an_unknown_feature_is_an_error(binary_server: MCPServer) -> None:
-    is_error, contents = await _call_contents(binary_server, "get_graph_image", {"feature": "no_such_feature"})
+    is_error, contents = await _call_contents(binary_server, "get_graph_image", {"term": "no_such_feature"})
     assert is_error
     assert isinstance(contents[0], TextContent)
     assert "no_such_feature" in contents[0].text
@@ -980,19 +996,23 @@ async def test_get_graph_image_names_or_rejects_what_a_partial_model_leaves_out_
     partial_models: dict[tuple[str, str], tuple[ExplainableBoostingClassifier | ExplainableBoostingRegressor, Any]],
     kind: str,
 ) -> None:
-    # contract 4: the image of a feature of an interaction names the term, and a feature without a graph has no image
+    # contract 4: the image of a feature of a pair term names the term, and a feature without a graph has no image
     interaction_ebm, _ = partial_models[kind, "interaction"]
     names = list(interaction_ebm.feature_names_in_)
-    term = next(term for term in interaction_ebm.term_features_ if len(term) > 1)
+    pair, term = next(
+        (name, features)
+        for name, features in zip(interaction_ebm.term_names_, interaction_ebm.term_features_, strict=True)
+        if len(features) > 1
+    )
     server = create_server(ModelStore(ebm=interaction_ebm))
-    _, contents = await _call_contents(server, "get_graph_image", {"feature": names[term[0]]})
+    _, contents = await _call_contents(server, "get_graph_image", {"term": names[term[0]]})
     assert isinstance(contents[0], TextContent)
-    assert " x ".join(names[index] for index in term) in contents[0].text
+    assert contents[0].text.endswith(f"which the image does not show: {pair}.")
     removed_ebm, _ = partial_models[kind, "removed_term"]
     is_error, removed = await _call_contents(
         create_server(ModelStore(ebm=removed_ebm)),
         "get_graph_image",
-        {"feature": REMOVED_FEATURE},
+        {"term": REMOVED_FEATURE},
     )
     assert is_error
     assert isinstance(removed[0], TextContent)

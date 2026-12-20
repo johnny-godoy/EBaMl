@@ -192,7 +192,7 @@ async def _(Client, StdioServerParameters, data_file, mo, model_file, server_com
         "Measure the effect of an edit": ["get_edit_effect", "get_affected_profile"],
         "Move in the history": ["list_edits", "undo_edit", "redo_edit", "checkout_edit"],
         "Save the edited model (`--output-dir`)": ["save_model"],
-        "Ask another language model (`--llm`)": ["describe_feature", "describe_model", "propose_difficulties"],
+        "Ask another language model (`--llm`)": ["describe_graph", "describe_model", "propose_difficulties"],
     }
     catalog_server = StdioServerParameters(
         command=server_command,

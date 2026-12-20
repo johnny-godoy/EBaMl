@@ -1,9 +1,9 @@
 """Tests for the EBM graphs."""
 
-import inspect
+import builtins
 import itertools
 import warnings
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Any
 
 import attrs
 import msgspec
@@ -24,30 +24,16 @@ from ebaml.core.exceptions import (
     UnsupportedModelError,
 )
 from ebaml.graphs import ebm_graph, graph_text
-from ebaml.graphs.ebm_graph import BudgetCheck, EBMGraph, TokenBudget
+from ebaml.graphs.ebm_graph import EBMGraph
 from ebaml.graphs.model_kinds import MulticlassClassifier
-from ebaml.graphs.token_budget import BudgetStatus, TokenEstimator, check_token_budget
+from ebaml.graphs.token_budget import BudgetStatus
 from tests.unit.ebaml.conftest import FittedClassifier, appending, fake_model
+from tests.unit.ebaml.graphs.conftest import Status, budget, checker
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
 INF = float("inf")
-type Status = Literal["ok", "warn", "over"]
-
-
-def budget(status: Status, tokens: int = 10) -> BudgetStatus:
-    return BudgetStatus(estimated_tokens=tokens, status=status)
-
-
-def checker(*statuses: Status, tokens: int = 10) -> BudgetCheck:
-    # the check answers with each status in turn, and with the last one after that
-    answers = itertools.chain(statuses, itertools.repeat(statuses[-1]))
-
-    def check(*, text: str, max_tokens: int, overbudget_percent: int) -> BudgetStatus:  # ruff: ignore[unused-function-argument] -- BudgetCheck takes these by name
-        return budget(next(answers), tokens)
-
-    return check
 
 
 def continuous_ebm(scores: tuple[float, ...] = (9.0, 1.0, 2.0, 4.0, 9.0)) -> ExplainableBoostingClassifier:
@@ -657,7 +643,7 @@ def graph_text_with_intervals(means: list[str], lower: list[str], upper: list[st
     ],
 )
 def test_from_text_rejects_bounds_with_other_intervals(means: list[str], lower: list[str], upper: list[str]) -> None:
-    with pytest.raises(GraphTextError, match="same intervals"):
+    with pytest.raises(GraphTextError, match="same keys"):
         EBMGraph.from_text(graph_text_with_intervals(means, lower, upper))
 
 
@@ -671,30 +657,6 @@ def test_to_text_rejects_more_stds_than_scores() -> None:
     graph = EBMGraph("color", "nominal", ["a", "b"], [0.1, 0.2], [0.1, 0.1, 0.1])
     with pytest.raises(EBMGraphShapeError, match=r"scores of shape \(2,\) but stds of shape \(3,\)"):
         graph.to_text()
-
-
-def test_the_module_check_and_the_estimator_satisfy_the_budget_check_protocol() -> None:
-    assert isinstance(check_token_budget, BudgetCheck)
-    assert isinstance(TokenEstimator(), BudgetCheck)
-
-
-def test_a_budget_status_satisfies_the_token_budget_protocol() -> None:
-    assert isinstance(budget("ok"), TokenBudget)
-
-
-def test_budget_check_protocol_takes_keyword_arguments_only() -> None:
-    kinds = {name: parameter.kind for name, parameter in inspect.signature(BudgetCheck.__call__).parameters.items()}
-    assert kinds == {
-        "self": inspect.Parameter.POSITIONAL_OR_KEYWORD,
-        "text": inspect.Parameter.KEYWORD_ONLY,
-        "max_tokens": inspect.Parameter.KEYWORD_ONLY,
-        "overbudget_percent": inspect.Parameter.KEYWORD_ONLY,
-    }
-
-
-def test_token_budget_protocol_members_are_read_only_properties() -> None:
-    assert isinstance(TokenBudget.estimated_tokens, property)
-    assert isinstance(TokenBudget.status, property)
 
 
 type GraphParts = tuple[list[tuple[float, float]], list[float], list[float]]
@@ -1140,3 +1102,24 @@ def test_the_boolean_check_reads_no_label_of_a_graph_of_more_than_two_bins() -> 
 def test_from_ebm_rejects_a_model_with_a_term_of_three_features(three_feature_model: FittedClassifier) -> None:
     with pytest.raises(UnsupportedModelError, match="terms of one or two features"):
         EBMGraph.from_ebm(three_feature_model[0], 0)
+
+
+def compile_calls_of_a_second_call(render: "Callable[[], str]", monkeypatch: pytest.MonkeyPatch) -> int:
+    render()
+    calls: list[object] = []
+    compile_code = builtins.compile
+
+    def counted(*arguments: Any, **options: Any) -> Any:  # ruff: ignore[any-type] -- the signature of builtins.compile
+        calls.append(arguments)
+        return compile_code(*arguments, **options)
+
+    monkeypatch.setattr(builtins, "compile", counted)
+    render()
+    return len(calls)
+
+
+def test_to_text_compiles_no_code_at_each_call(monkeypatch: pytest.MonkeyPatch) -> None:
+    # to_text defined a typed helper at each call, and beartype compiled a new wrapper for it each time: about half of
+    # the time of the call for a graph of a few bins
+    graph = cont_graph()
+    assert compile_calls_of_a_second_call(lambda: graph.to_text(check_budget=checker("ok")), monkeypatch) == 0

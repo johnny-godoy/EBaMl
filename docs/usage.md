@@ -18,11 +18,12 @@ print(describe_graph(DescribeGraphRequest(ebm, feature_index=0)))
 print(describe_ebm(DescribeEBMRequest(ebm, num_sentences=30, prompt=PromptOptions(dataset_description="..."))).text)
 ```
 
-`describe_ebm` returns an `EBMDescription`. Its field `text` is the description. Its fields `skipped_terms` and
-`skipped_features` name the interaction terms and the features without a graph that the description leaves out. The text
-says so too, and the same names reach the log as `interactions_skipped` and `features_skipped` warnings. Its field
-`failed_features` names each feature whose request failed on its own, for example after a rate limit, with the error.
-The summary covers the other features and names the failed ones, and a `features_failed` warning names them too. See
+`describe_ebm` returns an `EBMDescription`. Its field `text` is the description. Its field `skipped_features` names
+the features that no described term holds, which the description leaves out. The text says so too, and a
+`features_skipped` warning names them. The text also names the pair terms that the description leaves out, and an
+`interactions_skipped` warning names them (see [Descriptions of pair terms](#descriptions-of-pair-terms)). Its field
+`failed_terms` names each term (a feature or a pair term) whose request failed on its own, for example after a rate
+limit, with the error. The summary covers the other terms and names the failed ones, and a `terms_failed` warning names them too. See
 [Partial results of describe_ebm](async.md#partial-results-of-describe_ebm).
 
 Each function has an async form with the suffix `_async`, for a program that runs an event loop. See
@@ -78,7 +79,7 @@ print(describe_graph(DescribeGraphRequest(ebm, feature_index=0, graph=GraphOptio
 
 A picture gives no exact values. In vision mode, the prompt tells the LLM to call each value that it reads from the
 image an estimate. In mixed mode, the prompt tells the LLM to take every number from the text and to use the image for
-the shape of the graph. Every mode names the interaction terms that the description leaves out.
+the shape of the graph. In every mode, the description of a main effect names the pair terms of its feature.
 
 The image and the text of a graph agree bin for bin. Draw the image yourself with `graph_png` or `graph_svg`.
 `GraphImageOptions` sets the title, the title of the score axis, the feature format and the confidence level.
@@ -127,6 +128,65 @@ assert [warning.category for warning in caught] == [VisionFallbackWarning]
 To turn the warning into an error, call `warnings.simplefilter("error", VisionFallbackWarning)`. The
 [vision notebook](vision-notebook.md) draws the image of each model kind and compares the three modes.
 
+## Graphs of pair terms
+
+An EBM that you fit with `interactions=N` has pair terms: terms of two features, such as `"age & fare"`. `PairGraph`
+holds the graph of one pair term. It is a table with the bins of the first feature as rows and the bins of the second
+feature as columns. Each cell holds the score that the model adds for that pair of bins.
+
+```python
+from interpret.glassbox import ExplainableBoostingClassifier
+
+from ebaml import PairGraph, PairImageOptions, check_token_budget, pair_graph_png
+
+pairwise = ExplainableBoostingClassifier(interactions=[("age", "fare")], outer_bags=2).fit(X, y)
+pair = PairGraph.from_ebm(pairwise, "age & fare")
+text = pair.to_text(check_budget=check_token_budget)
+png = pair_graph_png(pair, PairImageOptions(score_axis="log-odds"))
+```
+
+- `PairGraph.to_text` writes the table for the LLM, and `PairGraph.from_text` reads it back. `PairTextOptions` sets
+  the precision, the confidence bounds and the token budget.
+- The number of cells is the product of the bins of the two features, so the default token budget of a pair term is
+  16000 tokens. On the data of the benchmark, a pair of two continuous features with 62 bins each fits in about 35 by
+  35 bins, and a pair of a classifier with 5 classes fits in about 15 by 15.
+- `PairGraph.simplify` merges neighbouring rows, then neighbouring columns, of a continuous feature. A category does
+  not merge. Each score of the full table differs from the score of its merged cell by at most two thresholds. A
+  property test checks this bound, and no proof covers it.
+- If the text cannot fit the budget, `to_text` raises `EBMGraphSimplificationError` with the fix steps: raise
+  `max_tokens`, set `confidence_bounds=False`, fit with a lower `max_interaction_bins`, or remove the term with
+  `RemoveTerms` in an `EditSession`.
+- `pair_graph_png` and `pair_graph_svg` draw the table as a heat map, with one panel for each class of a multiclass
+  classifier. The color scale is centred at 0. A heat map shows no confidence bounds, so the text has them.
+
+The [pair terms notebook](pair-terms-notebook.md) shows the table, the heat map, the descriptions and the MCP tools of
+a pair term.
+
+### Descriptions of pair terms
+
+`describe_pair_graph` describes the graph of one pair term in plain words. It takes a `DescribePairGraphRequest` with
+the name of the term, as `interpret` writes it in `term_names_`. It works in the text, vision and mixed modes. In the
+text mode, the LLM reads the table. In the vision mode, the LLM reads the heat map. `GraphOptions(pair_max_tokens=...)`
+sets the token budget of the table, and a pair term ignores `feature_format`.
+
+```python
+from ebaml import DescribePairGraphRequest, describe_pair_graph
+
+print(describe_pair_graph(DescribePairGraphRequest(pairwise, "age & fare")))
+```
+
+- The graph of a feature shows its main effect only. So the description of a main effect names the pair terms that the
+  feature also acts in.
+- `describe_ebm` describes the main effects only by default, because each pair term costs one more conversation with
+  the LLM. The summary names the pair terms that it leaves out.
+- `DescribeEBMRequest(describe_pairs=True)` also describes each pair term, and the summary covers them.
+- A pair term whose scores are all zero changes no prediction. `describe_ebm` does not describe it, and the summary
+  names it as left out.
+
+```python
+print(describe_ebm(DescribeEBMRequest(pairwise, num_sentences=10, describe_pairs=True)).text)
+```
+
 ## Explaining one prediction
 
 ```python
@@ -147,8 +207,8 @@ The facts are computed exactly from the scores and confidence intervals of the E
 them in words. They are the three queries of [arXiv:2010.12265](https://arxiv.org/abs/2010.12265): minimum change
 required, minimum sufficient reason and count completions. `audience="layperson"` (default) gives no model numbers;
 `audience="data_scientist"` quotes scores, probabilities and confidence intervals. Subclass `ebaml.Audience` to add a
-reader with its own rules. Pass `language="French"` (any language name) to get the explanations in that language. It supports every kind of model
-without interactions, and `explanation.facts` holds the numbers behind the text. The [Local explanations](local-explanations.md) page explains what each explanation means, the options and the limits,
+reader with its own rules. Pass `language="French"` (any language name) to get the explanations in that language. It supports every kind of model,
+with or without pair terms, and `explanation.facts` holds the numbers behind the text. The [Local explanations](local-explanations.md) page explains what each explanation means, the options and the limits,
 and the [local explanations notebook](local-notebook.md) walks through them on the Titanic data.
 
 ## Errors
@@ -163,9 +223,9 @@ of `ebaml` apart from the errors of other code. Each error for a bad value also 
 | `OptionRangeError` | yes | A number option is outside its range, for example `confidence_level=1`. |
 | `InvalidInstanceError` | yes | The instance to explain lacks a value, or has a category that the EBM did not see. |
 | `UnsupportedModelError` | yes | A function gets an EBM with a term of three or more features. A local explanation gets an EBM with a pair term whose scores are not all zero, or one that is not a classifier or a regressor. A graph gets `classes`, and the model has one output. `model_kind` gets an EBM that is not fitted. |
-| `GraphTextError` | yes | `EBMGraph.from_text` cannot read the text of a graph. |
+| `GraphTextError` | yes | `EBMGraph.from_text` or `PairGraph.from_text` cannot read the text of a graph. |
 | `EBMGraphError` | no | The base class of the errors of a graph. |
-| `EBMGraphShapeError` | yes | The bins of a graph do not fit its scores, the scores and the standard deviations have different shapes, or a boolean format gets more than two bins. A graph image gets continuous bins that do not touch. |
+| `EBMGraphShapeError` | yes | The bins of a graph do not fit its scores, the scores and the standard deviations have different shapes, or a boolean format gets more than two bins. The scores of a `PairGraph` do not fit its bins. A graph image gets continuous bins that do not touch. |
 | `EBMGraphTokenLimitError` | no | The text of a graph is over the token budget, and its format cannot be simplified. |
 | `EBMGraphSimplificationError` | no | The text of a graph is still over the token budget at the largest simplification. |
 | `TokenFitError` | yes | The token weights cannot be fitted from an empty list of samples, or a weight is negative or not finite. |

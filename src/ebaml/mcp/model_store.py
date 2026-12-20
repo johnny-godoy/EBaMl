@@ -43,6 +43,23 @@ class RevisionRead:
 
 
 @attrs.frozen
+class DescriptionScope:
+    """What a kept description of the model covers: the graph mode, and whether it describes the pair terms.
+
+    Attributes
+    ----------
+    mode: GraphMode
+        How the graphs reached the LLM.
+    describe_pairs: bool
+        Whether the description covers the pair terms with a score.
+
+    """
+
+    mode: GraphMode
+    describe_pairs: bool = attrs.field(kw_only=True)
+
+
+@attrs.frozen
 class _Described:
     """The result of ``describe_ebm`` and the revision that it describes."""
 
@@ -99,8 +116,8 @@ class ModelStore:
     )
     output_directory: Path | None = None
     label_column: str | None = None
-    # the kept description of each graph mode; a description of an older revision is stale and never given
-    _described: dict[GraphMode, _Described] = attrs.field(factory=dict, init=False)
+    # the kept description of each scope; a description of an older revision is stale and never given
+    _described: dict[DescriptionScope, _Described] = attrs.field(factory=dict, init=False)
 
     def __attrs_post_init__(self) -> None:
         """Check the structure of the model when the server loads it, so that no tool starts on a model it cannot read.
@@ -186,15 +203,15 @@ class ModelStore:
             raise UnsupportedModelError(msg)
         return self.session
 
-    def described(self, revision: str, mode: GraphMode) -> EBMDescription | None:
-        """Give the kept description of the model if it describes this revision in this graph mode.
+    def described(self, revision: str, scope: DescriptionScope) -> EBMDescription | None:
+        """Give the kept description of the model if it describes this revision in this scope.
 
         Parameters
         ----------
         revision: str
             The fixed name of a revision, as ``RevisionRead.info.revision`` gives it.
-        mode: GraphMode
-            How the graphs reached the LLM.
+        scope: DescriptionScope
+            The graph mode, and whether the description covers the pair terms.
 
         Returns
         -------
@@ -202,10 +219,10 @@ class ModelStore:
             The result of ``describe_ebm``, or ``None`` if the store keeps none for this revision.
 
         """
-        kept = self._described.get(mode)
+        kept = self._described.get(scope)
         return kept.description if kept is not None and kept.revision == revision else None
 
-    def keep_description(self, revision: str, description: EBMDescription, mode: GraphMode) -> None:
+    def keep_description(self, revision: str, description: EBMDescription, scope: DescriptionScope) -> None:
         """Keep the description of a revision, but only if the head is still this revision.
 
         An edit during the slow LLM call moves the head. The description then describes a model that is no longer the
@@ -217,38 +234,13 @@ class ModelStore:
             The fixed name of the revision that the description describes.
         description: EBMDescription
             The result of ``describe_ebm``.
-        mode: GraphMode
-            How the graphs reached the LLM.
+        scope: DescriptionScope
+            The graph mode, and whether the description covers the pair terms.
 
         """
         head = ORIGINAL if self.session is None else self.session.revision
         if head == revision:
-            self._described[mode] = _Described(revision, description)
-
-    def feature_index(self, feature: str) -> int:
-        """Find the index of a feature by its name.
-
-        Parameters
-        ----------
-        feature: str
-            The name of the feature.
-
-        Returns
-        -------
-        int
-            The index of the feature in ``feature_names_in_``. Edits never change the features of the model.
-
-        Raises
-        ------
-        InvalidInstanceError
-            If the model has no feature with this name.
-
-        """
-        names = list(self.original.feature_names_in_)
-        if feature not in names:
-            msg = f"The model has no feature {feature!r}. The features are: {names}."
-            raise InvalidInstanceError(msg)
-        return names.index(feature)
+            self._described[scope] = _Described(revision, description)
 
     # nosemgrep: ebaml-return-attrs-not-container -- the keys are the feature names of the model, so they are data
     def row_instance(self, row: int) -> dict[str, FeatureValue]:

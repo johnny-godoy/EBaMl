@@ -11,6 +11,7 @@ result.
 | Sync form | Async form |
 | --- | --- |
 | `describe_graph` | `describe_graph_async` |
+| `describe_pair_graph` | `describe_pair_graph_async` |
 | `describe_ebm` | `describe_ebm_async` |
 | `explain_instance` | `explain_instance_async` |
 | `propose_difficulties` | `propose_difficulties_async` |
@@ -113,13 +114,14 @@ description = asyncio.run(
 
 ## Partial results of describe_ebm
 
-The request of one feature can fail while the other requests succeed, for example after a rate limit. Both forms then
-describe the other features. `EBMDescription.failed_features` names each feature that failed, with its error, and the
-summary says that it does not cover these features. A `features_failed` warning names them in the log.
+The request of one term can fail while the other requests succeed, for example after a rate limit. Both forms then
+describe the other terms. `EBMDescription.failed_terms` names each term that failed, with its error, and the summary
+says that it does not cover these terms. A term is a feature, or a pair term such as `"age & fare"`. A `terms_failed`
+warning names them in the log.
 
 ```python
-for failure in description.failed_features:
-    print(f"{failure.feature}: {failure.error}")
+for failure in description.failed_terms:
+    print(f"{failure.term}: {failure.error}")
 ```
 
 An error has the class attribute `affects_every_request`. If it is true, every request of the call fails in the same
