@@ -83,16 +83,18 @@ One run on 2026-12-20, on a Linux container with Python 3.13, five rounds for ea
 | `graphs.pairs.pairs-30-terms-15` (15 pair terms) | 0.35 s |
 | `edit.monotonize.pairs-10-terms-5` | 0.03 s |
 | `edit.monotonize.pairs-30-terms-15` | 0.06 s |
-| `local.facts.pairs-10-terms-5` | 8.1 s |
-| `local.facts.pairs-30-terms-15` | 167 s |
+| `local.facts.pairs-10-terms-5` | 6.3 s |
+| `local.facts.pairs-30-terms-15` | 161 s |
 
 The graphs and the edits cost as much as for an additive model of the same size. The facts of a local explanation are the
 hotspot: they solve integer programs, and the time grows with the number of pair terms. A profile of
 `local.facts.pairs-10-terms-5` shows 18 solves of MathOpt. The solver takes 5.3 s of 13.4 s under the profiler. Most
 of the rest is the Python code of MathOpt that builds each program from expression objects (8056 constraints, with
 `as_flat_linear_expression` and `fast_sum` as the largest costs). The loops of EBaMl take about 0.9 s (`Layout.build`).
-So the hot loop is in the solver and its modeling layer, and a kernel in `rust/kernels` cannot replace it. A faster
-build of the programs, or fewer rounds of the search for a sufficient reason, would help more.
+So the hot loop is in the solver and its modeling layer, and a kernel in `rust/kernels` cannot replace it.
+`OrToolsBackend.solve_program` writes the sparse matrix of the program into the protocol buffer of MathOpt, and the
+times above are those of that build. The build then takes 0.6 s of 8.6 s under the profiler, and the solver takes 5.2 s.
+The 30-term model spends nearly all its time in the solver, so only fewer or smaller programs would make it faster.
 
 The additive path keeps its time. The same additive workloads ran at the commit before the structure detection and at
 the head, three runs each, and the medians differ by less than the noise between runs: `local.facts.diabetes` 3.0 and
