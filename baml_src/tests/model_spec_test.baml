@@ -13,7 +13,7 @@ function spec_for(provider: string) -> ModelSpec {
 }
 
 test "every provider of the table builds a client with no network access" {
-    let providers = client_builders().keys();
+    let providers = client_builders().keys().collect();
     assert.equal(providers.length(), 9);
     for (let provider in providers) {
         assert.equal(
@@ -205,7 +205,7 @@ function offline_client(provider: string) -> ai.Client {
 
 test "the image of a graph reaches each provider in the format that the provider documents" {
     let formats = image_wire_formats();
-    assert.equal(formats.keys().length(), client_builders().keys().length());
+    assert.equal(formats.keys().count(), client_builders().keys().count());
     for (let provider in client_builders().keys()) {
         let spec = GraphFirstPass@spec(null, default_graph_options(), png_base64 = "iVBORw0KGgo=");
         let body = spec.build_request(client = offline_client(provider)).body;

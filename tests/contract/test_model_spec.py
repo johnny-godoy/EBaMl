@@ -22,9 +22,9 @@ DEFAULTS: dict[str, Callable[[], baml_sdk.CallDefaults]] = {
 }
 
 
-# the text of a client declaration, from `client <name> =` to the end of its statement, which may span several lines
+# the text of a client declaration, from `const <name> =` to the end of its statement, which may span several lines
 def _declaration(client: str) -> str:
-    found = re.search(rf"^client {client} = .*?\);$", BAML_CLIENTS, flags=re.MULTILINE | re.DOTALL)
+    found = re.search(rf"^const {client} = .*?\);$", BAML_CLIENTS, flags=re.MULTILINE | re.DOTALL)
     assert found, f"talk_to_ebm.baml declares no client {client}"
     return found.group(0)
 
