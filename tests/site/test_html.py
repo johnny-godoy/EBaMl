@@ -27,6 +27,9 @@ RULES = {
     "valid-autocomplete": "off",
     # reason: the theme writes tabindex="" on the label of each section of the nav.
     "attribute-allowed-values": "off",
+    # reason: the theme writes aria-expanded on the nav element of each section of the nav, and the role navigation
+    # does not support that attribute (nav-item.html of zensical_ui).
+    "aria-allowed-attr": "off",
     # reason: the search form of the theme sends no request; its script shows the results while the reader types.
     "wcag/h32": "off",
 }
