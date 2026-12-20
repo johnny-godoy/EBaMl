@@ -190,9 +190,14 @@ def _categorical() -> TrainingSet:
     return TrainingSet(pl.DataFrame(columns), target)
 
 
-def _classifier(*, max_bins: int = 1024, outer_bags: int = 14) -> Callable[[], ExplainableBoostingModel]:
+def _classifier(
+    *,
+    max_bins: int = 1024,
+    outer_bags: int = 14,
+    interactions: int = 0,
+) -> Callable[[], ExplainableBoostingModel]:
     return lambda: ExplainableBoostingClassifier(
-        interactions=0,
+        interactions=interactions,
         max_bins=max_bins,
         outer_bags=outer_bags,
         random_state=SEED,
@@ -222,6 +227,24 @@ def _size_recipes() -> dict[str, Recipe]:
     }
 
 
+def _pair_recipes() -> dict[str, Recipe]:
+    """Make the synthetic models with pair terms: 10 and 30 features, with 5 and 15 pair terms, and 32 bins.
+
+    Returns
+    -------
+    dict[str, Recipe]
+        The recipe of each model, by name. The data are those of the additive model with the same number of features.
+
+    """
+    return {
+        f"pairs-{feature_count}-terms-{pair_count}": Recipe(
+            _synthetic(feature_count),
+            _classifier(max_bins=32, outer_bags=2, interactions=pair_count),
+        )
+        for feature_count, pair_count in ((10, 5), (30, 15))
+    }
+
+
 # Each model of the benchmark. A new model is a new row.
 RECIPES: Mapping[str, Recipe] = {
     "titanic": Recipe(_titanic, _classifier()),
@@ -229,6 +252,7 @@ RECIPES: Mapping[str, Recipe] = {
     "multiclass": Recipe(_synthetic(8, class_count=5), _classifier(max_bins=32, outer_bags=2)),
     "categorical": Recipe(_categorical, _classifier(outer_bags=2)),
     **_size_recipes(),
+    **_pair_recipes(),
 }
 
 

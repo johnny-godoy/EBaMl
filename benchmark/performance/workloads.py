@@ -24,6 +24,7 @@ from ebaml import (
     EditEffect,
     EditSession,
     Monotonize,
+    PairGraph,
     compute_local_facts,
     edit_effect,
 )
@@ -43,13 +44,23 @@ GRAPH_MODELS: Sequence[str] = (
     "features-500-bins-32",
     "features-500-bins-1024",
 )
-LOCAL_MODELS: Sequence[str] = ("titanic", "diabetes", "multiclass", "categorical", "features-100-bins-1024")
+PAIR_MODELS: Sequence[str] = ("pairs-10-terms-5", "pairs-30-terms-15")
+LOCAL_MODELS: Sequence[str] = (
+    "titanic",
+    "diabetes",
+    "multiclass",
+    "categorical",
+    "features-100-bins-1024",
+    *PAIR_MODELS,
+)
 # each model of the edit workloads, with the continuous feature that the edit makes increasing
 EDIT_MODELS: Mapping[str, str] = {
     "titanic": "age",
     "diabetes": "bmi",
     "features-100-bins-1024": "x000",
     "features-500-bins-1024": "x000",
+    "pairs-10-terms-5": "x000",
+    "pairs-30-terms-15": "x000",
 }
 
 
@@ -124,6 +135,29 @@ def _graphs(model: str) -> Callable[[Context], Round]:
     return prepare
 
 
+def _pair_graphs(model: str) -> Callable[[Context], Round]:
+    """Measure the graph text of every pair term of a model, as ``describe_ebm`` renders them with ``describe_pairs``.
+
+    Parameters
+    ----------
+    model: str
+        The name of the model.
+
+    Returns
+    -------
+    Callable[[Context], Round]
+        The ``prepare`` function of the workload.
+
+    """
+
+    def prepare(context: Context) -> Round:
+        ebm = context.model(model).ebm
+        names = [name for name in ebm.term_names_ if " & " in name]
+        return Round(lambda: [PairGraph.from_ebm(ebm, name).to_text(check_budget=check_token_budget) for name in names])
+
+    return prepare
+
+
 def _local_facts(model: str) -> Callable[[Context], Round]:
     """Measure the facts of the local explanation of the first row of a model.
 
@@ -191,6 +225,7 @@ def _workloads() -> list[Workload]:
         Workload("import.ebaml", "import", _import("import ebaml")),
         Workload("import.ebaml_llm", "import", _import("import ebaml; ebaml.describe_ebm")),
         *(Workload(f"graphs.render.{model}", "graphs", _graphs(model)) for model in GRAPH_MODELS),
+        *(Workload(f"graphs.pairs.{model}", "graphs", _pair_graphs(model)) for model in PAIR_MODELS),
         *(Workload(f"local.facts.{model}", "local", _local_facts(model)) for model in LOCAL_MODELS),
         *(
             Workload(f"edit.monotonize.{model}", "edit", _edit(model, feature))
