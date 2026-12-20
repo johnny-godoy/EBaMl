@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!-- scriv-insert-here -->
 
+<a id='changelog-0.19.1'></a>
+## [0.19.1] - 2026-12-20
+
+### Changed
+
+- The BAML toolchain and `baml-bridge` move to 0.28.0, with updated Python dependencies. A rejected key or image is
+  still sent once and not retried.
+
+- The linear model of a covering problem accepts a gain, a worst case or `epsilon` of any size up to 2^500, subnormal
+  numbers included, because a Lean proof covers the division of `Float` for a quotient below the smallest subnormal
+  number. A scale must be from 2^-500 to 2^500 in size.
+
 <a id='changelog-0.19.0'></a>
 ## [0.19.0] - 2026-12-20
 
