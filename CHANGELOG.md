@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!-- scriv-insert-here -->
 
+<a id='changelog-0.19.0'></a>
+## [0.19.0] - 2026-12-20
+
+### Added
+
+- Pair terms (feature interactions) work in every feature of EBaMl: graph text and images, descriptions, local explanations, recourse plans, editing and the MCP server. The table "Supported models" in the README says what each ⚠️ limit means.
+
 <a id='changelog-0.18.4'></a>
 ## [0.18.4] - 2026-12-20
 
