@@ -71,17 +71,16 @@ def coefficientValue (gain scale noise : ℝ) : ℝ :=
   if noise ≤ |LocalExplanations.RoundedRun.round (gain / scale)| then LocalExplanations.RoundedRun.round
       (gain / scale) else 0
 
-/-- The hypotheses of the division of a gain by its scale: a scale that is not zero, and a quotient that is zero or at
-least the smallest subnormal number, and at most `2 ^ 1000` in size. -/
+/-- The hypotheses of the division of a gain by its scale: a scale that is not zero, and a quotient that is at most
+`2 ^ 1000` in size. -/
 structure QuotientFits (gain scale : ℝ) : Prop where
   scale_ne : scale ≠ 0
-  small : gain = 0 ∨ binary64.minSubnormal ≤ |gain / scale|
   large : |gain / scale| ≤ 2 ^ 1000
 
 theorem agrees_quotient {gainFloat scaleFloat : Float} {gain scale : ℝ} (hgain : floatValue gainFloat = some gain)
     (hscale : floatValue scaleFloat = some scale) (hfits : QuotientFits gain scale) :
     Agrees (gainFloat / scaleFloat) (mk (LocalExplanations.RoundedRun.round (gain / scale))) :=
-  div_value hgain hscale hfits.scale_ne hfits.small (abs_lt_overflow_of_le (hfits.large.trans (pow_le_pow_right₀
+  div_value hgain hscale hfits.scale_ne (abs_lt_overflow_of_le (hfits.large.trans (pow_le_pow_right₀
       (by norm_num) (by norm_num))))
 
 /-- A coefficient of the Rust code has the value `coefficientValue`. -/
