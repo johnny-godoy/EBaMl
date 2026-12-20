@@ -14,23 +14,21 @@ import numpy.typing as npt
 from ebaml.core import _kernels
 from ebaml.core.exceptions import UnsupportedModelError
 
-# The smallest and the largest size of a number that is not zero. A quotient of two such numbers is at least 2^-1000
-# and at most 2^1000 in size, so it meets the hypotheses `QuotientFits` of the theorems of kernel K11.
-_SMALLEST_SIZE = 2.0**-500
+# The largest size of a number, and the smallest size of a scale. The quotient of a number by a scale is then at most
+# 2^1000 in size, so it meets the hypotheses `QuotientFits` of the theorems of kernel K11. The theorems hold for a
+# quotient of any small size, so a number has no lower limit.
 _LARGEST_SIZE = 2.0**500
-
-
-def _fits(value: float) -> bool:
-    return value == 0 or _SMALLEST_SIZE <= abs(value) <= _LARGEST_SIZE
+_SMALLEST_SCALE = 2.0**-500
 
 
 def _margins_fit(numbers: Sequence[float], scales: Sequence[float]) -> bool:
-    return all(_fits(number) for number in numbers) and all(scale > 0 and _fits(scale) for scale in scales)
+    return all(abs(number) <= _LARGEST_SIZE for number in numbers) and all(
+        _SMALLEST_SCALE <= scale <= _LARGEST_SIZE for scale in scales
+    )
 
 
 _RANGE_MESSAGE = (
-    "The numbers of a covering problem must be zero or have a size from 2^-500 to 2^500, and each scale must be "
-    "positive."
+    "The numbers of a covering problem must have a size of at most 2^500, and each scale must be from 2^-500 to 2^500."
 )
 
 
@@ -59,7 +57,7 @@ def scaled_rows(gains: npt.NDArray[np.floating], scales: Sequence[float], noise:
     Raises
     ------
     UnsupportedModelError
-        If a gain is not zero and its size is not from 2^-500 to 2^500, or a scale is not positive and in that range.
+        If a gain is larger than 2^500 in size or not finite, or a scale is not from 2^-500 to 2^500.
 
     Examples
     --------
@@ -96,8 +94,8 @@ def scaled_needs(worst: Sequence[float], scales: Sequence[float], epsilon: float
     Raises
     ------
     UnsupportedModelError
-        If a worst case or ``epsilon`` is not zero and its size is not from 2^-500 to 2^500, or a scale is not positive
-        and in that range.
+        If a worst case or ``epsilon`` is larger than 2^500 in size or not finite, or a scale is not from 2^-500 to
+        2^500.
 
     Examples
     --------
