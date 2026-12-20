@@ -120,7 +120,7 @@ def greedy_cover(
     return problem.prune(picked)
 
 
-def _next_pick(  # ruff: ignore[too-many-arguments] -- the lazy greedy keeps its state in these values, and a class with one user would hide the loop
+def _next_pick(  # ruff: ignore[too-many-parameters] -- the lazy greedy keeps its state in these values, and a class with one user would hide the loop
     problem: CoveringProblem,
     heap: list[tuple[float, int, int, int]],
     used_groups: set[int],  # a set, because the greedy adds a group after each pick

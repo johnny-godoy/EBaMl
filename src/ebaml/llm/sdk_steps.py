@@ -207,7 +207,7 @@ class Outcome:
         """
         try:
             return cls(reply=step())
-        except Exception as error:  # ruff: ignore[blind-except] -- the pipeline or the FanOut decides which errors stop the call
+        except Exception as error:  # ruff: ignore[catch-exception-or-base-exception] -- the pipeline or the FanOut decides which errors stop the call
             return cls(error=error)
 
     @classmethod
@@ -227,7 +227,7 @@ class Outcome:
         """
         try:
             return cls(reply=await step)
-        except Exception as error:  # ruff: ignore[blind-except] -- the pipeline or the FanOut decides which errors stop the call
+        except Exception as error:  # ruff: ignore[catch-exception-or-base-exception] -- the pipeline or the FanOut decides which errors stop the call
             return cls(error=error)
 
 

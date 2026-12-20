@@ -184,7 +184,7 @@ def test_parse_interval(text: str, expected: tuple[float, ...] | None) -> None:
         (Task.READ_VALUE, "unknown", "unknown", False),
     ],
 )
-def test_is_correct(task: Task, response: str, solution: str, expected: bool) -> None:  # ruff: ignore[boolean-type-hint-positional-argument] -- parametrized expected value, pytest passes it positionally
+def test_is_correct(task: Task, response: str, solution: str, expected: bool) -> None:  # ruff: ignore[boolean-annotated-positional-parameter] -- parametrized expected value, pytest passes it positionally
     assert is_correct(task, response, solution) is expected
 
 

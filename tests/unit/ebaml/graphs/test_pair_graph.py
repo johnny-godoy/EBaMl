@@ -214,7 +214,7 @@ def test_an_axis_merges_each_group_of_intervals() -> None:
 def test_an_axis_names_its_type_and_says_whether_it_merges(
     feature_type: str,
     text_type: str,
-    simplifiable: bool,  # ruff: ignore[boolean-type-hint-positional-argument] -- a parameter of the table of cases
+    simplifiable: bool,  # ruff: ignore[boolean-annotated-positional-parameter] -- a parameter of the table of cases
 ) -> None:
     axis = PairAxis("x", feature_type, ["a"])
     assert (axis.text_type, axis.simplifiable) == (text_type, simplifiable)

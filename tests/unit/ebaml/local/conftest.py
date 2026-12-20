@@ -1089,7 +1089,7 @@ def sig(x: float) -> float:
 
 
 # build a feature with categories name0, name1, ... and the instance in bin ``bin_index``
-def hand(  # ruff: ignore[too-many-arguments] -- keyword-only options of a test helper, each one set by few tests
+def hand(  # ruff: ignore[too-many-parameters] -- keyword-only options of a test helper, each one set by few tests
     name: str,
     scores: list[float],
     bin_index: int = 0,

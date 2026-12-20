@@ -164,7 +164,7 @@ class VisionUnsupportedError(LLMRequestError):
     """
 
 
-class VisionFallbackWarning(EBaMlError, UserWarning):  # ruff: ignore[error-suffix-on-exception-name] -- a warning class takes the suffix Warning, as UserWarning does
+class VisionFallbackWarning(EBaMlError, UserWarning):  # ruff: ignore[exception-class-without-error-suffix] -- a warning class takes the suffix Warning, as UserWarning does
     """Warning emitted when a call in vision or mixed mode sends the graphs as text, because the model reads no images.
 
     A call emits it once, however many graphs it describes. Turn it into an error with

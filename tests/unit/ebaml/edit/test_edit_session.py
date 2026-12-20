@@ -605,7 +605,7 @@ def test_the_session_never_holds_the_lock_while_it_runs_an_edit_and_holds_it_whe
         seen["id"].append(probe.held)
         return ids()
 
-    def now():  # ruff: ignore[missing-return-type-private-function] -- the test double returns the time of the fixed clock
+    def now():  # ruff: ignore[missing-return-annotation-for-private-function] -- the test double returns the time of the fixed clock
         seen["time"].append(probe.held)
         return clock()
 
