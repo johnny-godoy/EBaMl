@@ -212,6 +212,18 @@ def test_a_constraint_with_an_upper_limit_only_caps_the_sum() -> None:
     assert (result.picked, result.objective) == ([1], -2.0)
 
 
+def test_a_constraint_with_its_variables_out_of_order_and_a_coefficient_of_each_sign_keeps_its_meaning() -> None:
+    # x1 - 0.5 * x0 >= 0 with the variables written in the order 1, 0: x1 = 1 whenever x0 = 1
+    program = BinaryProgram([-1.0, 0.0], [Constraint([1, 0], [1.0, -0.5], lower=0.0)])
+    result = OrToolsBackend().solve_program(program, SolveSettings(seed=0))
+    assert (result.picked, result.objective) == ([0, 1], -1.0)
+
+
+def test_a_variable_with_no_cost_is_still_a_variable_of_the_program() -> None:
+    program = BinaryProgram([0.0, 0.0, 1.0], [Constraint([0, 1], [1.0, 1.0], lower=2.0)])
+    assert OrToolsBackend().solve_program(program, SolveSettings(seed=0)).picked == [0, 1]
+
+
 def test_a_program_with_no_solution_is_infeasible_and_picks_nothing() -> None:
     program = _program(Constraint([0], [1.0], lower=2.0))
     assert OrToolsBackend().solve_program(program, SolveSettings(seed=0)) == ProgramResult(ModelStatus.INFEASIBLE)
