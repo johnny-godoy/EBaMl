@@ -4,7 +4,7 @@
 // count against `max_tokens`, so the caps are generous. 16000 stays below the output cap of 16384 tokens of common OpenAI
 // models, because these limits are also the defaults of a ModelSpec for any provider.
 // Transient failures (rate limits, network, 5xx) are retried; rejected requests are not.
-client RouterBase = openai.OpenRouterClient.new(
+const RouterBase = openai.OpenRouterClient.new(
     model = "openrouter/free",
     api_key = env.OPENROUTER_API_KEY,
     temperature = 0.7,
@@ -12,26 +12,38 @@ client RouterBase = openai.OpenRouterClient.new(
 );
 
 // First assistant turn of each conversation allows a longer answer.
-client RouterLongBase = openai.OpenRouterClient.new(
+const RouterLongBase = openai.OpenRouterClient.new(
     model = "openrouter/free",
     api_key = env.OPENROUTER_API_KEY,
     temperature = 0.7,
     max_tokens = 16000,
 );
 
-client Router = ai.clients.Retry.new(inner = RouterBase, max_attempts = 3);
+const Router = ai.clients.Retry.new(
+    inner = RouterBase,
+    max_attempts = 3,
+    retry_if = retry_transient,
+);
 
 // The benchmark is scored on one answer per question, so it samples greedily, as TalkToEBM's benchmark does.
-client RouterBenchmarkBase = openai.OpenRouterClient.new(
+const RouterBenchmarkBase = openai.OpenRouterClient.new(
     model = "openrouter/free",
     api_key = env.OPENROUTER_API_KEY,
     temperature = 0.0,
     max_tokens = 16000,
 );
 
-client RouterBenchmark = ai.clients.Retry.new(inner = RouterBenchmarkBase, max_attempts = 3);
+const RouterBenchmark = ai.clients.Retry.new(
+    inner = RouterBenchmarkBase,
+    max_attempts = 3,
+    retry_if = retry_transient,
+);
 
-client RouterLong = ai.clients.Retry.new(inner = RouterLongBase, max_attempts = 3);
+const RouterLong = ai.clients.Retry.new(
+    inner = RouterLongBase,
+    max_attempts = 3,
+    retry_if = retry_transient,
+);
 
 class GraphPromptOptions {
     expert_description: string,

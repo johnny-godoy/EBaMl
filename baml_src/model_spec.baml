@@ -177,7 +177,17 @@ function client_builders() -> map<string, (ModelSpec, CallDefaults) -> ai.Client
 
 // The provider prefixes that `ModelSpec.provider` accepts, in table order.
 function supported_providers() -> string[] {
-    client_builders().keys()
+    client_builders().keys().collect()
+}
+
+// The retry judgment of every default client. A rejected request (a refused key, a refused image) fails the same way on
+// each attempt, so it is not retried. Rate limits, network failures and server errors are, as the default judgment
+// decides.
+function retry_transient(failure: ai.errors.Failure) -> bool {
+    match (failure) {
+        let _invalid: ai.errors.InvalidRequest => false,
+        _ => ai.clients.default_retry_judgment(failure),
+    }
 }
 
 // Builds the client of `spec` with the retry policy of the default clients.
@@ -192,6 +202,7 @@ function build_client(spec: ModelSpec, defaults: CallDefaults) -> ai.Client {
     ai.clients.Retry.new(
         inner = build(spec, resolve_settings(spec, defaults)),
         max_attempts = 3,
+        retry_if = retry_transient,
     )
 }
 
