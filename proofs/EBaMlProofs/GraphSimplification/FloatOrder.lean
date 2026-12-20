@@ -194,14 +194,13 @@ theorem sub_value {first second : Float} {x y : ℝ} (hfirst : floatValue first 
   rw [float_sub_equiv first second x y hfirst hsecond hover]
   simp only [FP.IEEE.Format.round?, hover, ite_true]
 
-/-- The value of a rounded quotient of two finite `Float` values, when the divisor is not zero, the exact quotient is
-zero or at least the smallest subnormal number, and it does not overflow. -/
+/-- The value of a rounded quotient of two finite `Float` values, when the divisor is not zero and the exact quotient
+does not overflow. -/
 theorem div_value {first second : Float} {x y : ℝ} (hfirst : floatValue first = some x)
     (hsecond : floatValue second = some y) (hy : y ≠ 0)
-    (hsmall : x = 0 ∨ FP.IEEE.binary64.minSubnormal ≤ |x / y|)
     (hover : |x / y| < FP.IEEE.binary64.overflowThreshold) :
     floatValue (first / second) = some (FP.IEEE.binary64.roundFinite (x / y)) := by
-  rw [float_div_equiv first second x y hfirst hsecond hy hsmall hover]
+  rw [float_div_equiv first second x y hfirst hsecond hy hover]
   simp only [FP.IEEE.Format.round?, hover, ite_true]
 
 end EBaMlProofs.GraphSimplification.FloatOrder

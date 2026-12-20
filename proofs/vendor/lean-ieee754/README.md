@@ -14,9 +14,11 @@ from the upstream commit, so that it builds with Lean `v4.35.0` and the Mathlib 
 
 `FP/Native/Division.lean` is not part of lean-ieee754. EBaMl wrote it, with the definitions and theorems of the
 vendored files. It proves that the division of Lean's `Float` is the IEEE 754 division with rounding to the nearest
-value (`float_div_equiv`). The theorem needs a divisor that is not zero, and an exact quotient that is zero or at least
-the smallest subnormal number. A smaller quotient makes the integer quotient of the core model zero, and the vendored
-theorems of `FP/Native/Accuracy.lean` need a positive mantissa.
+value (`float_div_equiv`). The theorem needs a divisor that is not zero and an exact quotient below the overflow
+threshold. A nonzero quotient below the smallest subnormal number makes the integer quotient of the core model zero.
+The vendored theorems of `FP/Native/Accuracy.lean` need a positive mantissa, so `Division.lean` proves this case
+alone. `float_div_tiny` states the result of the case: zero up to half of the smallest subnormal number, and the
+smallest subnormal number with the sign of the quotient above it.
 
 To update the files, copy the same files from a newer commit, apply the change above if it is still necessary, and run
 `lake build` in `proofs/`. The axioms of the theorems that `proofs/` uses are checked in
