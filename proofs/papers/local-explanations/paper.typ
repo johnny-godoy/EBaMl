@@ -2051,8 +2051,7 @@ The code calls them through `ebaml.core.model_kernels`.
   cases, the translation of `scaled_needs` returns the needs at `Float`. The translation of `picked` returns the picks
   at `Float`. (b) If $s_k > 0$, then $epsilon - w_k \/ s_k <= sum_c g_(c, k) \/ s_k dot x_c$ if and only if
   $epsilon s_k <= w_k + sum_c g_(c, k) x_c$. (c) Let the gains, the worst cases, the scales, $nu$ and $epsilon$ be
-  finite, with $s_k != 0$, and let each quotient $g \/ s$ be $0$ or at least $eta$ in size, and at most $2^(1000)$ in
-  size. Then each coefficient of the code is $"rd"(g \/ s)$, or $0$ when $|"rd"(g \/ s)| < nu$, and it is within
+  finite, with $s_k != 0$, and let each quotient $g \/ s$ be at most $2^(1000)$ in size. Then each coefficient of the code is $"rd"(g \/ s)$, or $0$ when $|"rd"(g \/ s)| < nu$, and it is within
   $nu + u |g \/ s| + eta \/ 2$ of $g \/ s$ if $nu >= 0$. Each need is $"rd"(epsilon - "rd"(w_k \/ s_k))$ when this
   difference is below the overflow threshold. (d) If each coefficient of a row is within $beta$ of its exact value and
   $0 <= x_c <= 1$ for each of the $n$ choices, the left side of the row moves by at most $n beta$. (e) On finite values,
@@ -2079,9 +2078,10 @@ The code calls them through `ebaml.core.model_kernels`.
     (`float_le_iff`, `rust_picked_eq`)])
 ]
 
-The function `scaled_rows` of `ebaml.core.model_kernels` rejects a gain or a scale that is not zero and is outside
-$2^(-500)$ to $2^(500)$ in size, and a scale that is not positive. Then each quotient that is not zero is between
-$2^(-1000)$ and $2^(1000)$ in size, so the hypotheses of (c) hold, but Lean does not check this step. The code takes
+The function `scaled_rows` of `ebaml.core.model_kernels` rejects a gain that is larger than $2^(500)$ in size, and a
+scale that is outside $2^(-500)$ to $2^(500)$. Then each quotient is at most $2^(1000)$ in size, so the hypotheses of
+(c) hold, but Lean does not check this step. A quotient below $eta$ in size is in the scope of (c): it rounds to $0$ up
+to $eta \/ 2$, ties to even included, and to $plus.minus eta$ above it (`FP.Native.float_div_tiny`). The code takes
 $nu = 10^(-12)$, and each coefficient is at most about $1$ in size, because the scale is the size of the numbers of the
 margin. So by (c) and (d), each row of the model differs from the scaled margin of @sec-solvers by at most about
 $n (10^(-12) + 2^(-53))$. For fewer than about $10^6$ choices, this is below `MARGIN_EPSILON` $= 10^(-6)$. The model is
@@ -2114,8 +2114,8 @@ The proof does not cover the following points.
 - *The bound of the cost.* Theorem 30 (d) needs an exact product $n c$. With costs that are not $1$, the bound of
   the code is the product rounded once, and it can be larger than the exact bound by one rounding. The cost of the
   plan itself is a sum in Python with no proof.
-- *The hypotheses of the linear model.* Theorem 31 (c) assumes that each quotient fits between the smallest subnormal
-  number and $2^(1000)$ in size. The range check of `ebaml.core.model_kernels` makes this hold, but Lean does not check
+- *The hypotheses of the linear model.* Theorem 31 (c) assumes that each quotient is at most $2^(1000)$ in size. The
+  range check of `ebaml.core.model_kernels` makes this hold, but Lean does not check
   the step. The bound of a row, $n (nu + u + eta \/ 2)$, is below `MARGIN_EPSILON` only for fewer than about $10^6$
   choices. Lean does not prove that a solver finds a set when one exists in the rounded model.
 - *The removal pass with negative gains.* Theorem 28 (c) needs gains at least zero. For the counterfactual of a target
@@ -2265,7 +2265,7 @@ the versions, the expected output and a table from each statement to its Lean na
   inset: 5pt,
   [*Item*], [*Value*],
   [Repository], [`https://github.com/johnny-godoy/EBaMl`],
-  [Lean sources checked at commit], [`bd7cb7b81d4d4adbf7cf6f791ce0cb635f285dbc`],
+  [Lean sources checked at commit], [`a9c2c33812d0e9984ad15993362347333109ca96`],
   [Lean], [`leanprover/lean4:v4.35.0` (commit `eb6cafb7290e`)],
   [Mathlib], [tag `v4.35.0` (commit `56a005855ea17e0b0958f73ec801ae140b0a1679`)],
   [Aeneas], [fork `michaeljancsy/aeneas`, commit `5433b0974205f917f8393ea8c03d9683d9e464e3`, Lean library vendored],
@@ -2292,7 +2292,7 @@ the Rust statements. The Rust kernels are in `rust/kernels/src/lib.rs`. The func
 # install elan, then restart the shell
 curl https://elan.lean-lang.org/elan-init.sh -sSf | sh
 git clone https://github.com/johnny-godoy/EBaMl && cd EBaMl
-git checkout bd7cb7b81d4d4adbf7cf6f791ce0cb635f285dbc
+git checkout a9c2c33812d0e9984ad15993362347333109ca96
 cd proofs
 lake exe cache get        # download the compiled Mathlib
 lake build                # check every proof

@@ -348,7 +348,9 @@ The proof does not cover the following points.
 - *The bridge.* Theorem 3 comes from lean-ieee754 @leanieee754, a library of one author that no journal has reviewed.
   Lean checks its proofs, and `Axioms.lean` checks that they use only the standard axioms. The copy has one local
   change, which `proofs/vendor/lean-ieee754/README.md` describes. The vendored directory also holds one file of EBaMl,
-  `FP/Native/Division.lean`, with the division theorem `float_div_equiv`. This paper does not use it.
+  `FP/Native/Division.lean`, with the division theorems `float_div_equiv` and `float_div_tiny`. They hold for every
+  finite quotient below the overflow threshold, also below the smallest subnormal number. This paper does not use
+  them.
 
 = Computer check <sec-computer>
 
@@ -383,7 +385,7 @@ a table from each statement to its Lean name.
   inset: 5pt,
   [*Item*], [*Value*],
   [Repository], [`https://github.com/johnny-godoy/EBaMl`],
-  [Lean sources checked at commit], [`bd7cb7b81d4d4adbf7cf6f791ce0cb635f285dbc`],
+  [Lean sources checked at commit], [`a9c2c33812d0e9984ad15993362347333109ca96`],
   [Lean], [`leanprover/lean4:v4.35.0` (commit `eb6cafb7290e`)],
   [Mathlib], [tag `v4.35.0` (commit `56a005855ea17e0b0958f73ec801ae140b0a1679`)],
   [lean-ieee754], [commit `529ed78d9b8cda5592e3cad3849ecfff52c7ece3`, 17 files vendored],
@@ -405,7 +407,7 @@ commit of this paper.
 # install elan, then restart the shell
 curl https://elan.lean-lang.org/elan-init.sh -sSf | sh
 git clone https://github.com/johnny-godoy/EBaMl && cd EBaMl
-git checkout bd7cb7b81d4d4adbf7cf6f791ce0cb635f285dbc
+git checkout a9c2c33812d0e9984ad15993362347333109ca96
 cd proofs
 lake exe cache get        # download the compiled Mathlib
 lake build                # check every proof
@@ -436,6 +438,7 @@ EBaMlProofs.GraphSimplification.Model.rowsClose_float_of_real
 EBaMlProofs.GraphSimplification.Model.rowsClose_float_bound
 EBaMlProofs.GraphSimplification.Model.float_groups
 FP.Native.float_div_equiv
+FP.Native.float_div_tiny
 EBaMlProofs.GraphSimplification.FloatOrder.div_value
 EBaMlProofs.Kernels.GroupStarts.group_starts_spec
 EBaMlProofs.Kernels.GroupStarts.rust_float_groups
