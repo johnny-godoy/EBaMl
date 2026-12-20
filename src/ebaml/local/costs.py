@@ -71,7 +71,7 @@ class UnitCost:
 
     """
 
-    def costs(self, features: Sequence[Feature]) -> list[list[float]]:  # ruff: ignore[no-self-use] -- the Protocol needs a method
+    def costs(self, features: Sequence[Feature]) -> list[list[float]]:  # ruff: ignore[unused-self] -- the Protocol needs a method
         """Give each bin the cost 1.
 
         Parameters
@@ -87,7 +87,7 @@ class UnitCost:
         """
         return [[1.0] * len(feature.weights) for feature in features]
 
-    def describe(self) -> str:  # ruff: ignore[no-self-use] -- the Protocol needs a method
+    def describe(self) -> str:  # ruff: ignore[unused-self] -- the Protocol needs a method
         """Put the strategy in words.
 
         Returns
@@ -144,7 +144,7 @@ class DataCost:
 
     """
 
-    def costs(self, features: Sequence[Feature]) -> list[list[float]]:  # ruff: ignore[no-self-use] -- the Protocol needs a method
+    def costs(self, features: Sequence[Feature]) -> list[list[float]]:  # ruff: ignore[unused-self] -- the Protocol needs a method
         """Give each bin its cost from the training data.
 
         Parameters
@@ -173,7 +173,7 @@ class DataCost:
             for feature_costs, is_continuous in zip(costs, continuous, strict=True)
         ]
 
-    def describe(self) -> str:  # ruff: ignore[no-self-use] -- the Protocol needs a method
+    def describe(self) -> str:  # ruff: ignore[unused-self] -- the Protocol needs a method
         """Put the strategy in words.
 
         Returns
@@ -265,7 +265,7 @@ class UserCost:
         bins = self.per_bin.get(feature.name, {})
         return [bins.get(bin_label(x_val), base) for x_val in feature.graph.x_vals]
 
-    def describe(self) -> str:  # ruff: ignore[no-self-use] -- the Protocol needs a method
+    def describe(self) -> str:  # ruff: ignore[unused-self] -- the Protocol needs a method
         """Put the strategy in words.
 
         Returns

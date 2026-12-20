@@ -414,7 +414,7 @@ class EBMGraph:
                     )
         return prompt
 
-    def to_text(  # ruff: ignore[too-many-arguments] -- keyword-only options that descriptors.py forwards by name
+    def to_text(  # ruff: ignore[too-many-parameters] -- keyword-only options that descriptors.py forwards by name
         self,
         *,
         include_description: bool = True,

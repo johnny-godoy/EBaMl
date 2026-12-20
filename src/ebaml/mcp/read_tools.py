@@ -190,7 +190,7 @@ def _revision_note(info: RevisionInfo, hidden_pair_terms: list[str], shown: str)
     return note
 
 
-def graph_text(  # ruff: ignore[too-many-arguments] -- one argument for each option of the get_graph tool
+def graph_text(  # ruff: ignore[too-many-parameters] -- one argument for each option of the get_graph tool
     store: ModelStore,
     term: str,
     *,

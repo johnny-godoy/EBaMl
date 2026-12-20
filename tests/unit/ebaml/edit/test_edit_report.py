@@ -16,7 +16,7 @@ from ebaml.edit.pair_view import pair_view
 from ebaml.edit.selections import Bins, MissingBin, WholeGraph
 
 
-def _report(edit: Edit, ebm: ExplainableBoostingClassifier):  # ruff: ignore[missing-return-type-private-function] -- the helper only builds the report that the tests read
+def _report(edit: Edit, ebm: ExplainableBoostingClassifier):  # ruff: ignore[missing-return-annotation-for-private-function] -- the helper only builds the report that the tests read
     after = copy.deepcopy(ebm)
     outcome = edit.run(after)
     return build_report(ebm, after, type(edit).__name__, outcome, "original")

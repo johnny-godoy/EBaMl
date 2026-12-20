@@ -179,7 +179,7 @@ def _register_read_tools(server: MCPServer, store: ModelStore) -> None:
             return _json(attrs.asdict(read_tools.list_features(store, revision)))
 
     @server.tool()
-    def get_graph(  # ruff: ignore[too-many-arguments, too-many-positional-arguments] -- one parameter for each option of the tool
+    def get_graph(  # ruff: ignore[too-many-parameters, too-many-positional-parameters] -- one parameter for each option of the tool
         term: str,
         revision: str = "current",
         normalization: Normalization = Normalization.NONE,
@@ -278,7 +278,7 @@ def _register_explain_tools(server: MCPServer, store: ModelStore) -> None:
     """
 
     @server.tool()
-    def explain_prediction(  # ruff: ignore[too-many-arguments, too-many-positional-arguments] -- an MCP tool takes its arguments as named JSON fields
+    def explain_prediction(  # ruff: ignore[too-many-parameters, too-many-positional-parameters] -- an MCP tool takes its arguments as named JSON fields
         instance: Mapping[str, FeatureValue] | None = None,
         row: int | None = None,
         confidence_level: float = 0.95,
@@ -287,7 +287,7 @@ def _register_explain_tools(server: MCPServer, store: ModelStore) -> None:
         allowed: Mapping[str, explain_tools.AllowedValuesArgument] | None = None,
         difficulty: Mapping[str, float] | None = None,
         cost_strategy: explain_tools.CostStrategyName = explain_tools.CostStrategyName.UNIT,
-        difficulty_from_model: bool = False,  # ruff: ignore[boolean-type-hint-positional-argument, boolean-default-value-positional-argument] -- an MCP tool takes a JSON boolean by name
+        difficulty_from_model: bool = False,  # ruff: ignore[boolean-annotated-positional-parameter, boolean-positional-parameter-default] -- an MCP tool takes a JSON boolean by name
         max_changes: int | None = None,
         plans: int = 1,
     ) -> str:
@@ -623,7 +623,7 @@ def _register_save_tool(server: MCPServer, store: ModelStore) -> None:
         message: str,
         answer: Annotated[save_tools.Confirmation | None, Resolve(ask_person)],
         revision: Annotated[str, Resolve(head)],
-        expected_revision: str | None = None,  # ruff: ignore[unused-function-argument] -- the resolver ask_person reads it by name
+        expected_revision: str | None = None,  # ruff: ignore[unused-function-parameter] -- the resolver ask_person reads it by name
     ) -> str:
         """Save the edited model with the message of the change.
 
@@ -725,7 +725,7 @@ app: cyclopts.App = cyclopts.App(
 
 
 @app.default
-def serve(  # ruff: ignore[too-many-arguments] -- one parameter for each option of the command
+def serve(  # ruff: ignore[too-many-parameters] -- one parameter for each option of the command
     *,
     model: Path,
     data: Path | None = None,
