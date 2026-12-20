@@ -29,14 +29,14 @@ machine.
 | Group | Workloads | It measures |
 | --- | --- | --- |
 | `import` | `import.ebaml`, `import.ebaml_llm` | A new interpreter that imports `ebaml`, and that also loads the LLM functions and `baml_sdk`. |
-| `graphs` | `graphs.render.<model>` | The graph text of every feature, as `describe_ebm` renders it before the requests. |
-| `local` | `local.facts.<model>` | `compute_local_facts` for the first row, with the default options (the MIP search and 10,000 samples). |
+| `graphs` | `graphs.render.<model>`, `graphs.pairs.<model>` | The graph text of every feature, as `describe_ebm` renders it before the requests, and the text of every pair term of a model, as it renders them with `describe_pairs`. |
+| `local` | `local.facts.<model>` | `compute_local_facts` for the first row, with the default options (the MIP search and 10,000 samples). A model with pair terms solves integer programs. |
 | `edit` | `edit.monotonize.<model>` | A new `EditSession`, one `Monotonize` edit and its `edit_effect` on the training data. |
 | `llm` | `llm.sync.<call>.<model>`, `llm.async.<call>.<model>` | `describe_ebm`, `explain_instance` and `propose_difficulties` with the fake LLM, in the sync and the async form. |
 | `concurrency` | `concurrency.<form>.describe_ebm.max_concurrency-<n>`, `concurrency.<form>.describe_ebm.render-<timing>` | `describe_ebm` of 100 features with 1, 4 and 16 requests at the same time, and with each `RenderTiming` on the model with 100 features and 1024 bins. Each reply waits 10 ms, and 100 ms for the render timing, so the requests overlap. |
 | `mcp` | `mcp.<tool>`, `mcp.session` | One call of each MCP tool on the Titanic model, through an in-memory client. `mcp.session` lists the tools only: it measures the start of the session that each call includes. |
 
-The models are in `benchmark/performance/models.py`. Each has a fixed seed and no interactions.
+The models are in `benchmark/performance/models.py`. Each has a fixed seed. Only the `pairs-*` models have pair terms.
 
 | Model | Kind | Features | Bins |
 | --- | --- | --- | --- |
@@ -45,6 +45,7 @@ The models are in `benchmark/performance/models.py`. Each has a fixed seed and n
 | `multiclass` | Classifier with 5 classes, synthetic | 8 | 32 |
 | `categorical` | Binary classifier, synthetic | 3 categorical with 50, 200 and 500 levels, and 3 continuous | Default |
 | `features-<n>-bins-<b>` | Binary classifier, synthetic | 10, 100 or 500 | 32 or 1024 |
+| `pairs-<n>-terms-<t>` | Binary classifier with `t` pair terms, synthetic | 10 with 5 terms, or 30 with 15 | 32 |
 
 ## Compare two runs
 
@@ -71,6 +72,34 @@ demand.
 Calibrate the threshold from the first ten runs: read the largest change of a workload between two runs of the same
 commit, and set the threshold of `compare` in the workflow to about twice that change, but not below 25 %. Until then,
 the check is not a required check of `main`.
+
+## Models with pair terms
+
+One run on 2026-12-20, on a Linux container with Python 3.13, five rounds for each workload. The time is the median.
+
+| Workload | Median |
+| --- | --- |
+| `graphs.pairs.pairs-10-terms-5` (5 pair terms) | 0.12 s |
+| `graphs.pairs.pairs-30-terms-15` (15 pair terms) | 0.35 s |
+| `edit.monotonize.pairs-10-terms-5` | 0.03 s |
+| `edit.monotonize.pairs-30-terms-15` | 0.06 s |
+| `local.facts.pairs-10-terms-5` | 6.3 s |
+| `local.facts.pairs-30-terms-15` | 161 s |
+
+The graphs and the edits cost as much as for an additive model of the same size. The facts of a local explanation are the
+hotspot: they solve integer programs, and the time grows with the number of pair terms. A profile of
+`local.facts.pairs-10-terms-5` shows 18 solves of MathOpt. The solver takes 5.3 s of 13.4 s under the profiler. Most
+of the rest is the Python code of MathOpt that builds each program from expression objects (8056 constraints, with
+`as_flat_linear_expression` and `fast_sum` as the largest costs). The loops of EBaMl take about 0.9 s (`Layout.build`).
+So the hot loop is in the solver and its modeling layer, and a kernel in `rust/kernels` cannot replace it.
+`OrToolsBackend.solve_program` writes the sparse matrix of the program into the protocol buffer of MathOpt, and the
+times above are those of that build. The build then takes 0.6 s of 8.6 s under the profiler, and the solver takes 5.2 s.
+The 30-term model spends nearly all its time in the solver, so only fewer or smaller programs would make it faster.
+
+The additive path keeps its time. The same additive workloads ran at the commit before the structure detection and at
+the head, three runs each, and the medians differ by less than the noise between runs: `local.facts.diabetes` 3.0 and
+3.0 ms, `local.facts.multiclass` 8.3 and 7.4 ms, `edit.monotonize.titanic` 25.8 and 21.0 ms, and
+`edit.monotonize.diabetes` 8.1 and 6.3 ms.
 
 ## Profiles and hotspots
 

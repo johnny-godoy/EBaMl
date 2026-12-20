@@ -53,6 +53,7 @@ NOTEBOOKS: tuple[Path, ...] = (
     ROOT / "notebooks" / "multiclass.py",
     ROOT / "notebooks" / "model_kinds.py",
     ROOT / "notebooks" / "vision.py",
+    ROOT / "notebooks" / "pair_terms.py",
     ROOT / "notebooks" / "model_editing.py",
     ROOT / "notebooks" / "mcp_server.py",
     ROOT / "notebooks" / "baml_agent.py",

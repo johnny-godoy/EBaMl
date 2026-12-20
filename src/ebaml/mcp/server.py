@@ -23,7 +23,7 @@ from ebaml.core.json_codec import to_json
 from ebaml.edit.constraints import DEFAULT_TOLERANCE
 from ebaml.edit.edit_session import EditSession
 from ebaml.llm.options import GraphOptions, ModelOptions
-from ebaml.mcp import edit_tools, effect_tools, explain_tools, llm_tools, read_tools, save_tools
+from ebaml.mcp import bin_lists, edit_tools, effect_tools, explain_tools, llm_tools, read_tools, save_tools
 from ebaml.mcp.model_store import ModelStore, load_data, load_model
 
 _INSTRUCTIONS = (
@@ -49,6 +49,10 @@ _EDIT_WORKFLOW = (
     " A multiclass model has one score per class in each bin, so its edits take class_label: the class to change, or"
     " null for every class. Only the differences between the classes change a probability: an edit of one class"
     " also changes the probabilities of the other classes, and the same shift of every class changes none."
+    " An edit of a feature changes its main effect only, and the report names the pair terms that still use the"
+    " feature. To change a pair term, use ShiftCells, SetCells, ScalePairTerm, ZeroPairTerm or PurifyPairTerm, and read"
+    " the bins of its rows and columns with list_bins(term). PurifyPairTerm moves the means of the term into the main"
+    " effects and changes no prediction."
 )
 
 _CONSTRAINT_WORKFLOW = (
@@ -139,17 +143,18 @@ def _register_read_tools(server: MCPServer, store: ModelStore) -> None:
 
     @server.tool()
     def get_model_summary(revision: str = "current") -> str:
-        """Summarize the model: its kind, outputs or classes, intercept and number of features.
+        """Summarize the model: its kind, outputs or classes, intercept, number of features and pair terms.
 
-        Call this first. It also names the interaction terms that the other tools skip. Give revision to read the
-        model as it was at an earlier edit: ``original``, ``current`` or the id of a revision of list_edits. A read of
-        a revision never changes the model.
+        Call this first. A pair term, such as ``"age & income"``, is the joint effect of two features, and the graph
+        tools read it by that name. Give revision to read the model as it was at an earlier edit: ``original``,
+        ``current`` or the id of a revision of list_edits. A read of a revision never changes the model.
 
         Returns
         -------
         str
-            JSON with the kind, outputs, classes, score_meaning, intercept, feature_count, skipped_terms and session
-            (the revision that the call read, the head, and how many edits the head holds).
+            JSON with the kind, outputs, classes, score_meaning, intercept, feature_count, pair_terms, zero_pair_terms
+            (the pair terms whose scores are all zero, which change no prediction) and session (the revision that the
+            call read, the head, and how many edits the head holds).
 
         """
         with _tool_errors():
@@ -157,15 +162,17 @@ def _register_read_tools(server: MCPServer, store: ModelStore) -> None:
 
     @server.tool()
     def list_features(revision: str = "current") -> str:
-        """List the features of the model with their type and importance, the most important first.
+        """List the features and the pair terms of the model with their importance, the most important first.
 
-        Call this to choose the feature to read with get_graph. Give revision to read an earlier edit of the model.
+        Call this to choose the term to read with get_graph: a feature, or a pair term. Give revision to read an
+        earlier edit of the model.
 
         Returns
         -------
         str
-            JSON with the session (the revision that the call read, the head, and how many edits the head holds) and
-            the list of features, each with its name, type and importance.
+            JSON with the session (the revision that the call read, the head, and how many edits the head holds), the
+            list of features, each with its name, type and importance, and the list of pair terms with a score, each
+            with its name, its two features and its importance.
 
         """
         with _tool_errors():
@@ -173,29 +180,33 @@ def _register_read_tools(server: MCPServer, store: ModelStore) -> None:
 
     @server.tool()
     def get_graph(  # ruff: ignore[too-many-arguments, too-many-positional-arguments] -- one parameter for each option of the tool
-        feature: str,
+        term: str,
         revision: str = "current",
         normalization: Normalization = Normalization.NONE,
         x_axis_precision: int | None = None,
         y_axis_precision: int | None = None,
-        max_tokens: int = 3000,
+        max_tokens: int | None = None,
     ) -> str:
-        """Read the graph of one feature: the score of the model for each value or interval of the feature.
+        """Read the graph of one term: the score of the model for each value or interval.
 
-        Use list_features for the names. A high score raises the prediction. Lower max_tokens to get a shorter text.
-        Give revision to read the graph as it was at an earlier edit, for example ``original`` to compare it with the
-        current graph.
+        term is a feature name, or the name of a pair term such as ``"age & income"``: use list_features for the names.
+        The graph of a feature is its main effect. The graph of a pair term is a table of scores, with the bins of one
+        feature as rows and the bins of the other as columns, and it adds to the main effects. A high score raises the
+        prediction. Lower max_tokens to get a shorter text: by default a feature gets 3000 tokens and a pair term
+        16000. Give revision to read the graph as it was at an earlier edit, for example ``original`` to compare it
+        with the current graph.
 
         Returns
         -------
         str
-            A line with the revision and the number of edits that the head holds, then the text of the graph.
+            A line with the revision, the number of edits that the head holds and the pair terms of a feature that its
+            graph does not show, then the text of the graph.
 
         """
         with _tool_errors():
             return read_tools.graph_text(
                 store,
-                feature,
+                term,
                 revision=revision,
                 normalization=normalization,
                 x_axis_precision=x_axis_precision,
@@ -203,9 +214,9 @@ def _register_read_tools(server: MCPServer, store: ModelStore) -> None:
                 max_tokens=max_tokens,
             )
 
-    @server.resource("ebm://graphs/{feature}")
-    def graph_resource(feature: str) -> str:
-        """Read the graph of one feature as text, with the default options of get_graph.
+    @server.resource("ebm://graphs/{term}")
+    def graph_resource(term: str) -> str:
+        """Read the graph of one term, a feature or a pair term, as text, with the default options of get_graph.
 
         Returns
         -------
@@ -214,7 +225,7 @@ def _register_read_tools(server: MCPServer, store: ModelStore) -> None:
 
         """
         with _tool_errors():
-            return read_tools.graph_text(store, feature)
+            return read_tools.graph_text(store, term)
 
 
 def _register_image_tool(server: MCPServer, store: ModelStore) -> None:
@@ -231,24 +242,26 @@ def _register_image_tool(server: MCPServer, store: ModelStore) -> None:
 
     @server.tool()
     def get_graph_image(
-        feature: str,
+        term: str,
         revision: str = "current",
         normalization: Normalization = Normalization.NONE,
     ) -> list[str | Image]:
-        """Look at the graph of one feature as a PNG image: the score of the model for each value or interval.
+        """Look at the graph of one term as a PNG image: the score of the model for each value or interval.
 
-        Use it if you read images: the shape of a graph (a jump, a plateau, a trend) is quicker to see in a picture.
-        Take exact numbers from get_graph, because a picture gives no exact value. A band or error bars show the 95%
-        confidence interval. Give revision to look at the graph as it was at an earlier edit.
+        term is a feature name, or the name of a pair term such as ``"age & income"``. Use it if you read images: the
+        shape of a graph (a jump, a plateau, a trend) is quicker to see in a picture. Take exact numbers from
+        get_graph, because a picture gives no exact value. For a feature, a band or error bars show the 95% confidence
+        interval. A pair term is a heat map: blue for a negative score, white for zero and red for a positive score,
+        with no confidence interval. Give revision to look at the graph as it was at an earlier edit.
 
         Returns
         -------
         list[str | Image]
-            A note with the revision and the interaction terms that the image leaves out, then the image.
+            A note with the revision and the pair terms of a feature that the image leaves out, then the image.
 
         """
         with _tool_errors():
-            picture = read_tools.graph_picture(store, feature, revision=revision, normalization=normalization)
+            picture = read_tools.graph_picture(store, term, revision=revision, normalization=normalization)
             return [picture.note, Image(data=picture.png, format="png")]
 
 
@@ -335,23 +348,27 @@ def _register_bin_tools(server: MCPServer, store: ModelStore) -> None:
     edit_help = edit_tools.edit_kinds_help()
 
     @server.tool()
-    def list_bins(feature: str, revision: str = "current") -> str:
-        """List the bins of one feature with the training weight and the score of each bin.
+    def list_bins(term: str, revision: str = "current") -> str:
+        """List the bins of a feature or of a pair term with their training weight, and the score of a feature bin.
 
         An edit must name bins that exist, so read the bins first. A continuous bin has its edges. The missing bin and
-        the unseen bin have no number, and an edit addresses them by name. The result also names the pair terms that
-        use the feature, because an edit changes the graph of the feature only.
+        the unseen bin have no number, and an edit addresses them by name. For a feature, the result also names the
+        pair terms that use the feature, because an edit of a feature changes its main effect only. For a pair term,
+        the result lists the bins of the rows and of the columns: these are the numbers that the fields rows and
+        columns of an edit of the pair term select.
 
         Returns
         -------
         str
-            JSON with the session, the bins (number, label, edges, score, weight, weight_share), the missing bin, the
-            unseen bin and the pair terms. For a multiclass model, score is null, class_scores holds the score of
-            each class, and classes names the classes in the same order.
+            For a feature: JSON with the session, the bins (number, label, edges, score, weight, weight_share), the
+            missing bin, the unseen bin and the pair terms. For a multiclass model, score is null, class_scores holds
+            the score of each class, and classes names the classes in the same order. For a pair term: JSON with the
+            session, the term, and rows and columns, each with the feature, its bins (number, label, edges, weight,
+            weight_share), the missing bin and the unseen bin.
 
         """
         with _tool_errors():
-            return _json(attrs.asdict(edit_tools.list_bins(store, feature, revision)))
+            return _json(attrs.asdict(bin_lists.list_bins(store, term, revision)))
 
     @server.tool(description=f"{_EDIT_WORKFLOW}\n\nCompute the report of one edit and change nothing.\n\n{edit_help}")
     def preview_edit(edit: dict[str, JSONValue], revision: str = "current") -> str:
@@ -625,16 +642,18 @@ def _register_save_tool(server: MCPServer, store: ModelStore) -> None:
 
 def _register_llm_tools(server: MCPServer, store: ModelStore, llm: ModelOptions) -> None:
     @server.tool()
-    async def describe_feature(
-        feature: str,
+    async def describe_graph(
+        term: str,
         mode: GraphMode = GraphMode.TEXT,
         vision_fallback: VisionFallback = VisionFallback.RAISE,
     ) -> str:
-        """Ask a language model to describe the graph of one feature in words. This costs money and takes seconds.
+        """Ask a language model to describe the graph of one term in words. This costs money and takes seconds.
 
-        mode chooses what the language model gets: ``text`` (the graph text), ``vision`` (an image of the graph) or
-        ``mixed`` (both). An image needs a language model that reads images. vision_fallback chooses what happens if it
-        reads none: ``raise`` gives an error, and ``text`` describes the graph text.
+        term is a feature name, or the name of a pair term such as ``"age & income"``. The description of a feature
+        names the pair terms that the feature also acts in. mode chooses what the language model gets: ``text`` (the
+        graph text), ``vision`` (an image of the graph) or ``mixed`` (both). An image needs a language model that reads
+        images. vision_fallback chooses what happens if it reads none: ``raise`` gives an error, and ``text`` describes
+        the graph text.
 
         Returns
         -------
@@ -644,30 +663,35 @@ def _register_llm_tools(server: MCPServer, store: ModelStore, llm: ModelOptions)
         """
         with _tool_errors():
             graph = GraphOptions(mode=mode, vision_fallback=vision_fallback)
-            return await llm_tools.describe_feature(store, llm, feature, graph)
+            return await llm_tools.describe_graph(store, llm, term, graph)
 
     @server.tool()
     async def describe_model(
         mode: GraphMode = GraphMode.TEXT,
         vision_fallback: VisionFallback = VisionFallback.RAISE,
+        *,
+        describe_pairs: bool = False,
     ) -> str:
         """Ask a language model to describe the whole model in words.
 
-        The first call is slow, and the server keeps the result of each mode. mode and vision_fallback work as in
-        describe_feature. If the description of some features failed, for example after a rate limit, the text covers
-        the other features, and failed_features names each failed feature with its error. Call the tool again to
+        The first call is slow, and the server keeps the result of each mode and each value of describe_pairs. mode and
+        vision_fallback work as in describe_graph. By default the description covers the main effects, and the text
+        names the pair terms that it leaves out. Set describe_pairs to describe each pair term too, with one more slow
+        conversation for each. If the description of some terms failed, for example after a rate limit, the text covers
+        the other terms, and failed_terms names each failed term with its error. Call the tool again to
         describe them.
 
         Returns
         -------
         str
-            JSON with the description in text, the interaction terms and the features that it leaves out in
-            skipped_terms and skipped_features, and the features that failed in failed_features.
+            JSON with the description in text, the features that it leaves out in skipped_features, and the
+            terms that failed in failed_terms. The text names the pair terms that it leaves out.
 
         """
         with _tool_errors():
             graph = GraphOptions(mode=mode, vision_fallback=vision_fallback)
-            return _json(attrs.asdict(await llm_tools.describe_model(store, llm, graph)))
+            description = await llm_tools.describe_model(store, llm, graph, describe_pairs=describe_pairs)
+            return _json(attrs.asdict(description))
 
     @server.tool()
     async def propose_difficulties(

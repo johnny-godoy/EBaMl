@@ -34,6 +34,22 @@ capabilities:
     keywords: [graph, extract, simplify, ebm, feature]
     status: active
 
+  - id: pair-graph
+    responsibility: Extract the graph of a pair term from an EBM, simplify it and write it as text
+    owner: ebaml.graphs
+    symbol: ebaml.graphs.pair_graph:PairGraph
+    consumers: [ebaml.graphs]
+    keywords: [pair, interaction, term, table, graph, simplify, text]
+    status: active
+
+  - id: graph-series-reading
+    responsibility: Read the means and the confidence bounds of each series of a graph text
+    owner: ebaml.graphs
+    symbol: ebaml.graphs.graph_text:read_series
+    consumers: [ebaml.graphs]
+    keywords: [series, bounds, means, classes, parse]
+    status: active
+
   - id: kernel-binding
     responsibility: Call a compiled kernel, a Rust function whose Lean translation refines a Lean kernel
     owner: ebaml.core
@@ -48,6 +64,22 @@ capabilities:
     symbol: ebaml.graphs.model_kinds:ModelKind
     consumers: [ebaml.local, ebaml.llm]
     keywords: [classifier, regressor, model, kind, outcome]
+    status: active
+
+  - id: graph-outputs
+    responsibility: Centre the scores of a multiclass graph over the classes, select classes, and normalize the scores
+    owner: ebaml.graphs
+    symbol: ebaml.graphs.graph_outputs:select_outputs
+    consumers: [ebaml.graphs]
+    keywords: [classes, multiclass, centre, normalization, outputs, scores]
+    status: active
+
+  - id: feature-bins
+    responsibility: Read the bins of a feature in a term of an EBM, at the level of cuts that the term uses
+    owner: ebaml.graphs
+    symbol: ebaml.graphs.feature_bins:feature_bins
+    consumers: [ebaml.graphs]
+    keywords: [bins, cuts, intervals, categories, levels, term]
     status: active
 
   - id: model-structure
@@ -75,7 +107,7 @@ capabilities:
     status: active
 
   - id: graph-image-rendering
-    responsibility: Draw the graph of a feature as an SVG or PNG image
+    responsibility: Draw the graph of a feature or the heat map of a pair term as an SVG or PNG image
     owner: ebaml.graphs
     symbol: ebaml.graphs.graph_image:graph_figure
     consumers: [ebaml.llm, ebaml.mcp]
@@ -101,7 +133,7 @@ capabilities:
   - id: token-budget-result
     responsibility: Describe the result of a token budget check, as a contract
     owner: ebaml.graphs
-    symbol: ebaml.graphs.ebm_graph:TokenBudget
+    symbol: ebaml.graphs.graph_fitting:TokenBudget
     consumers: [ebaml.llm]
     keywords: [token, budget, result, protocol]
     status: active
@@ -109,7 +141,7 @@ capabilities:
   - id: token-budget-check
     responsibility: Describe a function that compares a text with a token budget, as a contract
     owner: ebaml.graphs
-    symbol: ebaml.graphs.ebm_graph:BudgetCheck
+    symbol: ebaml.graphs.graph_fitting:BudgetCheck
     consumers: [ebaml.llm]
     keywords: [token, budget, check, protocol]
     status: active
@@ -200,6 +232,14 @@ capabilities:
     symbol: ebaml.local.covering_backend:MipBackend
     consumers: [ebaml.local]
     keywords: [backend, mip, lp, solver, ortools, highs, scip, optimization, model]
+    status: active
+
+  - id: binary-program-backend
+    responsibility: Solve the binary programs of the searches of a model with pair terms with an optimization library
+    owner: ebaml.local
+    symbol: ebaml.local.binary_program:ProgramBackend
+    consumers: [ebaml.local]
+    keywords: [backend, binary, program, integer, solver, ortools, pair, atoms, optimization]
     status: active
 
   - id: model-edit
@@ -307,6 +347,22 @@ capabilities:
     symbol: ebaml.llm.sdk_steps:PipelineRun
     consumers: [ebaml.llm]
     keywords: [pipeline, run, send, throw, generator, step]
+    status: active
+
+  - id: llm-graph-subject
+    responsibility: Name what one graph conversation describes, the main effect of a feature or a pair term, and render its graph
+    owner: ebaml.llm
+    symbol: ebaml.llm.graph_conversation:GraphSubject
+    consumers: [ebaml.llm]
+    keywords: [subject, conversation, main, effect, pair, term, render, describe]
+    status: active
+
+  - id: mcp-graph-term
+    responsibility: Find the feature or the pair term that an MCP tool names, and give its graph as text, picture or description
+    owner: ebaml.mcp
+    symbol: ebaml.mcp.graph_terms:GraphTerm
+    consumers: [ebaml.mcp]
+    keywords: [tool, term, lookup, name, graph, picture, heat, map]
     status: active
 
 # Approved overlaps of two contracts. Add an entry only for a pair that scripts.architecture.contract_overlap reports, and

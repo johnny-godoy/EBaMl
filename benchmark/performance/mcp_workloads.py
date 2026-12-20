@@ -24,18 +24,33 @@ SHIFT = {"kind": "Shift", "feature": "age", "selection": {"kind": "WholeGraph"},
 READ_TOOLS: Mapping[str, dict[str, object]] = {
     "get_model_summary": {},
     "list_features": {},
-    "get_graph": {"feature": "age"},
-    "get_graph_image": {"feature": "age"},
+    "get_graph": {"term": "age"},
+    "get_graph_image": {"term": "age"},
     "explain_prediction": {"row": 0},
-    "list_bins": {"feature": "age"},
+    "list_bins": {"term": "age"},
     "preview_edit": {"edit": SHIFT},
     "list_edits": {},
     "check_constraints": {"constraints": [{"kind": "Unused", "feature": "age"}]},
     "get_edit_effect": {},
     "get_affected_profile": {},
 }
+# the arguments of each tool that changes the edit session, and the edits and undone edits to set up before a round
+WRITE_TOOLS: Mapping[str, dict[str, object]] = {
+    "apply_edit": {"edit": SHIFT, "reason": "r"},
+    "undo_edit": {},
+    "redo_edit": {},
+    "checkout_edit": {"revision": "original"},
+    "save_model": {"message": "The benchmark save"},
+}
+WRITE_SETUP: Mapping[str, tuple[int, int]] = {
+    "apply_edit": (0, 0),
+    "undo_edit": (1, 0),
+    "redo_edit": (1, 1),
+    "checkout_edit": (1, 0),
+    "save_model": (1, 0),
+}
 LLM_TOOLS: Mapping[str, dict[str, object]] = {
-    "describe_feature": {"feature": "age"},
+    "describe_graph": {"term": "age"},
     "describe_model": {},
     "propose_difficulties": {"row": 0},
 }
@@ -187,14 +202,10 @@ def mcp_workloads() -> list[Workload]:
     return [
         Workload("mcp.session", "mcp", _shared_store(None, {})),
         *(Workload(f"mcp.{name}", "mcp", _shared_store(name, arguments)) for name, arguments in READ_TOOLS.items()),
-        Workload("mcp.apply_edit", "mcp", _new_store("apply_edit", {"edit": SHIFT, "reason": "r"}, edits=0, undone=0)),
-        Workload("mcp.undo_edit", "mcp", _new_store("undo_edit", {}, edits=1, undone=0)),
-        Workload("mcp.redo_edit", "mcp", _new_store("redo_edit", {}, edits=1, undone=1)),
-        Workload("mcp.checkout_edit", "mcp", _new_store("checkout_edit", {"revision": "original"}, edits=1, undone=0)),
-        Workload(
-            "mcp.save_model",
-            "mcp",
-            _new_store("save_model", {"message": "The benchmark save"}, edits=1, undone=0),
+        *(
+            Workload(f"mcp.{name}", "mcp", _new_store(name, arguments, edits=edits, undone=undone))
+            for name, arguments in WRITE_TOOLS.items()
+            for edits, undone in [WRITE_SETUP[name]]
         ),
         *(Workload(f"mcp.{name}", "mcp", _shared_store(name, arguments)) for name, arguments in LLM_TOOLS.items()),
     ]

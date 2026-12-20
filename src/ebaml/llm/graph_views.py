@@ -22,6 +22,7 @@ from ebaml.core.custom_types import ExplainableBoostingModel, FeatureType, Graph
 from ebaml.core.exceptions import VisionFallbackWarning, VisionUnsupportedError
 from ebaml.graphs.ebm_graph import EBMGraph
 from ebaml.graphs.model_kinds import model_kind
+from ebaml.graphs.pair_graph import PairGraph
 from ebaml.llm.options import DEFAULT_MODEL, GraphOptions, ModelOptions
 
 logger: structlog.typing.FilteringBoundLogger = structlog.get_logger(__name__)
@@ -47,26 +48,6 @@ class GraphView:
 
     text: str | None
     png_base64: str | None
-
-
-@attrs.frozen
-class RenderedGraph:
-    """A graph as the EBM gives it, and the simplified graph with its text.
-
-    Attributes
-    ----------
-    extracted: EBMGraph
-        The graph from ``EBMGraph.from_ebm``, with no simplification. Vision mode draws it.
-    shown: EBMGraph
-        The graph that ``text`` renders, after the simplification for the token budget. Mixed mode draws it.
-    text: str
-        The graph text.
-
-    """
-
-    extracted: EBMGraph
-    shown: EBMGraph
-    text: str
 
 
 @attrs.frozen
@@ -124,8 +105,8 @@ def image_module() -> ModuleType:
     return importlib.import_module(_IMAGE_MODULE)
 
 
-def _png_base64(graph: EBMGraph, settings: ImageSettings) -> str:
-    """Draw a graph as a PNG image and encode it in base64.
+def feature_png(graph: EBMGraph, settings: ImageSettings) -> bytes:
+    """Draw the graph of a feature as a PNG image.
 
     Parameters
     ----------
@@ -136,8 +117,8 @@ def _png_base64(graph: EBMGraph, settings: ImageSettings) -> str:
 
     Returns
     -------
-    str
-        The PNG image in base64.
+    bytes
+        The PNG image.
 
     """
     drawing = image_module()
@@ -147,37 +128,117 @@ def _png_base64(graph: EBMGraph, settings: ImageSettings) -> str:
         confidence_level=settings.confidence_level,
     )
     png: bytes = drawing.graph_png(graph, options)
-    return base64.b64encode(png).decode("ascii")
+    return png
 
 
-def _text_view(rendered: RenderedGraph, _settings: ImageSettings) -> GraphView:
+def pair_png(graph: PairGraph, settings: ImageSettings) -> bytes:
+    """Draw the graph of a pair term as a PNG heat map.
+
+    Parameters
+    ----------
+    graph: PairGraph
+        The graph.
+    settings: ImageSettings
+        The labels. A heat map shows no bounds, and a pair term has one format, so only the score axis applies.
+
+    Returns
+    -------
+    bytes
+        The PNG image.
+
+    """
+    drawing = image_module()
+    png: bytes = drawing.pair_graph_png(graph, drawing.PairImageOptions(score_axis=model_kind(settings.ebm).score_axis))
+    return png
+
+
+@attrs.frozen
+class RenderedGraph[GraphType: (EBMGraph, PairGraph)]:
+    """A graph as the EBM gives it, and the simplified graph with its text: the graph of a feature or of a pair term.
+
+    Attributes
+    ----------
+    extracted: GraphType
+        The graph from ``from_ebm``, with no simplification. Vision mode draws it.
+    shown: GraphType
+        The graph that ``text`` renders, after the simplification for the token budget. Mixed mode draws it.
+    text: str
+        The graph text.
+    draw: Callable[[GraphType, ImageSettings], bytes]
+        Draws a graph of the type as a PNG image: ``feature_png`` or ``pair_png``.
+
+    """
+
+    extracted: GraphType
+    shown: GraphType
+    text: str
+    draw: Callable[[GraphType, ImageSettings], bytes]
+
+    def extracted_png(self, settings: ImageSettings) -> str:
+        """Draw the extracted graph as a PNG image, for vision mode.
+
+        Parameters
+        ----------
+        settings: ImageSettings
+            The labels and the bounds.
+
+        Returns
+        -------
+        str
+            The PNG image in base64.
+
+        """
+        return base64.b64encode(self.draw(self.extracted, settings)).decode("ascii")
+
+    def shown_png(self, settings: ImageSettings) -> str:
+        """Draw the graph that the text renders as a PNG image, for mixed mode.
+
+        Parameters
+        ----------
+        settings: ImageSettings
+            The labels and the bounds.
+
+        Returns
+        -------
+        str
+            The PNG image in base64.
+
+        """
+        return base64.b64encode(self.draw(self.shown, settings)).decode("ascii")
+
+
+# the rendering of the graph of a feature or of a pair term
+type Rendering = RenderedGraph[EBMGraph] | RenderedGraph[PairGraph]
+
+
+def _text_view(rendered: Rendering, _settings: ImageSettings) -> GraphView:
     return GraphView(text=rendered.text, png_base64=None)
 
 
-def _vision_view(rendered: RenderedGraph, settings: ImageSettings) -> GraphView:
-    return GraphView(text=None, png_base64=_png_base64(rendered.extracted, settings))
+def _vision_view(rendered: Rendering, settings: ImageSettings) -> GraphView:
+    return GraphView(text=None, png_base64=rendered.extracted_png(settings))
 
 
-def _mixed_view(rendered: RenderedGraph, settings: ImageSettings) -> GraphView:
-    return GraphView(text=rendered.text, png_base64=_png_base64(rendered.shown, settings))
+def _mixed_view(rendered: Rendering, settings: ImageSettings) -> GraphView:
+    return GraphView(text=rendered.text, png_base64=rendered.shown_png(settings))
 
 
 # the view of each mode; a new mode is a new function and a new row
-_VIEWS: Mapping[GraphMode, Callable[[RenderedGraph, ImageSettings], GraphView]] = {
+_VIEWS: Mapping[GraphMode, Callable[[Rendering, ImageSettings], GraphView]] = {
     GraphMode.TEXT: _text_view,
     GraphMode.VISION: _vision_view,
     GraphMode.MIXED: _mixed_view,
 }
 
 
-def graph_view(mode: GraphMode, rendered: RenderedGraph, settings: ImageSettings) -> GraphView:
+def graph_view(mode: GraphMode, rendered: Rendering, settings: ImageSettings) -> GraphView:
     """Choose what a request sends for a graph in a mode.
 
     Parameters
     ----------
     mode: GraphMode
         The mode of the request.
-    rendered: RenderedGraph
+    rendered: Rendering
         The extracted graph, and the simplified graph with its text.
     settings: ImageSettings
         The labels and the bounds of an image.

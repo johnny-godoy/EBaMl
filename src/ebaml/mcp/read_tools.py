@@ -1,4 +1,4 @@
-"""The tools that read an EBM: its summary, its features, and the text and the image of a graph.
+"""The tools that read an EBM: its summary, its features and pair terms, and the text and the image of a graph.
 
 Each function calls code of a lower layer and returns an attrs class. The server turns the class into JSON.
 """
@@ -9,11 +9,11 @@ import numpy as np
 from ebaml.core.custom_types import ClassLabel, FeatureType, Normalization, normalize_feature_type
 from ebaml.core.ebm_classes import ExplainableBoostingClassifier
 from ebaml.edit.edit_session import CURRENT, RevisionInfo
-from ebaml.graphs.ebm_graph import EBMGraph
 from ebaml.graphs.model_kinds import model_kind
+from ebaml.graphs.model_structure import model_structure
 from ebaml.graphs.terms import main_effect_features, main_term
-from ebaml.graphs.token_budget import check_token_budget
-from ebaml.llm.graph_views import image_module
+from ebaml.llm.options import GraphOptions
+from ebaml.mcp.graph_terms import graph_term
 from ebaml.mcp.model_store import ModelStore
 
 
@@ -35,8 +35,10 @@ class ModelSummary:
         The intercept: one value, or one value per class for a multiclass classifier.
     feature_count: int
         The number of features that have a graph.
-    skipped_terms: list[str]
-        The interaction terms. The tools skip them.
+    pair_terms: list[str]
+        The pair terms with a score, as ``"a & b"``. The graph tools read them by name.
+    zero_pair_terms: list[str]
+        The pair terms whose scores are all zero. They change no prediction, so the model has them in name only.
     session: RevisionInfo
         The revision that the summary reads, the head, and the number of edits that the head holds.
 
@@ -48,7 +50,8 @@ class ModelSummary:
     score_meaning: str
     intercept: list[float]
     feature_count: int
-    skipped_terms: list[str]
+    pair_terms: list[str]
+    zero_pair_terms: list[str]
     session: RevisionInfo
 
 
@@ -62,11 +65,21 @@ class FeatureInfo:
 
 
 @attrs.frozen
+class PairTermInfo:
+    """One pair term of the model with a score."""
+
+    name: str
+    features: list[str]
+    importance: float
+
+
+@attrs.frozen
 class FeatureList:
-    """The features with a graph, the most important first, and the revision that the list reads."""
+    """The features and the pair terms with a graph, the most important first, and the revision that the list reads."""
 
     session: RevisionInfo
     features: list[FeatureInfo]
+    pair_terms: list[PairTermInfo]
 
 
 def model_summary(store: ModelStore, revision: str = CURRENT) -> ModelSummary:
@@ -82,18 +95,17 @@ def model_summary(store: ModelStore, revision: str = CURRENT) -> ModelSummary:
     Returns
     -------
     ModelSummary
-        The kind, the outputs, the intercept, the number of features and the interaction terms that the tools skip.
+        The kind, the outputs, the intercept, the number of features, and the pair terms with and without a score.
 
     """
     read = store.read(revision)
     ebm = read.model
     kind = model_kind(ebm)
-    names = list(ebm.feature_names_in_)
+    structure = model_structure(ebm)
     # only a classifier has class labels; one check at the entry narrows the union of the two interpret classes
     classes: list[ClassLabel] = (
         np.asarray(ebm.classes_).tolist() if isinstance(ebm, ExplainableBoostingClassifier) else []
     )
-    skipped = [" x ".join(names[index] for index in features) for features in ebm.term_features_ if len(features) > 1]
     return ModelSummary(
         kind=type(kind).__name__,
         outputs=kind.outputs,
@@ -101,13 +113,14 @@ def model_summary(store: ModelStore, revision: str = CURRENT) -> ModelSummary:
         score_meaning=kind.score_meaning,
         intercept=np.ravel(ebm.intercept_).astype(float).tolist(),
         feature_count=len(main_effect_features(ebm)),
-        skipped_terms=skipped,
+        pair_terms=list(structure.scored_pair_terms()),
+        zero_pair_terms=list(structure.zero_pair_terms),
         session=read.info,
     )
 
 
 def list_features(store: ModelStore, revision: str = CURRENT) -> FeatureList:
-    """List the features with a graph, the most important first.
+    """List the features and the pair terms with a graph, the most important first.
 
     Parameters
     ----------
@@ -119,8 +132,8 @@ def list_features(store: ModelStore, revision: str = CURRENT) -> FeatureList:
     Returns
     -------
     FeatureList
-        The name, the type and the importance of each feature, sorted by importance, and the revision that the list
-        reads.
+        The name, the type and the importance of each feature, the name, the features and the importance of each pair
+        term with a score, each list sorted by importance, and the revision that the list reads.
 
     """
     read = store.read(revision)
@@ -134,27 +147,67 @@ def list_features(store: ModelStore, revision: str = CURRENT) -> FeatureList:
         )
         for index in main_effect_features(ebm)
     ]
-    return FeatureList(read.info, sorted(features, key=lambda feature: feature.importance, reverse=True))
+    term_names = list(ebm.term_names_)
+    pair_terms = [
+        PairTermInfo(
+            name=name,
+            features=[ebm.feature_names_in_[index] for index in ebm.term_features_[term_names.index(name)]],
+            importance=float(importances[term_names.index(name)]),
+        )
+        for name in model_structure(ebm).scored_pair_terms()
+    ]
+    return FeatureList(
+        read.info,
+        sorted(features, key=lambda feature: feature.importance, reverse=True),
+        sorted(pair_terms, key=lambda pair_term: pair_term.importance, reverse=True),
+    )
+
+
+def _revision_note(info: RevisionInfo, hidden_pair_terms: list[str], shown: str) -> str:
+    """Write the note above a graph: the revision, and the pair terms of the feature that the graph does not show.
+
+    Parameters
+    ----------
+    info: RevisionInfo
+        The revision that the tool reads, the head, and the number of edits of the head.
+    hidden_pair_terms: list[str]
+        The pair terms with a score that hold the feature of a main effect.
+    shown: str
+        What the tool shows, for the sentence on the pair terms: ``"graph"`` or ``"image"``.
+
+    Returns
+    -------
+    str
+        One line.
+
+    """
+    note = f"Revision {info.revision}. The head is {info.head}, and it holds {info.edit_count} applied edits."
+    if hidden_pair_terms:
+        note += (
+            f" The {shown} shows the main effect of the feature only. The feature also acts in these pair terms, which"
+            f" the {shown} does not show: {', '.join(hidden_pair_terms)}."
+        )
+    return note
 
 
 def graph_text(  # ruff: ignore[too-many-arguments] -- one argument for each option of the get_graph tool
     store: ModelStore,
-    feature: str,
+    term: str,
     *,
     revision: str = CURRENT,
     normalization: Normalization | str = Normalization.NONE,
     x_axis_precision: int | None = None,
     y_axis_precision: int | None = None,
-    max_tokens: int = 3000,
+    max_tokens: int | None = None,
 ) -> str:
-    """Write the graph of a feature as text.
+    """Write the graph of a term as text: the main effect of a feature, or the table of a pair term.
 
     Parameters
     ----------
     store: ModelStore
         The session.
-    feature: str
-        The name of the feature.
+    term: str
+        A feature name, or the name of a pair term as ``"a & b"``.
     revision: str, default="current"
         ``original``, ``current`` or the id of a revision of the history.
     normalization: Normalization | str, default=Normalization.NONE
@@ -163,37 +216,39 @@ def graph_text(  # ruff: ignore[too-many-arguments] -- one argument for each opt
         See ``EBMGraph.to_text``.
     y_axis_precision: int, optional
         See ``EBMGraph.to_text``.
-    max_tokens: int, default=3000
-        See ``EBMGraph.to_text``.
+    max_tokens: int, optional
+        The token budget of the text. If not provided, a main effect gets the budget of ``GraphOptions.max_tokens`` and
+        a pair term the budget of ``GraphOptions.pair_max_tokens``, because a table has many cells.
 
     Returns
     -------
     str
-        A line that names the revision and the edits that the head holds, then the text of ``EBMGraph.to_text``.
+        A line that names the revision, the edits that the head holds and the pair terms that a main effect does not
+        show, then the text of ``EBMGraph.to_text`` or ``PairGraph.to_text``.
 
     """
     read = store.read(revision)
-    graph = EBMGraph.from_ebm(read.model, store.feature_index(feature), normalization)
-    text = graph.to_text(
+    options = GraphOptions(
+        normalization=normalization,
         x_axis_precision=x_axis_precision,
         y_axis_precision=y_axis_precision,
-        max_tokens=max_tokens,
-        check_budget=check_token_budget,
     )
-    info = read.info
-    note = f"Revision {info.revision}. The head is {info.head}, and it holds {info.edit_count} applied edits."
-    return f"{note}\n{text}"
+    if max_tokens is not None:
+        options = attrs.evolve(options, max_tokens=max_tokens, pair_max_tokens=max_tokens)
+    found = graph_term(read.model, term)
+    text = found.text(read.model, options)
+    return f"{_revision_note(read.info, found.hidden_pair_terms(read.model), 'graph')}\n{text}"
 
 
 @attrs.frozen
 class GraphPicture:
-    """The image of the graph of one feature, with a note on what it shows.
+    """The image of the graph of one term, with a note on what it shows.
 
     Attributes
     ----------
     note: str
-        The revision that the image reads, the edits that the head holds, and the interaction terms of the feature that
-        the image leaves out.
+        The revision that the image reads, the edits that the head holds, and the pair terms of a feature that the image
+        of its main effect leaves out.
     png: bytes
         The PNG image of the graph.
 
@@ -205,19 +260,19 @@ class GraphPicture:
 
 def graph_picture(
     store: ModelStore,
-    feature: str,
+    term: str,
     *,
     revision: str = CURRENT,
     normalization: Normalization = Normalization.NONE,
 ) -> GraphPicture:
-    """Draw the graph of a feature as a PNG image, for an agent that reads images.
+    """Draw the graph of a term as a PNG image, for an agent that reads images.
 
     Parameters
     ----------
     store: ModelStore
         The session that holds the model and its edits.
-    feature: str
-        The feature whose graph the image shows.
+    term: str
+        A feature name, or the name of a pair term as ``"a & b"``.
     revision: str, default="current"
         The revision to draw, as ``graph_text`` reads it.
     normalization: Normalization, default=Normalization.NONE
@@ -226,27 +281,11 @@ def graph_picture(
     Returns
     -------
     GraphPicture
-        The note and the image. The image shows the main effect of the feature, with no simplification. It needs the
-        extra ``vision``, and raises ``MissingExtraError`` without it.
+        The note and the image: the main effect of a feature with its confidence band, or the heat map of a pair term,
+        with no simplification. It needs the extra ``vision``, and raises ``MissingExtraError`` without it.
 
     """
     read = store.read(revision)
-    ebm = read.model
-    feature_index = store.feature_index(feature)
-    graph = EBMGraph.from_ebm(ebm, feature_index, normalization)
-    drawing = image_module()
-    png: bytes = drawing.graph_png(graph, drawing.GraphImageOptions(score_axis=model_kind(ebm).score_axis))
-    names = list(ebm.feature_names_in_)
-    interactions = [
-        " x ".join(names[index] for index in term)
-        for term in ebm.term_features_
-        if len(term) > 1 and feature_index in term
-    ]
-    info = read.info
-    note = f"Revision {info.revision}. The head is {info.head}, and it holds {info.edit_count} applied edits."
-    if interactions:
-        note += (
-            " The image shows the main effect of the feature only. These interaction terms of the feature are not in"
-            f" it: {', '.join(interactions)}."
-        )
-    return GraphPicture(note, png)
+    found = graph_term(read.model, term)
+    png = found.png(read.model, normalization)
+    return GraphPicture(_revision_note(read.info, found.hidden_pair_terms(read.model), "image"), png)

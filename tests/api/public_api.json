@@ -367,10 +367,11 @@
       "num_sentences: <class 'int'>",
       "max_concurrency: <class 'int'>",
       "progress_bar: <class 'bool'>",
-      "render_timing: <enum 'RenderTiming'>"
+      "render_timing: <enum 'RenderTiming'>",
+      "describe_pairs: <class 'bool'>"
     ],
     "kind": "class",
-    "signature": "(ebm: interpret.glassbox._ebm._ebm.ExplainableBoostingClassifier | interpret.glassbox._ebm._ebm.ExplainableBoostingRegressor, num_sentences: int = 30, max_concurrency: int = 8, *, prompt: ebaml.llm.options.PromptOptions = NOTHING, model: ebaml.llm.options.ModelOptions | str | None = None, graph: ebaml.llm.options.GraphOptions = NOTHING, progress_bar: bool = False, render_timing: ebaml.core.custom_types.RenderTiming = <RenderTiming.BEFORE_REQUESTS: 'before_requests'>) -> None"
+    "signature": "(ebm: interpret.glassbox._ebm._ebm.ExplainableBoostingClassifier | interpret.glassbox._ebm._ebm.ExplainableBoostingRegressor, num_sentences: int = 30, max_concurrency: int = 8, *, prompt: ebaml.llm.options.PromptOptions = NOTHING, model: ebaml.llm.options.ModelOptions | str | None = None, graph: ebaml.llm.options.GraphOptions = NOTHING, progress_bar: bool = False, render_timing: ebaml.core.custom_types.RenderTiming = <RenderTiming.BEFORE_REQUESTS: 'before_requests'>, describe_pairs: bool = False) -> None"
   },
   "DescribeGraphRequest": {
     "bases": [
@@ -388,6 +389,23 @@
     ],
     "kind": "class",
     "signature": "(ebm: interpret.glassbox._ebm._ebm.ExplainableBoostingClassifier | interpret.glassbox._ebm._ebm.ExplainableBoostingRegressor, feature_index: int, num_sentences: int = 7, *, prompt: ebaml.llm.options.PromptOptions = NOTHING, model: ebaml.llm.options.ModelOptions | str | None = None, graph: ebaml.llm.options.GraphOptions = NOTHING) -> None"
+  },
+  "DescribePairGraphRequest": {
+    "bases": [
+      "_GraphRequest",
+      "_EBMRequest",
+      "object"
+    ],
+    "fields": [
+      "ebm: interpret.glassbox._ebm._ebm.ExplainableBoostingClassifier | interpret.glassbox._ebm._ebm.ExplainableBoostingRegressor",
+      "prompt: <class 'ebaml.llm.options.PromptOptions'>",
+      "model: ebaml.llm.options.ModelOptions | str | None",
+      "graph: <class 'ebaml.llm.options.GraphOptions'>",
+      "term_name: <class 'str'>",
+      "num_sentences: <class 'int'>"
+    ],
+    "kind": "class",
+    "signature": "(ebm: interpret.glassbox._ebm._ebm.ExplainableBoostingClassifier | interpret.glassbox._ebm._ebm.ExplainableBoostingRegressor, term_name: str, num_sentences: int = 7, *, prompt: ebaml.llm.options.PromptOptions = NOTHING, model: ebaml.llm.options.ModelOptions | str | None = None, graph: ebaml.llm.options.GraphOptions = NOTHING) -> None"
   },
   "Difficulty": {
     "bases": [
@@ -420,12 +438,11 @@
     ],
     "fields": [
       "text: <class 'str'>",
-      "skipped_terms: list[str]",
       "skipped_features: list[str]",
-      "failed_features: list[ebaml.llm.ebm_description.FeatureFailure]"
+      "failed_terms: list[ebaml.llm.ebm_description.TermFailure]"
     ],
     "kind": "class",
-    "signature": "(text: str, skipped_terms: list[str], skipped_features: list[str], *, failed_features: list[ebaml.llm.ebm_description.FeatureFailure] = NOTHING) -> None"
+    "signature": "(text: str, skipped_features: list[str], *, failed_terms: list[ebaml.llm.ebm_description.TermFailure] = NOTHING) -> None"
   },
   "EBMGraph": {
     "bases": [
@@ -567,10 +584,11 @@
       "graph_after: str | None",
       "base_revision: <class 'str'>",
       "revision: str | None",
-      "class_shifts: tuple[ebaml.edit.edit_report.ClassShift, ...]"
+      "class_shifts: tuple[ebaml.edit.edit_report.ClassShift, ...]",
+      "pair_term: str | None"
     ],
     "kind": "class",
-    "signature": "(feature: str | None, edit_type: str, description: str, changes: tuple[ebaml.edit.edit_report.BinChange, ...], largest_change: float, covered_range: str | None, weight_share: float, weighted_mean_shift: float, intercept_change: float, interactions_still_using: tuple[str, ...], removed_terms: tuple[str, ...], graph_before: str | None, graph_after: str | None, base_revision: str, revision: str | None = None, class_shifts: tuple[ebaml.edit.edit_report.ClassShift, ...] = ()) -> None"
+    "signature": "(feature: str | None, edit_type: str, description: str, changes: tuple[ebaml.edit.edit_report.BinChange, ...], largest_change: float, covered_range: str | None, weight_share: float, weighted_mean_shift: float, intercept_change: float, interactions_still_using: tuple[str, ...], removed_terms: tuple[str, ...], graph_before: str | None, graph_after: str | None, base_revision: str, revision: str | None = None, class_shifts: tuple[ebaml.edit.edit_report.ClassShift, ...] = (), pair_term: str | None = None) -> None"
   },
   "EditSession": {
     "bases": [
@@ -645,17 +663,6 @@
     ],
     "kind": "class",
     "signature": "(feature: str, difficulty: ebaml.local.costs.Difficulty, multiplier: float, reason: str) -> None"
-  },
-  "FeatureFailure": {
-    "bases": [
-      "object"
-    ],
-    "fields": [
-      "feature: <class 'str'>",
-      "error: <class 'ebaml.core.exceptions.LLMRequestError'>"
-    ],
-    "kind": "class",
-    "signature": "(feature: str, error: ebaml.core.exceptions.LLMRequestError) -> None"
   },
   "FeatureProfile": {
     "bases": [
@@ -788,10 +795,11 @@
       "overbudget_percent: <class 'int'>",
       "token_learner: ebaml.llm.token_learning.TokenLearner | None",
       "mode: <enum 'GraphMode'>",
-      "vision_fallback: <enum 'VisionFallback'>"
+      "vision_fallback: <enum 'VisionFallback'>",
+      "pair_max_tokens: <class 'int'>"
     ],
     "kind": "class",
-    "signature": "(normalization: ebaml.core.custom_types.Normalization | str = <Normalization.NONE: 'none'>, use_feature_bounds: bool = True, classes: collections.abc.Sequence[str] | None = None, include_description: bool = True, feature_format: ebaml.core.custom_types.FeatureType | str | None = None, x_axis_precision: int | None = None, y_axis_precision: AxisPrecision = None, confidence_bounds: bool = True, confidence_level: float = 0.95, max_tokens: int = 3000, overbudget_percent: int = 50, token_learner: ebaml.llm.token_learning.TokenLearner | None = None, mode: ebaml.core.custom_types.GraphMode = <GraphMode.TEXT: 'text'>, vision_fallback: ebaml.core.custom_types.VisionFallback = <VisionFallback.RAISE: 'raise'>) -> None"
+    "signature": "(normalization: ebaml.core.custom_types.Normalization | str = <Normalization.NONE: 'none'>, use_feature_bounds: bool = True, classes: collections.abc.Sequence[str] | None = None, include_description: bool = True, feature_format: ebaml.core.custom_types.FeatureType | str | None = None, x_axis_precision: int | None = None, y_axis_precision: AxisPrecision = None, confidence_bounds: bool = True, confidence_level: float = 0.95, max_tokens: int = 3000, overbudget_percent: int = 50, token_learner: ebaml.llm.token_learning.TokenLearner | None = None, mode: ebaml.core.custom_types.GraphMode = <GraphMode.TEXT: 'text'>, vision_fallback: ebaml.core.custom_types.VisionFallback = <VisionFallback.RAISE: 'raise'>, pair_max_tokens: int = 16000) -> None"
   },
   "GraphSeries": {
     "bases": [
@@ -1284,6 +1292,60 @@
     ],
     "signature": "(*values)"
   },
+  "PairAxis": {
+    "bases": [
+      "object"
+    ],
+    "fields": [
+      "feature_name: <class 'str'>",
+      "feature_type: <enum 'FeatureType'>",
+      "x_vals: XValues"
+    ],
+    "kind": "class",
+    "signature": "(feature_name: str, feature_type: str, x_vals: XValues) -> None"
+  },
+  "PairGraph": {
+    "bases": [
+      "object"
+    ],
+    "fields": [
+      "term_name: <class 'str'>",
+      "row: <class 'ebaml.graphs.pair_graph.PairAxis'>",
+      "column: <class 'ebaml.graphs.pair_graph.PairAxis'>",
+      "scores: NDArray[numpy.float64]",
+      "stds: NDArray[numpy.float64]",
+      "classes: collections.abc.Sequence[str]"
+    ],
+    "kind": "class",
+    "signature": "(term_name: str, row: ebaml.graphs.pair_graph.PairAxis, column: ebaml.graphs.pair_graph.PairAxis, scores: ArrayLike, stds: ArrayLike, classes: collections.abc.Sequence[str] = ()) -> None"
+  },
+  "PairImageOptions": {
+    "bases": [
+      "object"
+    ],
+    "fields": [
+      "score_axis: <class 'str'>",
+      "title: str | None"
+    ],
+    "kind": "class",
+    "signature": "(*, score_axis: str = 'score', title: str | None = None) -> None"
+  },
+  "PairTextOptions": {
+    "bases": [
+      "object"
+    ],
+    "fields": [
+      "include_description: <class 'bool'>",
+      "x_axis_precision: int | None",
+      "y_axis_precision: AxisPrecision",
+      "confidence_bounds: <class 'bool'>",
+      "confidence_level: <class 'float'>",
+      "max_tokens: <class 'int'>",
+      "overbudget_percent: <class 'int'>"
+    ],
+    "kind": "class",
+    "signature": "(*, include_description: bool = True, x_axis_precision: int | None = None, y_axis_precision: AxisPrecision = None, confidence_bounds: bool = True, confidence_level: float = 0.95, max_tokens: int = 16000, overbudget_percent: int = 50) -> None"
+  },
   "Pairwise": {
     "bases": [
       "ModelStructure",
@@ -1352,6 +1414,17 @@
     ],
     "kind": "exception",
     "signature": null
+  },
+  "PurifyPairTerm": {
+    "bases": [
+      "Edit",
+      "object"
+    ],
+    "fields": [
+      "term: <class 'str'>"
+    ],
+    "kind": "class",
+    "signature": "(term: str) -> None"
   },
   "RangeMatch": {
     "bases": [
@@ -1525,6 +1598,19 @@
     "kind": "class",
     "signature": "(feature: str, factor: float, class_label: ClassLabel | None = None) -> None"
   },
+  "ScalePairTerm": {
+    "bases": [
+      "Edit",
+      "object"
+    ],
+    "fields": [
+      "term: <class 'str'>",
+      "factor: <class 'float'>",
+      "class_label: ClassLabel | None"
+    ],
+    "kind": "class",
+    "signature": "(term: str, factor: float, class_label: ClassLabel | None = None) -> None"
+  },
   "ScaledCost": {
     "bases": [
       "object"
@@ -1580,6 +1666,21 @@
     "kind": "exception",
     "signature": null
   },
+  "SetCells": {
+    "bases": [
+      "Edit",
+      "object"
+    ],
+    "fields": [
+      "term: <class 'str'>",
+      "rows: <class 'ebaml.edit.selections.Selection'>",
+      "columns: <class 'ebaml.edit.selections.Selection'>",
+      "value: <class 'float'>",
+      "class_label: ClassLabel | None"
+    ],
+    "kind": "class",
+    "signature": "(term: str, rows: ebaml.edit.selections.Selection, columns: ebaml.edit.selections.Selection = NOTHING, value: float = 0.0, class_label: ClassLabel | None = None) -> None"
+  },
   "SetScores": {
     "bases": [
       "Edit",
@@ -1607,6 +1708,21 @@
     ],
     "kind": "class",
     "signature": "(feature: str, selection: ebaml.edit.selections.Selection, delta: float, class_label: ClassLabel | None = None) -> None"
+  },
+  "ShiftCells": {
+    "bases": [
+      "Edit",
+      "object"
+    ],
+    "fields": [
+      "term: <class 'str'>",
+      "rows: <class 'ebaml.edit.selections.Selection'>",
+      "columns: <class 'ebaml.edit.selections.Selection'>",
+      "delta: <class 'float'>",
+      "class_label: ClassLabel | None"
+    ],
+    "kind": "class",
+    "signature": "(term: str, rows: ebaml.edit.selections.Selection, columns: ebaml.edit.selections.Selection = NOTHING, delta: float = 0.0, class_label: ClassLabel | None = None) -> None"
   },
   "SolveSettings": {
     "bases": [
@@ -1676,6 +1792,17 @@
     ],
     "kind": "class",
     "signature": "(features: list[str], guaranteed_margin: float, minimality: ebaml.local.minimality.MinimalityStatus, lower_bound: int) -> None"
+  },
+  "TermFailure": {
+    "bases": [
+      "object"
+    ],
+    "fields": [
+      "term: <class 'str'>",
+      "error: <class 'ebaml.core.exceptions.LLMRequestError'>"
+    ],
+    "kind": "class",
+    "signature": "(term: str, error: ebaml.core.exceptions.LLMRequestError) -> None"
   },
   "Threshold": {
     "bases": [
@@ -1843,6 +1970,18 @@
     "kind": "class",
     "signature": "() -> None"
   },
+  "ZeroPairTerm": {
+    "bases": [
+      "Edit",
+      "object"
+    ],
+    "fields": [
+      "term: <class 'str'>",
+      "class_label: ClassLabel | None"
+    ],
+    "kind": "class",
+    "signature": "(term: str, class_label: ClassLabel | None = None) -> None"
+  },
   "ZeroTerm": {
     "bases": [
       "Edit",
@@ -1895,6 +2034,14 @@
     "kind": "function",
     "signature": "(request: ebaml.llm.requests.DescribeGraphRequest) -> str"
   },
+  "describe_pair_graph": {
+    "kind": "function",
+    "signature": "(request: ebaml.llm.requests.DescribePairGraphRequest) -> str"
+  },
+  "describe_pair_graph_async": {
+    "kind": "function",
+    "signature": "(request: ebaml.llm.requests.DescribePairGraphRequest) -> str"
+  },
   "edit_effect": {
     "kind": "function",
     "signature": "(session: ebaml.edit.edit_session.EditSession, data: Frame, labels: collections.abc.Sequence[FeatureValue] | ArrayLike | None = None, subgroup: ebaml.edit.edit_effect.Subgroup | None = None, *, revision: str = 'current') -> ebaml.edit.edit_effect.EditEffect"
@@ -1938,6 +2085,18 @@
   "model_structure": {
     "kind": "function",
     "signature": "(ebm: interpret.glassbox._ebm._ebm.ExplainableBoostingClassifier | interpret.glassbox._ebm._ebm.ExplainableBoostingRegressor) -> ebaml.graphs.model_structure.ModelStructure"
+  },
+  "pair_graph_figure": {
+    "kind": "function",
+    "signature": "(graph: ebaml.graphs.pair_graph.PairGraph, options: ebaml.graphs.graph_image.PairImageOptions | None = None) -> matplotlib.figure.Figure"
+  },
+  "pair_graph_png": {
+    "kind": "function",
+    "signature": "(graph: ebaml.graphs.pair_graph.PairGraph, options: ebaml.graphs.graph_image.PairImageOptions | None = None) -> bytes"
+  },
+  "pair_graph_svg": {
+    "kind": "function",
+    "signature": "(graph: ebaml.graphs.pair_graph.PairGraph, options: ebaml.graphs.graph_image.PairImageOptions | None = None) -> str"
   },
   "points_towards": {
     "kind": "function",

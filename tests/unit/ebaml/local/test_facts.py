@@ -173,18 +173,21 @@ def test_bad_instances(
         facts_module.compute_local_facts(continuous_ebm[0], instance)
 
 
-def test_rejects_interactions_and_bad_confidence(
-    continuous_ebm: FittedClassifier,
-    fit_ebm: Callable[..., ExplainableBoostingClassifier],
-) -> None:
+def test_rejects_a_bad_confidence_level(continuous_ebm: FittedClassifier) -> None:
     ebm, data = continuous_ebm
     with pytest.raises(OptionRangeError, match="confidence_level"):
         facts_module.compute_local_facts(ebm, instance_of(data, 0), fact_types_module.LocalOptions(confidence_level=1))
+
+
+def test_a_model_with_a_pair_term_gets_facts_from_the_integer_programs(
+    fit_ebm: Callable[..., ExplainableBoostingClassifier],
+) -> None:
     rng = np.random.default_rng(0)
     frame = frame_of_matrix(rng.normal(size=(300, 3)), list("abc"))
     with_interactions = fit_ebm(frame, (frame["a"] * frame["b"] > 0).astype(int), interactions=1, random_state=0)
-    with pytest.raises(UnsupportedModelError, match="interactions"):
-        facts_module.compute_local_facts(with_interactions, instance_of(frame, 0))
+    facts = facts_module.compute_local_facts(with_interactions, instance_of(frame, 0))
+    assert any(" & " in contribution.feature for contribution in facts.contributions)
+    assert facts.zero_pair_terms == []
 
 
 def _margin_views(

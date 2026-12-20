@@ -8,7 +8,8 @@ import pytest
 
 from ebaml.core.custom_types import BudgetLevel
 from ebaml.core.exceptions import InvalidOptionError
-from ebaml.graphs.ebm_graph import BudgetCheck, EBMGraph
+from ebaml.graphs.ebm_graph import EBMGraph
+from ebaml.graphs.graph_fitting import BudgetCheck
 from ebaml.graphs.token_budget import (
     DEFAULT_RELATIVE_SPREAD,
     DEFAULT_WEIGHTS,

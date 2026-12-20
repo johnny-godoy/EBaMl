@@ -54,6 +54,17 @@ class ModelStructure(abc.ABC):
 
         """
 
+    @abc.abstractmethod
+    def scored_pair_terms(self) -> tuple[str, ...]:
+        """Name the pair terms with a score other than zero, which change the predictions.
+
+        Returns
+        -------
+        tuple[str, ...]
+            The names, in the order of the model. Empty for an additive model.
+
+        """
+
 
 @attrs.frozen
 class Additive(ModelStructure):
@@ -68,6 +79,10 @@ class Additive(ModelStructure):
     @override
     def require_additive(self, use: str) -> None:
         return
+
+    @override
+    def scored_pair_terms(self) -> tuple[str, ...]:
+        return ()
 
 
 @attrs.frozen
@@ -99,6 +114,10 @@ class Pairwise(ModelStructure):
             f" interactions=0, or remove the pair terms with RemoveTerms({names}) in an EditSession."
         )
         raise UnsupportedModelError(msg)
+
+    @override
+    def scored_pair_terms(self) -> tuple[str, ...]:
+        return self.pair_terms
 
 
 def model_structure(ebm: ExplainableBoostingModel) -> ModelStructure:

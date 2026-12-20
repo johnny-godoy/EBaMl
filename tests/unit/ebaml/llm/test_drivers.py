@@ -60,7 +60,7 @@ def test_fan_out_returns_the_descriptions_in_the_order_of_the_pipelines() -> Non
         [_described_after("d0", 0.1), _described_after("d1", 0)],
         2,
         lambda: finished.append(len(finished)),
-        ebm_description.feature_error,
+        ebm_description.term_error,
     )
     described = drivers.run_sync(_yield_step(fan_out))
     assert [item.described.counted.text for item in described if item.described is not None] == ["d0", "d1"]
@@ -74,7 +74,7 @@ def test_fan_out_cancels_the_graphs_that_have_not_started_after_a_failure() -> N
         [_described_after(text, 0.2, started) for text in ("fail", "b", "c")],
         1,
         lambda: None,
-        ebm_description.feature_error,
+        ebm_description.term_error,
     )
     with pytest.raises(RuntimeError, match="first graph failed"):
         drivers.run_sync(_yield_step(fan_out))
@@ -104,7 +104,7 @@ def test_the_async_driver_gives_the_same_outcomes_as_the_sync_driver() -> None:
             [_described_after("d0", 0.05), _described_after("d1", 0)],
             2,
             lambda: None,
-            ebm_description.feature_error,
+            ebm_description.term_error,
         )
 
     sync_outcomes = drivers.run_sync(_yield_step(fan_out()))
@@ -117,7 +117,7 @@ def test_the_async_driver_raises_the_one_error_that_stops_the_call() -> None:
         [_described_after(text, 0) for text in ("fail", "b")],
         1,
         lambda: None,
-        ebm_description.feature_error,
+        ebm_description.term_error,
     )
     with pytest.raises(RuntimeError, match="first graph failed"):
         asyncio.run(drivers.run_async(_yield_step(fan_out)))

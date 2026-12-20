@@ -254,12 +254,14 @@ def _plausible_bins(
     return np.logical_and(upper_edge > min_support, lower_edge < 1 - min_support)
 
 
-def read_features(
+def read_main_effects(
     ebm: ExplainableBoostingModel,
     instance: Mapping[str, FeatureValue],
     min_support: float,
 ) -> list[Feature]:
-    """Read the graph, the training weights and the bin of the instance of every feature.
+    """Read the graph, the training weights and the bin of the instance of every feature, from the main effects.
+
+    The scores of the pair terms are not read here, so the caller must handle them.
 
     Parameters
     ----------
@@ -278,14 +280,11 @@ def read_features(
     Raises
     ------
     UnsupportedModelError
-        If the model has a pair term with a score other than zero or a term of three or more features, a feature has
-        no main-effect term, or a score or a standard deviation is not finite.
+        If a feature has no main-effect term, or a score or a standard deviation is not finite.
     InvalidInstanceError
         If the instance lacks a feature, a value is missing, or a category was not seen in training.
 
     """
-    # the exact algorithms of the local explanations need effects that add up one feature at a time
-    model_structure(ebm).require_additive("Local explanations")
     # a feature that exclude or remove_terms left out has no score, so the prediction cannot be split by feature
     with_term = main_effect_features(ebm)
     # nosemgrep: ebaml-no-range-len -- the check compares with every position of the feature names
@@ -310,6 +309,34 @@ def read_features(
         plausible[bin_index] = True
         features.append(Feature(name, graph, weights, bin_index, instance[name], plausible))
     return features
+
+
+def read_features(
+    ebm: ExplainableBoostingModel,
+    instance: Mapping[str, FeatureValue],
+    min_support: float,
+) -> list[Feature]:
+    """Read the features of an additive model, after a check that no pair term has a score.
+
+    The exact sorting algorithms need effects that add up one feature at a time.
+
+    Parameters
+    ----------
+    ebm: ExplainableBoostingModel
+        The fitted EBM, which must have no pair term with a score.
+    instance: Mapping[str, FeatureValue]
+        The value of each feature, by feature name.
+    min_support: float
+        The share of the training data that a value needs (``LocalOptions.min_support``).
+
+    Returns
+    -------
+    list[Feature]
+        One entry per feature (``read_main_effects``).
+
+    """
+    model_structure(ebm).require_additive("Local explanations")
+    return read_main_effects(ebm, instance, min_support)
 
 
 def _check_finite(graph: EBMGraph) -> None:

@@ -157,3 +157,10 @@ test "the chat keeps the edits and can list or undo them" {
     assert.is_true(message.includes("call list_edits"));
     assert.is_true(message.includes("call undo_edit"))
 }
+
+test "the agent reads the pair terms of each feature that matters" {
+    assert.is_true(mcp_agent_system_msg().includes("a pair of features"));
+    assert.is_true(
+        mcp_agent_user_msg("Q").includes("also read the pair terms of that feature"),
+    )
+}

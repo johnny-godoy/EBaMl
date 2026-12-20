@@ -11,6 +11,7 @@ import baml_sdk
 from ebaml.core.custom_types import RenderTiming
 from ebaml.core.ebm_classes import ExplainableBoostingClassifier
 from ebaml.core.exceptions import EBMGraphTokenLimitError, InvalidOptionError, MissingAPIKeyError
+from ebaml.graphs.ebm_graph import EBMGraph
 from ebaml.llm import graph_conversation, pipelines
 from ebaml.llm.graph_views import RenderedGraph
 from ebaml.llm.options import GraphOptions
@@ -81,7 +82,7 @@ def answer_by_name(replies: dict[str, Any]) -> Answer:
             return step.run()
         if isinstance(step, FanOut):
             return [
-                step.feature_outcome(Outcome.of(functools.partial(drive, pipeline, answer, [])))
+                step.term_outcome(Outcome.of(functools.partial(drive, pipeline, answer, [])))
                 for pipeline in step.pipelines
             ]
         reply = replies[step.name]
@@ -217,7 +218,7 @@ def _graph_answer(prompts: list[str], graph_steps: list[Step] | None = None) -> 
             return step.run()
         if isinstance(step, FanOut):
             return [
-                step.feature_outcome(Outcome.of(functools.partial(drive, pipeline, answer, nested)))
+                step.term_outcome(Outcome.of(functools.partial(drive, pipeline, answer, nested)))
                 for pipeline in step.pipelines
             ]
         if step.name == "describe_graph_cot":
@@ -263,7 +264,7 @@ def test_a_graph_that_fails_to_render_stops_the_call_before_or_after_the_request
         feature_index: int,
         options: GraphOptions,
         model: ModelIdentity | None,
-    ) -> RenderedGraph:
+    ) -> RenderedGraph[EBMGraph]:
         if feature_index == 1:
             msg = "too long"
             raise EBMGraphTokenLimitError(msg)

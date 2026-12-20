@@ -8,13 +8,16 @@ the only module of ``ebaml`` that imports ``ortools``. Reach HiGHS only through 
 
 import datetime as dt
 import enum
+import math
 from collections.abc import Callable, Mapping
 
 import attrs
+from ortools.math_opt import model_pb2
 from ortools.math_opt.python import mathopt
 from ortools.sat import sat_parameters_pb2
 
 from ebaml.core import model_kernels
+from ebaml.local.binary_program import BinaryProgram, ProgramResult
 from ebaml.local.covering_backend import CoveringModel, ModelResult, ModelStatus, SolveSettings, Stop
 
 # The feasibility tolerance of the solvers, far below the ε of the models, so that a solution almost always passes the
@@ -124,6 +127,45 @@ _STATUS: Mapping[mathopt.TerminationReason, ModelStatus] = {
 }
 
 
+def _program_model(program: BinaryProgram) -> mathopt.Model:
+    """Write a binary program as a MathOpt model, from its protocol buffer.
+
+    A linear expression for each row makes the build of a large program slower than its solve, so the function fills
+    the sparse matrix of the protocol buffer at once.
+
+    Parameters
+    ----------
+    program: BinaryProgram
+        The program.
+
+    Returns
+    -------
+    mathopt.Model
+        The model, with one binary variable for each cost, in the order of the costs.
+
+    """
+    proto = model_pb2.ModelProto(name="program")
+    variable_count = len(program.costs)
+    proto.variables.ids.extend(range(variable_count))
+    proto.variables.lower_bounds.extend([0.0] * variable_count)
+    proto.variables.upper_bounds.extend([1.0] * variable_count)
+    proto.variables.integers.extend([True] * variable_count)
+    costed = [(index, cost) for index, cost in enumerate(program.costs) if cost]
+    proto.objective.linear_coefficients.ids.extend(index for index, _ in costed)
+    proto.objective.linear_coefficients.values.extend(cost for _, cost in costed)
+    constraint_count = len(program.constraints)
+    proto.linear_constraints.ids.extend(range(constraint_count))
+    for row, constraint in enumerate(program.constraints):
+        proto.linear_constraints.lower_bounds.append(-math.inf if constraint.lower is None else constraint.lower)
+        proto.linear_constraints.upper_bounds.append(math.inf if constraint.upper is None else constraint.upper)
+        # the protocol buffer needs the columns of a row in increasing order
+        entries = sorted(zip(constraint.indices, constraint.coefficients, strict=True))
+        proto.linear_constraint_matrix.row_ids.extend([row] * len(entries))
+        proto.linear_constraint_matrix.column_ids.extend(index for index, _ in entries)
+        proto.linear_constraint_matrix.coefficients.extend(coefficient for _, coefficient in entries)
+    return mathopt.Model.from_model_proto(proto)
+
+
 @attrs.frozen
 class OrToolsBackend:
     """Solve the covering models with OR-Tools MathOpt.
@@ -187,3 +229,34 @@ class OrToolsBackend:
         positions = model_kernels.picked([values[variable] for variable in built.variables], _PICKED)
         picks = [model.choices[position] for position in positions]
         return ModelResult(status, sorted(picks), result.objective_value())
+
+    def solve_program(self, program: BinaryProgram, settings: SolveSettings) -> ProgramResult:
+        """Solve a binary program on the chosen solver, and read the answer back.
+
+        Parameters
+        ----------
+        program: BinaryProgram
+            The program.
+        settings: SolveSettings
+            The seed, the time limit and the stopping rule.
+
+        Returns
+        -------
+        ProgramResult
+            ``OPTIMAL`` or ``INFEASIBLE`` when the solver proves it, ``FEASIBLE`` for a solution with no proof, and
+            ``NO_SOLUTION`` otherwise. The bound is the best bound that the solver proved.
+
+        """
+        built = _program_model(program)
+        solver = _SOLVERS[self.solver]
+        result = self.solve_function(built, solver.solver_type, params=solver.parameters(settings))
+        status = _STATUS.get(result.termination.reason, ModelStatus.FEASIBLE)
+        if status is ModelStatus.INFEASIBLE:
+            return ProgramResult(status)
+        bound = result.termination.objective_bounds.dual_bound
+        if not result.has_primal_feasible_solution():
+            return ProgramResult(ModelStatus.NO_SOLUTION, bound=bound if math.isfinite(bound) else None)
+        values = result.variable_values()
+        # the variable ids are the positions of the costs (``_program_model``)
+        picked = model_kernels.picked([value for _, value in sorted((v.id, x) for v, x in values.items())], _PICKED)
+        return ProgramResult(status, picked, result.objective_value(), bound if math.isfinite(bound) else None)

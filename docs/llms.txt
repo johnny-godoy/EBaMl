@@ -33,6 +33,7 @@ documentation, with one line on what it answers.
 - [Multiclass](https://johnny-godoy.github.io/EBaMl/multiclass-notebook/): A marimo notebook that reads an EBM of the iris data, which has three classes, and shows its graph options.
 - [Model kinds](https://johnny-godoy.github.io/EBaMl/model-kinds-notebook/): A marimo notebook that compares a binary classifier, a multiclass classifier and a regressor on the iris data.
 - [Vision models](https://johnny-godoy.github.io/EBaMl/vision-notebook/): A marimo notebook that draws the graph images of each model kind and compares the text, vision and mixed modes.
+- [Pair terms](https://johnny-godoy.github.io/EBaMl/pair-terms-notebook/): A marimo notebook that shows the pair terms of an EBM: their table, their heat map, their words and their MCP tools.
 - [Model editing](https://johnny-godoy.github.io/EBaMl/editing-notebook/): A marimo notebook that edits the graphs of an EBM with EditSession and checks business constraints.
 - [MCP server](https://johnny-godoy.github.io/EBaMl/mcp-notebook/): A marimo notebook that starts the ebaml-mcp server and calls its tools as a client does.
 - [BAML agent](https://johnny-godoy.github.io/EBaMl/baml-agent-notebook/): A marimo notebook that runs the BAML agent, which explains an EBM through the tools of the ebaml-mcp server.
@@ -46,6 +47,7 @@ documentation, with one line on what it answers.
 - [Graph simplification](https://johnny-godoy.github.io/EBaMl/graph-simplification-proof/): What the Lean proof shows about the merge of neighbouring bins in EBMGraph.simplify, in floating point.
 - [Local explanations](https://johnny-godoy.github.io/EBaMl/local-explanations-proof/): What the Lean proof shows about the counterfactual and the sufficient reason of a local explanation.
 - [Multiclass scores](https://johnny-godoy.github.io/EBaMl/multiclass-scores-proof/): What the Lean proof shows about the scores of a multiclass EBM and the text of its graphs.
+- [Pair-term programs](https://johnny-godoy.github.io/EBaMl/pair-programs-proof/): What the Lean proof shows about the cell variables of the integer programs for a model with pair terms.
 - [Recourse plans](https://johnny-godoy.github.io/EBaMl/recourse-proof/): What the Lean proof shows about the cheapest recourse plans of a local explanation.
 
 ## Benchmarks

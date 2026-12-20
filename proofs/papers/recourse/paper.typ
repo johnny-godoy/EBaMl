@@ -25,7 +25,7 @@ that the code reports holds, and that a stricter setting never gives a cheaper p
 
 The paper builds on the paper of the local explanations @ebamllocal, whose Section 10 defines the allowed bins
 $A_i$ and the end bins $E_i = A_i union {c_i}$. It covers a binary EBM without interaction terms, and a decision with
-one margin. The abstract results of @sec-plans hold for any number of margins.
+one margin. A model with pair terms is outside the model of the proofs (see @sec-limits). The abstract results of @sec-plans hold for any number of margins.
 
 *Claim 1 (integer program).* The integer program with one 0/1 variable for each alternative, at most one variable
 per group, the margin constraints, the cap and the excluded variables has as its feasible points exactly the valid
@@ -351,6 +351,14 @@ rounding.
 - *The code.* Two tests compare the cost of each plan of the code, the diverse plans included, with an exhaustive
   oracle of this model on small models: `test_each_plan_matches_the_oracle` and
   `test_each_diverse_plan_matches_the_oracle`. They check the link on some inputs, and they are not a proof.
+- *Pair terms.* The proofs model a score as a sum of one table for each feature. For a model with pair terms the code
+  gives the same limits (immutable features, allowed values, costs, the cap and the diverse plans) to the integer
+  programs of the pair-term paper, and the cheapest plan of those programs is outside the theorems of this paper. Lean
+  checks only the cell variables of those programs (`EBaMlProofs.PairPrograms`). Three tests compare the cost of the
+  plan with an exhaustive oracle of the atoms under each limit:
+  `test_the_plan_with_immutable_features_and_weighted_costs_is_the_cheapest_of_the_oracle`,
+  `test_the_plan_inside_an_allowed_range_is_the_cheapest_of_the_oracle` and
+  `test_a_cap_on_the_changes_leaves_the_cheapest_plan_within_the_cap_of_the_oracle`. They check the link on some inputs, and they are not a proof.
 - *Several margins.* The abstract results hold for any number of margins. @sec-application covers one margin, and
   @sec-target covers the margins of a chosen class. Theorem 8 checks the reduction from Set Cover in Lean. Lean does
   not check that the reduction runs in polynomial time, as for Theorem 5.
