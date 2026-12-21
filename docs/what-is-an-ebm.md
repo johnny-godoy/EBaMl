@@ -50,7 +50,7 @@ The docs build fits the EBM and draws this graph from it (`scripts/docs/figures.
 the code computes.
 
 An EBM can also learn a term for a pair of features (an interaction). Such a term is a graph in two dimensions. The
-[supported models](index.md#supported-models) table shows what EBaMl does with these terms.
+[supported models](supported-models.md) table shows what EBaMl does with these terms.
 
 ## Why a team uses an EBM
 

@@ -1,6 +1,6 @@
 """The path of an edit for every kind of model: edit, read, explain and save the edited model.
 
-The README table "Supported models" promises that editing works for each kind of model. These tests read the kinds
+The table of the page "Supported models" promises that editing works for each kind of model. These tests read the kinds
 from the row of the table, so a cell that the table marks as supported is a cell that a test runs.
 """
 
@@ -30,7 +30,7 @@ from tests.conftest import FakeLLM
 from tests.docs.conftest import training_data
 from tests.unit.ebaml.conftest import PandasFrame, as_frame
 
-README = Path(__file__).parents[2] / "README.md"
+SUPPORTED_MODELS = Path(__file__).parents[2] / "docs" / "supported-models.md"
 EDITING_ROW = "| Editing (`EditSession`) |"
 INSTANCE = {"age": 20.0, "fare": 50.0, "siblings": 1.0}
 # the class that the edit of a multiclass model changes
@@ -38,7 +38,7 @@ EDITED_CLASS = "first"
 
 
 def _supported_kinds() -> list[str]:
-    """Read the kinds of model that the README table marks as supported for editing.
+    """Read the kinds of model that the table marks as supported for editing.
 
     Returns
     -------
@@ -46,7 +46,7 @@ def _supported_kinds() -> list[str]:
         The names of the columns of kinds whose cell in the row of editing is a check mark.
 
     """
-    lines = README.read_text(encoding="utf-8").splitlines()
+    lines = SUPPORTED_MODELS.read_text(encoding="utf-8").splitlines()
     header = next(line for line in lines if line.startswith("| Feature |"))
     row = next(line for line in lines if line.startswith(EDITING_ROW))
     columns = [cell.strip() for cell in header.strip("|").split("|")]

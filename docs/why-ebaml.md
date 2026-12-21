@@ -112,9 +112,7 @@ print(facts_to_texts(facts, DataScientist()).counterfactual)  # the JSON that th
 | Give the model to an agent | No tool for agents. | An MCP server with tools to read, explain and edit the model (`ebaml-mcp`). See [MCP server](mcp.md). |
 | Choose the LLM | Not applicable. | Any provider from Python with `model=`: OpenRouter, OpenAI, Anthropic, Gemini, Ollama and more. See [Choosing the model](providers.md). |
 
-EBaMl is based on [TalkToEBM](https://github.com/interpretml/TalkToEBM) (Lengerich et al., 2023), which showed that an
-LLM can read the graph text of an EBM. The [home page](index.md#how-ebaml-differs-from-talktoebm) says how the two
-differ.
+[Why not another tool?](why-not.md) compares EBaMl with other tools that explain and edit an EBM.
 
 ## Next steps
 

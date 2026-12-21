@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: "If you use EBaMl in your work, cite it with the metadata in this file."
 title: "EBaMl: explain and edit Explainable Boosting Machines in plain words with any LLM"
-abstract: "EBaMl lets a large language model describe and explain Explainable Boosting Machines. It is a port and extension of TalkToEBM."
+abstract: "EBaMl lets a large language model describe and explain Explainable Boosting Machines."
 type: software
 license: MIT
 repository-code: "https://github.com/johnny-godoy/EBaMl"
@@ -32,7 +32,7 @@ references:
     year: 2024
     month: 2
     url: "https://arxiv.org/abs/2402.14474"
-    notes: "The paper behind TalkToEBM, which EBaMl ports."
+    notes: "The paper behind TalkToEBM."
   - type: article
     title: "LLMs Understand Glass-Box Models, Discover Surprises, and Suggest Repairs"
     authors:

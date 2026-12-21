@@ -30,8 +30,7 @@ near 40,000, and stays near +1.3 above 55,000.">
   Anthropic, Gemini, a local Ollama server or another provider. The LLM gets the graph text and, for a local
   explanation, the values of the input. To keep the data on your machines, use a local model.
 
-EBaMl is based on [TalkToEBM](https://github.com/interpretml/TalkToEBM). Python reads the EBM, and
-[BAML](https://docs.boundaryml.com) holds the prompts and the LLM clients.
+Python reads the EBM, and [BAML](https://docs.boundaryml.com) holds the prompts and the LLM clients.
 <!-- --8<-- [end:intro] -->
 
 ## Why an EBM, and why EBaMl
@@ -46,6 +45,18 @@ slower. [What is an EBM?](https://johnny-godoy.github.io/EBaMl/what-is-an-ebm/) 
 feature to a prediction. EBaMl adds the words: a description of each graph and of the model, and a local explanation
 that a customer can read. It also adds the counterfactual and the sufficient reason of a prediction, edits of single
 bins with a history, and the MCP server. [Why EBaMl?](https://johnny-godoy.github.io/EBaMl/why-ebaml/) shows one example from the model to the words.
+
+## Why not another tool?
+
+Other projects explain, edit or coach with the same kind of model, and each of them is the better choice for some jobs.
+[Why not another tool?](https://johnny-godoy.github.io/EBaMl/why-not/) says what each one does and what EBaMl adds.
+
+- **InterpretML** fits the EBM and draws its graphs. EBaMl adds the words, and it needs `interpret` to fit the model.
+- **TalkToEBM** describes the graphs of an EBM. EBaMl adds the explanation of one prediction, recourse, edits and the
+  MCP server, with any LLM.
+- **TalkToModel** talks about any tabular model. EBaMl gives exact facts, because an EBM is additive.
+- **GAM Changer** edits a GAM by hand. EBaMl edits in code, so that a script or an agent can edit.
+- **GAM Coach** is a visual tool for recourse. EBaMl plans recourse from Python or an agent, and puts it in words.
 
 ## Quick start
 
@@ -75,51 +86,9 @@ The free router picks a model for each request, so the text changes from run to 
 
 ## Supported models
 
-<!-- --8<-- [start:supported-models] -->
-| Feature | Binary classifier | Regressor | Multiclass classifier | Interactions |
-| --- | :---: | :---: | :---: | :---: |
-| Graph descriptions (`describe_graph`, `describe_pair_graph`) | ✅ | ✅ | ✅ | ✅ |
-| Model summary (`describe_ebm`) | ✅ | ✅ | ✅ | ✅ |
-| Graph text (`EBMGraph`, `PairGraph`) | ✅ | ✅ | ✅ | ✅ |
-| Graph images (`graph_png`, `pair_graph_png`) | ✅ | ✅ | ✅ | ✅ |
-| Vision mode (`GraphOptions(mode=...)`) | ✅ | ✅ | ✅ | ✅ |
-| Local explanations (`explain_instance`) | ✅ | ✅ | ✅ | ⚠️ |
-| Recourse plans (`RecourseOptions`, `propose_difficulties`) | ✅ | ✅ | ✅ | ⚠️ |
-| MCP server (`ebaml-mcp`) | ✅ | ✅ | ✅ | ⚠️ |
-| Editing (`EditSession`) | ✅ | ✅ | ✅ | ⚠️ |
-
-✅ supported. ⚠️ supported with limits. The limits are in the list below.
-
-The column "Interactions" is for pair terms: terms of two features, as `interactions=N` fits them. A pair term adds a
-score for each pair of a bin of the first feature and a bin of the second feature. Every function that reads a model
-rejects a term of three or more features with an `UnsupportedModelError` that gives the fix steps. A pair term whose
-scores are all zero changes no prediction, so `model_structure` counts the model as additive and names the term.
-
-Each ⚠️ has the same cause: with a pair term, the effect of one feature depends on the value of another feature. The
-exact algorithms for a model with no pair term do not apply, and EBaMl uses other methods.
-
-- **Local explanations.** With no pair term, the counterfactual and the sufficient reason come from a sort of the
-  features by their effect. A Lean proof shows that this sort is exact. With a pair term, the effects do not add up per
-  feature, so each search is an integer program that a solver (HiGHS by default) solves. The solver proves the optimum
-  of a program, or the result says that it is not proved (`UNPROVED`) because the time limit ended first. A Lean proof
-  covers how the program is written for a pair term (its cell variables). No proof covers the solver or the search for a
-  sufficient reason. The tests compare the results with an exhaustive search on small models. A model with many pair
-  terms can need minutes: 15 pair terms took about 160 s in the benchmark.
-- **Recourse plans.** A recourse plan is a counterfactual with limits: features that must not change, values that a
-  feature may take, costs and a cap on the changes. The limits work the same for a model with pair terms, and they become
-  constraints of the integer programs. The result has the limits of the local explanations: the solver, not a theorem,
-  proves that a plan is the cheapest.
-- **Editing.** An edit changes a table of scores, and it works on a pair term too (`SetCells`, and `PurifyPairTerm` to move
-  the part of a pair term that belongs to the main effects). A monotone edit or constraint reads the main effect only, so
-  a pair term can still break the order. The report names the pair terms of the feature that can do it.
-  `save_gamchanger` refuses a model with a scored pair term, because GAM Changer shows main effects only. The error gives
-  the fix steps.
-- **MCP server.** It reads, describes and explains pair terms, and its edit tools work on them. So it has the limits of the
-  explanations and of the editing above.
-
-Graph text, images, descriptions and the model summary cover pair terms fully. `describe_ebm` describes the pair terms
-with `DescribeEBMRequest(describe_pairs=True)`. Without it, the summary names the pair terms that it leaves out.
-<!-- --8<-- [end:supported-models] -->
+EBaMl reads an EBM that is a binary classifier, a regressor or a multiclass classifier, with no pair term or with
+pair terms. A term of three or more features raises an `UnsupportedModelError` that gives the fix steps. A pair term
+limits the local explanations, the recourse plans, the editing and the MCP server. [Supported models](https://johnny-godoy.github.io/EBaMl/supported-models/) has the table and the limits.
 
 ## Learn more
 
@@ -129,6 +98,8 @@ The [documentation](https://johnny-godoy.github.io/EBaMl/) holds the guides:
 | --- | --- |
 | [What is an EBM?](https://johnny-godoy.github.io/EBaMl/what-is-an-ebm/) | Learn what an EBM is, and why a team uses one. |
 | [Why EBaMl?](https://johnny-godoy.github.io/EBaMl/why-ebaml/) | See one graph and one prediction go from the model to the words. |
+| [Why not another tool?](https://johnny-godoy.github.io/EBaMl/why-not/) | Compare EBaMl with InterpretML, TalkToEBM, TalkToModel, GAM Changer and GAM Coach. |
+| [Supported models](https://johnny-godoy.github.io/EBaMl/supported-models/) | See which features work with each kind of model, and the limits of pair terms. |
 | [Setup](https://johnny-godoy.github.io/EBaMl/setup/) | Install from PyPI or from a source checkout, set an API key, and fix setup errors. |
 | [Usage](https://johnny-godoy.github.io/EBaMl/usage/) | Describe a graph or a model, and read the options and the errors. |
 | [Local explanations](https://johnny-godoy.github.io/EBaMl/local-explanations/) | Explain one prediction, and learn what each guarantee means. |
