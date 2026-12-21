@@ -670,9 +670,26 @@ def test_the_number_of_plans_is_at_least_one() -> None:
         RecourseOptions(plans=0)
 
 
+def _with_certificate(answer: kernels.ThresholdAnswer, *, proved: bool) -> kernels.ThresholdAnswer:
+    return attrs.evolve(answer, certified=proved)
+
+
+def _with_proved_range(answer: kernels.ThresholdAnswer, *, proved: bool) -> kernels.ThresholdAnswer:
+    return attrs.evolve(answer, in_proved_range=proved)
+
+
+@pytest.mark.parametrize(
+    ("mark", "status"),
+    [
+        (_with_certificate, MinimalityStatus.FLOAT_NEAR_TIE),
+        (_with_proved_range, MinimalityStatus.INPUT_OUTSIDE_PROVED_RANGE),
+    ],
+)
 def test_a_counterfactual_of_an_interval_has_no_proof_when_the_answer_of_one_margin_has_none(
     categorical_regressor: FittedRegressor,
     monkeypatch: pytest.MonkeyPatch,
+    mark: Callable[..., kernels.ThresholdAnswer],
+    status: MinimalityStatus,
 ) -> None:
     ebm, _ = categorical_regressor
     interval = Interval(-1.5, 1.5)
@@ -694,11 +711,11 @@ def test_a_counterfactual_of_an_interval_has_no_proof_when_the_answer_of_one_mar
             return answer
         margins.append(problem)
         # the margin of the high end is the second margin of "inside"
-        return attrs.evolve(answer, certified=len(margins) % 2 == 1)
+        return mark(answer, proved=len(margins) % 2 == 1)
 
     monkeypatch.setattr(kernels, "threshold_search", high_end_uncertified)
     counterfactual = facts_module.compute_local_facts(ebm, instance, options).counterfactuals[0]
     # a change of fewer features could flip the margin that has no proof, so the choice proves no bound
-    assert counterfactual.minimality is MinimalityStatus.FLOAT_NEAR_TIE
+    assert counterfactual.minimality is status
     assert not counterfactual.cost_lower_bound
     assert counterfactual.changes == proved.changes

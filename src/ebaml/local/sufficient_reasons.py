@@ -71,7 +71,8 @@ def _sufficient_reason(
         The features to fix, or None if even all of them do not guarantee the outcome.
 
     Kernel K4 runs the search (``ebaml.core.kernels.threshold_search``). If a tested sum is too close to the threshold
-    to decide its side, the reason has the status ``FLOAT_NEAR_TIE`` and the lower bound zero.
+    to decide its side, the reason has the status ``FLOAT_NEAR_TIE`` and the lower bound zero. If an input is outside
+    the proved range, the status is ``INPUT_OUTSIDE_PROVED_RANGE`` and the lower bound zero.
 
     """
     answer = kernels.threshold_search(
@@ -87,12 +88,18 @@ def _sufficient_reason(
     if answer.count is None:
         return None
     count = answer.count
-    # a certified answer is the minimum, as rust_sufficient proves; a near tie proves no bound but the trivial one
+    # a certified answer in the proved range is the minimum, as rust_sufficient proves; otherwise no bound but the
+    # trivial one holds
+    minimality = MinimalityStatus.of_kernel(
+        certified=answer.certified,
+        in_proved_range=answer.in_proved_range,
+        proved=MinimalityStatus.SORTING_PROOF,
+    )
     return SufficientReason(
         features=[features[index].name for index in answer.order[:count]],
         guaranteed_margin=answer.total,
-        minimality=MinimalityStatus.SORTING_PROOF if answer.certified else MinimalityStatus.FLOAT_NEAR_TIE,
-        lower_bound=count if answer.certified else 0,
+        minimality=minimality,
+        lower_bound=count if minimality.is_optimal else 0,
     )
 
 

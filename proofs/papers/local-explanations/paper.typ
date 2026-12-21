@@ -1542,7 +1542,10 @@ The Python functions read the answer as follows. A certified answer has the stat
 proves. An answer that is not certified has the status `FLOAT_NEAR_TIE`: it is the answer of the code, but no proof
 shows that it is the smallest, and its lower bound is $0$. The wrapper `ebaml.core.kernels.threshold_search` rejects
 inputs that are not finite or larger than $2^(900)$ in size, a negative $z$ or deviation, and a bin of the instance
-that is not allowed, so the hypotheses of Theorem 17 and of `Describes` hold for every call.
+that is not allowed, so the hypotheses of Theorem 17 and of `Describes` hold for every call. The setting
+`EBAML_UNPROVEN_INPUTS=warn` turns the rejection of a finite input larger than $2^(900)$ into a warning. The answer then
+has the status `INPUT_OUTSIDE_PROVED_RANGE` and the lower bound $0$, whether or not it is certified, because the
+tolerance of the certificate assumes the bound.
 
 == The choice of the margin <sec-margin-choice>
 
@@ -1846,7 +1849,9 @@ computes the Lean kernel, and that a certified check gives the sign of the exact
 When the check of the returned set is not certified, the functions `make_cover` and `make_weighted_cover` report the
 status `FLOAT_NEAR_TIE`: the set is the answer of the code, but no proof shows that it is sufficient at $RR$. The
 binding computes $lambda = 4 (k + 2) u$ and $phi = 2 (k + 2) eta$. It rejects a worst case or a gain that is not
-finite or is larger than $2^(900)$, so that $L$ stays below $2^(1000)$ for fewer than $2^(90)$ picks.
+finite or is larger than $2^(900)$, so that $L$ stays below $2^(1000)$ for fewer than $2^(90)$ picks. With
+`EBAML_UNPROVEN_INPUTS=warn`, the binding and the removal pass accept a finite number larger than $2^(900)$ with a
+warning, and the set has the status `INPUT_OUTSIDE_PROVED_RANGE`.
 
 #block(breakable: false, table(
   columns: (auto, 1fr, 1fr),
@@ -2139,6 +2144,9 @@ The proof does not cover the following points.
   deviations. So a rounding error of the scores can move a margin that is nearly zero, and the rounded deviation can
   be smaller than the bound of Lemma 12 by the error $e$ of Theorem 26. For a classifier with one output and for a regressor, the scores are the scores of the
   graphs.
+- *An input outside the proved range.* With `EBAML_UNPROVEN_INPUTS=warn`, the code runs the threshold search, the
+  check of a cover and the removal pass on a finite number larger than $2^(900)$. No theorem covers such a run. The
+  code reports its result with the status `INPUT_OUTSIDE_PROVED_RANGE`.
 - *An answer that is not certified.* Corollary 8 says nothing about such an answer. The code reports it with the status
   `FLOAT_NEAR_TIE`. When the rounded run finds no answer and is not certified, the code reports no answer, although an
   exact answer can exist.

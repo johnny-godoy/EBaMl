@@ -3,6 +3,7 @@
 import pytest
 from hypothesis import given, settings
 
+from ebaml.core.exceptions import UnprovenInputWarning
 from ebaml.local import covering_greedy as greedy_module
 from ebaml.local.covering_greedy import greedy_cover
 from ebaml.local.covering_problem import Choice, CoveringProblem
@@ -130,3 +131,12 @@ def test_the_removal_pass_may_drop_a_starting_pick() -> None:
 
 def test_the_greedy_returns_no_set_when_every_useful_alternative_is_excluded() -> None:
     assert greedy_cover(CoveringProblem([-1.0], [[[2.0]]]), excluded=[Choice(0, 0)]) is None
+
+
+def test_the_greedy_finishes_on_a_gain_outside_the_proved_range_in_the_warn_mode(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # the greedy ends with the removal pass, which must accept what the check of the cover accepts
+    monkeypatch.setenv("EBAML_UNPROVEN_INPUTS", "warn")
+    with pytest.warns(UnprovenInputWarning, match="covering problem"):
+        assert greedy_cover(CoveringProblem([-1.0], [[[2.0**901]], [[0.5]]])) == [Choice(0, 0)]

@@ -68,7 +68,8 @@ def _counterfactual(
         The features, as the margin sees them.
     answer : kernels.ThresholdAnswer
         The answer of kernel K3 for the margin (``_change_search``). For a decision with several margins, its flag is
-        the flag of kernel K5: the answer of every margin is certified.
+        the flag of kernel K5: the answer of every margin is certified. Its flag of the proved range covers every
+        margin too.
     intercept : float
         The intercept of the model minus the threshold of the decision.
     sign : int
@@ -82,7 +83,8 @@ def _counterfactual(
     Counterfactual | None
         The changes, or None if the answer has none. A certified answer has the status ``SORTING_PROOF``. Else a tested
         sum was too close to its threshold to decide its side, and the counterfactual has the status
-        ``FLOAT_NEAR_TIE`` and the cost lower bound zero.
+        ``FLOAT_NEAR_TIE`` and the cost lower bound zero. An input outside the proved range gives the status
+        ``INPUT_OUTSIDE_PROVED_RANGE`` and the cost lower bound zero.
 
     """
     if answer.count is None:
@@ -91,8 +93,13 @@ def _counterfactual(
     margin = sign * intercept + sum(sign * f.current for f in features)
     new_margin = margin + sign * sum(float(f.scores[best]) - f.current for f, best in changes)
     outcome = after(new_margin, changes)
-    # a certified answer is the minimum, as rust_minimum and smallest_inside or smallest_class prove; a near tie proves
-    # no bound but the trivial one
+    # a certified answer in the proved range is the minimum, as rust_minimum and smallest_inside or smallest_class
+    # prove; otherwise no bound but the trivial one holds
+    minimality = MinimalityStatus.of_kernel(
+        certified=answer.certified,
+        in_proved_range=answer.in_proved_range,
+        proved=MinimalityStatus.SORTING_PROOF,
+    )
     return Counterfactual(
         changes=[
             Change(f.name, f.label, bin_label(f.graph.x_vals[best]), float(f.scores[best]) - f.current, best)
@@ -100,9 +107,9 @@ def _counterfactual(
         ],
         new_decision=outcome.decision,
         new_output=outcome.output,
-        minimality=MinimalityStatus.SORTING_PROOF if answer.certified else MinimalityStatus.FLOAT_NEAR_TIE,
+        minimality=minimality,
         cost=float(len(changes)),
-        cost_lower_bound=float(len(changes)) if answer.certified else 0.0,
+        cost_lower_bound=float(len(changes)) if minimality.is_optimal else 0.0,
     )
 
 
@@ -157,7 +164,7 @@ def _smallest_counterfactual(
 
     return _counterfactual(
         views[choice.margin],
-        attrs.evolve(answers[choice.margin], certified=choice.certified),
+        attrs.evolve(answers[choice.margin], certified=choice.certified, in_proved_range=choice.in_proved_range),
         margin.offset(intercepts),
         margin.sign,
         after=after,

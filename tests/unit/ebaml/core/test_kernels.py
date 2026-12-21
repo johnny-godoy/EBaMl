@@ -5,6 +5,7 @@ import math
 from concurrent.futures import ThreadPoolExecutor
 from fractions import Fraction
 
+import attrs
 import numpy as np
 import pytest
 from hypothesis import given
@@ -599,6 +600,12 @@ def test_the_choice_of_the_margin_is_certified_only_if_every_margin_is_certified
     assert kernels.smallest_margin(answers) == kernels.MarginChoice(margin=0, certified=False)
 
 
+def test_the_choice_of_the_margin_is_in_the_proved_range_only_if_every_margin_is() -> None:
+    # the second margin has no answer, but its inputs are outside the proved range, so its "no answer" has no proof
+    answers = [_answer(1), attrs.evolve(_answer(None), in_proved_range=False)]
+    assert kernels.smallest_margin(answers) == kernels.MarginChoice(margin=0, certified=True, in_proved_range=False)
+
+
 def test_the_choice_of_the_margin_has_no_margin_when_no_margin_has_an_answer() -> None:
     assert kernels.smallest_margin([_answer(None), _answer(None)]) == kernels.MarginChoice(margin=None, certified=True)
     assert kernels.smallest_margin([]) == kernels.MarginChoice(margin=None, certified=True)
@@ -712,27 +719,27 @@ def test_the_difference_of_two_centred_scores_is_within_the_bound_of_the_proof(s
 
 @pytest.mark.usefixtures("warn_unproven")
 @pytest.mark.parametrize("towards_outcome", [True, False])
-def test_the_threshold_search_runs_on_an_offset_out_of_range_with_no_certificate(*, towards_outcome: bool) -> None:
+def test_the_threshold_search_runs_on_an_offset_outside_the_proved_range(*, towards_outcome: bool) -> None:
     problem = _problem([_feature([0.0, 1.0], 1)], 2.0**901, towards_outcome=towards_outcome)
     with pytest.warns(UnprovenInputWarning, match="offset of the decision"):
         answer = kernels.threshold_search(problem)
-    assert answer.certified is False
+    assert answer.in_proved_range is False
 
 
 @pytest.mark.usefixtures("warn_unproven")
-def test_the_threshold_search_runs_on_a_score_out_of_range_with_no_certificate() -> None:
+def test_the_threshold_search_runs_on_a_score_outside_the_proved_range() -> None:
     with pytest.warns(UnprovenInputWarning, match="feature 1 must be finite"):
         answer = kernels.threshold_search(
             _problem([_feature([0.0, -1.0], 0), _feature([2.0**901, 0.0], 0)], 0.5, towards_outcome=True),
         )
-    assert answer.certified is False
+    assert answer.in_proved_range is False
 
 
 @pytest.mark.usefixtures("warn_unproven")
-def test_the_threshold_search_runs_on_a_deviation_out_of_range_with_no_certificate() -> None:
+def test_the_threshold_search_runs_on_a_deviation_outside_the_proved_range() -> None:
     problem = _problem([_feature([0.0, 0.0], 0, [2.0**901, 0.0])], 0.0, towards_outcome=True, deviation_weight=1.0)
     with pytest.warns(UnprovenInputWarning, match="feature 0 must be finite"):
-        assert kernels.threshold_search(problem).certified is False
+        assert kernels.threshold_search(problem).in_proved_range is False
 
 
 @pytest.mark.usefixtures("warn_unproven")
@@ -748,14 +755,14 @@ def test_the_threshold_search_inside_the_range_keeps_its_certificate_and_warns_o
     recwarn: pytest.WarningsRecorder,
 ) -> None:
     answer = kernels.threshold_search(_problem([_feature([0.0, -1.0], 0)], -5.0, towards_outcome=True))
-    assert answer.certified is True
+    assert (answer.certified, answer.in_proved_range) == (True, True)
     assert len(recwarn) == 0
 
 
 @pytest.mark.usefixtures("warn_unproven")
 def test_the_threshold_search_with_the_certificate_off_keeps_it_off_in_the_warn_mode() -> None:
     answer = kernels.threshold_search(_problem([_feature([0.0, 1.0], 1)], 0.0, towards_outcome=True))
-    assert (answer.count, answer.certified) == (1, False)
+    assert (answer.count, answer.certified, answer.in_proved_range) == (1, False, True)
 
 
 @pytest.mark.usefixtures("warn_unproven")
@@ -820,9 +827,7 @@ def test_the_gain_kernels_have_no_certificate_so_the_warn_mode_still_rejects_a_n
 
 
 @pytest.mark.usefixtures("warn_unproven")
-def test_the_kernels_without_a_certificate_reject_a_number_out_of_range_in_the_warn_mode() -> None:
-    with pytest.raises(UnsupportedModelError, match="2\\^900"):
-        cover_kernels.prune_cover(np.array([-1.0]), np.array([[2.0**901]]), [0])
+def test_the_kernels_that_do_not_report_the_proved_range_reject_a_number_out_of_range_in_the_warn_mode() -> None:
     with pytest.raises(UnsupportedModelError, match="2\\^500"):
         kernels.cost_bound(2.0**501, 1.0)
 
@@ -830,6 +835,8 @@ def test_the_kernels_without_a_certificate_reject_a_number_out_of_range_in_the_w
 def test_the_default_mode_rejects_what_the_warn_mode_allows(recwarn: pytest.WarningsRecorder) -> None:
     with pytest.raises(UnsupportedModelError, match="2\\^900"):
         cover_kernels.cover_check(np.array([-1.0]), np.array([[2.0**901]]), [0])
+    with pytest.raises(UnsupportedModelError, match="2\\^900"):
+        cover_kernels.prune_cover(np.array([-1.0]), np.array([[2.0**901]]), [0])
     with pytest.raises(UnsupportedModelError, match="offset"):
         kernels.threshold_search(_problem([_feature([0.0], 0)], 2.0**901, towards_outcome=True))
     assert len(recwarn) == 0

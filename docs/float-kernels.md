@@ -54,6 +54,10 @@ Most kernels change no visible result. They only give the proofs a hold on the c
   claims no guarantee. `MinimalityStatus.is_optimal` is false, the lower bound is zero, and the text of the explanation
   does not call the set the smallest. A failed gap condition never proves that a smaller set exists. It only means that
   the proof does not apply.
+- **The status `INPUT_OUTSIDE_PROVED_RANGE`.** With `EBAML_UNPROVEN_INPUTS=warn`, a search runs on a number that is
+  larger than 2^900 in size. The proofs do not cover such a run, so the gap condition says nothing. The result has the
+  status `INPUT_OUTSIDE_PROVED_RANGE` in place of `FLOAT_NEAR_TIE`, with the same effects on `is_optimal`, the lower
+  bound and the text.
 - **The error of a rounded value.** The numbers that cross into a prompt are rounded values. The papers bound the
   distance of each one to the exact value of the model.
 
