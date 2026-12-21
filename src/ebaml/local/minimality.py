@@ -31,6 +31,11 @@ class MinimalityStatus(enum.StrEnum):
         side. For a decision with one margin, the sum is a prefix of the sorted features. For a covering problem, it
         is a margin of the set that the solver returned. The set is the answer of the code, but no proof shows that it
         is the smallest.
+    INPUT_OUTSIDE_PROVED_RANGE
+        A score, a deviation, an offset or a gain is larger than ``2^900`` in size, which is outside the range that the
+        proofs cover. Only ``EBAML_UNPROVEN_INPUTS=warn`` allows such a run. The set is the answer of the code, but no
+        proof shows that it is sufficient or the smallest. This status takes precedence over ``FLOAT_NEAR_TIE``,
+        because the error bound of the near-tie check also needs the proved range.
     """
 
     SORTING_PROOF = "sorting_proof"
@@ -38,6 +43,37 @@ class MinimalityStatus(enum.StrEnum):
     AT_LOWER_BOUND = "at_lower_bound"
     UNPROVED = "unproved"
     FLOAT_NEAR_TIE = "float_near_tie"
+    INPUT_OUTSIDE_PROVED_RANGE = "input_outside_proved_range"
+
+    @classmethod
+    def of_kernel(cls, *, certified: bool, in_proved_range: bool, proved: "MinimalityStatus") -> "MinimalityStatus":
+        """Choose the status of a set from the two flags of the kernel that checked it.
+
+        Parameters
+        ----------
+        certified: bool
+            The kernel certified each sign that it tested.
+        in_proved_range: bool
+            Every input of the kernel is inside the proved range.
+        proved: MinimalityStatus
+            The status of the set when both flags are true.
+
+        Returns
+        -------
+        MinimalityStatus
+            ``INPUT_OUTSIDE_PROVED_RANGE`` if an input is outside the proved range, else ``FLOAT_NEAR_TIE`` if the
+            kernel did not certify a sign, else ``proved``.
+
+        Examples
+        --------
+        >>> proved = MinimalityStatus.SORTING_PROOF
+        >>> str(MinimalityStatus.of_kernel(certified=False, in_proved_range=False, proved=proved))
+        'input_outside_proved_range'
+
+        """
+        if not in_proved_range:
+            return cls.INPUT_OUTSIDE_PROVED_RANGE
+        return proved if certified else cls.FLOAT_NEAR_TIE
 
     @property
     def is_optimal(self) -> bool:
@@ -46,7 +82,11 @@ class MinimalityStatus(enum.StrEnum):
         Returns
         -------
         bool
-            False for ``UNPROVED`` and ``FLOAT_NEAR_TIE``.
+            False for ``UNPROVED``, ``FLOAT_NEAR_TIE`` and ``INPUT_OUTSIDE_PROVED_RANGE``.
 
         """
-        return self not in {MinimalityStatus.UNPROVED, MinimalityStatus.FLOAT_NEAR_TIE}
+        return self not in {
+            MinimalityStatus.UNPROVED,
+            MinimalityStatus.FLOAT_NEAR_TIE,
+            MinimalityStatus.INPUT_OUTSIDE_PROVED_RANGE,
+        }

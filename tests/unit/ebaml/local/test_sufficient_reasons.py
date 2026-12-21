@@ -8,6 +8,7 @@ import numpy as np
 import pytest
 from hypothesis import assume, given
 
+from ebaml.core.exceptions import UnprovenInputWarning
 from ebaml.local import completions as completions_module
 from ebaml.local import fact_types as fact_types_module
 from ebaml.local import facts as facts_module
@@ -118,6 +119,21 @@ def test_sufficient_reason_needs_a_margin_above_zero() -> None:
     )
     # when the margin stays at 0, the outcome is not certain
     assert sufficient_reasons_module._sufficient_reason([hand("f", [0.0, 0.0])], 0.0, 1, 0.0) is None
+
+
+def test_a_sufficient_reason_of_an_offset_outside_the_proved_range_is_not_called_a_near_tie(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # the offset is far above 2^900, so no theorem covers the search; the reason is an answer of the code with no proof
+    monkeypatch.setenv("EBAML_UNPROVEN_INPUTS", "warn")
+    with pytest.warns(UnprovenInputWarning, match="offset"):
+        reason = sufficient_reasons_module._sufficient_reason([hand("f", [0.0, 1.0], 1)], 2.0**950, 1, 0.0)
+    assert reason == fact_types_module.SufficientReason(
+        [],
+        2.0**950,
+        minimality=MinimalityStatus.INPUT_OUTSIDE_PROVED_RANGE,
+        lower_bound=0,
+    )
 
 
 @pytest.mark.parametrize("max_steps", [1, 3])

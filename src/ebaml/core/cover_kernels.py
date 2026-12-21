@@ -19,7 +19,12 @@ from ebaml.core.exceptions import UnsupportedModelError
 from ebaml.core.proved_range import numbers_in_proved_range
 
 
-def _check_cover_numbers(worst: npt.NDArray[np.float64], gains: npt.NDArray[np.float64], *, certified: bool) -> bool:
+def _check_cover_numbers(
+    worst: npt.NDArray[np.float64],
+    gains: npt.NDArray[np.float64],
+    *,
+    reports_range: bool,
+) -> bool:
     """Check the size of the numbers that the theorems of kernels K7 and K8 assume.
 
     Parameters
@@ -28,8 +33,8 @@ def _check_cover_numbers(worst: npt.NDArray[np.float64], gains: npt.NDArray[np.f
         The worst case of each margin.
     gains: npt.NDArray[np.float64]
         The gains.
-    certified: bool
-        Whether the result of the kernel has a certificate (``_check_features``).
+    reports_range: bool
+        Whether the result reports a number outside the proved range (``_check_features``).
 
     Returns
     -------
@@ -39,8 +44,8 @@ def _check_cover_numbers(worst: npt.NDArray[np.float64], gains: npt.NDArray[np.f
 
     """
     msg = "The worst cases and the gains of a covering problem must be finite and at most 2^900 in size."
-    proved_worst = numbers_in_proved_range(worst, msg, certified=certified)
-    proved_gains = numbers_in_proved_range(gains, msg, certified=certified)
+    proved_worst = numbers_in_proved_range(worst, msg, reports_range=reports_range)
+    proved_gains = numbers_in_proved_range(gains, msg, reports_range=reports_range)
     return proved_worst and proved_gains
 
 
@@ -56,12 +61,15 @@ class CoverCheck:
 
     ``margins`` holds the worst case of each margin plus the gains of the picks, added in the order of the picks.
     ``sufficient`` says that every margin is above zero. ``certified`` says that every margin is farther from zero than
-    the error bound of the run, so that ``sufficient`` is the answer of the exact arithmetic.
+    the error bound of the run, so that ``sufficient`` is the answer of the exact arithmetic. ``in_proved_range`` says
+    that every worst case and gain is at most ``2^900`` in size, so that the theorem covers the run. It is false only
+    with ``EBAML_UNPROVEN_INPUTS=warn``. The check is proved only if both flags are true.
     """
 
     margins: list[float]
     sufficient: bool
     certified: bool
+    in_proved_range: bool = True
 
 
 def cover_check(
@@ -88,7 +96,7 @@ def cover_check(
     Returns
     -------
     CoverCheck
-        The margins, the check and the flag of the certificate.
+        The margins, the check, the flag of the certificate and the flag of the proved range.
 
     Examples
     --------
@@ -99,7 +107,7 @@ def cover_check(
     """
     worst_values = np.asarray(worst, dtype=np.float64)
     gain_rows = np.asarray(gains, dtype=np.float64)
-    proved = _check_cover_numbers(worst_values, gain_rows, certified=True)
+    proved = _check_cover_numbers(worst_values, gain_rows, reports_range=True)
     unit_count = len(rows) + 2
     margins, sufficient, certified, _ = _kernels.cover_check(
         worst_values,
@@ -108,7 +116,7 @@ def cover_check(
         math.ldexp(unit_count, _COVER_SLACK_EXPONENT),
         math.ldexp(unit_count, _COVER_FLOOR_EXPONENT),
     )
-    return CoverCheck(margins.tolist(), sufficient, certified and proved)
+    return CoverCheck(margins.tolist(), sufficient, certified, in_proved_range=proved)
 
 
 def prune_cover(
@@ -121,7 +129,9 @@ def prune_cover(
     From the last row of ``rows`` to the first, the kernel removes each row whose removal keeps the set sufficient for
     the check of kernel K7. The theorem ``rust_prune_cover_minimal`` of the paper of the local explanations proves
     that the result is a sufficient sublist of a sufficient set, and that no row of it can be removed when every gain
-    of the rows is at least zero. The inputs have the limits of ``cover_check``.
+    of the rows is at least zero. The inputs have the limits of ``cover_check``. With ``EBAML_UNPROVEN_INPUTS=warn``,
+    the kernel also runs on a number outside the proved range, as ``cover_check`` does. No theorem then covers the
+    kept rows, and the check of the kept rows with ``cover_check`` reports that they are not in the proved range.
 
     Parameters
     ----------
@@ -145,7 +155,7 @@ def prune_cover(
     """
     worst_values = np.asarray(worst, dtype=np.float64)
     gain_rows = np.asarray(gains, dtype=np.float64)
-    _check_cover_numbers(worst_values, gain_rows, certified=False)
+    _check_cover_numbers(worst_values, gain_rows, reports_range=True)
     return _kernels.prune_cover(worst_values, gain_rows, list(rows))
 
 

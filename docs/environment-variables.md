@@ -56,9 +56,10 @@ command is not on `PATH`.
 ## Unproven inputs
 
 The Lean proofs of the numeric kernels cover finite numbers up to 2^900. By default, a larger number raises
-`UnsupportedModelError`. With `EBAML_UNPROVEN_INPUTS=warn`, the kernels that return a certificate accept a finite number
-above that bound, report `UnprovenInputWarning`, and set the certificate to `False`. Non-finite numbers and wrong shapes
-fail in every mode.
+`UnsupportedModelError`. With `EBAML_UNPROVEN_INPUTS=warn`, the threshold search and the kernels of a covering problem accept
+a finite number above that bound and report `UnprovenInputWarning`. The result then has the status
+`INPUT_OUTSIDE_PROVED_RANGE`, and `MinimalityStatus.is_optimal` is false. Non-finite numbers and wrong shapes fail in
+every mode.
 
 ## Model and limits
 

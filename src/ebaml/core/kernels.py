@@ -127,7 +127,8 @@ class ThresholdAnswer:
     feature. ``count`` is the length of the shortest prefix of the order whose sum passes the threshold, or ``None`` if
     no prefix passes it. ``total`` is the threshold base plus the sum of the first ``count`` values. ``certified`` says
     that every tested sum is clear of the threshold by the tolerance, so that the answer is the answer of the exact
-    arithmetic.
+    arithmetic. ``in_proved_range`` says that every input is at most ``2^900`` in size, so that the theorems cover the
+    run. It is false only with ``EBAML_UNPROVEN_INPUTS=warn``. The answer is proved only if both flags are true.
     """
 
     order: list[int]
@@ -135,6 +136,7 @@ class ThresholdAnswer:
     count: int | None
     total: float
     certified: bool
+    in_proved_range: bool = True
 
 
 def _check_features(
@@ -142,7 +144,7 @@ def _check_features(
     deviation_weight: float,
     offset: float,
     *,
-    certified: bool,
+    reports_range: bool,
 ) -> bool:
     """Check the inputs that the theorems of kernels K3, K4 and K6 assume.
 
@@ -154,9 +156,9 @@ def _check_features(
         The number of standard deviations.
     offset: float
         The offset of the decision.
-    certified: bool
-        Whether the result of the kernel has a certificate. Only then can ``EBAML_UNPROVEN_INPUTS=warn`` allow a number
-        larger than ``2^900`` (``ebaml.core.proved_range``).
+    reports_range: bool
+        Whether the result of the kernel, or the check that follows it, reports a number outside the proved range.
+        Only then can ``EBAML_UNPROVEN_INPUTS=warn`` allow a number larger than ``2^900`` (``ebaml.core.proved_range``).
 
     Returns
     -------
@@ -177,7 +179,7 @@ def _check_features(
         msg = f"The number of standard deviations must be finite and not negative, but it is {deviation_weight}."
         raise OptionRangeError(msg)
     msg = f"The offset of the decision must be finite and at most 2^900 in size, but it is {offset}."
-    proved = numbers_in_proved_range(np.array([offset]), msg, certified=certified)
+    proved = numbers_in_proved_range(np.array([offset]), msg, reports_range=reports_range)
     for position, feature in enumerate(features):
         if not (len(feature.scores) == len(feature.deviations) == len(feature.allowed) > feature.instance_bin >= 0):
             msg = (
@@ -186,7 +188,7 @@ def _check_features(
             raise UnsupportedModelError(msg)
         msg = f"The scores and deviations of feature {position} must be finite and at most 2^900 in size."
         numbers = np.concatenate((feature.scores, deviation_weight * feature.deviations))
-        proved &= numbers_in_proved_range(numbers, msg, certified=certified)
+        proved &= numbers_in_proved_range(numbers, msg, reports_range=reports_range)
         if np.any(feature.deviations < 0):
             msg = f"The deviations of feature {position} must not be negative."
             raise UnsupportedModelError(msg)
@@ -232,10 +234,11 @@ def threshold_search(problem: ThresholdProblem) -> ThresholdAnswer:
     Returns
     -------
     ThresholdAnswer
-        The order, the lowest bins, the length of the prefix, the total and the flag of the certificate.
+        The order, the lowest bins, the length of the prefix, the total, the flag of the certificate and the flag of
+        the proved range.
 
     """
-    proved = _check_features(problem.features, problem.deviation_weight, problem.offset, certified=True)
+    proved = _check_features(problem.features, problem.deviation_weight, problem.offset, reports_range=True)
     unit_count = 9 * len(problem.features) + 3
     order, bins, found, count, total, certified = _kernels.threshold_search(
         _flat_features(problem.features),
@@ -247,7 +250,7 @@ def threshold_search(problem: ThresholdProblem) -> ThresholdAnswer:
         math.ldexp(unit_count, _SLACK_EXPONENT),
         math.ldexp(unit_count, _FLOOR_EXPONENT),
     )
-    return ThresholdAnswer(order, bins, count if found else None, total, certified and proved)
+    return ThresholdAnswer(order, bins, count if found else None, total, certified, in_proved_range=proved)
 
 
 @attrs.frozen(kw_only=True)
@@ -299,7 +302,7 @@ def gain_table(problem: GainProblem) -> MarginGains:
     MarginGains(worst=0.5, gains=[2.0], largest=3.0)
 
     """
-    _check_features(problem.features, problem.deviation_weight, problem.offset, certified=False)
+    _check_features(problem.features, problem.deviation_weight, problem.offset, reports_range=False)
     worst, gains, largest = _kernels.gain_table(
         _flat_features(problem.features),
         float(problem.sign),
@@ -373,7 +376,7 @@ def alternative_gains(problem: AlternativeProblem) -> MarginAlternatives:
     ]
     for feature in features:
         feature.allowed[feature.instance_bin] = True
-    _check_features(features, problem.deviation_weight, problem.offset, certified=False)
+    _check_features(features, problem.deviation_weight, problem.offset, reports_range=False)
     worst, gains, largest = _kernels.alternative_gains(
         _flat_features(features),
         float(problem.sign),
@@ -487,11 +490,13 @@ class MarginChoice:
 
     ``margin`` is the position of the first margin whose answer has the fewest changes, or ``None`` if no margin has
     an answer. ``certified`` says that the answer of every margin is certified, so that the choice is the minimum over
-    the margins of the exact arithmetic.
+    the margins of the exact arithmetic. ``in_proved_range`` says that the inputs of every margin are in the proved
+    range (``ThresholdAnswer``).
     """
 
     margin: int | None
     certified: bool
+    in_proved_range: bool = True
 
 
 def exclude_bins(reachable: npt.NDArray[np.bool_], used: Sequence[int]) -> npt.NDArray[np.bool_]:
@@ -579,14 +584,14 @@ def smallest_margin(answers: Sequence[ThresholdAnswer]) -> MarginChoice:
     Returns
     -------
     MarginChoice
-        The chosen margin and the flag of the certificate.
+        The chosen margin, the flag of the certificate and the flag of the proved range.
 
     Examples
     --------
     >>> answer = ThresholdAnswer(order=[0], bins=[1], count=1, total=-0.5, certified=True)
     >>> none = ThresholdAnswer(order=[0], bins=[1], count=None, total=1.0, certified=True)
     >>> smallest_margin([none, answer])
-    MarginChoice(margin=1, certified=True)
+    MarginChoice(margin=1, certified=True, in_proved_range=True)
 
     """
     found, margin, certified = _kernels.smallest_margin(
@@ -594,4 +599,5 @@ def smallest_margin(answers: Sequence[ThresholdAnswer]) -> MarginChoice:
         [answer.count or 0 for answer in answers],
         [answer.certified for answer in answers],
     )
-    return MarginChoice(margin if found else None, certified)
+    in_proved_range = all(answer.in_proved_range for answer in answers)
+    return MarginChoice(margin if found else None, certified, in_proved_range=in_proved_range)

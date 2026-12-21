@@ -281,7 +281,8 @@ class Cover:
     minimality: MinimalityStatus
         ``SOLVER_PROOF`` if the solver proved the set optimal, ``AT_LOWER_BOUND`` if its size equals ``lower_bound``,
         and ``UNPROVED`` otherwise. ``FLOAT_NEAR_TIE`` replaces each of them when a margin is too close to zero for
-        the check of kernel K7 to certify its sign.
+        the check of kernel K7 to certify its sign. ``INPUT_OUTSIDE_PROVED_RANGE`` replaces each of them when a worst
+        case or a gain is outside the proved range (``EBAML_UNPROVEN_INPUTS=warn``).
 
     """
 
@@ -310,7 +311,7 @@ def make_cover(problem: CoveringProblem, choices: Sequence[Choice], lower_bound:
     Cover
         The picks by group, their smallest margin, the bound, and ``minimality``. A size at the bound is
         ``AT_LOWER_BOUND``, whether or not the solver also proved the set. A check that kernel K7 does not certify
-        is ``FLOAT_NEAR_TIE``.
+        is ``FLOAT_NEAR_TIE``, and a check of numbers outside the proved range is ``INPUT_OUTSIDE_PROVED_RANGE``.
 
     """
     ordered = sorted(choices)
@@ -337,7 +338,10 @@ def _cover(problem: CoveringProblem, ordered: list[Choice], lower_bound: int, *,
     """
     check = problem.check(ordered)
     code = cover_status(len(ordered), lower_bound, by_size=by_size, proved=proved, certified=check.certified)
-    return Cover(ordered, min(check.margins), lower_bound, _STATUS_OF_CODE[code])
+    status = _STATUS_OF_CODE[code]
+    if not check.in_proved_range:
+        status = MinimalityStatus.INPUT_OUTSIDE_PROVED_RANGE
+    return Cover(ordered, min(check.margins), lower_bound, status)
 
 
 def reduce_problem(problem: CoveringProblem) -> list[list[int]]:
@@ -398,7 +402,8 @@ def make_weighted_cover(problem: CoveringProblem, choices: Sequence[Choice], *, 
     -------
     Cover
         The picks by group, their smallest margin, the bound, and ``minimality``: ``SOLVER_PROOF`` or ``UNPROVED``, or
-        ``FLOAT_NEAR_TIE`` if kernel K7 does not certify the check of the picks.
+        ``FLOAT_NEAR_TIE`` if kernel K7 does not certify the check of the picks, or ``INPUT_OUTSIDE_PROVED_RANGE`` if
+        the numbers of the check are outside the proved range.
 
     """
     ordered = sorted(choices)

@@ -196,8 +196,9 @@ class VisionFallbackWarning(EBaMlError, UserWarning):  # ruff: ignore[exception-
 class UnprovenInputWarning(EBaMlError, UserWarning):  # ruff: ignore[exception-class-without-error-suffix] -- a warning class takes the suffix Warning, as UserWarning does
     """Warning emitted when a kernel runs on a number outside the range that its proof covers.
 
-    ``EBAML_UNPROVEN_INPUTS=warn`` allows such a run. The result then carries no certificate: its ``certified`` flag is
-    false. Turn the warning into an error with ``warnings.simplefilter("error", UnprovenInputWarning)``.
+    ``EBAML_UNPROVEN_INPUTS=warn`` allows such a run. The result then has no proof: its status is
+    ``MinimalityStatus.INPUT_OUTSIDE_PROVED_RANGE``. Turn the warning into an error with
+    ``warnings.simplefilter("error", UnprovenInputWarning)``.
     """
 
 

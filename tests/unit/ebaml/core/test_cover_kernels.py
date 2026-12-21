@@ -220,17 +220,17 @@ def test_the_status_of_a_cover_puts_a_missing_certificate_first(
 
 
 @pytest.mark.usefixtures("warn_unproven")
-def test_the_check_of_a_cover_runs_on_a_gain_out_of_range_with_no_certificate() -> None:
+def test_the_check_of_a_cover_runs_on_a_gain_outside_the_proved_range() -> None:
     with pytest.warns(UnprovenInputWarning, match="covering problem"):
         check = cover_kernels.cover_check(np.array([-1.0]), np.array([[2.0**901]]), [0])
-    assert check.certified is False
+    assert check.in_proved_range is False
 
 
 @pytest.mark.usefixtures("warn_unproven")
-def test_the_check_of_a_cover_runs_on_a_worst_case_out_of_range_with_no_certificate() -> None:
+def test_the_check_of_a_cover_runs_on_a_worst_case_outside_the_proved_range() -> None:
     with pytest.warns(UnprovenInputWarning, match="covering problem"):
         check = cover_kernels.cover_check(np.array([-(2.0**901)]), np.array([[1.0]]), [0])
-    assert check.certified is False
+    assert check.in_proved_range is False
 
 
 @pytest.mark.usefixtures("warn_unproven")
@@ -249,3 +249,11 @@ def test_the_warn_mode_still_rejects_a_cover_number_that_is_not_finite(bad: floa
         cover_kernels.cover_check(np.array([-1.0]), np.array([[bad]]), [0])
     with pytest.raises(UnsupportedModelError, match="2\\^900"):
         cover_kernels.cover_check(np.array([bad]), np.array([[1.0]]), [0])
+
+
+@pytest.mark.usefixtures("warn_unproven")
+def test_the_removal_pass_of_a_cover_runs_on_a_gain_outside_the_proved_range_as_the_check_does() -> None:
+    # the greedy ends with the removal pass, so a pass that rejects what the check allows makes the warn mode useless
+    with pytest.warns(UnprovenInputWarning, match="covering problem"):
+        kept = cover_kernels.prune_cover(np.array([-1.0]), np.array([[2.0**901], [1.0]]), [0, 1])
+    assert kept == [0]

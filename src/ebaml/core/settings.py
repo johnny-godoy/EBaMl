@@ -91,7 +91,8 @@ class Settings:
         ``EBAML_BAML_BIN``. The path of the ``baml`` command. ``None`` searches ``PATH`` and ``~/.baml/bin``.
     unproven_inputs: UnprovenInputs
         ``EBAML_UNPROVEN_INPUTS``. ``REJECT`` raises an error for a number that is finite but larger than the proved
-        range. ``WARN`` emits an ``UnprovenInputWarning`` and returns a result with no certificate.
+        range. ``WARN`` emits an ``UnprovenInputWarning``, and the explanation gets the status
+        ``INPUT_OUTSIDE_PROVED_RANGE``.
     model: str | None
         ``EBAML_MODEL``. The ``"provider/model"`` of a call that sets no ``model``. ``None`` selects the default
         clients of the BAML code.

@@ -3,6 +3,7 @@
 import pytest
 from hypothesis import given, settings
 
+from ebaml.core.exceptions import UnprovenInputWarning
 from ebaml.local.covering_problem import (
     Choice,
     Cover,
@@ -131,6 +132,23 @@ def test_a_weighted_cover_whose_margin_is_inside_the_error_bound_is_a_float_near
     problem = CoveringProblem([-1.0], [[[1.0 + 2.0**-52]]], max_changes=1)
     cover = make_weighted_cover(problem, [Choice(0, 0)], proved=True)
     assert cover.minimality is MinimalityStatus.FLOAT_NEAR_TIE
+
+
+@pytest.mark.parametrize("weighted", [False, True])
+def test_a_cover_with_a_gain_outside_the_proved_range_is_not_called_a_near_tie(
+    monkeypatch: pytest.MonkeyPatch,
+    *,
+    weighted: bool,
+) -> None:
+    monkeypatch.setenv("EBAML_UNPROVEN_INPUTS", "warn")
+    problem = CoveringProblem([-1.0], [[[2.0**901]]], max_changes=1)
+    with pytest.warns(UnprovenInputWarning, match="covering problem"):
+        cover = (
+            make_weighted_cover(problem, [Choice(0, 0)], proved=True)
+            if weighted
+            else make_cover(problem, [Choice(0, 0)], 1, proved=True)
+        )
+    assert cover.minimality is MinimalityStatus.INPUT_OUTSIDE_PROVED_RANGE
 
 
 def test_the_removal_pass_returns_the_kept_choices_in_their_order() -> None:

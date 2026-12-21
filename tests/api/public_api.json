@@ -1105,7 +1105,8 @@
       "SOLVER_PROOF",
       "AT_LOWER_BOUND",
       "UNPROVED",
-      "FLOAT_NEAR_TIE"
+      "FLOAT_NEAR_TIE",
+      "INPUT_OUTSIDE_PROVED_RANGE"
     ],
     "signature": "(*values)"
   },
