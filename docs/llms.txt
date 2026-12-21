@@ -13,6 +13,7 @@ documentation, with one line on what it answers.
 - [What is an EBM?](https://johnny-godoy.github.io/EBaMl/what-is-an-ebm/): The terms of an Explainable Boosting Machine that the EBaMl documentation uses: graphs, bins, scores and terms.
 - [Why EBaMl?](https://johnny-godoy.github.io/EBaMl/why-ebaml/): Why an EBM needs words: EBaMl puts the graphs and the facts of a prediction in plain text for each reader.
 - [Why not another tool?](https://johnny-godoy.github.io/EBaMl/why-not/): How EBaMl differs from InterpretML, TalkToEBM, TalkToModel, GAM Changer and GAM Coach: what each tool does, what EBaMl adds, and when to use the other tool.
+- [Credits and references](https://johnny-godoy.github.io/EBaMl/credits/): The projects that EBaMl builds on or compares itself with: InterpretML, TalkToEBM, TalkToModel, GAM Changer and GAM Coach, with authors, papers and code.
 - [Supported models](https://johnny-godoy.github.io/EBaMl/supported-models/): Which EBaMl features work with a binary classifier, a regressor, a multiclass classifier and pair terms, and the limits of each.
 - [Setup](https://johnny-godoy.github.io/EBaMl/setup/): Install EBaMl from PyPI or from a source checkout, set the API key of your LLM provider and check the setup.
 - [Usage](https://johnny-godoy.github.io/EBaMl/usage/): The functions of EBaMl that call an LLM, with their options and their errors.

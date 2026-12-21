@@ -19,6 +19,7 @@ nav = [
   { "What is an EBM?" = "what-is-an-ebm.md" },
   { "Why EBaMl?" = "why-ebaml.md" },
   { "Why not another tool?" = "why-not.md" },
+  { "Credits and references" = "credits.md" },
   { "Supported models" = "supported-models.md" },
   { Setup = "setup.md" },
   { Usage = "usage.md" },

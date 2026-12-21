@@ -7,7 +7,7 @@ description: "How EBaMl differs from InterpretML, TalkToEBM, TalkToModel, GAM Ch
 
 Other projects explain, edit or coach with the same kind of model. EBaMl builds on their ideas, and each of them is the
 better choice for some jobs. This page says what each project does, what EBaMl adds to it, and when to use the other
-project. The [references](#references) credit each project.
+project. [Credits and references](credits.md) credits each project.
 
 We know of no other tool that does all of the following in one package:
 
@@ -87,23 +87,4 @@ A model of boosted trees is a black box. Tools such as SHAP estimate why it made
 the pattern that it learned. An EBM is as accurate as many black-box models, and each of its terms is a graph that
 a person can read and edit. [What is an EBM?](what-is-an-ebm.md) has the details and the sources.
 
-## References
-
-Each project below is the work of its authors. EBaMl reuses their ideas, and it does not include their code, except
-where [NOTICE](https://github.com/johnny-godoy/EBaMl/blob/main/NOTICE) says so.
-
-- Nori, H., Jenkins, S., Koch, P. and Caruana, R. (2019). InterpretML: A Unified Framework for Machine Learning
-  Interpretability. [arXiv:1909.09223](https://arxiv.org/abs/1909.09223).
-- Lengerich, B. J., Bordt, S., Nori, H., Nunnally, M. E., Aphinyanaphongs, Y., Kellis, M. and Caruana, R. (2023). LLMs
-  Understand Glass-Box Models, Discover Surprises, and Suggest Repairs.
-  [arXiv:2308.01157](https://arxiv.org/abs/2308.01157).
-- Slack, D., Krishna, S., Lakkaraju, H. and Singh, S. (2023). Explaining machine learning models with interactive natural
-  language conversations using TalkToModel. Nature Machine Intelligence.
-  [arXiv:2207.04154](https://arxiv.org/abs/2207.04154).
-- Wang, Z. J., Kale, A., Nori, H., Stella, P., Nunnally, M., Chau, D. H., Vorvoreanu, M., Wortman Vaughan, J. and
-  Caruana, R. (2021). GAM Changer: Editing Generalized Additive Models with Interactive Visualization.
-  [arXiv:2112.03245](https://arxiv.org/abs/2112.03245). The extended version is "Interpretability, Then What?
-  Editing Machine Learning Models to Reflect Human Knowledge and Values", KDD 2022,
-  [arXiv:2206.15465](https://arxiv.org/abs/2206.15465).
-- Wang, Z. J., Wortman Vaughan, J., Caruana, R. and Chau, D. H. (2023). GAM Coach: Towards Interactive and
-  User-centered Algorithmic Recourse. CHI 2023. [arXiv:2302.14165](https://arxiv.org/abs/2302.14165).
+[Credits and references](credits.md) names the authors of each project and gives its paper.
