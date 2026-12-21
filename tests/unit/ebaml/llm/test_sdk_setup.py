@@ -14,6 +14,7 @@ import pytest
 from structlog.testing import capture_logs
 
 from ebaml.core.exceptions import SDKUnavailableError
+from ebaml.core.settings import Settings
 from ebaml.llm import sdk_setup
 
 SPEC: ModuleSpec = ModuleSpec("baml_sdk", None)
@@ -167,6 +168,9 @@ def setup(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Setup:
     (tmp_path / "src" / "ebaml" / "llm").mkdir(parents=True)
     home = tmp_path / "home"
     home.mkdir()
+    # The tests of the repair run with the autofix on, as a developer of the repository sets it.
+    monkeypatch.setenv("EBAML_AUTO_GENERATE_SDK", "on")
+    monkeypatch.delenv("EBAML_BAML_BIN", raising=False)
     made = Setup(tmp_path.resolve(), home, monkeypatch)
     monkeypatch.setattr(importlib.util, "find_spec", made.find_spec)
     monkeypatch.setattr(importlib, "import_module", made.import_module)
@@ -521,3 +525,147 @@ def test_forgetting_a_package_removes_it_and_its_submodules_only(monkeypatch: py
     assert "fakepkg_other" in sys.modules
     assert "other.fakepkg" in sys.modules
     assert cleared == [True]
+
+
+# --- EBAML_AUTO_GENERATE_SDK and EBAML_BAML_BIN ---
+
+AUTO_OFF = Settings(auto_generate_sdk=False)
+AUTO_HINT = "To let ebaml run these commands on its own, set EBAML_AUTO_GENERATE_SDK=on."
+
+
+@pytest.mark.usefixtures("on_path")
+def test_a_missing_sdk_runs_no_command_when_the_autofix_is_off(setup: Setup) -> None:
+    runs = setup.runs(AssertionError("no command is expected"))
+    with pytest.raises(SDKUnavailableError) as raised:
+        sdk_setup.ensure_sdk(start=setup.checkout / "src", home=setup.home, settings=AUTO_OFF)
+    assert not runs.calls
+    message = str(raised.value)
+    assert message.startswith(
+        "baml_sdk is missing, and ebaml does not generate it unless EBAML_AUTO_GENERATE_SDK is on.",
+    )
+    assert f"Run `baml generate` in {setup.checkout}." in message
+    assert INSTALL_COMMAND not in message
+    assert message.endswith(AUTO_HINT)
+
+
+@pytest.mark.usefixtures("off_path")
+def test_a_missing_sdk_with_the_autofix_off_and_no_baml_command_starts_with_the_install_steps(setup: Setup) -> None:
+    with pytest.raises(SDKUnavailableError) as raised:
+        sdk_setup.ensure_sdk(start=setup.checkout / "src", home=setup.home, settings=AUTO_OFF)
+    assert f"1. Install the BAML toolchain: {INSTALL_COMMAND}" in str(raised.value)
+    assert str(raised.value).endswith(AUTO_HINT)
+
+
+def test_a_missing_sdk_outside_a_checkout_names_the_reinstall_whatever_the_autofix_says(
+    setup: Setup,
+    tmp_path_factory: pytest.TempPathFactory,
+) -> None:
+    elsewhere = tmp_path_factory.mktemp("site-packages")
+    with pytest.raises(SDKUnavailableError, match="Reinstall ebaml from a release file") as raised:
+        sdk_setup.ensure_sdk(start=elsewhere / "ebaml", home=setup.home, settings=AUTO_OFF)
+    assert "EBAML_AUTO_GENERATE_SDK" not in str(raised.value)
+
+
+def test_the_autofix_is_off_when_no_settings_and_no_variable_are_given(
+    setup: Setup,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("EBAML_AUTO_GENERATE_SDK")
+    runs = setup.runs(AssertionError("no command is expected"))
+    with pytest.raises(SDKUnavailableError, match="does not generate it unless EBAML_AUTO_GENERATE_SDK is on"):
+        sdk_setup.ensure_sdk(start=setup.checkout / "src", home=setup.home)
+    assert not runs.calls
+
+
+@pytest.mark.usefixtures("on_path")
+def test_the_variable_turns_the_autofix_on_when_no_settings_are_given(setup: Setup) -> None:
+    runs = setup.runs(finished(), creates_sdk=True)
+    sdk_setup.ensure_sdk(start=setup.checkout / "src", home=setup.home)
+    assert [args for args, _ in runs.calls] == [["/usr/bin/baml", "generate"]]
+
+
+@pytest.mark.usefixtures("on_path")
+def test_a_skew_runs_no_command_when_the_autofix_is_off(setup: Setup) -> None:
+    setup.specs_present = True
+    setup.import_errors = [RuntimeError(SKEW)]
+    runs = setup.runs(AssertionError("no command is expected"))
+    with pytest.raises(SDKUnavailableError) as raised:
+        sdk_setup.ensure_sdk(start=setup.checkout / "src", home=setup.home, settings=AUTO_OFF)
+    assert not runs.calls
+    message = str(raised.value)
+    assert "expects baml_sdk" not in message.split("\n", maxsplit=1)[0]
+    assert "(0.23.0), and ebaml does not repair it unless EBAML_AUTO_GENERATE_SDK is on." in message
+    assert f"Run `baml toolchain use 0.23.0` in {setup.checkout}." in message
+    assert f"Run `baml generate` in {setup.checkout}." in message
+    assert message.endswith(AUTO_HINT)
+
+
+@pytest.mark.usefixtures("off_path")
+def test_a_skew_with_the_autofix_off_and_no_baml_command_starts_with_the_install_steps(setup: Setup) -> None:
+    setup.specs_present = True
+    setup.import_errors = [RuntimeError(SKEW)]
+    with pytest.raises(SDKUnavailableError) as raised:
+        sdk_setup.ensure_sdk(start=setup.checkout / "src", home=setup.home, settings=AUTO_OFF)
+    assert f"1. Install the BAML toolchain: {INSTALL_COMMAND}" in str(raised.value)
+
+
+def test_a_skew_outside_a_checkout_names_the_reinstall_whatever_the_autofix_says(
+    setup: Setup,
+    tmp_path_factory: pytest.TempPathFactory,
+) -> None:
+    setup.specs_present = True
+    setup.import_errors = [RuntimeError(SKEW)]
+    with pytest.raises(SDKUnavailableError, match="reinstall ebaml and baml-bridge together"):
+        sdk_setup.ensure_sdk(
+            start=tmp_path_factory.mktemp("site-packages") / "ebaml",
+            home=setup.home,
+            settings=AUTO_OFF,
+        )
+
+
+@pytest.mark.usefixtures("on_path")
+def test_the_configured_command_runs_in_place_of_the_one_on_the_path(setup: Setup) -> None:
+    runs = setup.runs(finished(), creates_sdk=True)
+    settings = Settings(auto_generate_sdk=True, baml_bin="my-baml")
+    sdk_setup.ensure_sdk(start=setup.checkout / "src", home=setup.home, settings=settings)
+    assert [args for args, _ in runs.calls] == [["/usr/bin/my-baml", "generate"]]
+
+
+@pytest.mark.usefixtures("on_path")
+def test_the_configured_command_runs_in_place_of_the_one_in_the_home_directory(setup: Setup) -> None:
+    install_baml(setup.home)
+    runs = setup.runs(finished(), creates_sdk=True)
+    settings = Settings(auto_generate_sdk=True, baml_bin="custom-baml")
+    sdk_setup.ensure_sdk(start=setup.checkout / "src", home=setup.home, settings=settings)
+    assert [args for args, _ in runs.calls] == [["/usr/bin/custom-baml", "generate"]]
+
+
+@pytest.mark.usefixtures("on_path")
+def test_the_configured_command_repairs_a_skew(setup: Setup) -> None:
+    setup.specs_present = True
+    setup.import_errors = [RuntimeError(SKEW)]
+    runs = setup.runs(finished(), finished())
+    settings = Settings(auto_generate_sdk=True, baml_bin="my-baml")
+    sdk_setup.ensure_sdk(start=setup.checkout / "src", home=setup.home, settings=settings)
+    assert [args for args, _ in runs.calls] == [
+        ["/usr/bin/my-baml", "toolchain", "use", "0.23.0"],
+        ["/usr/bin/my-baml", "generate"],
+    ]
+
+
+@pytest.mark.usefixtures("off_path")
+def test_a_configured_command_that_does_not_exist_names_the_variable(setup: Setup) -> None:
+    runs = setup.runs(AssertionError("no command is expected"))
+    settings = Settings(auto_generate_sdk=True, baml_bin="/nowhere/baml")
+    with pytest.raises(SDKUnavailableError) as raised:
+        sdk_setup.ensure_sdk(start=setup.checkout / "src", home=setup.home, settings=settings)
+    assert not runs.calls
+    assert "EBAML_BAML_BIN names '/nowhere/baml', which is neither a file nor a command on PATH." in str(raised.value)
+    assert "set EBAML_BAML_BIN to the path of the `baml` command, or unset it" in str(raised.value)
+
+
+@pytest.mark.usefixtures("off_path")
+def test_the_search_ignores_the_configured_command_when_it_is_not_set(setup: Setup) -> None:
+    assert sdk_setup._find_baml(setup.home) is None
+    binary = install_baml(setup.home)
+    assert sdk_setup._find_baml(setup.home) == str(binary)
