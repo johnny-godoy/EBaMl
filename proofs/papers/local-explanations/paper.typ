@@ -1802,7 +1802,7 @@ of each value.
 
 The solvers of @sec-solvers test a set of picks of a covering problem many times, and the set that they return gives
 its smallest margin and its status. The method `CoveringProblem.check` of `covering_problem.py` computes the margins
-with kernel K7, the Rust function `cover_check` of `rust/kernels`, through `ebaml.core.kernels.cover_check`.
+with kernel K7, the Rust function `cover_check` of `rust/kernels`, through `ebaml.core.cover_kernels.cover_check`.
 `CoveringProblem.margins` and `CoveringProblem.sufficient` read its answer. This part proves that the Rust code
 computes the Lean kernel, and that a certified check gives the sign of the exact sum of each margin.
 
@@ -1853,7 +1853,7 @@ finite or is larger than $2^(900)$, so that $L$ stays below $2^(1000)$ for fewer
   stroke: 0.4pt + luma(160),
   inset: 5pt,
   [*Symbol*], [*Lean*], [*Code*],
-  [the check], [`coverCheck`], [`cover_check` (Rust); `ebaml.core.kernels.cover_check`],
+  [the check], [`coverCheck`], [`cover_check` (Rust); `ebaml.core.cover_kernels.cover_check`],
   [$w_m$], [`worst`], [`CoveringProblem.worst`],
   [$g_(a, m)$], [`gains[a * M + m]`], [`CoveringProblem.groups`, `_rows_of_gains`],
   [$a_1, dots, a_k$], [`choices`], [the rows of `CoveringProblem.check`],
@@ -1866,7 +1866,7 @@ finite or is larger than $2^(900)$, so that $L$ stays below $2^(1000)$ for fewer
 When the greedy of @sec-solvers has a sufficient set, it removes each pick that the set does not need, from the last
 pick to the first. Theorem 4 says that the result is minimal when the test of a set is monotone. The method
 `CoveringProblem.prune` of `covering_problem.py` runs this pass with kernel K8, the Rust function `prune_cover` of
-`rust/kernels`, through `ebaml.core.kernels.prune_cover`, and `greedy_cover` calls it. This part proves that the Rust
+`rust/kernels`, through `ebaml.core.cover_kernels.prune_cover`, and `greedy_cover` calls it. This part proves that the Rust
 code computes the Lean kernel, and that its result is minimal for the test of kernel K7.
 
 #definition("the removal pass", [
@@ -1923,7 +1923,7 @@ hold, but Lean does not show (c).
 == The reduction <sec-cover-reduce>
 
 The function `reduce_problem` of `covering_problem.py` removes the alternatives that Corollary 5 lets it remove. It
-runs kernel K9, the Rust function `reduce_cover` of `rust/kernels`, through `ebaml.core.kernels.reduce_cover`. The
+runs kernel K9, the Rust function `reduce_cover` of `rust/kernels`, through `ebaml.core.cover_kernels.reduce_cover`. The
 kernel reads the gains of the alternatives as one slice, one row for each alternative, and the bounds of the groups.
 This part proves that the Rust code computes the Lean kernel, and that the kernel keeps exactly the alternatives of
 Corollary 5 for the real values of the gains.

@@ -17,7 +17,7 @@ import attrs
 import numpy as np
 import numpy.typing as npt
 
-from ebaml.core.kernels import CoverCheck, cover_check, cover_status, prune_cover, reduce_cover
+from ebaml.core.cover_kernels import CoverCheck, cover_check, cover_status, prune_cover, reduce_cover
 from ebaml.local.minimality import MinimalityStatus
 
 # A solver cannot test a strict ">", so it asks each margin to reach this share of the size of the numbers of the
@@ -352,7 +352,7 @@ def reduce_problem(problem: CoveringProblem) -> list[list[int]]:
       same size. Of two equal alternatives, the one with the lower position stays.
 
     The rules do not compare alternatives of different groups. Two features with the same gains may both be needed,
-    so the removal of one of them can make every set insufficient. Kernel K9 (``ebaml.core.kernels.reduce_cover``)
+    so the removal of one of them can make every set insufficient. Kernel K9 (``ebaml.core.cover_kernels.reduce_cover``)
     applies the rules, and the theorem ``rust_reduce_cover_kept`` proves that it keeps the alternatives of Corollary 5.
 
     Parameters

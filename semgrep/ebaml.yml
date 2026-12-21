@@ -341,8 +341,8 @@ rules:
     languages: [python]
     severity: ERROR
     message: >-
-      ebaml.core.kernels and ebaml.core.model_kernels hold the typed function of each kernel and pass arrays of the
-      dtype that the Rust kernel reads, and a direct call of the compiled module skips both. Call the function of one
+      ebaml.core.kernels, ebaml.core.cover_kernels and ebaml.core.model_kernels hold the typed function of each kernel
+      and pass arrays of the dtype that the Rust kernel reads, and a direct call of the compiled module skips both. Call the function of one
       of these modules. import-linter cannot see a compiled module, so this rule guards it.
     pattern-either:
       - pattern: import ebaml.core._kernels
@@ -350,7 +350,7 @@ rules:
       - pattern: from ebaml.core._kernels import $NAME
     paths:
       include: ["/src/ebaml/"]
-      exclude: ["/src/ebaml/core/kernels.py", "/src/ebaml/core/model_kernels.py"]
+      exclude: ["/src/ebaml/core/kernels.py", "/src/ebaml/core/cover_kernels.py", "/src/ebaml/core/model_kernels.py"]
 
   - id: ebaml-no-sleep-loop
     languages: [python]

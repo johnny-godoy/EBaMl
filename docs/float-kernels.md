@@ -6,8 +6,8 @@ description: Which algorithms of EBaMl run as compiled Rust code, what a Lean pr
 # Float kernels
 
 A kernel is a small Rust function that EBaMl calls for one algorithm that a Lean proof covers. The package ships the
-kernels in one compiled module, `ebaml.core._kernels`. Python code calls a kernel only through `ebaml.core.kernels` or
-`ebaml.core.model_kernels`. No Python version of a kernel exists, and no setting selects one.
+kernels in one compiled module, `ebaml.core._kernels`. Python code calls a kernel only through `ebaml.core.kernels`,
+`ebaml.core.cover_kernels` or `ebaml.core.model_kernels`. No Python version of a kernel exists, and no setting selects one.
 
 ## Why kernels exist
 
@@ -121,7 +121,7 @@ Use K1 as the template. Each kernel has these parts:
 | PyO3 function | `rust/binding/src/lib.rs` |
 | Check of the hypotheses of the refinement theorem, with Verus contracts | `rust/guards/src/lib.rs` |
 | Type stub of the compiled module | `src/ebaml/core/_kernels.pyi` |
-| Python wrapper, the one way to call the kernel | `src/ebaml/core/kernels.py` or `src/ebaml/core/model_kernels.py` |
+| Python wrapper, the one way to call the kernel | `src/ebaml/core/kernels.py`, `src/ebaml/core/cover_kernels.py` or `src/ebaml/core/model_kernels.py` |
 | Contract test of the crossing (`CALLED`) | `tests/contract/test_kernel_translation.py` |
 
 1. Write the specification with the order of operations of the Python code, and write that order in its docstring.
