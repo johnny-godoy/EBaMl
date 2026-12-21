@@ -69,12 +69,13 @@ def _find_baml(home: Path, configured: str | None = None) -> str | None:
     home : Path
         The home directory of the user.
     configured : str | None
-        The value of ``EBAML_BAML_BIN``: a path, or the name of a command on ``PATH``. ``None`` searches.
+        The value of ``EBAML_BAML_BIN``: a path, or the name of a command on ``PATH``. ``None`` searches. A relative
+        path is relative to the working directory of the process.
 
     Returns
     -------
     str | None
-        The path of the command, or ``None`` if there is none.
+        The path of the command, absolute for a configured command, or ``None`` if there is none.
 
     Raises
     ------
@@ -90,7 +91,9 @@ def _find_baml(home: Path, configured: str | None = None) -> str | None:
                 "To fix it, set EBAML_BAML_BIN to the path of the `baml` command, or unset it."
             )
             raise SDKUnavailableError(message)
-        return found
+        # the commands run in the checkout, so a path relative to this process must not resolve against the checkout
+        relative = Path(configured).parent != Path() and not Path(configured).is_absolute()
+        return str(Path(found).absolute()) if relative else found
     on_path = shutil.which("baml")
     if on_path is not None:
         return on_path
