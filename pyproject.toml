@@ -1,6 +1,6 @@
 [project]
 name = "ebaml"
-version = "0.19.1"
+version = "0.19.2"
 description = "Explain and edit Explainable Boosting Machines in plain words with any LLM."
 readme = "README.md"
 license = "MIT"
