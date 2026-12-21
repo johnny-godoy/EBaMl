@@ -18,8 +18,9 @@ BINDING_CRATE = ROOT / "rust" / "binding" / "src" / "lib.rs"
 PROOFS = ROOT / "proofs" / "EBaMlProofs" / "Kernels"
 TRANSLATION = PROOFS / "Rust.lean"
 STUB = ROOT / "src" / "ebaml" / "core" / "_kernels.pyi"
-# the Python modules that call the compiled module, one for the searches and one for the linear model
-BINDINGS = (ROOT / "src" / "ebaml" / "core" / "kernels.py", ROOT / "src" / "ebaml" / "core" / "model_kernels.py")
+# the Python modules that call the compiled module: the searches, the covering problems and the linear model
+CORE = ROOT / "src" / "ebaml" / "core"
+BINDINGS = (CORE / "kernels.py", CORE / "cover_kernels.py", CORE / "model_kernels.py")
 # The kernels that Python calls. A new kernel needs a row here, so that a reviewer sees each new crossing.
 CALLED = frozenset({
     "alternative_gains",
