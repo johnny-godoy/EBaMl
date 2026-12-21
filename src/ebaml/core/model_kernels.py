@@ -5,8 +5,9 @@ the linear model that a MIP solver reads, and reads the picks of a solution. Eac
 dtype that the Rust kernel reads, checks the hypotheses of its theorem, and returns Python values.
 """
 
+import itertools
 import math
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 
 import numpy as np
 import numpy.typing as npt
@@ -14,21 +15,33 @@ import numpy.typing as npt
 from ebaml.core import _kernels
 from ebaml.core.exceptions import UnsupportedModelError
 
-# The largest size of a number, and the smallest size of a scale. The quotient of a number by a scale is then at most
-# 2^1000 in size, so it meets the hypotheses `QuotientFits` of the theorems of kernel K11. The theorems hold for a
-# quotient of any small size, so a number has no lower limit.
-_LARGEST_SIZE = 2.0**500
-_SMALLEST_SCALE = 2.0**-500
+# The largest size of a quotient in the hypotheses `QuotientFits` of the theorems of kernel K11. It is also the largest
+# size of `epsilon`, so that a need, `epsilon` minus a quotient, stays below the overflow threshold.
+_LARGEST_QUOTIENT = 2.0**1000
 
 
-def _margins_fit(numbers: Sequence[float], scales: Sequence[float]) -> bool:
-    return all(abs(number) <= _LARGEST_SIZE for number in numbers) and all(
-        _SMALLEST_SCALE <= scale <= _LARGEST_SIZE for scale in scales
-    )
+def _quotient_fits(number: float, scale: float) -> bool:
+    """Tell whether a number is finite and, divided by a finite positive scale, at most 2^1000 in size, exactly.
+
+    The product of the scale and 2^1000 is exact, or it overflows to infinity when the exact product is above every
+    finite number. So the comparison is the comparison of the exact real values.
+
+    Returns
+    -------
+    bool
+        True if the number is finite and its exact quotient by the scale is at most 2^1000 in size.
+
+    """
+    return math.isfinite(number) and abs(number) <= _LARGEST_QUOTIENT * scale
+
+
+def _scales_fit(scales: Iterable[float]) -> bool:
+    return all(math.isfinite(scale) and scale > 0 for scale in scales)
 
 
 _RANGE_MESSAGE = (
-    "The numbers of a covering problem must have a size of at most 2^500, and each scale must be from 2^-500 to 2^500."
+    "The numbers of a covering problem and epsilon must be finite, each scale must be positive and finite, and each "
+    "number divided by its scale, and epsilon, must be at most 2^1000 in size."
 )
 
 
@@ -57,7 +70,8 @@ def scaled_rows(gains: npt.NDArray[np.floating], scales: Sequence[float], noise:
     Raises
     ------
     UnsupportedModelError
-        If a gain is larger than 2^500 in size or not finite, or a scale is not from 2^-500 to 2^500.
+        If a gain is not finite, a scale is not positive and finite, a gain divided by its scale is larger than
+        2^1000 in size, or ``noise`` is not finite.
 
     Examples
     --------
@@ -66,8 +80,13 @@ def scaled_rows(gains: npt.NDArray[np.floating], scales: Sequence[float], noise:
 
     """
     gain_rows = np.asarray(gains, dtype=np.float64)
-    if not _margins_fit(gain_rows.ravel().tolist(), scales):
+    # the kernel divides the gain at the flat position i by the scale i % len(scales)
+    flat_gains = gain_rows.ravel().tolist()
+    if not _scales_fit(scales) or not all(map(_quotient_fits, flat_gains, itertools.cycle(scales))):
         raise UnsupportedModelError(_RANGE_MESSAGE)
+    if not math.isfinite(noise):
+        msg = "The noise level of the linear model must be finite."
+        raise UnsupportedModelError(msg)
     return _kernels.scaled_rows(gain_rows, list(scales), noise)
 
 
@@ -94,8 +113,8 @@ def scaled_needs(worst: Sequence[float], scales: Sequence[float], epsilon: float
     Raises
     ------
     UnsupportedModelError
-        If a worst case or ``epsilon`` is larger than 2^500 in size or not finite, or a scale is not from 2^-500 to
-        2^500.
+        If a worst case is not finite, a scale is not positive and finite, a worst case divided by its scale is larger
+        than 2^1000 in size, or ``epsilon`` is not finite or larger than 2^1000 in size.
 
     Examples
     --------
@@ -103,7 +122,12 @@ def scaled_needs(worst: Sequence[float], scales: Sequence[float], epsilon: float
     [0.75, -0.25]
 
     """
-    if not _margins_fit([*worst, epsilon], scales):
+    if (
+        not _scales_fit(scales)
+        # the kernel divides the worst case of each margin by the scale of the same margin
+        or not all(map(_quotient_fits, worst, scales))
+        or not _quotient_fits(epsilon, 1.0)
+    ):
         raise UnsupportedModelError(_RANGE_MESSAGE)
     return _kernels.scaled_needs(list(worst), list(scales), epsilon)
 

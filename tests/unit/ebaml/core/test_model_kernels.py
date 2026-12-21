@@ -21,8 +21,48 @@ sizes: st.SearchStrategy[float] = st.floats(min_value=2.0**-500, max_value=2.0**
 numbers: st.SearchStrategy[float] = st.floats(min_value=-(2.0**500), max_value=2.0**500)
 
 SMALLEST_SUBNORMAL_FLOAT = 2.0**-1074
+LARGEST_QUOTIENT = 2**1000
+LARGEST_FLOAT = 2.0**1023 * (2 - 2.0**-52)
 DIFFERENTIAL_CASE_COUNT = 100_000
 DIFFERENTIAL_SEED = 1074
+
+
+def fits_the_theorems(number: float, scale: float) -> bool:
+    """Tell whether a number and a scale meet the hypotheses of the theorems of kernel K11, by exact arithmetic.
+
+    Returns
+    -------
+    bool
+        True if both are finite, the scale is positive, and the exact quotient is at most 2^1000 in size.
+
+    """
+    if not (math.isfinite(number) and math.isfinite(scale) and scale > 0):
+        return False
+    return abs(Fraction(number)) <= LARGEST_QUOTIENT * Fraction(scale)
+
+
+@st.composite
+def pairs_near_the_limit(draw: st.DrawFn) -> tuple[float, float]:
+    """Draw a scale and a number one or a few steps away from 2^1000 times the scale.
+
+    Returns
+    -------
+    tuple[float, float]
+        The number and the scale.
+
+    """
+    scale = draw(st.floats(min_value=SMALLEST_SUBNORMAL_FLOAT, max_value=2.0**30))
+    number = min(scale * float(LARGEST_QUOTIENT), LARGEST_FLOAT)
+    for _ in range(draw(st.integers(0, 3))):
+        number = math.nextafter(number, draw(st.sampled_from([0.0, math.inf])))
+    return draw(st.sampled_from([number, -number])), scale
+
+
+# any pair of floats, infinities and NaN included, and pairs near the limit of the quotient
+any_pairs: st.SearchStrategy[tuple[float, float]] = st.one_of(
+    st.tuples(st.floats(), st.floats()),
+    pairs_near_the_limit(),
+)
 
 
 def round_to_binary64(exact: Fraction) -> Fraction:
@@ -68,19 +108,59 @@ def test_the_rows_keep_a_quotient_of_the_size_of_the_noise() -> None:
 @pytest.mark.parametrize(
     ("gain", "scale"),
     [
-        (2.0**501, 1.0),
-        (-(2.0**501), 2.0**501),
         (math.inf, 1.0),
         (math.nan, 1.0),
+        (math.inf, math.inf),
         (1.0, 0.0),
         (1.0, -1.0),
-        (1.0, 2.0**501),
-        (1.0, 2.0**-501),
+        (1.0, math.inf),
+        (1.0, math.nan),
+        (1.0, 2.0**-1001),
+        (2.0**-73, SMALLEST_SUBNORMAL_FLOAT),
     ],
 )
 def test_the_rows_reject_a_number_outside_the_range_of_the_theorems(gain: float, scale: float) -> None:
-    with pytest.raises(UnsupportedModelError, match="at most 2\\^500"):
+    with pytest.raises(UnsupportedModelError, match="at most 2\\^1000"):
         model_kernels.scaled_rows(np.array([[gain]]), [scale], NOISE)
+
+
+@pytest.mark.parametrize(
+    ("gain", "scale", "coefficient"),
+    [
+        (1.0, 2.0**-1000, 2.0**1000),
+        (1e300, 1e300, 1.0),
+        (LARGEST_FLOAT, LARGEST_FLOAT, 1.0),
+        (SMALLEST_SUBNORMAL_FLOAT, SMALLEST_SUBNORMAL_FLOAT, 1.0),
+        (-(2.0**-1060), 2.0**-1062, -4.0),
+    ],
+)
+def test_the_rows_accept_numbers_and_scales_of_any_size_whose_quotient_fits(
+    gain: float,
+    scale: float,
+    coefficient: float,
+) -> None:
+    assert model_kernels.scaled_rows(np.array([[gain]]), [scale], NOISE) == [[coefficient]]
+
+
+@given(pair=any_pairs)
+def test_the_rows_accept_a_gain_and_a_scale_exactly_when_they_meet_the_hypotheses(pair: tuple[float, float]) -> None:
+    gain, scale = pair
+    if fits_the_theorems(gain, scale):
+        model_kernels.scaled_rows(np.array([[gain]]), [scale], NOISE)
+    else:
+        with pytest.raises(UnsupportedModelError):
+            model_kernels.scaled_rows(np.array([[gain]]), [scale], NOISE)
+
+
+def test_the_rows_pair_each_gain_with_the_scale_of_its_margin() -> None:
+    with pytest.raises(UnsupportedModelError):
+        model_kernels.scaled_rows(np.array([[1.0, 1.0], [1.0, 1.0]]), [1.0, 2.0**-1001], NOISE)
+
+
+@pytest.mark.parametrize("noise", [math.nan, math.inf])
+def test_the_rows_reject_a_noise_level_that_is_not_finite(noise: float) -> None:
+    with pytest.raises(UnsupportedModelError, match="noise"):
+        model_kernels.scaled_rows(np.array([[1.0]]), [1.0], noise)
 
 
 @pytest.mark.parametrize(
@@ -149,15 +229,42 @@ def test_the_needs_subtract_the_scaled_worst_case_from_epsilon() -> None:
 
 @pytest.mark.parametrize(
     ("worst", "scale", "epsilon"),
-    [(2.0**501, 1.0, 0.0), (1.0, 0.0, 0.0), (1.0, 1.0, 2.0**501), (1.0, 1.0, math.nan)],
+    [
+        (math.inf, 1.0, 0.0),
+        (1.0, 0.0, 0.0),
+        (1.0, 2.0**-1001, 0.0),
+        (1.0, 1.0, 2.0**1001),
+        (1.0, 1.0, math.nan),
+        (1.0, 1.0, -math.inf),
+    ],
 )
 def test_the_needs_reject_a_number_outside_the_range_of_the_theorems(
     worst: float,
     scale: float,
     epsilon: float,
 ) -> None:
-    with pytest.raises(UnsupportedModelError, match="at most 2\\^500"):
+    with pytest.raises(UnsupportedModelError, match="at most 2\\^1000"):
         model_kernels.scaled_needs([worst], [scale], epsilon)
+
+
+def test_the_needs_accept_numbers_of_any_size_whose_quotient_fits() -> None:
+    assert model_kernels.scaled_needs([1e300, -(2.0**-1074)], [1e300, 2.0**-1074], 2.0**1000) == [
+        2.0**1000 - 1.0,
+        2.0**1000 + 1.0,
+    ]
+
+
+@given(pair=any_pairs, epsilon=st.one_of(st.floats(), pairs_near_the_limit().map(lambda pair: pair[0] / pair[1])))
+def test_the_needs_accept_a_worst_case_a_scale_and_epsilon_exactly_when_they_meet_the_hypotheses(
+    pair: tuple[float, float],
+    epsilon: float,
+) -> None:
+    worst, scale = pair
+    if fits_the_theorems(worst, scale) and fits_the_theorems(epsilon, 1.0):
+        model_kernels.scaled_needs([worst], [scale], epsilon)
+    else:
+        with pytest.raises(UnsupportedModelError):
+            model_kernels.scaled_needs([worst], [scale], epsilon)
 
 
 @given(worst=numbers, scale=sizes, epsilon=numbers)
