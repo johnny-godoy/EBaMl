@@ -20,6 +20,7 @@ from ebaml.core.custom_types import ExplainableBoostingModel
 from ebaml.core.exceptions import (
     InvalidOptionError,
 )
+from ebaml.core.settings import read_settings
 from ebaml.graphs.model_structure import model_structure
 from ebaml.graphs.terms import main_effect_features
 from ebaml.llm.difficulties import DifficultyProposal, features_text, read_proposal
@@ -40,7 +41,7 @@ from ebaml.llm.model_parts import (
     omitted_pair_terms,
     pair_terms_of_feature,
 )
-from ebaml.llm.options import ModelOptions, PromptOptions
+from ebaml.llm.options import ModelOptions, PromptOptions, resolve_model
 from ebaml.llm.progress_bars import progress
 from ebaml.llm.provider_errors import provider_errors
 from ebaml.llm.requests import (
@@ -112,7 +113,8 @@ def model_spec_pipeline(
     Parameters
     ----------
     model: ModelOptions | str | None
-        The model, or the ``"provider/model"`` shorthand. ``None`` selects the default clients of the BAML code.
+        The model, or the ``"provider/model"`` shorthand. ``None`` selects ``EBAML_MODEL`` (``resolve_model``), or the
+        default clients of the BAML code.
     types: SDKTypes
         The classes of ``baml_sdk``.
 
@@ -134,9 +136,9 @@ def model_spec_pipeline(
         If the check fails for another reason.
 
     """
-    if model is None:
+    options = resolve_model(model, read_settings())
+    if options is None:
         return None
-    options = ModelOptions.parse(model)
     spec = types.model_spec(
         provider=options.provider,
         model=options.model,
@@ -145,6 +147,8 @@ def model_spec_pipeline(
         temperature=options.temperature,
         max_output_tokens=options.max_output_tokens,
         headers=dict(options.headers) or None,
+        max_retries=options.max_retries,
+        timeout_seconds=options.timeout_seconds,
     )
     try:
         yield SDKCall("check_model", {"spec": spec})

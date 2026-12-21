@@ -12,6 +12,7 @@ import attrs
 
 from ebaml.core.custom_types import AxisPrecision, FeatureType, GraphMode, Normalization, VisionFallback
 from ebaml.core.exceptions import InvalidOptionError, OptionRangeError
+from ebaml.core.settings import Settings
 from ebaml.graphs.pair_graph import PAIR_MAX_TOKENS
 from ebaml.llm.token_learning import TokenLearner
 
@@ -116,6 +117,20 @@ def _check_temperature(_instance: object, _attribute: object, value: float | Non
 
 
 # nosemgrep: ebaml-no-object-type -- attrs passes the instance and the field; the validator reads only the value
+def _check_max_retries(_instance: object, _attribute: object, value: int | None) -> None:
+    if value is not None and value < 0:
+        msg = f"max_retries must not be negative, got {value}"
+        raise OptionRangeError(msg)
+
+
+# nosemgrep: ebaml-no-object-type -- attrs passes the instance and the field; the validator reads only the value
+def _check_timeout_seconds(_instance: object, _attribute: object, value: int | None) -> None:
+    if value is not None and value < 1:
+        msg = f"timeout_seconds must be at least 1, got {value}"
+        raise OptionRangeError(msg)
+
+
+# nosemgrep: ebaml-no-object-type -- attrs passes the instance and the field; the validator reads only the value
 def _check_max_output_tokens(_instance: object, _attribute: object, value: int | None) -> None:
     if value is not None and value < 1:
         msg = f"max_output_tokens must be at least 1, got {value}"
@@ -147,6 +162,12 @@ class ModelOptions:
         12000, or 16000 for the first turn of a conversation and for the benchmark.
     headers: Mapping[str, str]
         Headers to add to each request.
+    max_retries: int | None
+        The retries of a failed request, after the first attempt. A rejected request, such as a refused key, is never
+        retried. ``None`` selects ``EBAML_MAX_RETRIES``, or 2.
+    timeout_seconds: int | None
+        The time in seconds that one attempt of a request may take. ``None`` selects ``EBAML_TIMEOUT_SECONDS``, or the
+        timeout of the BAML client.
     vision: bool | None
         Whether the model reads images. ``False`` applies ``GraphOptions.vision_fallback`` before any request of a call
         in vision or mixed mode. ``True`` and ``None`` send the image, and a model that rejects it raises
@@ -161,6 +182,8 @@ class ModelOptions:
     temperature: float | None = attrs.field(default=None, validator=_check_temperature)
     max_output_tokens: int | None = attrs.field(default=None, validator=_check_max_output_tokens)
     headers: Mapping[str, str] = attrs.field(factory=dict)
+    max_retries: int | None = attrs.field(default=None, validator=_check_max_retries)
+    timeout_seconds: int | None = attrs.field(default=None, validator=_check_timeout_seconds)
     vision: bool | None = None
 
     @classmethod
@@ -198,3 +221,44 @@ class ModelOptions:
         if not (separator and provider and model):
             raise InvalidOptionError(value, ["provider/model"])
         return cls(provider=provider, model=model)
+
+
+def resolve_model(model: "ModelOptions | str | None", settings: Settings) -> ModelOptions | None:
+    """Choose the model of a call: the argument first, then ``EBAML_MODEL``, then the default clients of the BAML code.
+
+    ``EBAML_BASE_URL`` is the address of the model that ``EBAML_MODEL`` names. ``EBAML_MAX_RETRIES`` and
+    ``EBAML_TIMEOUT_SECONDS`` fill each field that the model leaves as ``None``. If one of the four variables is set
+    and the call names no model, the call uses ``DEFAULT_MODEL`` with those values. The default clients of the BAML
+    code have no setting for them.
+
+    Parameters
+    ----------
+    model: ModelOptions | str | None
+        The model that the call names, or the ``"provider/model"`` shorthand.
+    settings: Settings
+        The ``EBAML_*`` settings.
+
+    Returns
+    -------
+    ModelOptions | None
+        The options, or ``None`` for the default clients of the BAML code.
+
+    Examples
+    --------
+    >>> resolve_model(None, Settings()) is None
+    True
+    >>> resolve_model("openai/gpt-4o-mini", Settings(max_retries=0)).max_retries
+    0
+
+    """
+    if model is None:
+        if (settings.model, settings.base_url, settings.max_retries, settings.timeout_seconds) == (None,) * 4:
+            return None
+        options = attrs.evolve(ModelOptions.parse(settings.model or DEFAULT_MODEL), base_url=settings.base_url)
+    else:
+        options = ModelOptions.parse(model)
+    return attrs.evolve(
+        options,
+        max_retries=settings.max_retries if options.max_retries is None else options.max_retries,
+        timeout_seconds=settings.timeout_seconds if options.timeout_seconds is None else options.timeout_seconds,
+    )

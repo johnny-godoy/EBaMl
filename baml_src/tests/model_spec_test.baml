@@ -9,6 +9,8 @@ function spec_for(provider: string) -> ModelSpec {
         temperature: null,
         max_output_tokens: null,
         headers: null,
+        max_retries: null,
+        timeout_seconds: null,
     }
 }
 
@@ -51,6 +53,8 @@ test "a client with every optional field set builds" {
         temperature: 0.2,
         max_output_tokens: 100,
         headers: { "x-team": "ebm" },
+        max_retries: null,
+        timeout_seconds: null,
     };
     assert.equal(build_client(spec, short_defaults()).requested_model(), "m")
 }
@@ -64,6 +68,8 @@ test "resolve_settings lets the user values win over the defaults of the call" {
         temperature: 0.1,
         max_output_tokens: 50,
         headers: null,
+        max_retries: null,
+        timeout_seconds: null,
     };
     let settings = resolve_settings(spec, long_defaults());
     assert.equal(settings.temperature, 0.1);
@@ -210,5 +216,49 @@ test "the image of a graph reaches each provider in the format that the provider
         let spec = GraphFirstPass@spec(null, default_graph_options(), png_base64 = "iVBORw0KGgo=");
         let body = spec.build_request(client = offline_client(provider)).body;
         assert.is_true(body.includes(formats[provider]));
+    }
+}
+
+test "a spec with no retry count tries a request three times: the first attempt and two retries" {
+    assert.equal(attempts_of(spec_for("openai")), 3)
+}
+
+test "max_retries counts the retries after the first attempt" {
+    assert.equal(
+        attempts_of(ModelSpec {
+            ...spec_for("openai"),
+            max_retries: 0,
+        }),
+        1,
+    );
+    assert.equal(
+        attempts_of(ModelSpec {
+            ...spec_for("openai"),
+            max_retries: 5,
+        }),
+        6,
+    )
+}
+
+test "a spec with no timeout leaves the limit of the client" {
+    assert.equal(timeout_of(spec_for("openai")), null)
+}
+
+test "timeout_seconds is the time of one attempt" {
+    let timeout = timeout_of(ModelSpec {
+        ...spec_for("openai"),
+        timeout_seconds: 90,
+    });
+    assert.equal(timeout, baml.time.Duration.from_seconds(90))
+}
+
+test "every provider builds a client with a timeout and a retry count" {
+    for (let provider in client_builders().keys()) {
+        let spec = ModelSpec {
+            ...spec_for(provider),
+            max_retries: 0,
+            timeout_seconds: 30,
+        };
+        assert.equal(build_client(spec, short_defaults()).requested_model(), "m");
     }
 }

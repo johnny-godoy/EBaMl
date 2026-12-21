@@ -1,6 +1,5 @@
 """Tests for the ``EBAML_*`` settings."""
 
-import math
 from pathlib import Path
 
 import pytest
@@ -157,16 +156,16 @@ def test_a_negative_or_fractional_retry_count_is_an_error(text: str) -> None:
     assert "0 or more" in str(caught.value)
 
 
-@pytest.mark.parametrize(("text", "expected"), [("30", 30.0), ("0.5", 0.5), ("1e2", 100.0)])
-def test_the_timeout_reads_seconds_above_zero(text: str, expected: float) -> None:
-    assert math.isclose(read_settings({"EBAML_TIMEOUT_SECONDS": text}).timeout_seconds or 0.0, expected)
+@pytest.mark.parametrize(("text", "expected"), [("1", 1), ("30", 30), (" 600 ", 600)])
+def test_the_timeout_reads_whole_seconds_of_one_or_more(text: str, expected: int) -> None:
+    assert read_settings({"EBAML_TIMEOUT_SECONDS": text}).timeout_seconds == expected
 
 
-@pytest.mark.parametrize("text", ["0", "-5", "inf", "nan", "soon"])
-def test_a_timeout_that_is_not_a_finite_positive_number_is_an_error(text: str) -> None:
+@pytest.mark.parametrize("text", ["0", "-5", "0.5", "inf", "nan", "soon"])
+def test_a_timeout_that_is_not_a_whole_number_of_seconds_of_one_or_more_is_an_error(text: str) -> None:
     with pytest.raises(InvalidSettingError, match="EBAML_TIMEOUT_SECONDS") as caught:
         read_settings({"EBAML_TIMEOUT_SECONDS": text})
-    assert "above 0" in str(caught.value)
+    assert "1 or more" in str(caught.value)
 
 
 @pytest.mark.parametrize(

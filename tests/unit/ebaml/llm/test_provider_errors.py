@@ -245,3 +245,25 @@ def test_provider_errors_raise_the_vision_error_with_the_model_of_the_call() -> 
     ):
         raise rejected_image()
     assert isinstance(raised.value.__cause__, BamlError)
+
+
+def timeout(duration_ms: int | None) -> BamlError:
+    duration = None if duration_ms is None else baml_sdk.baml.time.Duration.from_milliseconds_sync(duration_ms)
+    value = baml_sdk.baml.errors.Timeout(message="HTTP send failed", duration=duration, timeout_type="timeout")
+    return BamlError(value, class_name="baml.errors.Timeout")
+
+
+def test_a_timeout_names_the_limit_and_the_two_ways_to_raise_it() -> None:
+    explained = translate_provider_error(timeout(90_000))
+    assert isinstance(explained, ProviderUnreachableError)
+    message = str(explained)
+    assert message.startswith("A request to the LLM provider did not finish in time after 90 seconds.\n")
+    assert "The provider said: HTTP send failed\n" in message
+    assert "timeout_seconds=300" in message
+    assert "EBAML_TIMEOUT_SECONDS" in message
+    assert "max_output_tokens" in message
+
+
+def test_a_timeout_without_a_limit_in_the_record_names_no_number() -> None:
+    explained = translate_provider_error(timeout(None))
+    assert str(explained).startswith("A request to the LLM provider did not finish in time.\n")

@@ -9,6 +9,8 @@ class ModelSpec {
     temperature: float?,
     max_output_tokens: int?,
     headers: map<string, string>?,
+    max_retries: int?,
+    timeout_seconds: int?,
 }
 
 // The settings of one call: used for each field that the `ModelSpec` leaves null.
@@ -57,12 +59,27 @@ function credential(name: string?) -> ai.Credential? {
     baml.env.ref(name)
 }
 
+// The time that one attempt of a request may take. Null leaves the limit of the client.
+function timeout_of(spec: ModelSpec) -> baml.time.Duration? {
+    let seconds = spec.timeout_seconds;
+    if (seconds == null) {
+        return null;
+    };
+    baml.time.Duration.from_seconds(seconds)
+}
+
+// A failed request is tried again `max_retries` times after the first attempt. Null selects two retries.
+function attempts_of(spec: ModelSpec) -> int {
+    (spec.max_retries ?? 2) + 1
+}
+
 function build_openai(spec: ModelSpec, settings: CallDefaults) -> ai.Client {
     openai.ChatClient.new(
         model = spec.model,
         api_key = credential(spec.api_key_env),
         base_url = spec.base_url,
         headers = spec.headers,
+        timeout = timeout_of(spec),
         temperature = settings.temperature,
         max_tokens = settings.max_output_tokens,
     )
@@ -74,6 +91,7 @@ function build_openai_generic(spec: ModelSpec, settings: CallDefaults) -> ai.Cli
         api_key = credential(spec.api_key_env),
         base_url = spec.base_url,
         headers = spec.headers,
+        timeout = timeout_of(spec),
         temperature = settings.temperature,
         max_tokens = settings.max_output_tokens,
     )
@@ -88,6 +106,7 @@ function build_azure(spec: ModelSpec, settings: CallDefaults) -> openai.AzureCli
         api_key = credential(spec.api_key_env),
         base_url = spec.base_url,
         headers = spec.headers,
+        timeout = timeout_of(spec),
         temperature = settings.temperature,
         max_tokens = settings.max_output_tokens,
     )
@@ -99,6 +118,7 @@ function build_openrouter(spec: ModelSpec, settings: CallDefaults) -> ai.Client 
         api_key = credential(spec.api_key_env),
         base_url = spec.base_url,
         headers = spec.headers,
+        timeout = timeout_of(spec),
         temperature = settings.temperature,
         max_tokens = settings.max_output_tokens,
     )
@@ -110,6 +130,7 @@ function build_ollama(spec: ModelSpec, settings: CallDefaults) -> ai.Client {
         api_key = credential(spec.api_key_env),
         base_url = spec.base_url,
         headers = spec.headers,
+        timeout = timeout_of(spec),
         temperature = settings.temperature,
         max_tokens = settings.max_output_tokens,
     )
@@ -121,6 +142,7 @@ function build_anthropic(spec: ModelSpec, settings: CallDefaults) -> ai.Client {
         api_key = credential(spec.api_key_env),
         base_url = spec.base_url,
         headers = spec.headers,
+        timeout = timeout_of(spec),
         temperature = settings.temperature,
         max_tokens = settings.max_output_tokens,
     )
@@ -133,6 +155,7 @@ function build_google(spec: ModelSpec, settings: CallDefaults) -> ai.Client {
         api_key = credential(spec.api_key_env),
         base_url = spec.base_url,
         headers = spec.headers,
+        timeout = timeout_of(spec),
         temperature = settings.temperature,
         max_output_tokens = settings.max_output_tokens,
     )
@@ -144,6 +167,7 @@ function build_vertex(spec: ModelSpec, settings: CallDefaults) -> ai.Client {
         api_key = credential(spec.api_key_env),
         base_url = spec.base_url,
         headers = spec.headers,
+        timeout = timeout_of(spec),
         temperature = settings.temperature,
         max_output_tokens = settings.max_output_tokens,
     )
@@ -155,6 +179,7 @@ function build_bedrock(spec: ModelSpec, settings: CallDefaults) -> ai.Client {
         model = spec.model,
         endpoint_url = spec.base_url,
         headers = spec.headers,
+        timeout = timeout_of(spec),
         temperature = settings.temperature,
         max_tokens = settings.max_output_tokens,
     )
@@ -201,7 +226,7 @@ function build_client(spec: ModelSpec, defaults: CallDefaults) -> ai.Client {
     };
     ai.clients.Retry.new(
         inner = build(spec, resolve_settings(spec, defaults)),
-        max_attempts = 3,
+        max_attempts = attempts_of(spec),
         retry_if = retry_transient,
     )
 }

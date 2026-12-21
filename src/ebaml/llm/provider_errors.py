@@ -261,6 +261,33 @@ def _unreachable(error: BamlError) -> LLMRequestError:
     )
 
 
+def _timed_out(error: BamlError) -> LLMRequestError:
+    """Explain a request that the timeout ended.
+
+    Parameters
+    ----------
+    error : BamlError
+        A ``baml.errors.Timeout``.
+
+    Returns
+    -------
+    LLMRequestError
+        A ``ProviderUnreachableError``. It names the limit, as far as the record holds it.
+
+    """
+    nanoseconds = getattr(_field(error, "duration"), "field_nanoseconds", None)
+    limit = f" after {nanoseconds / 1e9:g} seconds" if isinstance(nanoseconds, int) else ""
+    return ProviderUnreachableError(
+        f"A request to the {_provider(error)} provider did not finish in time{limit}.\n"
+        f"{_said(error)}"
+        "To fix it:\n"
+        '  1. Raise the limit with model=ModelOptions(provider="...", model="...", timeout_seconds=300), or set the\n'
+        "     environment variable EBAML_TIMEOUT_SECONDS.\n"
+        "  2. Check that the server answers. A local model can take long to load for the first request.\n"
+        "  3. Ask for shorter replies with max_output_tokens, and then run the call again.",
+    )
+
+
 def _invalid_request(error: BamlError) -> LLMRequestError | None:
     """Explain an ``InvalidRequest``: a rejected key, or a missing key.
 
@@ -288,6 +315,7 @@ _TRANSLATORS: Mapping[str, Callable[[BamlError], LLMRequestError | None]] = {
     "ai.errors.InvalidResponse": _from_status,
     "ai.errors.RateLimited": _rate_limited,
     "ai.errors.NetworkFailure": _unreachable,
+    "baml.errors.Timeout": _timed_out,
 }
 
 

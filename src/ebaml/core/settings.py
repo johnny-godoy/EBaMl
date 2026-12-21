@@ -22,12 +22,11 @@ before any other module loads. This module itself loads before the hook, so bear
 | ``EBAML_CACHE_DIR`` | a directory | ``$XDG_CACHE_HOME/ebaml``, or ``~/.cache/ebaml`` |
 | ``EBAML_TOKEN_LEARNING`` | ``on``, ``off`` | ``off`` |
 | ``EBAML_MAX_CONCURRENCY`` | a whole number of 1 or more | ``8`` |
-| ``EBAML_MAX_RETRIES`` | a whole number of 0 or more | the retry policy of the BAML clients |
-| ``EBAML_TIMEOUT_SECONDS`` | a number above 0 | the timeout of the BAML clients |
+| ``EBAML_MAX_RETRIES`` | a whole number of 0 or more | ``2`` |
+| ``EBAML_TIMEOUT_SECONDS`` | a whole number of 1 or more | the timeout of the BAML client |
 """
 
 import enum
-import math
 import os
 from collections.abc import Mapping
 from pathlib import Path
@@ -111,11 +110,10 @@ class Settings:
     max_concurrency: int
         ``EBAML_MAX_CONCURRENCY``. The default of ``max_concurrency`` of ``describe_ebm``.
     max_retries: int | None
-        ``EBAML_MAX_RETRIES``. The retries of a failed request to the default model of ``EBAML_MODEL``. ``None``
-        selects the retry policy of the BAML clients.
-    timeout_seconds: float | None
-        ``EBAML_TIMEOUT_SECONDS``. The time that a request to the default model of ``EBAML_MODEL`` may take. ``None``
-        selects the timeout of the BAML clients.
+        ``EBAML_MAX_RETRIES``. The default of ``ModelOptions.max_retries``. ``None`` selects two retries.
+    timeout_seconds: int | None
+        ``EBAML_TIMEOUT_SECONDS``. The default of ``ModelOptions.timeout_seconds``. ``None`` selects the timeout of the
+        BAML client.
 
     """
 
@@ -132,7 +130,7 @@ class Settings:
     token_learning: bool = False
     max_concurrency: int = DEFAULT_MAX_CONCURRENCY
     max_retries: int | None = None
-    timeout_seconds: float | None = None
+    timeout_seconds: int | None = None
 
 
 def _text(environ: Mapping[str, str], variable: str) -> str | None:
@@ -254,32 +252,6 @@ def _integer(environ: Mapping[str, str], variable: str, *, at_least: int) -> int
     return number
 
 
-def _seconds(environ: Mapping[str, str], variable: str) -> float | None:
-    """Read a variable that holds a finite number of seconds above zero.
-
-    Returns
-    -------
-    float | None
-        The number, or ``None`` for an unset variable.
-
-    Raises
-    ------
-    InvalidSettingError
-        If the variable holds no number, or a number that is not finite or not above zero.
-
-    """
-    text = _text(environ, variable)
-    if text is None:
-        return None
-    try:
-        number = float(text)
-    except ValueError:
-        number = 0.0
-    if not (math.isfinite(number) and number > 0):
-        raise InvalidSettingError(variable, text, "a number of seconds above 0")
-    return number
-
-
 def _model(environ: Mapping[str, str]) -> str | None:
     """Read ``EBAML_MODEL``, which holds ``provider/model``.
 
@@ -344,5 +316,5 @@ def read_settings(environ: Mapping[str, str] | None = None) -> Settings:
         token_learning=_flag(environ, "EBAML_TOKEN_LEARNING", default=False),
         max_concurrency=DEFAULT_MAX_CONCURRENCY if max_concurrency is None else max_concurrency,
         max_retries=_integer(environ, "EBAML_MAX_RETRIES", at_least=0),
-        timeout_seconds=_seconds(environ, "EBAML_TIMEOUT_SECONDS"),
+        timeout_seconds=_integer(environ, "EBAML_TIMEOUT_SECONDS", at_least=1),
     )
