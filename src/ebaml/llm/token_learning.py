@@ -7,10 +7,12 @@ are taken away first. Learning is off by default, because learned weights change
 text of a graph, from one call to the next.
 
 When learning is on, the weights persist between sessions in a JSON file. By default the file is
-``$XDG_CACHE_HOME/ebaml/token_weights.json``, or ``~/.cache/ebaml/token_weights.json``. The learner reads and writes the
+``$EBAML_CACHE_DIR/token_weights.json``, ``$XDG_CACHE_HOME/ebaml/token_weights.json`` or
+``~/.cache/ebaml/token_weights.json``, the first that the environment defines. The learner reads and writes the
 file only when learning is on. A model that the table marks as final (``update_allowed`` false) never learns.
 """
 
+import atexit
 import functools
 
 # nosemgrep: python37-compatibility-importlib2 -- Python 3.7 ended on 2023-06-27, and the project needs 3.12
@@ -28,6 +30,7 @@ import structlog
 from ebaml.core.custom_types import PathLike
 from ebaml.core.exceptions import TokenFitError
 from ebaml.core.json_codec import JSONDecodeError, from_json_as, to_json
+from ebaml.core.settings import read_settings
 from ebaml.graphs.request_text import message_text
 from ebaml.graphs.token_budget import EstimatorState, TokenEstimator
 from ebaml.graphs.token_weights import ModelKey, TextFeatures, TokenSample, TokenWeights, WeightsTable
@@ -83,9 +86,13 @@ def default_weights_path() -> Path:
     Returns
     -------
     Path
-        ``$XDG_CACHE_HOME/ebaml/token_weights.json``. Without the variable, ``~/.cache/ebaml/token_weights.json``.
+        ``$EBAML_CACHE_DIR/token_weights.json``. Without that variable, ``$XDG_CACHE_HOME/ebaml/token_weights.json``,
+        or ``~/.cache/ebaml/token_weights.json`` without that one too.
 
     """
+    configured = read_settings().cache_dir
+    if configured is not None:
+        return configured / _TABLE_NAME
     cache = os.environ.get("XDG_CACHE_HOME")
     root = Path(cache) if cache else Path.home() / ".cache"
     return root / "ebaml" / _TABLE_NAME
@@ -321,3 +328,33 @@ class TokenLearner:
                 temporary.replace(target)
             except OSError as error:
                 logger.warning("token_weights_not_saved", path=str(target), error=repr(error))
+
+
+@functools.cache
+def environment_learner() -> TokenLearner:
+    """Give the one learner that ``EBAML_TOKEN_LEARNING=on`` shares between the calls of the process.
+
+    The learner learns, persists its weights, and saves them when the process ends. A call that sets no
+    ``token_learner`` in its ``GraphOptions`` uses it when the variable is on.
+
+    Returns
+    -------
+    TokenLearner
+        The same learner on each call.
+
+    """
+    learner = TokenLearner(learning=True)
+    atexit.register(learner.save)
+    return learner
+
+
+def default_token_learner() -> TokenLearner | None:
+    """Choose the learner of a ``GraphOptions`` that sets none: the shared learner if ``EBAML_TOKEN_LEARNING`` is on.
+
+    Returns
+    -------
+    TokenLearner | None
+        ``environment_learner()``, or ``None``, which checks the budget with the default weights and learns nothing.
+
+    """
+    return environment_learner() if read_settings().token_learning else None

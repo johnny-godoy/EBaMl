@@ -10,6 +10,7 @@ from collections.abc import Mapping
 import attrs
 
 from ebaml.core.custom_types import ExplainableBoostingModel, FeatureValue, RenderTiming
+from ebaml.core.settings import read_settings
 from ebaml.llm.options import GraphOptions, ModelOptions, PromptOptions
 from ebaml.local.audience import Audience
 from ebaml.local.costs import CostStrategy, UnitCost
@@ -85,6 +86,30 @@ class DescribePairGraphRequest(_GraphRequest):
     num_sentences: int = 7
 
 
+def _default_max_concurrency() -> int:
+    """Read ``EBAML_MAX_CONCURRENCY``.
+
+    Returns
+    -------
+    int
+        The most terms that ``describe_ebm`` describes at the same time. It is 8 when the variable is unset.
+
+    """
+    return read_settings().max_concurrency
+
+
+def _default_progress_bar() -> bool:
+    """Read ``EBAML_PROGRESS``.
+
+    Returns
+    -------
+    bool
+        Whether ``describe_ebm`` shows a progress bar. It is false when the variable is unset.
+
+    """
+    return read_settings().progress
+
+
 @attrs.frozen
 class DescribeEBMRequest(_GraphRequest):
     """The input of ``describe_ebm``.
@@ -94,10 +119,10 @@ class DescribeEBMRequest(_GraphRequest):
     num_sentences: int
         The desired number of sentences for the description.
     max_concurrency: int
-        The maximum number of terms described at the same time.
+        The maximum number of terms described at the same time. The default is ``EBAML_MAX_CONCURRENCY``, or 8.
     progress_bar: bool
         Whether to show a progress bar on the error stream: one step for each described term and one for the summary.
-        Without a terminal, the bar writes one line for each step.
+        Without a terminal, the bar writes one line for each step. The default is ``EBAML_PROGRESS``, or off.
     render_timing: RenderTiming
         When the graphs are rendered. ``RenderTiming.BEFORE_REQUESTS`` (the default) renders every graph first, so a
         graph that cannot fit the token budget fails before the LLM is paid. ``RenderTiming.WITH_REQUESTS`` renders each
@@ -111,8 +136,8 @@ class DescribeEBMRequest(_GraphRequest):
     """
 
     num_sentences: int = 30
-    max_concurrency: int = 8
-    progress_bar: bool = attrs.field(default=False, kw_only=True)
+    max_concurrency: int = attrs.field(factory=_default_max_concurrency)
+    progress_bar: bool = attrs.field(factory=_default_progress_bar, kw_only=True)
     render_timing: RenderTiming = attrs.field(default=RenderTiming.BEFORE_REQUESTS, kw_only=True)
     describe_pairs: bool = attrs.field(default=False, kw_only=True)
 

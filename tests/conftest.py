@@ -267,8 +267,11 @@ PROVIDER_KEYS = ("OPENROUTER_API_KEY", "OPENAI_API_KEY", "ANTHROPIC_API_KEY", "A
 
 
 def pytest_configure() -> None:
-    """Remove each ``EBAML_*`` variable of the shell, so that a test reads the defaults unless it sets a variable."""
-    for name in [name for name in os.environ if name.startswith("EBAML_")]:
+    """Remove each setting of the shell, so that a test reads the defaults unless it sets a variable.
+
+    ``EBAML_UPDATE_SNAPSHOTS`` is not a setting of the package. It tells the API tests to write their snapshot.
+    """
+    for name in [name for name in os.environ if name.startswith("EBAML_") and name != "EBAML_UPDATE_SNAPSHOTS"]:
         del os.environ[name]
 
 

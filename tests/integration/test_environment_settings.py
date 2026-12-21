@@ -3,21 +3,26 @@
 Each test starts a local server, points a variable at it, and reads what the server received.
 """
 
+import asyncio
 import time
 
 import pytest
 
 from ebaml import (
     APIKeyRejectedError,
+    DescribeEBMRequest,
     DescribeGraphRequest,
     InvalidSettingError,
     ModelOptions,
     OptionRangeError,
     ProviderUnreachableError,
+    describe_ebm,
+    describe_ebm_async,
     describe_graph,
 )
 from ebaml.core.ebm_classes import ExplainableBoostingClassifier
 from tests.conftest import FakeLLM, Reply
+from tests.integration.test_async_pipeline import InFlight
 from tests.unit.ebaml.conftest import PandasFrame
 
 GRAPH_TURNS = 3
@@ -231,3 +236,42 @@ def test_the_model_options_reject_a_negative_retry_count_and_a_timeout_below_one
         ModelOptions("openai", "m", max_retries=-1)
     with pytest.raises(OptionRangeError, match="timeout_seconds"):
         ModelOptions("openai", "m", timeout_seconds=0)
+
+
+@pytest.mark.parametrize(("limit", "peak"), [("1", 1), ("2", 2)])
+def test_the_concurrency_variable_limits_the_requests_in_flight_of_describe_ebm(
+    describe_request: DescribeEBMRequest,
+    fake_llm: FakeLLM,
+    monkeypatch: pytest.MonkeyPatch,
+    limit: str,
+    peak: int,
+) -> None:
+    monkeypatch.setenv("EBAML_MAX_CONCURRENCY", limit)
+    handler = InFlight()
+    fake_llm.handler = handler
+    describe_ebm(DescribeEBMRequest(describe_request.ebm, model=describe_request.model))
+    assert handler.peak == peak
+
+
+def test_the_concurrency_variable_limits_the_requests_in_flight_of_the_async_describe_ebm(
+    describe_request: DescribeEBMRequest,
+    fake_llm: FakeLLM,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("EBAML_MAX_CONCURRENCY", "1")
+    handler = InFlight()
+    fake_llm.handler = handler
+    asyncio.run(describe_ebm_async(DescribeEBMRequest(describe_request.ebm, model=describe_request.model)))
+    assert handler.peak == 1
+
+
+def test_a_request_with_a_concurrency_of_its_own_ignores_the_variable(
+    describe_request: DescribeEBMRequest,
+    fake_llm: FakeLLM,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("EBAML_MAX_CONCURRENCY", "1")
+    handler = InFlight()
+    fake_llm.handler = handler
+    describe_ebm(DescribeEBMRequest(describe_request.ebm, model=describe_request.model, max_concurrency=2))
+    assert handler.peak == 2

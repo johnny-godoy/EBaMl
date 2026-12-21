@@ -14,7 +14,7 @@ from ebaml.core.custom_types import AxisPrecision, FeatureType, GraphMode, Norma
 from ebaml.core.exceptions import InvalidOptionError, OptionRangeError
 from ebaml.core.settings import Settings
 from ebaml.graphs.pair_graph import PAIR_MAX_TOKENS
-from ebaml.llm.token_learning import TokenLearner
+from ebaml.llm.token_learning import TokenLearner, default_token_learner
 
 
 @attrs.frozen
@@ -50,7 +50,8 @@ class GraphOptions:
         See ``EBMGraph.to_text``.
     token_learner: TokenLearner | None
         The token estimators of the budget check, and the weights that they learn from the calls. ``None`` checks the
-        budget with the default weights and learns nothing. A request with an image teaches the weights nothing.
+        budget with the default weights and learns nothing. The default is ``None``, or the learner that is shared by
+        the process when ``EBAML_TOKEN_LEARNING`` is on. A request with an image teaches the weights nothing.
     mode: GraphMode
         How each graph reaches the LLM. ``GraphMode.TEXT`` sends the graph text, and works with every model.
         ``GraphMode.VISION`` sends an image of the graph only, drawn with no simplification. ``GraphMode.MIXED`` sends
@@ -76,7 +77,7 @@ class GraphOptions:
     confidence_level: float = 0.95
     max_tokens: int = 3000
     overbudget_percent: int = 50
-    token_learner: TokenLearner | None = None
+    token_learner: TokenLearner | None = attrs.field(factory=default_token_learner)
     mode: GraphMode = GraphMode.TEXT
     vision_fallback: VisionFallback = VisionFallback.RAISE
     pair_max_tokens: int = PAIR_MAX_TOKENS
