@@ -23,6 +23,7 @@ nav = [
   { "Local explanations" = "local-explanations.md" },
   { "Editing a model" = "editing.md" },
   { "Choosing the model" = "providers.md" },
+  { "Environment variables" = "environment-variables.md" },
   { "Async API" = "async.md" },
   { "MCP server" = "mcp.md" },
   { Notebooks = [

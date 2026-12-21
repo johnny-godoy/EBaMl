@@ -36,6 +36,7 @@ baml fmt          # format .baml files
 baml check        # compile check
 baml test -x root::Live   # run the offline BAML tests
 baml generate     # regenerate src/baml_sdk/
+export EBAML_AUTO_GENERATE_SDK=on   # optional: let ebaml repair a missing or skewed baml_sdk itself
 uv run pytest     # Python unit tests, fails under 100% coverage
 uv run pytest README.md docs src --no-cov   # the code examples of the docs and the docstrings
 prek run --all-files                       # every hook: formatters, ruff, vulture, pyrefly, baml fmt, ...

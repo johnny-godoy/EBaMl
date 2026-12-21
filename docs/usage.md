@@ -229,7 +229,7 @@ of `ebaml` apart from the errors of other code. Each error for a bad value also 
 | `EBMGraphTokenLimitError` | no | The text of a graph is over the token budget, and its format cannot be simplified. |
 | `EBMGraphSimplificationError` | no | The text of a graph is still over the token budget at the largest simplification. |
 | `TokenFitError` | yes | The token weights cannot be fitted from an empty list of samples, or a weight is negative or not finite. |
-| `SDKUnavailableError` | no | `baml_sdk` is missing, and `ebaml` cannot run `baml generate`. The error also derives from `ImportError`. |
+| `SDKUnavailableError` | no | `baml_sdk` is missing or has the wrong version. The message lists the steps that fix it, or you set `EBAML_AUTO_GENERATE_SDK=on`. The error also derives from `ImportError`. |
 | `MissingExtraError` | no | A feature needs an extra that is not installed, for example a graph image without the extra `vision`. The error also derives from `ImportError`. |
 | `LLMRequestError` | no | The base class of the errors of a provider. Its message lists the steps that fix the cause. |
 | `MissingAPIKeyError` | no | A provider needs an API key and the environment has none. |
