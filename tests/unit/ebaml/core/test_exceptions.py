@@ -20,6 +20,7 @@ from ebaml.core.exceptions import (
     HistoryError,
     InvalidInstanceError,
     InvalidOptionError,
+    InvalidSettingError,
     LLMRequestError,
     MissingAPIKeyError,
     OptionRangeError,
@@ -31,6 +32,7 @@ from ebaml.core.exceptions import (
     SelectionError,
     StaleRevisionError,
     TokenFitError,
+    UnprovenInputWarning,
     UnreviewedEditError,
     UnsupportedModelError,
 )
@@ -44,6 +46,7 @@ VALUE_ERRORS = [
     HistoryError,
     InvalidInstanceError,
     InvalidOptionError,
+    InvalidSettingError,
     OptionRangeError,
     RecourseOptionError,
     SelectionError,
@@ -65,6 +68,21 @@ def test_from_enum_lists_member_names() -> None:
     assert "bad" in str(err)
 
 
+def test_an_invalid_setting_names_the_variable_the_value_and_the_valid_values() -> None:
+    error = InvalidSettingError("EBAML_LOG_LEVEL", "loud", ["debug", "info"])
+    assert str(error) == "The environment variable EBAML_LOG_LEVEL holds 'loud', but it accepts debug, info."
+
+
+def test_an_invalid_setting_takes_a_sentence_for_the_valid_values() -> None:
+    error = InvalidSettingError("EBAML_MAX_RETRIES", "-1", "a whole number of 0 or more")
+    assert str(error).endswith("but it accepts a whole number of 0 or more.")
+
+
+def test_the_unproven_input_warning_is_a_user_warning_of_the_package() -> None:
+    assert issubclass(UnprovenInputWarning, UserWarning)
+    assert issubclass(UnprovenInputWarning, EBaMlError)
+
+
 @pytest.mark.parametrize("exc", [EBMGraphSimplificationError, EBMGraphTokenLimitError, EBMGraphShapeError])
 def test_graph_error_hierarchy(exc: type[Exception]) -> None:
     assert issubclass(exc, EBMGraphError)
@@ -73,7 +91,7 @@ def test_graph_error_hierarchy(exc: type[Exception]) -> None:
 
 def test_every_error_of_the_module_derives_from_the_base_class() -> None:
     errors = [value for _, value in inspect.getmembers(exceptions, inspect.isclass) if issubclass(value, Exception)]
-    assert len(errors) == 29
+    assert len(errors) == 31
     assert all(issubclass(error, EBaMlError) for error in errors)
 
 

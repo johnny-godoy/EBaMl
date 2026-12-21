@@ -926,6 +926,17 @@
     "kind": "exception",
     "signature": "(option: str, valid_options: collections.abc.Collection[str]) -> None"
   },
+  "InvalidSettingError": {
+    "bases": [
+      "EBaMlError",
+      "ValueError",
+      "Exception",
+      "BaseException",
+      "object"
+    ],
+    "kind": "exception",
+    "signature": "(variable: str, value: str, valid_values: collections.abc.Collection[str] | str) -> None"
+  },
   "LLMReplyError": {
     "bases": [
       "LLMRequestError",
@@ -1041,6 +1052,33 @@
     ],
     "kind": "class",
     "signature": "(iterations: int = 100, destroy_share: float = 0.1, seed: int | None = None, bound_backend: ebaml.local.covering_backend.MipBackend | None = NOTHING) -> None"
+  },
+  "LogFormat": {
+    "bases": [
+      "str",
+      "object"
+    ],
+    "kind": "enum",
+    "members": [
+      "CONSOLE",
+      "JSON"
+    ],
+    "signature": "(*values)"
+  },
+  "LogLevel": {
+    "bases": [
+      "int",
+      "object"
+    ],
+    "kind": "enum",
+    "members": [
+      "DEBUG",
+      "INFO",
+      "WARNING",
+      "ERROR",
+      "CRITICAL"
+    ],
+    "signature": "(*values)"
   },
   "MaxStep": {
     "bases": [
@@ -1554,6 +1592,19 @@
     ],
     "signature": "(*values)"
   },
+  "RuntimeTypeChecks": {
+    "bases": [
+      "str",
+      "object"
+    ],
+    "kind": "enum",
+    "members": [
+      "ON",
+      "OFF",
+      "WARN"
+    ],
+    "signature": "(*values)"
+  },
   "SDKUnavailableError": {
     "bases": [
       "EBaMlError",
@@ -1695,6 +1746,29 @@
     "kind": "class",
     "signature": "(feature: str, selection: ebaml.edit.selections.Selection, value: float, class_label: ClassLabel | None = None) -> None"
   },
+  "Settings": {
+    "bases": [
+      "object"
+    ],
+    "fields": [
+      "runtime_type_checks: <enum 'RuntimeTypeChecks'>",
+      "auto_generate_sdk: <class 'bool'>",
+      "baml_bin: str | None",
+      "unproven_inputs: <enum 'UnprovenInputs'>",
+      "model: str | None",
+      "base_url: str | None",
+      "log_level: ebaml.core.settings.LogLevel | None",
+      "log_format: ebaml.core.settings.LogFormat | None",
+      "progress: <class 'bool'>",
+      "cache_dir: pathlib.Path | None",
+      "token_learning: <class 'bool'>",
+      "max_concurrency: <class 'int'>",
+      "max_retries: int | None",
+      "timeout_seconds: float | None"
+    ],
+    "kind": "class",
+    "signature": "(runtime_type_checks: ebaml.core.settings.RuntimeTypeChecks = <RuntimeTypeChecks.ON: 'on'>, auto_generate_sdk: bool = False, baml_bin: str | None = None, unproven_inputs: ebaml.core.settings.UnprovenInputs = <UnprovenInputs.REJECT: 'reject'>, model: str | None = None, base_url: str | None = None, log_level: ebaml.core.settings.LogLevel | None = None, log_format: ebaml.core.settings.LogFormat | None = None, progress: bool = False, cache_dir: pathlib.Path | None = None, token_learning: bool = False, max_concurrency: int = 8, max_retries: int | None = None, timeout_seconds: float | None = None) -> None"
+  },
   "Shift": {
     "bases": [
       "Edit",
@@ -1833,6 +1907,30 @@
     "fields": [],
     "kind": "class",
     "signature": "() -> None"
+  },
+  "UnprovenInputWarning": {
+    "bases": [
+      "EBaMlError",
+      "UserWarning",
+      "Warning",
+      "Exception",
+      "BaseException",
+      "object"
+    ],
+    "kind": "exception",
+    "signature": null
+  },
+  "UnprovenInputs": {
+    "bases": [
+      "str",
+      "object"
+    ],
+    "kind": "enum",
+    "members": [
+      "REJECT",
+      "WARN"
+    ],
+    "signature": "(*values)"
   },
   "UnreviewedEditError": {
     "bases": [
@@ -2109,6 +2207,10 @@
   "propose_difficulties_async": {
     "kind": "function",
     "signature": "(request: ebaml.llm.requests.ProposeDifficultiesRequest) -> ebaml.llm.difficulties.DifficultyProposal"
+  },
+  "read_settings": {
+    "kind": "function",
+    "signature": "(environ: collections.abc.Mapping[str, str] | None = None) -> ebaml.core.settings.Settings"
   },
   "resolve_audience": {
     "kind": "function",

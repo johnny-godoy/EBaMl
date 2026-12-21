@@ -51,6 +51,27 @@ class InvalidOptionError(EBaMlError, ValueError):
         return cls(option, valid_options)
 
 
+class InvalidSettingError(EBaMlError, ValueError):
+    """Exception raised when an ``EBAML_*`` environment variable holds a value that EBaMl cannot read."""
+
+    def __init__(self, variable: str, value: str, valid_values: Collection[str] | str) -> None:
+        """Build the error message from the variable, its value and what it accepts.
+
+        Parameters
+        ----------
+        variable : str
+            The name of the environment variable, such as ``EBAML_LOG_LEVEL``.
+        value : str
+            The value that the variable holds.
+        valid_values : Collection[str] | str
+            The values that the variable accepts, or a sentence that says what it accepts.
+
+        """
+        accepted = valid_values if isinstance(valid_values, str) else ", ".join(valid_values)
+        message = f"The environment variable {variable} holds {value!r}, but it accepts {accepted}."
+        super().__init__(message)
+
+
 class OptionRangeError(EBaMlError, ValueError):
     """Exception raised when a number option is outside its range."""
 
@@ -169,6 +190,14 @@ class VisionFallbackWarning(EBaMlError, UserWarning):  # ruff: ignore[exception-
 
     A call emits it once, however many graphs it describes. Turn it into an error with
     ``warnings.simplefilter("error", VisionFallbackWarning)``, or pass ``vision_fallback=VisionFallback.RAISE``.
+    """
+
+
+class UnprovenInputWarning(EBaMlError, UserWarning):  # ruff: ignore[exception-class-without-error-suffix] -- a warning class takes the suffix Warning, as UserWarning does
+    """Warning emitted when a kernel runs on a number outside the range that its proof covers.
+
+    ``EBAML_UNPROVEN_INPUTS=warn`` allows such a run. The result then carries no certificate: its ``certified`` flag is
+    false. Turn the warning into an error with ``warnings.simplefilter("error", UnprovenInputWarning)``.
     """
 
 
