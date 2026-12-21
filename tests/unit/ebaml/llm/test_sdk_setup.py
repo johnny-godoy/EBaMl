@@ -669,3 +669,21 @@ def test_the_search_ignores_the_configured_command_when_it_is_not_set(setup: Set
     assert sdk_setup._find_baml(setup.home) is None
     binary = install_baml(setup.home)
     assert sdk_setup._find_baml(setup.home) == str(binary)
+
+
+def test_a_relative_configured_command_resolves_against_the_working_directory_and_not_the_checkout(
+    setup: Setup,
+    tmp_path_factory: pytest.TempPathFactory,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # The commands run with the checkout as working directory, so a relative path that stayed relative missed the file.
+    working_directory = tmp_path_factory.mktemp("work")
+    binary = working_directory / "tools" / "baml.exe"
+    binary.parent.mkdir()
+    binary.write_text("#!/bin/sh\n", encoding="utf-8")
+    binary.chmod(0o755)
+    monkeypatch.chdir(working_directory)
+    found = sdk_setup._find_baml(setup.home, "tools/baml.exe")
+    assert found is not None
+    assert Path(found).is_absolute()
+    assert Path(found).samefile(binary)
