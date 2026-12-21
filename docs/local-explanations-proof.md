@@ -131,7 +131,7 @@ the *gains*.
   The proof covers the rounding of the offset `b - t` of a margin, but it assumes that the Python subtraction rounds
   to the nearest number.
 - The size of the numbers of the threshold search. The proof assumes that no number of the run is larger than
-  `2^1000`. The code rejects inputs larger than `2^900`, which keeps the run below `2^1000` for any realistic number
+  `2^1000`. The code rejects inputs larger than `2^900`, unless `EBAML_UNPROVEN_INPUTS=warn` turns the rejection into a warning and the certificate off. The bound keeps the run below `2^1000` for any realistic number
   of features, but Lean does not check this step.
 - The translation of the Rust code. Charon and a fork of Aeneas translate it to Lean, and the proof trusts them,
   rustc and the binding of PyO3.

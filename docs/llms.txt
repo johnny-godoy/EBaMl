@@ -17,6 +17,7 @@ documentation, with one line on what it answers.
 - [Local explanations](https://johnny-godoy.github.io/EBaMl/local-explanations/): Explain one prediction of an EBM: the counterfactual, the sufficient reason and the contributions, put in words by an LLM.
 - [Editing a model](https://johnny-godoy.github.io/EBaMl/editing/): Change the graph of one feature of a fitted EBM, so that the model meets a requirement of the business.
 - [Choosing the model](https://johnny-godoy.github.io/EBaMl/providers/): Choose the LLM of each call with the model argument: providers, options, keys and limits.
+- [Environment variables](https://johnny-godoy.github.io/EBaMl/environment-variables/): Change how EBaMl behaves with EBAML_ environment variables: type checks, SDK generation, model, limits and log.
 - [Async API](https://johnny-godoy.github.io/EBaMl/async/): The async form of each function of EBaMl that calls an LLM, with concurrency, partial results, cancellation and timeouts.
 - [MCP server](https://johnny-godoy.github.io/EBaMl/mcp/): Give an agent a fitted EBM through the Model Context Protocol: read, explain and edit the model with ebaml-mcp.
 - [API reference](https://johnny-godoy.github.io/EBaMl/api/): The public names of ebaml: the functions that describe graphs and models, explain a prediction and edit a model, with their options and errors.
