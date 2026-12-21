@@ -5,8 +5,10 @@ variable, and a variable wins over the default. A variable that holds a value th
 ``InvalidSettingError``, which names the variable and the values that it accepts. A variable that is unset or empty
 keeps the default.
 
-The module imports nothing from ``ebaml`` except the exceptions, so that ``ebaml.core.beartype_hook`` can read it
-before any other module loads. This module itself loads before the hook, so beartype does not check it.
+The module imports nothing from ``ebaml`` at load time, so that ``ebaml.core.beartype_hook`` can read it before any
+other module loads. It imports ``ebaml.core.exceptions`` only to raise ``InvalidSettingError``, so a valid environment
+leaves that module to load after the hook, which then checks it. This module itself loads before the hook, so beartype
+does not check it.
 
 | Variable | Values | Default |
 | --- | --- | --- |
@@ -28,12 +30,11 @@ before any other module loads. This module itself loads before the hook, so bear
 
 import enum
 import os
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from pathlib import Path
+from typing import NoReturn
 
 import attrs
-
-from ebaml.core.exceptions import InvalidSettingError
 
 _TRUE_WORDS = frozenset({"on", "true", "yes", "1"})
 _FALSE_WORDS = frozenset({"off", "false", "no", "0"})
@@ -133,6 +134,20 @@ class Settings:
     timeout_seconds: int | None = None
 
 
+def _reject(variable: str, text: str, accepted: Collection[str] | str) -> NoReturn:
+    """Reject a variable that holds a value that it does not accept.
+
+    Raises
+    ------
+    InvalidSettingError
+        Always. The message names the variable, its value and what it accepts.
+
+    """
+    from ebaml.core.exceptions import InvalidSettingError  # ruff: ignore[import-outside-top-level] -- a top-level import loads the exceptions before the beartype hook, which then leaves them unchecked
+
+    raise InvalidSettingError(variable, text, accepted)
+
+
 def _text(environ: Mapping[str, str], variable: str) -> str | None:
     """Read a variable.
 
@@ -151,19 +166,14 @@ def _member[ChoiceT: enum.Enum](variable: str, text: str, choices: type[ChoiceT]
     Returns
     -------
     ChoiceT
-        The member.
-
-    Raises
-    ------
-    InvalidSettingError
-        If the text names no member.
+        The member. A text that names no member goes to ``_reject``.
 
     """
     members = choices.__members__.values()
     for member in members:
         if member.name.lower() == text.lower():
             return member
-    raise InvalidSettingError(variable, text, [member.name.lower() for member in members])
+    _reject(variable, text, [member.name.lower() for member in members])
 
 
 def _choice[ChoiceT: enum.Enum](
@@ -207,12 +217,7 @@ def _flag(environ: Mapping[str, str], variable: str, *, default: bool) -> bool:
     Returns
     -------
     bool
-        The flag, or ``default`` for an unset variable.
-
-    Raises
-    ------
-    InvalidSettingError
-        If the variable holds another word.
+        The flag, or ``default`` for an unset variable. Another word goes to ``_reject``.
 
     """
     text = _text(environ, variable)
@@ -223,7 +228,7 @@ def _flag(environ: Mapping[str, str], variable: str, *, default: bool) -> bool:
         return True
     if word in _FALSE_WORDS:
         return False
-    raise InvalidSettingError(variable, text, _FLAG_WORDS)
+    _reject(variable, text, _FLAG_WORDS)
 
 
 def _integer(environ: Mapping[str, str], variable: str, *, at_least: int) -> int | None:
@@ -232,12 +237,8 @@ def _integer(environ: Mapping[str, str], variable: str, *, at_least: int) -> int
     Returns
     -------
     int | None
-        The number, or ``None`` for an unset variable.
-
-    Raises
-    ------
-    InvalidSettingError
-        If the variable holds no whole number, or one below ``at_least``.
+        The number, or ``None`` for an unset variable. A text that is no whole number, or one below ``at_least``,
+        goes to ``_reject``.
 
     """
     text = _text(environ, variable)
@@ -248,7 +249,7 @@ def _integer(environ: Mapping[str, str], variable: str, *, at_least: int) -> int
     except ValueError:
         number = at_least - 1
     if number < at_least:
-        raise InvalidSettingError(variable, text, f"a whole number of {at_least} or more")
+        _reject(variable, text, f"a whole number of {at_least} or more")
     return number
 
 
@@ -258,12 +259,8 @@ def _model(environ: Mapping[str, str]) -> str | None:
     Returns
     -------
     str | None
-        The text, or ``None`` for an unset variable.
-
-    Raises
-    ------
-    InvalidSettingError
-        If the text has no ``/``, or its provider or model is empty.
+        The text, or ``None`` for an unset variable. A text with no ``/``, or with an empty provider or model, goes
+        to ``_reject``.
 
     """
     text = _text(environ, _MODEL_VARIABLE)
@@ -271,7 +268,7 @@ def _model(environ: Mapping[str, str]) -> str | None:
         return None
     provider, separator, model = text.partition("/")
     if not (separator and provider and model):
-        raise InvalidSettingError(_MODEL_VARIABLE, text, "provider/model, such as openrouter/openai/gpt-4o-mini")
+        _reject(_MODEL_VARIABLE, text, "provider/model, such as openrouter/openai/gpt-4o-mini")
     return text
 
 
