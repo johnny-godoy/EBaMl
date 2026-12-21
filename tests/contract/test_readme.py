@@ -11,8 +11,8 @@ import pytest
 
 ROOT: Path = Path(__file__).resolve().parents[2]
 README: str = (ROOT / "README.md").read_text(encoding="utf-8")
-# The README is the first page that a new reader sees: a short introduction, a quick start, the table of supported
-# models and the links to the site. The guides live on the site. A README grows one section at a time, and nobody
+# The README is the first page that a new reader sees: a short introduction, a quick start, a short comparison with
+# other tools and the links to the site. The guides live on the site. A README grows one section at a time, and nobody
 # notices, so this limit makes the growth a decision. The limit leaves room for about 50 more lines.
 MAX_README_LINES = 150
 # the target of a Markdown link or image, and the address of an HTML link or image

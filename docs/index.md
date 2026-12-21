@@ -53,14 +53,8 @@ Choose the page for what you need:
 
 The [notebooks](notebooks.md) show each feature step by step, with the output of each step.
 
-## Supported models
+## Supported models and other tools
 
---8<-- "README.md:supported-models"
-
-## How EBaMl differs from TalkToEBM
-
-[TalkToEBM](https://github.com/interpretml/TalkToEBM) builds the prompts in Python and calls OpenAI or Azure
-directly. EBaMl keeps the Python that has to touch the EBM (extracting and simplifying the graphs) and moves the rest
-to BAML: the prompts, the LLM clients with their retries, the chain-of-thought pipelines and the token accounting. The
-pipelines can be tested offline on a scripted client. EBaMl also adds the local explanations, the editing of a model,
-the MCP server and the choice of the LLM from Python.
+[Supported models](supported-models.md) says which features work with a binary classifier, a regressor, a multiclass
+classifier and pair terms. [Why not another tool?](why-not.md) says how EBaMl differs from InterpretML, TalkToEBM,
+TalkToModel, GAM Changer and GAM Coach.
