@@ -3,6 +3,7 @@
 import attrs
 import pytest
 
+from ebaml.core.exceptions import InvalidSettingError
 from ebaml.llm.options import GraphOptions, PromptOptions
 from ebaml.llm.requests import DescribeEBMRequest, DescribeGraphRequest, ExplainInstanceRequest
 from ebaml.local.fact_types import LocalOptions
@@ -57,3 +58,40 @@ def test_explain_instance_request_defaults() -> None:
         PromptOptions(),
         None,
     )
+
+
+def test_the_concurrency_variable_is_the_default_of_a_request_that_sets_none(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("EBAML_MAX_CONCURRENCY", "3")
+    assert DescribeEBMRequest(fake_model()).max_concurrency == 3
+
+
+def test_the_concurrency_of_a_request_wins_over_the_variable(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("EBAML_MAX_CONCURRENCY", "3")
+    assert DescribeEBMRequest(fake_model(), max_concurrency=5).max_concurrency == 5
+
+
+def test_a_request_reads_the_variable_when_it_is_built_and_not_when_the_module_loads(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    assert DescribeEBMRequest(fake_model()).max_concurrency == 8
+    monkeypatch.setenv("EBAML_MAX_CONCURRENCY", "2")
+    assert DescribeEBMRequest(fake_model()).max_concurrency == 2
+
+
+def test_an_invalid_concurrency_variable_fails_when_the_request_is_built(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("EBAML_MAX_CONCURRENCY", "0")
+    with pytest.raises(InvalidSettingError, match="EBAML_MAX_CONCURRENCY"):
+        DescribeEBMRequest(fake_model())
+
+
+def test_the_progress_variable_is_the_default_of_a_request_that_sets_none(monkeypatch: pytest.MonkeyPatch) -> None:
+    assert DescribeEBMRequest(fake_model()).progress_bar is False
+    monkeypatch.setenv("EBAML_PROGRESS", "on")
+    assert DescribeEBMRequest(fake_model()).progress_bar is True
+
+
+def test_the_progress_bar_of_a_request_wins_over_the_variable(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("EBAML_PROGRESS", "on")
+    assert DescribeEBMRequest(fake_model(), progress_bar=False).progress_bar is False
+    monkeypatch.setenv("EBAML_PROGRESS", "off")
+    assert DescribeEBMRequest(fake_model(), progress_bar=True).progress_bar is True

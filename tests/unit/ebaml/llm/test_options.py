@@ -13,6 +13,7 @@ from ebaml.core.settings import Settings
 from ebaml.graphs.ebm_graph import EBMGraph
 from ebaml.graphs.pair_graph import PairTextOptions
 from ebaml.llm.options import GraphOptions, ModelOptions, PromptOptions, resolve_model
+from ebaml.llm.token_learning import TokenLearner, environment_learner
 
 
 def _defaults(function: Callable[..., object], names: set[str]) -> dict[str, object]:
@@ -219,3 +220,33 @@ def test_the_model_of_the_call_keeps_its_other_fields() -> None:
     model = ModelOptions("openai", "gpt-5", temperature=0.2, headers={"x": "y"}, vision=True)
     resolved = resolve_model(model, Settings(max_retries=1))
     assert resolved == attrs.evolve(model, max_retries=1)
+
+
+# --- EBAML_TOKEN_LEARNING ---
+
+
+def test_graph_options_have_no_learner_by_default() -> None:
+    assert GraphOptions().token_learner is None
+
+
+def test_the_variable_gives_graph_options_the_shared_learner(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("EBAML_TOKEN_LEARNING", "on")
+    try:
+        learner = GraphOptions().token_learner
+        assert isinstance(learner, TokenLearner)
+        assert learner is environment_learner()
+        assert learner.learning is True
+        assert GraphOptions().token_learner is learner
+    finally:
+        environment_learner.cache_clear()
+
+
+def test_a_learner_of_the_options_wins_over_the_variable(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("EBAML_TOKEN_LEARNING", "on")
+    own = TokenLearner()
+    assert GraphOptions(token_learner=own).token_learner is own
+
+
+def test_options_with_no_learner_stay_without_one_whatever_the_variable_says(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("EBAML_TOKEN_LEARNING", "on")
+    assert GraphOptions(token_learner=None).token_learner is None

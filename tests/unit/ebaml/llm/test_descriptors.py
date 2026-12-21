@@ -730,6 +730,32 @@ def test_describe_ebm_shows_no_progress_bar_by_default(
     assert not error_stream.getvalue()
 
 
+def test_the_progress_variable_shows_the_bar_of_a_request_that_sets_none(
+    monkeypatch: pytest.MonkeyPatch,
+    fake_ebm: ExplainableBoostingClassifier,
+    counted: baml_sdk.Counted,
+    error_stream: io.StringIO,
+) -> None:
+    _fake_summary_and_graphs(monkeypatch, counted)
+    monkeypatch.setenv("EBAML_PROGRESS", "on")
+    descriptors.describe_ebm(DescribeEBMRequest(fake_ebm))
+    lines = error_stream.getvalue().splitlines()
+    assert "(0 of 3)" in lines[0]
+    assert "(3 of 3)" in lines[-1]
+
+
+def test_a_request_with_the_bar_off_shows_none_whatever_the_progress_variable_says(
+    monkeypatch: pytest.MonkeyPatch,
+    fake_ebm: ExplainableBoostingClassifier,
+    counted: baml_sdk.Counted,
+    error_stream: io.StringIO,
+) -> None:
+    _fake_summary_and_graphs(monkeypatch, counted)
+    monkeypatch.setenv("EBAML_PROGRESS", "on")
+    descriptors.describe_ebm(DescribeEBMRequest(fake_ebm, progress_bar=False))
+    assert not error_stream.getvalue()
+
+
 def test_describe_ebm_counts_the_summary_after_the_graphs(
     monkeypatch: pytest.MonkeyPatch,
     fake_ebm: ExplainableBoostingClassifier,

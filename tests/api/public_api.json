@@ -371,7 +371,7 @@
       "describe_pairs: <class 'bool'>"
     ],
     "kind": "class",
-    "signature": "(ebm: interpret.glassbox._ebm._ebm.ExplainableBoostingClassifier | interpret.glassbox._ebm._ebm.ExplainableBoostingRegressor, num_sentences: int = 30, max_concurrency: int = 8, *, prompt: ebaml.llm.options.PromptOptions = NOTHING, model: ebaml.llm.options.ModelOptions | str | None = None, graph: ebaml.llm.options.GraphOptions = NOTHING, progress_bar: bool = False, render_timing: ebaml.core.custom_types.RenderTiming = <RenderTiming.BEFORE_REQUESTS: 'before_requests'>, describe_pairs: bool = False) -> None"
+    "signature": "(ebm: interpret.glassbox._ebm._ebm.ExplainableBoostingClassifier | interpret.glassbox._ebm._ebm.ExplainableBoostingRegressor, num_sentences: int = 30, max_concurrency: int = NOTHING, *, prompt: ebaml.llm.options.PromptOptions = NOTHING, model: ebaml.llm.options.ModelOptions | str | None = None, graph: ebaml.llm.options.GraphOptions = NOTHING, progress_bar: bool = NOTHING, render_timing: ebaml.core.custom_types.RenderTiming = <RenderTiming.BEFORE_REQUESTS: 'before_requests'>, describe_pairs: bool = False) -> None"
   },
   "DescribeGraphRequest": {
     "bases": [
@@ -799,7 +799,7 @@
       "pair_max_tokens: <class 'int'>"
     ],
     "kind": "class",
-    "signature": "(normalization: ebaml.core.custom_types.Normalization | str = <Normalization.NONE: 'none'>, use_feature_bounds: bool = True, classes: collections.abc.Sequence[str] | None = None, include_description: bool = True, feature_format: ebaml.core.custom_types.FeatureType | str | None = None, x_axis_precision: int | None = None, y_axis_precision: AxisPrecision = None, confidence_bounds: bool = True, confidence_level: float = 0.95, max_tokens: int = 3000, overbudget_percent: int = 50, token_learner: ebaml.llm.token_learning.TokenLearner | None = None, mode: ebaml.core.custom_types.GraphMode = <GraphMode.TEXT: 'text'>, vision_fallback: ebaml.core.custom_types.VisionFallback = <VisionFallback.RAISE: 'raise'>, pair_max_tokens: int = 16000) -> None"
+    "signature": "(normalization: ebaml.core.custom_types.Normalization | str = <Normalization.NONE: 'none'>, use_feature_bounds: bool = True, classes: collections.abc.Sequence[str] | None = None, include_description: bool = True, feature_format: ebaml.core.custom_types.FeatureType | str | None = None, x_axis_precision: int | None = None, y_axis_precision: AxisPrecision = None, confidence_bounds: bool = True, confidence_level: float = 0.95, max_tokens: int = 3000, overbudget_percent: int = 50, token_learner: ebaml.llm.token_learning.TokenLearner | None = NOTHING, mode: ebaml.core.custom_types.GraphMode = <GraphMode.TEXT: 'text'>, vision_fallback: ebaml.core.custom_types.VisionFallback = <VisionFallback.RAISE: 'raise'>, pair_max_tokens: int = 16000) -> None"
   },
   "GraphSeries": {
     "bases": [

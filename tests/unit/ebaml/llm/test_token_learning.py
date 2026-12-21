@@ -1,5 +1,6 @@
 """Tests for the token learner: the table that ships, the estimator of each model, and the learned weights file."""
 
+from collections.abc import Generator
 from pathlib import Path
 
 import attrs
@@ -10,7 +11,15 @@ from structlog.testing import capture_logs
 import baml_sdk
 from ebaml.graphs.token_budget import DEFAULT_RELATIVE_SPREAD, DEFAULT_WEIGHTS
 from ebaml.graphs.token_weights import ModelKey, TextFeatures, TokenSample, TokenWeights, WeightsEntry, WeightsTable
-from ebaml.llm.token_learning import RequestSample, TokenLearner, default_table, default_weights_path
+from ebaml.llm import token_learning
+from ebaml.llm.token_learning import (
+    RequestSample,
+    TokenLearner,
+    default_table,
+    default_token_learner,
+    default_weights_path,
+    environment_learner,
+)
 from tests.unit.ebaml.conftest import protocol_mismatches
 
 LUNA: ModelKey = ModelKey("openrouter", "openai/gpt-6-luna")
@@ -304,3 +313,90 @@ def test_save_with_learning_off_writes_nothing(tmp_path: Path) -> None:
 def test_a_learner_is_a_plain_attrs_class_with_identity_equality(tmp_path: Path) -> None:
     assert attrs.has(TokenLearner)
     assert _learner(tmp_path) != _learner(tmp_path)
+
+
+# --- EBAML_CACHE_DIR and EBAML_TOKEN_LEARNING ---
+
+
+def test_the_cache_variable_names_the_directory_of_the_weights_file(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    monkeypatch.setenv("EBAML_CACHE_DIR", str(tmp_path / "ebaml-cache"))
+    assert default_weights_path() == tmp_path / "ebaml-cache" / "token_weights.json"
+
+
+def test_the_cache_variable_wins_over_the_xdg_variable(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "xdg"))
+    monkeypatch.setenv("EBAML_CACHE_DIR", str(tmp_path / "own"))
+    assert default_weights_path() == tmp_path / "own" / "token_weights.json"
+
+
+def test_an_empty_cache_variable_leaves_the_xdg_directory(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path))
+    monkeypatch.setenv("EBAML_CACHE_DIR", "")
+    assert default_weights_path() == tmp_path / "ebaml" / "token_weights.json"
+
+
+def test_a_learner_with_no_path_saves_to_the_directory_of_the_cache_variable(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    monkeypatch.setenv("EBAML_CACHE_DIR", str(tmp_path))
+    learner = TokenLearner(learning=True, table=_table())
+    learner.estimator_for(LUNA)
+    learner.observe([_sample()], GRAPH)
+    learner.save()
+    assert (tmp_path / "token_weights.json").is_file()
+
+
+@pytest.fixture
+def fresh_environment_learner(monkeypatch: pytest.MonkeyPatch) -> Generator[list[object]]:
+    """Forget the shared learner, and record what the process would run at its end instead of registering it.
+
+    Yields
+    ------
+    list[object]
+        The functions that the code registered for the end of the process.
+
+    """
+    registered: list[object] = []
+    monkeypatch.setattr(token_learning.atexit, "register", registered.append)
+    environment_learner.cache_clear()
+    yield registered
+    environment_learner.cache_clear()
+
+
+def test_the_shared_learner_learns_persists_and_is_one_object(fresh_environment_learner: list[object]) -> None:
+    learner = environment_learner()
+    assert (learner.learning, learner.persist, learner.path) == (True, True, None)
+    assert environment_learner() is learner
+    assert fresh_environment_learner == [learner.save]
+
+
+def test_no_variable_gives_no_default_learner(fresh_environment_learner: list[object]) -> None:
+    assert default_token_learner() is None
+    assert fresh_environment_learner == []
+
+
+@pytest.mark.parametrize("word", ["off", "0", "false"])
+def test_a_variable_that_is_off_gives_no_default_learner(
+    fresh_environment_learner: list[object],
+    monkeypatch: pytest.MonkeyPatch,
+    word: str,
+) -> None:
+    monkeypatch.setenv("EBAML_TOKEN_LEARNING", word)
+    assert default_token_learner() is None
+    assert fresh_environment_learner == []
+
+
+def test_the_variable_gives_the_shared_learner_as_the_default(
+    fresh_environment_learner: list[object],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("EBAML_TOKEN_LEARNING", "on")
+    learner = default_token_learner()
+    assert learner is environment_learner()
+    assert learner is not None
+    assert learner.learning is True
+    assert len(fresh_environment_learner) == 1
