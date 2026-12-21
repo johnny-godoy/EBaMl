@@ -16,14 +16,12 @@ import numpy.typing as npt
 
 from ebaml.core import _kernels
 from ebaml.core.exceptions import OptionRangeError, UnsupportedModelError
+from ebaml.core.proved_range import numbers_in_proved_range
 
 # The tolerance of the certificate of kernels K3 and K4 covers 9 n + 3 error units of the run (n features). The
 # factors below are 4 u (9 n + 3) and 2 eta (9 n + 3) of the theorem `certified_some`, with u = 2^-53 and eta = 2^-1074.
 _SLACK_EXPONENT = -51
 _FLOOR_EXPONENT = -1073
-# A bound on the size of each input of K3 and K4. With it, no value, sum or threshold of the search reaches 2^1000 for
-# fewer than 2^90 features, which the no-overflow hypothesis of the paper needs.
-_LARGEST_INPUT = 2.0**900
 
 
 def group_starts(score_rows: npt.NDArray[np.float64], threshold: float) -> list[int]:
@@ -139,8 +137,32 @@ class ThresholdAnswer:
     certified: bool
 
 
-def _check_features(features: Sequence[ThresholdFeature], deviation_weight: float, offset: float) -> None:
+def _check_features(
+    features: Sequence[ThresholdFeature],
+    deviation_weight: float,
+    offset: float,
+    *,
+    certified: bool,
+) -> bool:
     """Check the inputs that the theorems of kernels K3, K4 and K6 assume.
+
+    Parameters
+    ----------
+    features: Sequence[ThresholdFeature]
+        The features of the margin.
+    deviation_weight: float
+        The number of standard deviations.
+    offset: float
+        The offset of the decision.
+    certified: bool
+        Whether the result of the kernel has a certificate. Only then can ``EBAML_UNPROVEN_INPUTS=warn`` allow a number
+        larger than ``2^900`` (``ebaml.core.proved_range``).
+
+    Returns
+    -------
+    bool
+        ``True`` if every number is inside the proved range. ``False`` if a number is outside it and the setting allows
+        the run: the result of the kernel then has no certificate.
 
     Raises
     ------
@@ -154,25 +176,24 @@ def _check_features(features: Sequence[ThresholdFeature], deviation_weight: floa
     if not (math.isfinite(deviation_weight) and deviation_weight >= 0):
         msg = f"The number of standard deviations must be finite and not negative, but it is {deviation_weight}."
         raise OptionRangeError(msg)
-    if not (math.isfinite(offset) and abs(offset) <= _LARGEST_INPUT):
-        msg = f"The offset of the decision must be finite and at most 2^900 in size, but it is {offset}."
-        raise UnsupportedModelError(msg)
+    msg = f"The offset of the decision must be finite and at most 2^900 in size, but it is {offset}."
+    proved = numbers_in_proved_range(np.array([offset]), msg, certified=certified)
     for position, feature in enumerate(features):
         if not (len(feature.scores) == len(feature.deviations) == len(feature.allowed) > feature.instance_bin >= 0):
             msg = (
                 f"Feature {position} must have one deviation and one flag for each score, and the bin of its instance."
             )
             raise UnsupportedModelError(msg)
+        msg = f"The scores and deviations of feature {position} must be finite and at most 2^900 in size."
         numbers = np.concatenate((feature.scores, deviation_weight * feature.deviations))
-        if not (np.all(np.isfinite(numbers)) and np.all(np.abs(numbers) <= _LARGEST_INPUT)):
-            msg = f"The scores and deviations of feature {position} must be finite and at most 2^900 in size."
-            raise UnsupportedModelError(msg)
+        proved &= numbers_in_proved_range(numbers, msg, certified=certified)
         if np.any(feature.deviations < 0):
             msg = f"The deviations of feature {position} must not be negative."
             raise UnsupportedModelError(msg)
         if not feature.allowed[feature.instance_bin]:
             msg = f"The bin of the instance of feature {position} must be an allowed bin."
             raise UnsupportedModelError(msg)
+    return proved
 
 
 def _flat_features(features: Sequence[ThresholdFeature]) -> _kernels.Features:
@@ -214,7 +235,7 @@ def threshold_search(problem: ThresholdProblem) -> ThresholdAnswer:
         The order, the lowest bins, the length of the prefix, the total and the flag of the certificate.
 
     """
-    _check_features(problem.features, problem.deviation_weight, problem.offset)
+    proved = _check_features(problem.features, problem.deviation_weight, problem.offset, certified=True)
     unit_count = 9 * len(problem.features) + 3
     order, bins, found, count, total, certified = _kernels.threshold_search(
         _flat_features(problem.features),
@@ -226,7 +247,7 @@ def threshold_search(problem: ThresholdProblem) -> ThresholdAnswer:
         math.ldexp(unit_count, _SLACK_EXPONENT),
         math.ldexp(unit_count, _FLOOR_EXPONENT),
     )
-    return ThresholdAnswer(order, bins, count if found else None, total, certified)
+    return ThresholdAnswer(order, bins, count if found else None, total, certified and proved)
 
 
 @attrs.frozen(kw_only=True)
@@ -278,7 +299,7 @@ def gain_table(problem: GainProblem) -> MarginGains:
     MarginGains(worst=0.5, gains=[2.0], largest=3.0)
 
     """
-    _check_features(problem.features, problem.deviation_weight, problem.offset)
+    _check_features(problem.features, problem.deviation_weight, problem.offset, certified=False)
     worst, gains, largest = _kernels.gain_table(
         _flat_features(problem.features),
         float(problem.sign),
@@ -352,7 +373,7 @@ def alternative_gains(problem: AlternativeProblem) -> MarginAlternatives:
     ]
     for feature in features:
         feature.allowed[feature.instance_bin] = True
-    _check_features(features, problem.deviation_weight, problem.offset)
+    _check_features(features, problem.deviation_weight, problem.offset, certified=False)
     worst, gains, largest = _kernels.alternative_gains(
         _flat_features(features),
         float(problem.sign),
@@ -420,19 +441,29 @@ def margin_view(
     return MarginView(differences, sums)
 
 
-def _check_cover_numbers(worst: npt.NDArray[np.float64], gains: npt.NDArray[np.float64]) -> None:
+def _check_cover_numbers(worst: npt.NDArray[np.float64], gains: npt.NDArray[np.float64], *, certified: bool) -> bool:
     """Check the size of the numbers that the theorems of kernels K7 and K8 assume.
 
-    Raises
-    ------
-    UnsupportedModelError
-        If a worst case or a gain is not finite or is larger than 2^900 in size.
+    Parameters
+    ----------
+    worst: npt.NDArray[np.float64]
+        The worst case of each margin.
+    gains: npt.NDArray[np.float64]
+        The gains.
+    certified: bool
+        Whether the result of the kernel has a certificate (``_check_features``).
+
+    Returns
+    -------
+    bool
+        ``True`` if every number is inside the proved range, and ``False`` if the setting allows a number outside it.
+        A worst case or a gain that is not finite, or that the setting does not allow, raises ``UnsupportedModelError``.
 
     """
-    for numbers in (worst, gains):
-        if not (np.all(np.isfinite(numbers)) and np.all(np.abs(numbers) <= _LARGEST_INPUT)):
-            msg = "The worst cases and the gains of a covering problem must be finite and at most 2^900 in size."
-            raise UnsupportedModelError(msg)
+    msg = "The worst cases and the gains of a covering problem must be finite and at most 2^900 in size."
+    proved_worst = numbers_in_proved_range(worst, msg, certified=certified)
+    proved_gains = numbers_in_proved_range(gains, msg, certified=certified)
+    return proved_worst and proved_gains
 
 
 # The tolerance of the certificate of kernel K7 covers k + 2 error units of the run (k picks). The factors are
@@ -490,7 +521,7 @@ def cover_check(
     """
     worst_values = np.asarray(worst, dtype=np.float64)
     gain_rows = np.asarray(gains, dtype=np.float64)
-    _check_cover_numbers(worst_values, gain_rows)
+    proved = _check_cover_numbers(worst_values, gain_rows, certified=True)
     unit_count = len(rows) + 2
     margins, sufficient, certified, _ = _kernels.cover_check(
         worst_values,
@@ -499,7 +530,7 @@ def cover_check(
         math.ldexp(unit_count, _COVER_SLACK_EXPONENT),
         math.ldexp(unit_count, _COVER_FLOOR_EXPONENT),
     )
-    return CoverCheck(margins.tolist(), sufficient, certified)
+    return CoverCheck(margins.tolist(), sufficient, certified and proved)
 
 
 def prune_cover(
@@ -536,7 +567,7 @@ def prune_cover(
     """
     worst_values = np.asarray(worst, dtype=np.float64)
     gain_rows = np.asarray(gains, dtype=np.float64)
-    _check_cover_numbers(worst_values, gain_rows)
+    _check_cover_numbers(worst_values, gain_rows, certified=False)
     return _kernels.prune_cover(worst_values, gain_rows, list(rows))
 
 

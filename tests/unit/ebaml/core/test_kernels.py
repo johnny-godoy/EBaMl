@@ -11,7 +11,7 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from ebaml.core import kernels
-from ebaml.core.exceptions import OptionRangeError, UnsupportedModelError
+from ebaml.core.exceptions import OptionRangeError, UnprovenInputWarning, UnsupportedModelError
 
 
 def _starts_from_threads(rows: np.ndarray, call_count: int) -> list[list[int]]:
@@ -911,3 +911,169 @@ def test_the_difference_of_two_centred_scores_is_within_the_bound_of_the_proof(s
         error = abs(Fraction(centred[first]) - Fraction(centred[second]) - exact)
         sizes = abs(Fraction(first_score) - mean) + abs(Fraction(second_score) - mean)
         assert error <= sizes / 2**53 + Fraction(1, 2**1074)
+
+
+# --- EBAML_UNPROVEN_INPUTS=warn ---
+
+
+@pytest.fixture
+def warn_unproven(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Allow the kernels that return a certificate to run on a number larger than 2^900."""
+    monkeypatch.setenv("EBAML_UNPROVEN_INPUTS", "warn")
+
+
+@pytest.mark.usefixtures("warn_unproven")
+@pytest.mark.parametrize("towards_outcome", [True, False])
+def test_the_threshold_search_runs_on_an_offset_out_of_range_with_no_certificate(*, towards_outcome: bool) -> None:
+    problem = _problem([_feature([0.0, 1.0], 1)], 2.0**901, towards_outcome=towards_outcome)
+    with pytest.warns(UnprovenInputWarning, match="offset of the decision"):
+        answer = kernels.threshold_search(problem)
+    assert answer.certified is False
+
+
+@pytest.mark.usefixtures("warn_unproven")
+def test_the_threshold_search_runs_on_a_score_out_of_range_with_no_certificate() -> None:
+    with pytest.warns(UnprovenInputWarning, match="feature 1 must be finite"):
+        answer = kernels.threshold_search(
+            _problem([_feature([0.0, -1.0], 0), _feature([2.0**901, 0.0], 0)], 0.5, towards_outcome=True),
+        )
+    assert answer.certified is False
+
+
+@pytest.mark.usefixtures("warn_unproven")
+def test_the_threshold_search_runs_on_a_deviation_out_of_range_with_no_certificate() -> None:
+    problem = _problem([_feature([0.0, 0.0], 0, [2.0**901, 0.0])], 0.0, towards_outcome=True, deviation_weight=1.0)
+    with pytest.warns(UnprovenInputWarning, match="feature 0 must be finite"):
+        assert kernels.threshold_search(problem).certified is False
+
+
+@pytest.mark.usefixtures("warn_unproven")
+def test_the_threshold_search_warns_once_for_each_input_out_of_range() -> None:
+    problem = _problem([_feature([2.0**901, 0.0], 0), _feature([0.0, 2.0**902], 0)], 2.0**903, towards_outcome=True)
+    with pytest.warns(UnprovenInputWarning) as recorded:
+        kernels.threshold_search(problem)
+    assert len(recorded) == 3
+
+
+@pytest.mark.usefixtures("warn_unproven")
+def test_the_threshold_search_inside_the_range_keeps_its_certificate_and_warns_of_nothing(
+    recwarn: pytest.WarningsRecorder,
+) -> None:
+    answer = kernels.threshold_search(_problem([_feature([0.0, -1.0], 0)], -5.0, towards_outcome=True))
+    assert answer.certified is True
+    assert len(recwarn) == 0
+
+
+@pytest.mark.usefixtures("warn_unproven")
+def test_the_threshold_search_with_the_certificate_off_keeps_it_off_in_the_warn_mode() -> None:
+    answer = kernels.threshold_search(_problem([_feature([0.0, 1.0], 1)], 0.0, towards_outcome=True))
+    assert (answer.count, answer.certified) == (1, False)
+
+
+@pytest.mark.usefixtures("warn_unproven")
+@pytest.mark.parametrize("offset", [math.inf, -math.inf, math.nan])
+def test_the_warn_mode_still_rejects_an_offset_that_is_not_finite(offset: float) -> None:
+    with pytest.raises(UnsupportedModelError, match="offset"):
+        kernels.threshold_search(_problem([_feature([0.0], 0)], offset, towards_outcome=True))
+
+
+@pytest.mark.usefixtures("warn_unproven")
+@pytest.mark.parametrize("score", [math.inf, math.nan])
+def test_the_warn_mode_still_rejects_a_score_that_is_not_finite(score: float) -> None:
+    with pytest.raises(UnsupportedModelError, match="finite"):
+        kernels.threshold_search(_problem([_feature([score, 0.0], 0)], 0.0, towards_outcome=True))
+
+
+@pytest.mark.usefixtures("warn_unproven")
+@pytest.mark.parametrize("deviation_weight", [-1.0, math.inf, math.nan])
+def test_the_warn_mode_still_rejects_a_number_of_deviations_out_of_range(deviation_weight: float) -> None:
+    with pytest.raises(OptionRangeError, match="standard deviations"):
+        kernels.threshold_search(
+            _problem([_feature([0.0], 0)], 0.0, towards_outcome=True, deviation_weight=deviation_weight),
+        )
+
+
+@pytest.mark.usefixtures("warn_unproven")
+@pytest.mark.parametrize(
+    ("feature", "message"),
+    [
+        (kernels.ThresholdFeature(np.zeros(2), np.zeros(3), np.ones(2, dtype=np.bool_), 0), "one deviation"),
+        (_feature([0.0, 0.0], 0, [-1.0, 0.0]), "not be negative"),
+        (kernels.ThresholdFeature(np.zeros(2), np.zeros(2), np.array([False, True]), 0), "allowed bin"),
+    ],
+)
+def test_the_warn_mode_still_rejects_a_feature_with_a_wrong_shape(
+    feature: kernels.ThresholdFeature,
+    message: str,
+) -> None:
+    with pytest.raises(UnsupportedModelError, match=message):
+        kernels.threshold_search(_problem([feature], 0.0, towards_outcome=True))
+
+
+@pytest.mark.usefixtures("warn_unproven")
+@pytest.mark.parametrize("towards_outcome", [True, False])
+def test_the_gain_kernels_have_no_certificate_so_the_warn_mode_still_rejects_a_number_out_of_range(
+    *,
+    towards_outcome: bool,
+) -> None:
+    feature = _feature([2.0**901, 0.0], 0)
+    with pytest.raises(UnsupportedModelError, match="2\\^900"):
+        kernels.gain_table(kernels.GainProblem(features=[feature], sign=1, deviation_weight=0.0, offset=0.0))
+    with pytest.raises(UnsupportedModelError, match="2\\^900"):
+        kernels.alternative_gains(
+            kernels.AlternativeProblem(
+                features=[feature],
+                sign=1,
+                deviation_weight=0.0,
+                offset=0.0,
+                towards_outcome=towards_outcome,
+            ),
+        )
+
+
+@pytest.mark.usefixtures("warn_unproven")
+def test_the_check_of_a_cover_runs_on_a_gain_out_of_range_with_no_certificate() -> None:
+    with pytest.warns(UnprovenInputWarning, match="covering problem"):
+        check = kernels.cover_check(np.array([-1.0]), np.array([[2.0**901]]), [0])
+    assert check.certified is False
+
+
+@pytest.mark.usefixtures("warn_unproven")
+def test_the_check_of_a_cover_runs_on_a_worst_case_out_of_range_with_no_certificate() -> None:
+    with pytest.warns(UnprovenInputWarning, match="covering problem"):
+        check = kernels.cover_check(np.array([-(2.0**901)]), np.array([[1.0]]), [0])
+    assert check.certified is False
+
+
+@pytest.mark.usefixtures("warn_unproven")
+def test_the_check_of_a_cover_inside_the_range_keeps_its_certificate_and_warns_of_nothing(
+    recwarn: pytest.WarningsRecorder,
+) -> None:
+    check = kernels.cover_check(np.array([-1.0, -2.0]), np.array([[2.0, 0.5], [0.25, 3.0]]), [1, 0])
+    assert check == kernels.CoverCheck([1.25, 1.5], sufficient=True, certified=True)
+    assert len(recwarn) == 0
+
+
+@pytest.mark.usefixtures("warn_unproven")
+@pytest.mark.parametrize("bad", [math.inf, -math.inf, math.nan])
+def test_the_warn_mode_still_rejects_a_cover_number_that_is_not_finite(bad: float) -> None:
+    with pytest.raises(UnsupportedModelError, match="2\\^900"):
+        kernels.cover_check(np.array([-1.0]), np.array([[bad]]), [0])
+    with pytest.raises(UnsupportedModelError, match="2\\^900"):
+        kernels.cover_check(np.array([bad]), np.array([[1.0]]), [0])
+
+
+@pytest.mark.usefixtures("warn_unproven")
+def test_the_kernels_without_a_certificate_reject_a_number_out_of_range_in_the_warn_mode() -> None:
+    with pytest.raises(UnsupportedModelError, match="2\\^900"):
+        kernels.prune_cover(np.array([-1.0]), np.array([[2.0**901]]), [0])
+    with pytest.raises(UnsupportedModelError, match="2\\^500"):
+        kernels.cost_bound(2.0**501, 1.0)
+
+
+def test_the_default_mode_rejects_what_the_warn_mode_allows(recwarn: pytest.WarningsRecorder) -> None:
+    with pytest.raises(UnsupportedModelError, match="2\\^900"):
+        kernels.cover_check(np.array([-1.0]), np.array([[2.0**901]]), [0])
+    with pytest.raises(UnsupportedModelError, match="offset"):
+        kernels.threshold_search(_problem([_feature([0.0], 0)], 2.0**901, towards_outcome=True))
+    assert len(recwarn) == 0
