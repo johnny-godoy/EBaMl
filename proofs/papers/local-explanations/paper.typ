@@ -2078,9 +2078,12 @@ The code calls them through `ebaml.core.model_kernels`.
     (`float_le_iff`, `rust_picked_eq`)])
 ]
 
-The function `scaled_rows` of `ebaml.core.model_kernels` rejects a gain that is larger than $2^(500)$ in size, and a
-scale that is outside $2^(-500)$ to $2^(500)$. Then each quotient is at most $2^(1000)$ in size, so the hypotheses of
-(c) hold, but Lean does not check this step. A quotient below $eta$ in size is in the scope of (c): it rounds to $0$ up
+The functions `scaled_rows` and `scaled_needs` of `ebaml.core.model_kernels` check the hypotheses of (c) and nothing
+more. They reject a number, a scale, $nu$ or $epsilon$ that is not finite, a scale that is not positive, a quotient
+$g \/ s$ larger than $2^(1000)$ in size and an $epsilon$ larger than $2^(1000)$ in size. The test $|g| <= 2^(1000) s$
+is exact at `Float`, because the product by a power of two is exact or overflows to infinity. The difference of a need
+is then at most $2^(1001)$ in size, below the overflow threshold. Lean does not check this step, and a property test
+compares the check with an exact rational oracle. A quotient below $eta$ in size is in the scope of (c): it rounds to $0$ up
 to $eta \/ 2$, ties to even included, and to $plus.minus eta$ above it (`FP.Native.float_div_tiny`). The code takes
 $nu = 10^(-12)$, and each coefficient is at most about $1$ in size, because the scale is the size of the numbers of the
 margin. So by (c) and (d), each row of the model differs from the scaled margin of @sec-solvers by at most about
