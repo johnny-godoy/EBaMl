@@ -951,6 +951,8 @@ def test_model_spec_copies_every_field_of_the_model_options(checked_models: list
         temperature=0.2,
         max_output_tokens=99,
         headers={"x-team": "ebm"},
+        max_retries=1,
+        timeout_seconds=45,
     )
     spec = _model_spec(options)
     assert spec == baml_sdk.ModelSpec(
@@ -961,6 +963,8 @@ def test_model_spec_copies_every_field_of_the_model_options(checked_models: list
         temperature=0.2,
         max_output_tokens=99,
         headers={"x-team": "ebm"},
+        max_retries=1,
+        timeout_seconds=45,
     )
     assert checked_models == [spec]
 
@@ -972,6 +976,25 @@ def test_model_spec_leaves_the_unset_fields_to_the_defaults_of_the_call(
     assert spec == baml_sdk.ModelSpec(provider="openai", model="m")
     assert spec is not None
     assert spec.headers is None
+    assert checked_models == [spec]
+
+
+def test_the_variables_give_the_spec_of_a_call_with_no_model(
+    checked_models: list[baml_sdk.ModelSpec],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("EBAML_MODEL", "openai-generic/m")
+    monkeypatch.setenv("EBAML_BASE_URL", "http://gateway.invalid/v1")
+    monkeypatch.setenv("EBAML_MAX_RETRIES", "0")
+    monkeypatch.setenv("EBAML_TIMEOUT_SECONDS", "20")
+    spec = _model_spec(None)
+    assert spec == baml_sdk.ModelSpec(
+        provider="openai-generic",
+        model="m",
+        base_url="http://gateway.invalid/v1",
+        max_retries=0,
+        timeout_seconds=20,
+    )
     assert checked_models == [spec]
 
 

@@ -1178,10 +1178,12 @@
       "temperature: float | None",
       "max_output_tokens: int | None",
       "headers: collections.abc.Mapping[str, str]",
+      "max_retries: int | None",
+      "timeout_seconds: int | None",
       "vision: bool | None"
     ],
     "kind": "class",
-    "signature": "(provider: str, model: str, api_key_env: str | None = None, base_url: str | None = None, temperature: float | None = None, max_output_tokens: int | None = None, headers: collections.abc.Mapping[str, str] = NOTHING, vision: bool | None = None) -> None"
+    "signature": "(provider: str, model: str, api_key_env: str | None = None, base_url: str | None = None, temperature: float | None = None, max_output_tokens: int | None = None, headers: collections.abc.Mapping[str, str] = NOTHING, max_retries: int | None = None, timeout_seconds: int | None = None, vision: bool | None = None) -> None"
   },
   "ModelResult": {
     "bases": [
@@ -1764,10 +1766,10 @@
       "token_learning: <class 'bool'>",
       "max_concurrency: <class 'int'>",
       "max_retries: int | None",
-      "timeout_seconds: float | None"
+      "timeout_seconds: int | None"
     ],
     "kind": "class",
-    "signature": "(runtime_type_checks: ebaml.core.settings.RuntimeTypeChecks = <RuntimeTypeChecks.ON: 'on'>, auto_generate_sdk: bool = False, baml_bin: str | None = None, unproven_inputs: ebaml.core.settings.UnprovenInputs = <UnprovenInputs.REJECT: 'reject'>, model: str | None = None, base_url: str | None = None, log_level: ebaml.core.settings.LogLevel | None = None, log_format: ebaml.core.settings.LogFormat | None = None, progress: bool = False, cache_dir: pathlib.Path | None = None, token_learning: bool = False, max_concurrency: int = 8, max_retries: int | None = None, timeout_seconds: float | None = None) -> None"
+    "signature": "(runtime_type_checks: ebaml.core.settings.RuntimeTypeChecks = <RuntimeTypeChecks.ON: 'on'>, auto_generate_sdk: bool = False, baml_bin: str | None = None, unproven_inputs: ebaml.core.settings.UnprovenInputs = <UnprovenInputs.REJECT: 'reject'>, model: str | None = None, base_url: str | None = None, log_level: ebaml.core.settings.LogLevel | None = None, log_format: ebaml.core.settings.LogFormat | None = None, progress: bool = False, cache_dir: pathlib.Path | None = None, token_learning: bool = False, max_concurrency: int = 8, max_retries: int | None = None, timeout_seconds: int | None = None) -> None"
   },
   "Shift": {
     "bases": [

@@ -9,6 +9,7 @@ it, so the real BAML runtime sends its requests there, and the test reads them f
 """
 
 import http.server
+import os
 import threading
 from collections.abc import Callable, Generator, Iterator, Mapping
 from contextlib import contextmanager
@@ -263,6 +264,12 @@ SUITES = ("unit", "integration", "api", "contract", "site")
 KEY_VARIABLE = "FAKE_LLM_KEY"
 FAKE_KEY = "fake-key-of-the-tests"
 PROVIDER_KEYS = ("OPENROUTER_API_KEY", "OPENAI_API_KEY", "ANTHROPIC_API_KEY", "AZURE_OPENAI_API_KEY")
+
+
+def pytest_configure() -> None:
+    """Remove each ``EBAML_*`` variable of the shell, so that a test reads the defaults unless it sets a variable."""
+    for name in [name for name in os.environ if name.startswith("EBAML_")]:
+        del os.environ[name]
 
 
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:

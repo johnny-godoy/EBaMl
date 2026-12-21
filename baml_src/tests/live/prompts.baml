@@ -449,6 +449,8 @@ testset "Live" {
             temperature: null,
             max_output_tokens: null,
             headers: null,
+            max_retries: null,
+            timeout_seconds: null,
         };
         let result = describe_graph_cot(graph, 3, default_graph_options(), model = model);
         log_reply(result.text);

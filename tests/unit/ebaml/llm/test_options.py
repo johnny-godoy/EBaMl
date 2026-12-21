@@ -9,9 +9,10 @@ from beartype.roar import BeartypeCallHintParamViolation
 
 from ebaml.core.custom_types import GraphMode, VisionFallback
 from ebaml.core.exceptions import InvalidOptionError, OptionRangeError
+from ebaml.core.settings import Settings
 from ebaml.graphs.ebm_graph import EBMGraph
 from ebaml.graphs.pair_graph import PairTextOptions
-from ebaml.llm.options import GraphOptions, ModelOptions, PromptOptions
+from ebaml.llm.options import GraphOptions, ModelOptions, PromptOptions, resolve_model
 
 
 def _defaults(function: Callable[..., object], names: set[str]) -> dict[str, object]:
@@ -73,6 +74,8 @@ def test_model_options_keep_the_defaults_of_the_call() -> None:
         "temperature": None,
         "max_output_tokens": None,
         "headers": {},
+        "max_retries": None,
+        "timeout_seconds": None,
         "vision": None,
     }
 
@@ -133,3 +136,86 @@ def test_model_options_reject_an_output_limit_below_one(limit: int) -> None:
 
 def test_model_options_accept_an_output_limit_of_one() -> None:
     assert ModelOptions("openai", "m", max_output_tokens=1).max_output_tokens == 1
+
+
+def test_model_options_reject_a_negative_retry_count() -> None:
+    with pytest.raises(OptionRangeError, match="max_retries"):
+        ModelOptions("openai", "m", max_retries=-1)
+
+
+@pytest.mark.parametrize("retries", [0, 1, 9])
+def test_model_options_accept_zero_retries_or_more(retries: int) -> None:
+    assert ModelOptions("openai", "m", max_retries=retries).max_retries == retries
+
+
+@pytest.mark.parametrize("seconds", [0, -3])
+def test_model_options_reject_a_timeout_below_one_second(seconds: int) -> None:
+    with pytest.raises(OptionRangeError, match="timeout_seconds"):
+        ModelOptions("openai", "m", timeout_seconds=seconds)
+
+
+def test_model_options_accept_a_timeout_of_one_second() -> None:
+    assert ModelOptions("openai", "m", timeout_seconds=1).timeout_seconds == 1
+
+
+# --- resolve_model: the argument, then the variables, then the default clients ---
+
+
+def test_no_model_and_no_setting_select_the_default_clients() -> None:
+    assert resolve_model(None, Settings()) is None
+
+
+def test_a_setting_that_is_not_about_the_model_leaves_the_default_clients() -> None:
+    settings = Settings(progress=True, token_learning=True, max_concurrency=2, log_level=None)
+    assert resolve_model(None, settings) is None
+
+
+def test_the_model_variable_chooses_the_model_of_a_call_with_no_model() -> None:
+    options = resolve_model(None, Settings(model="anthropic/claude-haiku-4-5"))
+    assert options == ModelOptions("anthropic", "claude-haiku-4-5")
+
+
+def test_the_base_url_goes_with_the_model_variable() -> None:
+    options = resolve_model(None, Settings(model="openai-generic/m", base_url="http://gateway.invalid/v1"))
+    assert options == ModelOptions("openai-generic", "m", base_url="http://gateway.invalid/v1")
+
+
+def test_the_base_url_alone_moves_the_default_model_to_that_address() -> None:
+    options = resolve_model(None, Settings(base_url="http://gateway.invalid/v1"))
+    assert options == ModelOptions("openrouter", "openrouter/free", base_url="http://gateway.invalid/v1")
+
+
+@pytest.mark.parametrize("settings", [Settings(max_retries=0), Settings(timeout_seconds=30)])
+def test_a_retry_or_timeout_variable_alone_runs_the_default_model_with_it(settings: Settings) -> None:
+    options = resolve_model(None, settings)
+    assert options is not None
+    assert (options.provider, options.model, options.base_url) == ("openrouter", "openrouter/free", None)
+    assert (options.max_retries, options.timeout_seconds) == (settings.max_retries, settings.timeout_seconds)
+
+
+def test_a_model_of_the_call_wins_over_the_model_and_the_base_url_variables() -> None:
+    settings = Settings(model="openai/other", base_url="http://gateway.invalid/v1")
+    assert resolve_model("anthropic/claude-haiku-4-5", settings) == ModelOptions("anthropic", "claude-haiku-4-5")
+    assert resolve_model(ModelOptions("ollama", "llama3"), settings) == ModelOptions("ollama", "llama3")
+
+
+def test_the_retry_and_timeout_variables_fill_the_fields_that_the_model_leaves_unset() -> None:
+    settings = Settings(max_retries=4, timeout_seconds=60)
+    assert resolve_model("openai/gpt-5", settings) == ModelOptions("openai", "gpt-5", max_retries=4, timeout_seconds=60)
+
+
+def test_the_retries_and_timeout_of_the_model_win_over_the_variables() -> None:
+    model = ModelOptions("openai", "gpt-5", max_retries=0, timeout_seconds=5)
+    assert resolve_model(model, Settings(max_retries=4, timeout_seconds=60)) == model
+
+
+def test_a_retry_count_of_zero_in_the_model_is_not_unset() -> None:
+    options = resolve_model(ModelOptions("openai", "gpt-5", max_retries=0), Settings(max_retries=4))
+    assert options is not None
+    assert options.max_retries == 0
+
+
+def test_the_model_of_the_call_keeps_its_other_fields() -> None:
+    model = ModelOptions("openai", "gpt-5", temperature=0.2, headers={"x": "y"}, vision=True)
+    resolved = resolve_model(model, Settings(max_retries=1))
+    assert resolved == attrs.evolve(model, max_retries=1)
