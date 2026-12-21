@@ -9,6 +9,7 @@ import sys
 import textwrap
 from collections.abc import Mapping
 
+import msgspec
 import pytest
 from scripts.fixed_command import CommandResult, run_fixed
 
@@ -67,3 +68,28 @@ def test_a_value_that_the_runtime_type_checks_variable_does_not_accept_fails_at_
     assert result.returncode != 0
     assert "InvalidSettingError" in result.stderr
     assert "EBAML_RUNTIME_TYPE_CHECKS" in result.stderr
+
+
+LOG_PROBE: str = "import ebaml, structlog; structlog.get_logger('probe').info('probe_event')"
+
+
+def test_a_log_format_variable_writes_json_events_to_the_error_stream() -> None:
+    result = run_python(LOG_PROBE, {"EBAML_LOG_FORMAT": "json"})
+    assert result.returncode == 0, result.stderr
+    assert (result.stdout, msgspec.json.decode(result.stderr)["event"]) == ("", "probe_event")
+
+
+def test_a_log_level_variable_hides_the_events_below_it() -> None:
+    result = run_python(LOG_PROBE, {"EBAML_LOG_LEVEL": "warning"})
+    assert (result.returncode, result.stdout, result.stderr) == (0, "", "")
+
+
+def test_no_log_variable_leaves_the_log_to_the_application() -> None:
+    result = run_python("import ebaml, structlog; print(structlog.is_configured())", {})
+    assert result.stdout.strip() == "False"
+
+
+def test_a_log_level_that_is_not_known_fails_at_import_and_names_the_variable() -> None:
+    result = run_python("import ebaml", {"EBAML_LOG_LEVEL": "loud"})
+    assert result.returncode != 0
+    assert "EBAML_LOG_LEVEL" in result.stderr
