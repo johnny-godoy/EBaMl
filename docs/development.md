@@ -31,6 +31,10 @@ of a change, and [Releasing](releasing.md) explains the release workflow.
 
 ## Commands
 
+A task runs a group of the commands below and prints one table with the status and time of each step. The whole output
+of each step is in `target/tasks/`. `uv run python -m scripts.dev.tasks list` shows the tasks, and
+`uv run python -m scripts.dev.tasks run check` runs the gate before a change is done.
+
 ```bash
 baml fmt          # format .baml files
 baml check        # compile check

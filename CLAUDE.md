@@ -3,42 +3,56 @@
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 <project>
-EBaMl explains and edits Explainable Boosting Machines in plain words with any LLM. It is based on TalkToEBM. Python
+EBaMl explains and edits Explainable Boosting Machines in plain words with any LLM. Python
 extracts graphs from an EBM (`interpret`). BAML holds the prompts, the LLM clients and the chain-of-thought pipelines.
 The default LLM is OpenRouter's `openrouter/free`, which needs `OPENROUTER_API_KEY`.
 </project>
 
 <commands>
-Requirements: Python 3.12 or later (CI tests 3.12, 3.13, 3.14 and 3.15; the development environment uses `.python-version`), `uv`, the BAML toolchain 0.26 or later, and a Rust toolchain (`cargo`). `uv sync` builds the package with maturin: it compiles the Rust kernels of `rust/kernels` through the PyO3 crate `rust/binding` into the module `ebaml.core._kernels`, which only `ebaml.core.kernels` and `ebaml.core.model_kernels` import. elan is needed only for the proofs. `baml.toml` pins the toolchain to the `baml-bridge` version that `pyproject.toml` requires, because the wheel ships a generated `baml_sdk` (`scripts/release/toolchain_pin.py`). Put `~/.baml/bin` first on `PATH`,
-because older `baml` versions lack `describe`.
+Requirements: Python 3.12 or later (CI tests 3.12, 3.13, 3.14 and 3.15; the development environment uses `.python-version`), `uv`, the BAML toolchain 0.26 or later, and a Rust toolchain (`cargo`). `uv sync` builds the package with maturin: it compiles the Rust kernels of `rust/kernels` through the PyO3 crate `rust/binding` into the module `ebaml.core._kernels`, which only `ebaml.core.kernels` and `ebaml.core.model_kernels` import. elan is needed only for the proofs. `baml.toml` pins the toolchain to the `baml-bridge` version that `pyproject.toml` requires, because the wheel ships a generated `baml_sdk` (`scripts/release/toolchain_pin.py`).
+
+Run the development commands as tasks. A task runs a group of commands, keeps going after a failure, and prints one table
+with the status and time of each step. It shows the last lines of each failed step, and it writes the whole output of
+each step to `target/tasks/<task>-<step>.log`. Read that log when the tail is not enough, and do not run the failed
+command again only to see its output. `uv run python -m scripts.dev.tasks list` shows every task with its commands, and
+`scripts/dev/tasks.py` is the one source of the commands.
 
 ```bash
 uv sync
-baml generate                      # run after every .baml change; writes src/baml_sdk/ (gitignored, generated)
-baml fmt && baml check             # format and compile-check .baml files
-OPENROUTER_API_KEY=unused baml test -x root::Live   # offline BAML tests on a scripted client; the variable must exist
+uv run python -m scripts.dev.tasks run check   # the gate before you report a task as done: sdk, baml, lint, unit, suites, docs-examples
+uv run python -m scripts.dev.tasks run NAME [--fail-fast]   # one task of the table below; --fail-fast stops at the first failure
+```
+
+| Task | Run it when | What it runs |
+| --- | --- | --- |
+| `sdk` | After every `.baml` change | `baml generate`, `baml fmt`, `baml check`. `src/baml_sdk/` is gitignored and generated. |
+| `baml` | After a prompt change | The offline BAML tests (`baml test -x root::Live`) with `OPENROUTER_API_KEY=unused`. |
+| `lint` | After any change | `prek run --all-files`: every hook (ruff, pyrefly, semgrep, layout, size, ignores, cargo fmt and clippy, ...). |
+| `unit` | After a change of `src/` | `tests/unit` with the 100 % coverage gate. |
+| `suites` | After a change that crosses a boundary | Integration, API and contract tests, against a local LLM server. |
+| `docs-examples` | After a change of docs or docstrings | The code examples of `README.md`, `docs/` and the docstrings, with fake LLM replies. |
+| `check` | Before you report done | `sdk`, `baml`, `lint`, `unit`, `suites` and `docs-examples`. |
+| `rust` | After a change of `rust/` | `cargo fmt`, `clippy -D warnings`, `cargo test` and `cargo doc` (the gate `cargo test + doc`). |
+| `docs` | After a change of the site | The strict docs build, and the site tests (axe, keyboard, links, HTML, Lighthouse, AEO; needs `npm ci --prefix tests/site`). |
+| `verify` | After a change of a `# @` contract or `rust/guards` | Nagini (needs Java) and Verus (needs the pinned `cargo-verus` on `PATH`). |
+| `mutation` | Before a pull request | Cosmic-ray on the lines that differ from `origin/main`. CI requires zero survivors. |
+
+Run one test without the coverage gate with `uv run pytest tests/unit/ebaml/test_x.py::test_name --no-cov`. Put
+`~/.baml/bin` first on `PATH` (the tasks do it), because older `baml` versions lack `describe`. These commands have no
+task:
+
+```bash
 baml test -i root::Live            # live prompt tests (baml_src/tests/live/); send real requests, need a real key
-uv run pytest                      # all suites; CI gates unit tests at 100% coverage (tests/unit)
-uv run pytest tests/integration tests/api tests/contract --no-cov   # integration (real BAML runtime, local LLM server), API and contract tests
-uv run pytest tests/unit/ebaml/test_x.py::test_name --no-cov   # one test, without the coverage gate
-uv run pytest README.md docs src --no-cov   # the code examples of the docs and the docstrings; the LLM replies are fakes
-uv run --group docs pytest tests/site --no-cov   # build the docs and check the site: axe, keyboard, links, HTML, Lighthouse, AEO; needs `npm ci --prefix tests/site`
-prek run --all-files               # all hooks: ruff, marimo check, vulture, deptry, jscpd, pyrefly, import-linter, semgrep, check-layout, baml fmt, cargo fmt, cargo clippy, check-ignores, check-native-ignores, check-ignore-repeats, check-line-length, uv lock --check
 uv run python -m scripts.architecture.abstractions --search graph text   # find a shared contract before you add one; --check validates architecture/abstractions.yml
 uv run --only-group dist python -m scripts.release.smoke_install dist/ebaml-X.Y.Z-py3-none-any.whl X.Y.Z --extras mcp   # install a built file in a clean environment; the release workflow runs it
 uv run python -m scripts.release.api_breaks --base origin/main   # a break of ebaml.__all__ needs a **BREAKING:** fragment
-uv run python scripts/mutation/run.py [--base origin/main | --module src/ebaml/<package>/x.py]  # cosmic-ray; mutates only the changed lines or the named modules; CI requires zero survivors
-cargo clippy --workspace --all-targets -- -D warnings   # lint the Rust crates; prek runs it with cargo fmt, see .claude/rules/rust.md
-cargo test --workspace && RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps   # the gate `cargo test + doc`
+uv run python scripts/mutation/run.py --module src/ebaml/<package>/x.py   # mutation tests of one module
 (cd proofs && lake build)          # check the Lean proofs; needs elan, CI runs it when proofs/ changes, see .claude/rules/proofs.md
 python3 -m scripts.ci.lean_warnings <log of lake build>   # a warning of a Lean file fails CI, see .claude/rules/lean.md
-uv run --only-group nagini python -m scripts.verification.nagini   # prove the "# @" contracts of src/ebaml with Nagini; needs Java
-uv run python -m scripts.verification.verus   # prove rust/guards with Verus; needs the pinned cargo-verus on PATH
 CHARON=… AENEAS=… proofs/translate.sh   # after a change of rust/kernels: write proofs/EBaMlProofs/Kernels/Rust.lean; CI checks it
 uv run python scripts/llm/openrouter.py   # optional live test; sends real requests
 uv run python benchmark/run.py accuracy --task monotonicity --limit 10 --output results.json   # sends real requests
 uv run python benchmark/run.py performance --output perf.json   # time the work around the LLM; a local fake LLM, no real request
-uv run --group docs python -m scripts.docs.build         # build the docs like CI: strict, and fails on a griffe warning
 uv run --group docs python -m scripts.docs.build serve   # preview the docs; the first run exports the notebooks and is slow
 ```
 
