@@ -1,5 +1,7 @@
 """Tests for the contract between the covering solvers and a backend: the linear model of a problem."""
 
+import math
+
 import pytest
 
 from ebaml.core.exceptions import UnsupportedModelError
@@ -38,9 +40,16 @@ def test_the_model_of_a_problem_with_no_margin_has_no_row() -> None:
 
 
 def test_the_model_rejects_a_gain_outside_the_range_of_the_theorems_of_its_kernel() -> None:
-    problem = CoveringProblem([-1.0], [[[1e200]], [[1.0]]])
-    with pytest.raises(UnsupportedModelError, match="at most 2\\^500"):
+    problem = CoveringProblem([-1.0], [[[math.inf]], [[1.0]]])
+    with pytest.raises(UnsupportedModelError, match="finite"):
         build_model(problem, [[0], [0]], epsilon=0.0)
+
+
+def test_the_model_scales_a_margin_of_only_subnormal_numbers() -> None:
+    subnormal = 2.0**-1074
+    problem = CoveringProblem([-2 * subnormal], [[[subnormal]], [[2 * subnormal]]])
+    model = build_model(problem, [[0], [0]], epsilon=0.0)
+    assert (model.margin_rows, model.margin_needs) == ([[0.5, 1.0]], [1.0])
 
 
 def test_the_model_offers_only_the_kept_alternatives_and_limits_a_group_to_one() -> None:
