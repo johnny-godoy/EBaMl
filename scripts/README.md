@@ -9,6 +9,7 @@ Repository maintenance scripts. Run them from the repo root with `uv run python 
 | `release/` | The changelog, the version, the public API, the BAML toolchain pin and the installed package. |
 | `ci/` | The ruleset, the report gates, the cooldown exemptions and the commits. |
 | `mutation/` | Mutation testing with cosmic-ray. |
+| `dev/` | The tasks of the development loop: command groups that run in one call and report in one table. |
 | `docs/` | The build of the documentation site. |
 | `llm/` | The scripts that send real requests to a model. |
 | `verification/` | The runs of the verifiers of the implementation: Nagini for Python and Verus for Rust. |
@@ -25,6 +26,7 @@ Repository maintenance scripts. Run them from the repo root with `uv run python 
 | `architecture/suites.py` | Fails when `tests/` holds an unknown suite, a suite has no test module, an integration test fakes `baml_sdk`, or `pyproject.toml` and the CI workflow leave a suite out. |
 | `ci/commits.py` | Checks the description style and the size of a commit message or of each commit of a branch. |
 | `ci/ruleset.py` | Fails if a required check of `.github/rulesets/main.json` is not a job that runs on every pull request. |
+| `dev/tasks.py` | Runs a named group of commands (`check`, `unit`, `rust`, ...), keeps going after a failure, and prints one table with the status and time of each step, the tail of each failed step and a log file for each step. `list` shows the tasks. |
 | `docs/build.py` | Exports the marimo notebooks and compiles the proof papers, builds or serves the docs with Zensical (`zensical.toml`), and fails on a docstring warning. |
 | `ignores/check.py` | Fails unless every lint/type/coverage/test workaround has a written reason next to it. |
 | `ignores/repeats.py` | Fails when one ignore rule has more than 5 sites outside the files that hold the shared fix. |
