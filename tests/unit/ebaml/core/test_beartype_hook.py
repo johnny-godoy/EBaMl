@@ -2,12 +2,15 @@
 
 import ast
 from pathlib import Path
+from typing import cast
 
 import pytest
 from beartype import BeartypeConf
+from beartype.roar import BeartypeCallHintParamViolation
 
 import ebaml
 from ebaml.core import beartype_hook
+from ebaml.core.exceptions import InvalidSettingError
 from ebaml.core.settings import RuntimeTypeChecks
 
 
@@ -76,3 +79,9 @@ def test_the_off_mode_installs_no_hook(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(beartype_hook, "beartype_package", installer)
     beartype_hook.install_hook(RuntimeTypeChecks.OFF)
     assert installer.calls == []
+
+
+def test_the_hook_checks_the_exceptions_that_the_settings_raise() -> None:
+    # ebaml.core.settings loads before the hook. A top-level import of the exceptions there left them unchecked.
+    with pytest.raises(BeartypeCallHintParamViolation):
+        InvalidSettingError(cast("str", 1), "value", ["on", "off"])
