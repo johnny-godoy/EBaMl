@@ -89,9 +89,10 @@ jobs:
         run: | # the artifact action skips a path that has a hidden directory, so copy out of .mutation/
           mkdir -p mutation-out
           cp .mutation/session.sqlite mutation-out/ || true
-          uv run python -m cosmic_ray.tools.report .mutation/session.sqlite --surviving-only --show-diff \
-            > mutation-out/survivors.txt || true
           if [ "$JOB_STATUS" != success ]; then # the issue lists only the jobs that did not pass
+            # a passed job has no survivor, and its totals would fill the issue and cut off the survivors of others
+            uv run python -m cosmic_ray.tools.report .mutation/session.sqlite --surviving-only --show-diff \
+              > mutation-out/survivors.txt || true
             {
               echo "$MODULE part $PART ($JOB_STATUS)"
               # no log means that a step before cosmic-ray failed (the setup), so the job says nothing about mutants
