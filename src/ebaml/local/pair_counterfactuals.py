@@ -17,7 +17,7 @@ import attrs
 import numpy as np
 
 from ebaml.core.exceptions import SearchLimitError
-from ebaml.local.binary_program import Constraint
+from ebaml.local.binary_program import LinearConstraint
 from ebaml.local.costs import check_costs
 from ebaml.local.counterfactuals import Totals, collect_plans, exclude_used_bins
 from ebaml.local.covering_backend import ModelStatus
@@ -68,7 +68,7 @@ class _Program:
     """The layout of a program, the constraints of its question and the cost of each variable that has one."""
 
     layout: Layout
-    constraints: list[Constraint]
+    constraints: list[LinearConstraint]
     costs: dict[int, float]
 
 
@@ -118,10 +118,12 @@ def _program_for(
         expression = layout.expression(terms, Shifts(claim.shift(totals), 0.0))
         gap = margin_epsilon(expression.scale)
         if claim.holds:
-            constraints.append(Constraint(expression.indices, expression.coefficients, lower=gap - expression.constant))
+            constraints.append(
+                LinearConstraint(expression.indices, expression.coefficients, lower=gap - expression.constant),
+            )
         else:
             constraints.append(
-                Constraint(expression.indices, expression.coefficients, upper=-gap - expression.constant),
+                LinearConstraint(expression.indices, expression.coefficients, upper=-gap - expression.constant),
             )
     changed = {
         variable: float(costs[index][int(atoms.main_bins[atom])])
@@ -130,7 +132,9 @@ def _program_for(
         if atom != atoms.instance
     }
     if options.recourse.max_changes is not None:
-        constraints.append(Constraint(list(changed), [1.0] * len(changed), upper=float(options.recourse.max_changes)))
+        constraints.append(
+            LinearConstraint(list(changed), [1.0] * len(changed), upper=float(options.recourse.max_changes)),
+        )
     return _Program(layout, constraints, changed)
 
 

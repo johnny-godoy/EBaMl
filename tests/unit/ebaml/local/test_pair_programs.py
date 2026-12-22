@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from ebaml.core.ebm_classes import ExplainableBoostingClassifier
-from ebaml.local.binary_program import Constraint
+from ebaml.local.binary_program import LinearConstraint
 from ebaml.local.covering_backend import ModelStatus, SolveSettings
 from ebaml.local.ortools_backend import OrToolsBackend
 from ebaml.local.pair_model import PairwiseModel, Shifts
@@ -67,7 +67,7 @@ def test_a_solution_of_the_structure_is_an_assignment_with_the_cells_of_its_atom
 
 def test_the_extra_constraints_and_the_costs_enter_the_program(pair_ebm: ExplainableBoostingClassifier) -> None:
     layout = _full_layout(pair_ebm)
-    extra = Constraint([0], [1.0], lower=1.0)
+    extra = LinearConstraint([0], [1.0], lower=1.0)
     program = layout.program({0: 2.5}, [extra])
     assert program.costs[0] == pytest.approx(2.5)
     assert sum(program.costs) == pytest.approx(2.5)

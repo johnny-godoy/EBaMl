@@ -22,7 +22,7 @@ import numpy as np
 import numpy.typing as npt
 
 from ebaml.core.exceptions import SearchLimitError
-from ebaml.local.binary_program import BinaryProgram, Constraint, ProgramResult
+from ebaml.local.binary_program import BinaryProgram, LinearConstraint, ProgramResult
 from ebaml.local.counterfactuals import Totals
 from ebaml.local.covering_backend import ModelStatus
 from ebaml.local.decisions import Margin
@@ -131,12 +131,12 @@ def _cut(model: PairwiseModel, robust: _Robust, completion: list[int]) -> _Cut:
     return _Cut(coefficients, constant)
 
 
-def _master_structure(model: PairwiseModel) -> list[Constraint]:
+def _master_structure(model: PairwiseModel) -> list[LinearConstraint]:
     """Tie the variable of each pair term to the variables of its two features: it is their product.
 
     Returns
     -------
-    list[Constraint]
+    list[LinearConstraint]
         Three inequalities for each pair term.
 
     """
@@ -146,9 +146,9 @@ def _master_structure(model: PairwiseModel) -> list[Constraint]:
         both = feature_count + position
         constraints.extend(
             (
-                Constraint([both, table.first], [1.0, -1.0], upper=0.0),
-                Constraint([both, table.second], [1.0, -1.0], upper=0.0),
-                Constraint([both, table.first, table.second], [1.0, -1.0, -1.0], lower=-1.0),
+                LinearConstraint([both, table.first], [1.0, -1.0], upper=0.0),
+                LinearConstraint([both, table.second], [1.0, -1.0], upper=0.0),
+                LinearConstraint([both, table.first, table.second], [1.0, -1.0, -1.0], lower=-1.0),
             ),
         )
     return constraints
@@ -241,7 +241,7 @@ class _Search:
     robust: list[_Robust]
     totals: Totals
     solver: PairSearch
-    cuts: list[Constraint] = attrs.field(factory=list)
+    cuts: list[LinearConstraint] = attrs.field(factory=list)
 
     @property
     def gap(self) -> float:
@@ -257,7 +257,7 @@ class _Search:
         """Add the cut of a completion for one margin, so the master program must make that margin hold for it."""
         cut = _cut(self.model, self.robust[margin_index], completion)
         self.cuts.append(
-            Constraint(list(cut.coefficients), list(cut.coefficients.values()), lower=self.gap - cut.constant),
+            LinearConstraint(list(cut.coefficients), list(cut.coefficients.values()), lower=self.gap - cut.constant),
         )
 
     def master(self) -> ProgramResult:

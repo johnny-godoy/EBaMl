@@ -21,7 +21,7 @@ import attrs
 import numpy as np
 import numpy.typing as npt
 
-from ebaml.local.binary_program import BinaryProgram, Constraint
+from ebaml.local.binary_program import BinaryProgram, LinearConstraint
 from ebaml.local.pair_model import MarginTerms, PairwiseModel, Shifts
 
 
@@ -161,7 +161,7 @@ class Layout:
         For each feature, the atoms that it may take.
     atom_variables: list[dict[int, int]]
         For each feature, the variable of each atom of its domain.
-    constraints: list[Constraint]
+    constraints: list[LinearConstraint]
         The constraints that make the variables an assignment and its cells.
     cell_variables: list[dict[tuple[int, int], int]]
         For each pair term, the variable of each cell that the domains can reach.
@@ -173,7 +173,7 @@ class Layout:
     model: PairwiseModel
     domains: list[npt.NDArray[np.intp]]
     atom_variables: list[dict[int, int]]
-    constraints: list[Constraint]
+    constraints: list[LinearConstraint]
     cell_variables: list[dict[tuple[int, int], int]]
     variable_count: int
 
@@ -197,7 +197,7 @@ class Layout:
         counter = itertools.count()
         atom_variables = [{int(atom): next(counter) for atom in domain} for domain in domains]
         constraints = [
-            Constraint(list(variables.values()), [1.0] * len(variables), lower=1.0, upper=1.0)
+            LinearConstraint(list(variables.values()), [1.0] * len(variables), lower=1.0, upper=1.0)
             for variables in atom_variables
         ]
         cell_variables: list[dict[tuple[int, int], int]] = []
@@ -212,7 +212,7 @@ class Layout:
                 for bin_index, variables in axis_members.items():
                     in_line = [variable for cell, variable in cells.items() if cell[side] == bin_index]
                     constraints.append(
-                        Constraint(
+                        LinearConstraint(
                             [*in_line, *variables],
                             [*([1.0] * len(in_line)), *([-1.0] * len(variables))],
                             lower=0.0,
@@ -284,14 +284,14 @@ class Layout:
             for variables in self.atom_variables
         ]
 
-    def program(self, costs: dict[int, float], extra: list[Constraint]) -> BinaryProgram:
+    def program(self, costs: dict[int, float], extra: list[LinearConstraint]) -> BinaryProgram:
         """Write the program: the structural constraints, the extra constraints and the costs of the variables.
 
         Parameters
         ----------
         costs: dict[int, float]
             The cost of each variable that has one. The other variables cost nothing.
-        extra: list[Constraint]
+        extra: list[LinearConstraint]
             The constraints of the question, such as a margin that must hold.
 
         Returns
