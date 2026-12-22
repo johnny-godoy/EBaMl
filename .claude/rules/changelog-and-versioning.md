@@ -36,8 +36,11 @@ is the last one: the package has no users yet, so the API stays free to change u
 
 - Before 1.0.0, the PR that completes a milestone takes the MINOR version of that milestone (for example 0.1.0)
   instead of a PATCH. The milestones then decide the MINOR numbers, and the PRs between milestones do not use them up.
-- The public API is the public Python names, the BAML entry points that `baml_sdk` exposes, the MCP tool names and
-  argument schemas, and the CLI flags. Prompt wording, LLM output text and log events are not part of it.
+- The public API is the names of `ebaml.__all__`, the BAML entry points that `baml_sdk` exposes, the MCP tool names and
+  argument schemas, and the flags of the installed commands. Submodules, `ebaml.benchmark`, prompt wording, LLM output
+  text and log events are not part of it. `docs/stability.md` is the contract for users: change it with this rule.
+- Do not block a user who extends a class (no `@final`, no check in `__init_subclass__`). `docs/stability.md` says which
+  classes keep a promise for a subclass.
 - `ebaml.experimental` is outside the public API. It can change in any release, so say so in its docstrings. Put a
   feature there while its API is not settled, and move it out when it is. The layout check accepts layers only, so
   add `experimental` to the layers contract and to `architecture.md` with its first feature.

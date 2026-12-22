@@ -118,7 +118,7 @@ The documentation site shows the state of `main`. Each version has its entry in 
 Before 1.0.0, a release can break the public API. The changelog marks such a change with **BREAKING**, and a pull
 request that removes or changes an exported name fails a CI step unless a fragment has that mark
 (`scripts/release/api_breaks.py`). The changelog entry names the replacement. Deprecation warnings and a migration guide
-start with 1.0.0. See `docs/plans/stable-api.md`.
+start with 1.0.0. The page [Stability](stability.md) says what the public API covers.
 
 ## Saved files
 

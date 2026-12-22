@@ -50,6 +50,7 @@ documentation, with one line on what it answers.
 ## Reference
 
 - [API reference](https://johnny-godoy.github.io/EBaMl/api/): The public names of ebaml: the functions that describe graphs and models, explain a prediction and edit a model, with their options and errors.
+- [Stability](https://johnny-godoy.github.io/EBaMl/stability/): What the public API of EBaMl covers, what can change in any release, and which classes you can extend with a promise.
 - [Environment variables](https://johnny-godoy.github.io/EBaMl/environment-variables/): Change how EBaMl behaves with EBAML_ environment variables: type checks, SDK generation, model, limits and log.
 
 ## Benchmarks
