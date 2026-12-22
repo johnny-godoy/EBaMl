@@ -6,6 +6,8 @@ Port of the ``benchmark/`` of TalkToEBM. The questions are stored in ``benchmark
 module parses and compares with the solution. TalkToEBM's notebooks printed the answers next to the solutions and
 compared them by eye; here the comparison is automatic. The module imports no LLM client: the caller passes the
 function that asks the question, so the parsing and the scoring run without the generated ``baml_sdk``.
+
+The module is internal to this repository. It is not part of the public API.
 """
 
 import enum

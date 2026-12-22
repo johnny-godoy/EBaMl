@@ -16,32 +16,28 @@ to review.
   kinds, the custom audiences, the MCP server with its read, explain and edit tools, the local explanations of every
   model kind with recourse plans, model editing with GAM Changer parity, graphs for vision models, the native
   async API, the benchmarks and the verified kernels in Lean.
-- The public API is: the public Python names, the BAML entry points that `baml_sdk` exposes, the MCP tool names and
-  argument schemas, and the CLI flags (`benchmark/run.py`, `ebaml-mcp`). Prompt wording, LLM output text and log events
-  are not part of it.
+- `docs/stability.md` says what the public API covers. The user decided the contract: the Python API is `ebaml.__all__`,
+  the submodules and `ebaml.benchmark` are internal, and no class blocks a subclass. A name of a submodule needs no
+  underscore to be internal, so do not rename it.
+- `docs/api.md` lists each name of `ebaml.__all__`, and `tests/unit/docs/test_api_reference.py` keeps the two equal.
 - `.claude/rules/writing-style.md` has a section "Current state, not history" that says the package makes no promise of
   backward compatibility. That stops being true at 1.0.0.
 </context>
 
 <steps>
-1. **Audit the public names.** List every name that a user can import without a leading underscore. For each one,
-   decide: public (keep, document), or internal (rename with an underscore, or move into a private module). Give each
-   public module an `__all__`. Ask the user about each name that you are not sure of, before you change it.
-2. **Write the contract.** Add a page `docs/stability.md` (and a `zensical.toml` entry) that lists what the public API
-   covers, what it does not cover, and the deprecation policy. Link it from the README.
-3. **Check the Python API.** `scripts/release/api_breaks.py` compares `ebaml.__all__` with the base branch through griffe, and
+1. **Check the Python API.** `scripts/release/api_breaks.py` compares `ebaml.__all__` with the base branch through griffe, and
    it passes a break only if a fragment has a **BREAKING** entry. Extend it for 1.0.0: compare with the last released tag
    when a pull request targets a release, and fail a break that has no MAJOR version. Until `v1.0.0` exists, the base
    branch is the reference.
-4. **Check the BAML entry points.** Add a snapshot test of the signatures of the public `baml_sdk` functions, read from
+2. **Check the BAML entry points.** Add a snapshot test of the signatures of the public `baml_sdk` functions, read from
    the generated stub as `tests/unit/ebaml/conftest.py` does, so a changed BAML signature shows in review.
-5. **Check the MCP schemas.** The snapshot test in `tests/unit/ebaml/mcp/test_server.py` exists. Make sure CI runs it.
-6. **Add deprecation support.** Add one small helper that emits a `DeprecationWarning` with the release that will
+3. **Check the MCP schemas.** The snapshot test in `tests/unit/ebaml/mcp/test_server.py` exists. Make sure CI runs it.
+4. **Add deprecation support.** Add one small helper that emits a `DeprecationWarning` with the release that will
    remove the name, and a semgrep rule or a test that every deprecated name has a `Deprecated` changelog entry.
-7. **Update the rules.** Rewrite "Current state, not history" in `.claude/rules/writing-style.md`: the docs describe
+5. **Update the rules.** Rewrite "Current state, not history" in `.claude/rules/writing-style.md`: the docs describe
    the current state, and deprecated items stay in the docs, marked as deprecated, until their removal. Update
    `CLAUDE.md` if it mentions the pre-1.0 policy.
-8. **Test every claimed platform.** 0.17.0 added the matrix of Python versions on Linux
+6. **Test every claimed platform.** 0.17.0 added the matrix of Python versions on Linux
    (`docs/plans/python-versions.md`). Add the operating systems and decide what the package claims:
    - Add macOS and Windows to the matrix. A full matrix on each pull request costs runner time. Keep the pull request
      jobs of 0.17.0, and run the other systems on the schedule and in the release workflow.
@@ -50,23 +46,21 @@ to review.
    - Make the claim match the result. Set the classifiers `Operating System ::` of `pyproject.toml` to what the matrix
      passes. Extend the contract test of 0.17.0 to the operating systems. Update the "Requirements" list of `docs/setup.md`
      and the table "Compatibility" of `docs/releasing.md`.
-9. **Version the documentation.** The site shows `main`. Publish a copy for each released version, with a selector, or
+7. **Version the documentation.** The site shows `main`. Publish a copy for each released version, with a selector, or
    write on the site which version it shows. Check that Zensical supports versions before you choose.
-10. **Write the migration guide.** Add `docs/migration.md` with one section for each MAJOR version, linked from the
+8. **Write the migration guide.** Add `docs/migration.md` with one section for each MAJOR version, linked from the
     changelog entries that carry **BREAKING**. Add a second reviewer to the ruleset of `main` if the project has a second
     maintainer by then (`docs/releasing.md`, "Review rules").
-11. **Update the user docs.** Make the README table "Supported models" true.
+9. **Update the user docs.** Make the README table "Supported models" true.
 </steps>
 
 <release>
 This PR completes the milestone: it sets `version = "1.0.0"` in `pyproject.toml` and runs `uv lock`. Its changelog
-fragment lists the public API, links `docs/stability.md`, and lists the names that the audit made private as
-**BREAKING**. The release workflow tags and publishes 1.0.0 after the
+fragment lists the public API and links `docs/stability.md`. The release workflow tags and publishes 1.0.0 after the
 merge. From then on, `scripts/release/version.py` raises the MAJOR, MINOR or PATCH number from the fragments.
 </release>
 
 <done>
-- Every public name is documented in `docs/api.md`, and every other name is private.
 - A change of a public name, a BAML entry point or an MCP schema fails a check in CI. `scripts/release/api_breaks.py`
   already fails a break of `ebaml.__all__` without a **BREAKING** fragment. Extend it to compare with the last tag, and to
   fail a break without a MAJOR version.

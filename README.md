@@ -108,6 +108,7 @@ The [documentation](https://johnny-godoy.github.io/EBaMl/) holds the guides:
 | [MCP server](https://johnny-godoy.github.io/EBaMl/mcp/) | Give an EBM to an agent, and chat with it in the terminal (`ebaml-chat`). |
 | [Notebooks](https://johnny-godoy.github.io/EBaMl/notebooks/) | Run each feature step by step in a marimo notebook. |
 | [API reference](https://johnny-godoy.github.io/EBaMl/api/) | Read every public function and class. |
+| [Stability](https://johnny-godoy.github.io/EBaMl/stability/) | See what the public API covers, and which classes you can extend with a promise. |
 
 ## Contributing
 
