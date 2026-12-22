@@ -260,8 +260,8 @@ of `ebaml` apart from the errors of other code. Each error for a bad value also 
   raise if it cannot. The provider's own error is the real limit. `describe_graph`, `describe_ebm` and `explain_instance` pass the
   check. A direct call of `EBMGraph.to_text` checks nothing, unless you pass `check_budget`, for example
   `ebaml.check_token_budget`. That check needs no LLM and no key. To choose the weights, pass a
-  `TokenEstimator` instead. To use the weights of each model and to learn them, pass
-  `GraphOptions(token_learner=TokenLearner(learning=True))`. The learner starts each model at the weights of a table
+  `ebaml.TokenEstimator` instead. To use the weights of each model and to learn them, pass
+  `GraphOptions(token_learner=TokenLearner(learning=True))`, with `TokenLearner` from `ebaml`. The learner starts each model at the weights of a table
   that ships with the package. Then it moves them toward the tokens of the graphs in your real calls. The weights
   persist in `~/.cache/ebaml/token_weights.json`. Learning is off by default, because learned weights change the graph
   text from one call to the next. `scripts/llm/token_weights.py` adds the weights of a new model to the table.

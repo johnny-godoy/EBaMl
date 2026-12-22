@@ -215,9 +215,8 @@ reaches the bound. A decision with one margin ignores `search`, because sorting 
 `UNPROVED`, the prompt tells the LLM not to call the set the smallest, and a data scientist gets the lower bound in the
 facts.
 
-The MIP solver is behind the `MipBackend` protocol: a class with a method `solve(model, settings)` that solves a
-`CoveringModel` and returns a `ModelResult`. `OrToolsBackend` is the backend that ships with the package. To use another
-optimization library, write a class with this method and pass it as `MipCover(backend=...)`.
+The MIP solver is behind a protocol, so you can use [another optimization library](#your-own-solver-backend).
+`OrToolsBackend` is the backend that ships with the package.
 
 <!-- invisible-code-block: python
 from ebaml import Threshold, LocalOptions
@@ -246,6 +245,61 @@ if reason is not None:
 `explain_instance` takes the same options with `local=LocalOptions(decision=Threshold(30.0))`. The explanations of a
 regressor use the same sorting algorithms as the explanations of a classifier. The
 [proof page](local-explanations-proof.md) says which claims have a proof.
+
+### Your own solver backend
+
+To use another optimization library, write a class with the two methods below and pass it as `MipCover(backend=...)`.
+Import each type from `ebaml`.
+
+| Method | Protocol | The searches that call it |
+| --- | --- | --- |
+| `solve(model, settings)` takes a `CoveringModel` and returns a `ModelResult`. | `MipBackend` | The searches of a model with no pair term. |
+| `solve_program(program, settings)` takes a `BinaryProgram` and returns a `ProgramResult`. | `ProgramBackend` | The searches of a model with pair terms. |
+
+A `BinaryProgram` holds the cost of each variable and a list of `LinearConstraint`. Both methods take the
+`SolveSettings` of the call: the seed, the time limit and the stopping rule. The status of a result is a `ModelStatus`.
+Return `ModelStatus.OPTIMAL` only if the library proves the optimum, because the explanation then says that the set is
+the smallest.
+
+If the backend has no method `solve_program`, a model with pair terms raises `OptionRangeError`. This example sends each
+model to `OrToolsBackend` and counts the calls:
+
+<!-- invisible-code-block: python
+pair_ebm = ExplainableBoostingClassifier(interactions=1).fit(X, y)
+-->
+
+```python
+from ebaml import (
+    BinaryProgram,
+    CoveringModel,
+    LocalOptions,
+    MipCover,
+    ModelResult,
+    OrToolsBackend,
+    ProgramResult,
+    SolveSettings,
+    compute_local_facts,
+)
+
+
+class CountingBackend:
+    def __init__(self) -> None:
+        self.library = OrToolsBackend()
+        self.calls = 0
+
+    def solve(self, model: CoveringModel, settings: SolveSettings) -> ModelResult:
+        self.calls += 1
+        return self.library.solve(model, settings)
+
+    def solve_program(self, program: BinaryProgram, settings: SolveSettings) -> ProgramResult:
+        self.calls += 1
+        return self.library.solve_program(program, settings)
+
+
+backend = CountingBackend()
+facts = compute_local_facts(pair_ebm, X.iloc[0].to_dict(), LocalOptions(search=MipCover(backend=backend)))
+assert backend.calls > 0
+```
 
 ## Multiclass classifiers
 
@@ -462,8 +516,7 @@ as a percentage in place of the probability, the confidence interval and the log
 contributions. The changes, the flip and the margin keep the numbers of the data scientist.
 
 ```python
-from ebaml.core.custom_types import JSONObject
-from ebaml import DataScientist, round_value
+from ebaml import DataScientist, JSONObject, round_value
 
 
 class LoanOfficer(DataScientist):
