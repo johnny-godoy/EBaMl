@@ -99,12 +99,12 @@ The [documentation](https://johnny-godoy.github.io/EBaMl/) holds the guides:
 | [What is an EBM?](https://johnny-godoy.github.io/EBaMl/what-is-an-ebm/) | Learn what an EBM is, and why a team uses one. |
 | [Why EBaMl?](https://johnny-godoy.github.io/EBaMl/why-ebaml/) | See one graph and one prediction go from the model to the words. |
 | [Why not another tool?](https://johnny-godoy.github.io/EBaMl/why-not/) | Compare EBaMl with InterpretML, TalkToEBM, TalkToModel, GAM Changer and GAM Coach. |
-| [Supported models](https://johnny-godoy.github.io/EBaMl/supported-models/) | See which features work with each kind of model, and the limits of pair terms. |
 | [Setup](https://johnny-godoy.github.io/EBaMl/setup/) | Install from PyPI or from a source checkout, set an API key, and fix setup errors. |
 | [Usage](https://johnny-godoy.github.io/EBaMl/usage/) | Describe a graph or a model, and read the options and the errors. |
+| [Choosing the model](https://johnny-godoy.github.io/EBaMl/providers/) | Use another LLM provider with `model=`. |
+| [Supported models](https://johnny-godoy.github.io/EBaMl/supported-models/) | See which features work with each kind of model, and the limits of pair terms. |
 | [Local explanations](https://johnny-godoy.github.io/EBaMl/local-explanations/) | Explain one prediction, and learn what each guarantee means. |
 | [Editing a model](https://johnny-godoy.github.io/EBaMl/editing/) | Change the graphs of an EBM to meet a requirement of the business. |
-| [Choosing the model](https://johnny-godoy.github.io/EBaMl/providers/) | Use another LLM provider with `model=`. |
 | [MCP server](https://johnny-godoy.github.io/EBaMl/mcp/) | Give an EBM to an agent, and chat with it in the terminal (`ebaml-chat`). |
 | [Notebooks](https://johnny-godoy.github.io/EBaMl/notebooks/) | Run each feature step by step in a marimo notebook. |
 | [API reference](https://johnny-godoy.github.io/EBaMl/api/) | Read every public function and class. |

@@ -7,52 +7,50 @@ Install it with `pip install ebaml`. The default LLM is the free router of OpenR
 `OPENROUTER_API_KEY`. Pass `model=` to use another provider or a local model. Each link below is a page of the
 documentation, with one line on what it answers.
 
-## Guides
+## Introduction
 
 - [Home](https://johnny-godoy.github.io/EBaMl/): EBaMl explains and edits an Explainable Boosting Machine in plain words with any LLM, from facts that Python computes.
 - [What is an EBM?](https://johnny-godoy.github.io/EBaMl/what-is-an-ebm/): The terms of an Explainable Boosting Machine that the EBaMl documentation uses: graphs, bins, scores and terms.
 - [Why EBaMl?](https://johnny-godoy.github.io/EBaMl/why-ebaml/): Why an EBM needs words: EBaMl puts the graphs and the facts of a prediction in plain text for each reader.
 - [Why not another tool?](https://johnny-godoy.github.io/EBaMl/why-not/): How EBaMl differs from InterpretML, TalkToEBM, TalkToModel, GAM Changer and GAM Coach: what each tool does, what EBaMl adds, and when to use the other tool.
-- [Credits and references](https://johnny-godoy.github.io/EBaMl/credits/): The projects that EBaMl builds on or compares itself with: InterpretML, TalkToEBM, TalkToModel, GAM Changer and GAM Coach, with authors, papers and code.
-- [Supported models](https://johnny-godoy.github.io/EBaMl/supported-models/): Which EBaMl features work with a binary classifier, a regressor, a multiclass classifier and pair terms, and the limits of each.
+
+## Getting started
+
 - [Setup](https://johnny-godoy.github.io/EBaMl/setup/): Install EBaMl from PyPI or from a source checkout, set the API key of your LLM provider and check the setup.
 - [Usage](https://johnny-godoy.github.io/EBaMl/usage/): The functions of EBaMl that call an LLM, with their options and their errors.
+- [Choosing the model](https://johnny-godoy.github.io/EBaMl/providers/): Choose the LLM of each call with the model argument: providers, options, keys and limits.
+- [Supported models](https://johnny-godoy.github.io/EBaMl/supported-models/): Which EBaMl features work with a binary classifier, a regressor, a multiclass classifier and pair terms, and the limits of each.
+
+## Guides
+
 - [Local explanations](https://johnny-godoy.github.io/EBaMl/local-explanations/): Explain one prediction of an EBM: the counterfactual, the sufficient reason and the contributions, put in words by an LLM.
 - [Editing a model](https://johnny-godoy.github.io/EBaMl/editing/): Change the graph of one feature of a fitted EBM, so that the model meets a requirement of the business.
-- [Choosing the model](https://johnny-godoy.github.io/EBaMl/providers/): Choose the LLM of each call with the model argument: providers, options, keys and limits.
-- [Environment variables](https://johnny-godoy.github.io/EBaMl/environment-variables/): Change how EBaMl behaves with EBAML_ environment variables: type checks, SDK generation, model, limits and log.
 - [Async API](https://johnny-godoy.github.io/EBaMl/async/): The async form of each function of EBaMl that calls an LLM, with concurrency, partial results, cancellation and timeouts.
 - [MCP server](https://johnny-godoy.github.io/EBaMl/mcp/): Give an agent a fitted EBM through the Model Context Protocol: read, explain and edit the model with ebaml-mcp.
-- [API reference](https://johnny-godoy.github.io/EBaMl/api/): The public names of ebaml: the functions that describe graphs and models, explain a prediction and edit a model, with their options and errors.
 
 ## Notebooks
 
 - [All notebooks](https://johnny-godoy.github.io/EBaMl/notebooks/): The marimo notebooks of EBaMl: each one shows one feature working, step by step.
 - [Global explanations](https://johnny-godoy.github.io/EBaMl/global-notebook/): A marimo notebook that trains an EBM on the Titanic data and asks an LLM to describe a graph and the model.
+- [Model providers](https://johnny-godoy.github.io/EBaMl/providers-notebook/): A marimo notebook that sends the same request to OpenRouter, OpenAI, Anthropic, Ollama and a gateway.
+- [Model kinds](https://johnny-godoy.github.io/EBaMl/model-kinds-notebook/): A marimo notebook that compares a binary classifier, a multiclass classifier and a regressor on the iris data.
+- [Multiclass](https://johnny-godoy.github.io/EBaMl/multiclass-notebook/): A marimo notebook that reads an EBM of the iris data, which has three classes, and shows its graph options.
+- [Pair terms](https://johnny-godoy.github.io/EBaMl/pair-terms-notebook/): A marimo notebook that shows the pair terms of an EBM: their table, their heat map, their words and their MCP tools.
+- [Vision models](https://johnny-godoy.github.io/EBaMl/vision-notebook/): A marimo notebook that draws the graph images of each model kind and compares the text, vision and mixed modes.
 - [Local explanations](https://johnny-godoy.github.io/EBaMl/local-notebook/): A marimo notebook that explains single predictions of the Titanic EBM and checks the guarantees by brute force.
 - [Recourse](https://johnny-godoy.github.io/EBaMl/recourse-notebook/): A marimo notebook that turns the counterfactual of a loan decision into plans that a person can carry out.
 - [Custom audiences](https://johnny-godoy.github.io/EBaMl/audiences-notebook/): A marimo notebook that writes six custom audiences for the local explanations of the Titanic EBM.
 - [Languages](https://johnny-godoy.github.io/EBaMl/languages-notebook/): A marimo notebook that gets the local explanations of the Titanic EBM in several languages.
-- [Model providers](https://johnny-godoy.github.io/EBaMl/providers-notebook/): A marimo notebook that sends the same request to OpenRouter, OpenAI, Anthropic, Ollama and a gateway.
-- [Multiclass](https://johnny-godoy.github.io/EBaMl/multiclass-notebook/): A marimo notebook that reads an EBM of the iris data, which has three classes, and shows its graph options.
-- [Model kinds](https://johnny-godoy.github.io/EBaMl/model-kinds-notebook/): A marimo notebook that compares a binary classifier, a multiclass classifier and a regressor on the iris data.
-- [Vision models](https://johnny-godoy.github.io/EBaMl/vision-notebook/): A marimo notebook that draws the graph images of each model kind and compares the text, vision and mixed modes.
-- [Pair terms](https://johnny-godoy.github.io/EBaMl/pair-terms-notebook/): A marimo notebook that shows the pair terms of an EBM: their table, their heat map, their words and their MCP tools.
 - [Model editing](https://johnny-godoy.github.io/EBaMl/editing-notebook/): A marimo notebook that edits the graphs of an EBM with EditSession and checks business constraints.
+- [Async API](https://johnny-godoy.github.io/EBaMl/async-notebook/): A marimo notebook that describes an EBM and explains several predictions at the same time with the async API.
 - [MCP server](https://johnny-godoy.github.io/EBaMl/mcp-notebook/): A marimo notebook that starts the ebaml-mcp server and calls its tools as a client does.
 - [BAML agent](https://johnny-godoy.github.io/EBaMl/baml-agent-notebook/): A marimo notebook that runs the BAML agent, which explains an EBM through the tools of the ebaml-mcp server.
 - [Chat](https://johnny-godoy.github.io/EBaMl/chat-notebook/): A marimo notebook with a chat box in front of the ebaml-chat command, which answers questions about an EBM.
-- [Async API](https://johnny-godoy.github.io/EBaMl/async-notebook/): A marimo notebook that describes an EBM and explains several predictions at the same time with the async API.
 
-## Proofs
+## Reference
 
-- [Float kernels](https://johnny-godoy.github.io/EBaMl/float-kernels/): Which algorithms of EBaMl run as compiled Rust code, what a Lean proof shows about each one, and what the status FLOAT_NEAR_TIE means.
-- [Implementation verification](https://johnny-godoy.github.io/EBaMl/implementation-verification/): What Verus proves about the Rust binding of the kernels, what Nagini proves about the Python code, and how to run both checks.
-- [Graph simplification](https://johnny-godoy.github.io/EBaMl/graph-simplification-proof/): What the Lean proof shows about the merge of neighbouring bins in EBMGraph.simplify, in floating point.
-- [Local explanations](https://johnny-godoy.github.io/EBaMl/local-explanations-proof/): What the Lean proof shows about the counterfactual and the sufficient reason of a local explanation.
-- [Multiclass scores](https://johnny-godoy.github.io/EBaMl/multiclass-scores-proof/): What the Lean proof shows about the scores of a multiclass EBM and the text of its graphs.
-- [Pair-term programs](https://johnny-godoy.github.io/EBaMl/pair-programs-proof/): What the Lean proof shows about the cell variables of the integer programs for a model with pair terms.
-- [Recourse plans](https://johnny-godoy.github.io/EBaMl/recourse-proof/): What the Lean proof shows about the cheapest recourse plans of a local explanation.
+- [API reference](https://johnny-godoy.github.io/EBaMl/api/): The public names of ebaml: the functions that describe graphs and models, explain a prediction and edit a model, with their options and errors.
+- [Environment variables](https://johnny-godoy.github.io/EBaMl/environment-variables/): Change how EBaMl behaves with EBAML_ environment variables: type checks, SDK generation, model, limits and log.
 
 ## Benchmarks
 
@@ -60,8 +58,19 @@ documentation, with one line on what it answers.
 - [Accuracy](https://johnny-godoy.github.io/EBaMl/benchmark-accuracy/): The accuracy benchmark of EBaMl: the tasks of TalkToEBM, how to run them and how to read the accuracy.
 - [Performance](https://johnny-godoy.github.io/EBaMl/benchmark-performance/): The performance benchmark of EBaMl: the workloads, the profiles, the hotspots and how to compare two runs.
 
+## Proofs
+
+- [Graph simplification](https://johnny-godoy.github.io/EBaMl/graph-simplification-proof/): What the Lean proof shows about the merge of neighbouring bins in EBMGraph.simplify, in floating point.
+- [Multiclass scores](https://johnny-godoy.github.io/EBaMl/multiclass-scores-proof/): What the Lean proof shows about the scores of a multiclass EBM and the text of its graphs.
+- [Local explanations](https://johnny-godoy.github.io/EBaMl/local-explanations-proof/): What the Lean proof shows about the counterfactual and the sufficient reason of a local explanation.
+- [Recourse plans](https://johnny-godoy.github.io/EBaMl/recourse-proof/): What the Lean proof shows about the cheapest recourse plans of a local explanation.
+- [Pair-term programs](https://johnny-godoy.github.io/EBaMl/pair-programs-proof/): What the Lean proof shows about the cell variables of the integer programs for a model with pair terms.
+- [Float kernels](https://johnny-godoy.github.io/EBaMl/float-kernels/): Which algorithms of EBaMl run as compiled Rust code, what a Lean proof shows about each one, and what the status FLOAT_NEAR_TIE means.
+- [Implementation verification](https://johnny-godoy.github.io/EBaMl/implementation-verification/): What Verus proves about the Rust binding of the kernels, what Nagini proves about the Python code, and how to run both checks.
+
 ## Optional
 
 - [Development](https://johnny-godoy.github.io/EBaMl/development/): How EBaMl works inside, and the checks that each change of a contributor must pass.
 - [Releasing](https://johnny-godoy.github.io/EBaMl/releasing/): What the release workflow of EBaMl checks, what a user can check, and what to do when a release fails.
 - [Changelog](https://johnny-godoy.github.io/EBaMl/changelog/): The changes of each release of EBaMl, grouped as added, changed, removed and fixed.
+- [Credits and references](https://johnny-godoy.github.io/EBaMl/credits/): The projects that EBaMl builds on or compares itself with: InterpretML, TalkToEBM, TalkToModel, GAM Changer and GAM Coach, with authors, papers and code.
