@@ -15,7 +15,7 @@ from ebaml.local.covering_backend import ModelStatus, SolveSettings
 
 
 @attrs.frozen
-class Constraint:
+class LinearConstraint:
     """A linear constraint ``lower <= sum(coefficients[k] * x[indices[k]]) <= upper``.
 
     Attributes
@@ -45,13 +45,13 @@ class BinaryProgram:
     ----------
     costs: Sequence[float]
         The cost of each variable. The number of variables is its length.
-    constraints: Sequence[Constraint]
+    constraints: Sequence[LinearConstraint]
         The constraints.
 
     """
 
     costs: Sequence[float]
-    constraints: Sequence[Constraint]
+    constraints: Sequence[LinearConstraint]
 
 
 @attrs.frozen

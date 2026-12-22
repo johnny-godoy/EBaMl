@@ -1,12 +1,12 @@
 """Tests of the binary programs and the protocol of the backends that solve them."""
 
-from ebaml.local.binary_program import BinaryProgram, Constraint, ProgramBackend, ProgramResult
+from ebaml.local.binary_program import BinaryProgram, LinearConstraint, ProgramBackend, ProgramResult
 from ebaml.local.covering_backend import ModelStatus
 from ebaml.local.ortools_backend import OrToolsBackend
 
 
 def test_a_constraint_has_no_limit_unless_it_is_given() -> None:
-    constraint = Constraint([0], [1.0])
+    constraint = LinearConstraint([0], [1.0])
     assert (constraint.lower, constraint.upper) == (None, None)
 
 
@@ -21,6 +21,6 @@ def test_the_or_tools_backend_solves_programs_and_a_plain_object_does_not() -> N
 
 
 def test_a_program_holds_its_costs_and_constraints() -> None:
-    constraint = Constraint([0, 1], [1.0, 1.0], lower=1.0)
+    constraint = LinearConstraint([0, 1], [1.0, 1.0], lower=1.0)
     program = BinaryProgram([1.0, 2.0], [constraint])
     assert (program.costs, program.constraints) == ([1.0, 2.0], [constraint])
