@@ -20,11 +20,11 @@ import numpy.typing as npt
 
 from ebaml.core.custom_types import (
     PANDAS_NA_TYPE,
+    BinRange,
     ClassLabel,
     ExplainableBoostingModel,
     FeatureType,
     FeatureValue,
-    Interval,
     normalize_feature_type,
 )
 from ebaml.core.exceptions import SelectionError
@@ -181,14 +181,14 @@ class TermView:
         return cuts
 
     # nosemgrep: ebaml-return-attrs-not-container -- each item is a homogeneous interval of one bin
-    def bin_edges(self) -> list[Interval]:
+    def bin_edges(self) -> list[BinRange]:
         """List the left and the right edge of each real bin of a continuous feature.
 
         The first left edge and the last right edge are the bounds that the model saw.
 
         Returns
         -------
-        list[Interval]
+        list[BinRange]
             One edge pair for each real bin.
 
         """

@@ -25,9 +25,9 @@ PANDAS_NA_TYPE: type[NAType] = NAType
 # A file system path, as the functions of ebaml accept it (types.md: inputs abstract).
 type PathLike = str | os.PathLike[str]
 # The bounds of one bin of a continuous feature.
-type Interval = tuple[float, float]
+type BinRange = tuple[float, float]
 # The x values of a graph: the bins of a continuous feature, or the categories of a nominal one.
-type XValues = Sequence[Interval] | Sequence[str]
+type XValues = Sequence[BinRange] | Sequence[str]
 # The precision of an axis in digits, or "auto" to detect it from the range.
 # nosemgrep: ebaml-no-literal-string-type -- the hint mixes a number with one text, so a StrEnum cannot hold it
 type AxisPrecision = int | Literal["auto"] | None

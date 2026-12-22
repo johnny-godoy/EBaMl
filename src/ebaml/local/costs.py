@@ -20,7 +20,7 @@ import attrs
 import numpy as np
 import numpy.typing as npt
 
-from ebaml.core.custom_types import FeatureType, Interval
+from ebaml.core.custom_types import BinRange, FeatureType
 from ebaml.core.exceptions import RecourseOptionError
 from ebaml.local.fact_features import Feature, bin_label
 
@@ -108,7 +108,7 @@ def _weighted_median(values: npt.NDArray[np.float64], weights: npt.NDArray[np.fl
 
 def _continuous_costs(feature: Feature) -> list[float]:
     # a continuous feature has an interval for each bin
-    bin_ranges = typing.cast("Sequence[Interval]", feature.graph.x_vals)
+    bin_ranges = typing.cast("Sequence[BinRange]", feature.graph.x_vals)
     centers = np.array([(float(low) + float(high)) / 2 for low, high in bin_ranges], dtype=float)
     weights = np.asarray(feature.weights, dtype=float)
     median = _weighted_median(centers, weights)

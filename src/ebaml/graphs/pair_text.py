@@ -4,7 +4,7 @@ import re
 
 import attrs
 
-from ebaml.core.custom_types import FeatureType, Interval, normalize_feature_type
+from ebaml.core.custom_types import BinRange, FeatureType, normalize_feature_type
 from ebaml.core.exceptions import GraphTextError, InvalidOptionError
 from ebaml.core.json_codec import JSONDecodeError, from_json_as
 from ebaml.graphs.graph_text import parse_str_tuple_to_float_tuple, read_series, search_line
@@ -21,7 +21,7 @@ class ParsedAxis:
 
     feature_name: str
     feature_type: FeatureType
-    x_vals: list[Interval] | list[str]
+    x_vals: list[BinRange] | list[str]
 
 
 @attrs.frozen

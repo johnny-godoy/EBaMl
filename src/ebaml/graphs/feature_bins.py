@@ -9,7 +9,7 @@ from typing import cast
 
 from interpret.glassbox._ebm._utils import convert_to_intervals  # ruff: ignore[import-private-name] -- interpret has no public convert_to_intervals
 
-from ebaml.core.custom_types import ExplainableBoostingModel, FeatureType, Interval, normalize_feature_type
+from ebaml.core.custom_types import BinRange, ExplainableBoostingModel, FeatureType, normalize_feature_type
 from ebaml.core.exceptions import InvalidOptionError
 
 
@@ -19,7 +19,7 @@ def feature_bins(
     *,
     term_size: int,
     use_feature_bounds: bool,
-) -> list[Interval] | list[str]:
+) -> list[BinRange] | list[str]:
     """Read the bins of a feature in a term of the EBM, without the missing and the unseen bin.
 
     Parameters
@@ -36,7 +36,7 @@ def feature_bins(
 
     Returns
     -------
-    list[Interval] | list[str]
+    list[BinRange] | list[str]
         The interval of each bin of a continuous feature, or the category of each bin of a nominal one, in the order
         of the scores.
 

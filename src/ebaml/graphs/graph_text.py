@@ -11,7 +11,7 @@ import numpy as np
 import numpy.typing as npt
 import scipy
 
-from ebaml.core.custom_types import FeatureType, Interval, XValues, normalize_feature_type
+from ebaml.core.custom_types import BinRange, FeatureType, XValues, normalize_feature_type
 from ebaml.core.exceptions import GraphTextError, InvalidOptionError, OptionRangeError
 from ebaml.core.json_codec import JSONDecodeError, from_json_as, to_json
 
@@ -187,7 +187,7 @@ def confidence_factor(confidence_level: float) -> float:
 
 
 # nosemgrep: ebaml-return-attrs-not-container -- an interval is a homogeneous pair, like EBMGraph.x_vals
-def parse_str_tuple_to_float_tuple(str_tuple: str) -> Interval:
+def parse_str_tuple_to_float_tuple(str_tuple: str) -> BinRange:
     """Parse a string tuple to a float tuple.
 
     Parameters
@@ -197,7 +197,7 @@ def parse_str_tuple_to_float_tuple(str_tuple: str) -> Interval:
 
     Returns
     -------
-    Interval
+    BinRange
         The parsed float tuple.
 
     Raises
@@ -428,7 +428,7 @@ class ParsedGraph:
 
     feature_name: str
     feature_type: FeatureType
-    x_vals: list[Interval]
+    x_vals: list[BinRange]
     # one score per bin, or one row per bin with one score per class
     scores: list[float] | list[list[float]]
     stds: list[float] | list[list[float]]
