@@ -20,7 +20,7 @@ import attrs
 import numpy as np
 import numpy.typing as npt
 
-from ebaml.core.custom_types import FeatureType, Interval
+from ebaml.core.custom_types import BinRange, FeatureType
 from ebaml.core.exceptions import InvalidOptionError, RecourseOptionError
 from ebaml.local.costs import CostStrategy, UnitCost
 from ebaml.local.fact_features import Feature, bin_label
@@ -50,18 +50,18 @@ def _sorted_names(names: Collection[str]) -> tuple[str, ...]:
     return tuple(sorted(set(names)))
 
 
-def _overlaps(low: float, high: float, bin_range: Interval) -> bool:
+def _overlaps(low: float, high: float, bin_range: BinRange) -> bool:
     bin_low, bin_high = bin_range
     return bin_low <= high and bin_high > low
 
 
-def _inside(low: float, high: float, bin_range: Interval) -> bool:
+def _inside(low: float, high: float, bin_range: BinRange) -> bool:
     bin_low, bin_high = bin_range
     return bin_low >= low and bin_high <= high
 
 
 # the test of each way to match a bin with a range: a new way adds a row (solid.md, O)
-_MATCHES: Mapping[RangeMatch, Callable[[float, float, Interval], bool]] = types.MappingProxyType(
+_MATCHES: Mapping[RangeMatch, Callable[[float, float, BinRange], bool]] = types.MappingProxyType(
     {RangeMatch.OVERLAP: _overlaps, RangeMatch.INSIDE: _inside},
 )
 
@@ -137,7 +137,7 @@ class ValueRange:
         _require_type(feature, FeatureType.CONTINUOUS, "a value range")
         allows = _MATCHES[self.match]
         # a continuous feature has an interval for each bin, so the type check above narrows the values
-        bin_ranges = typing.cast("Sequence[Interval]", feature.graph.x_vals)
+        bin_ranges = typing.cast("Sequence[BinRange]", feature.graph.x_vals)
         # the graph holds numpy floats, and a comparison of numpy floats gives a numpy bool
         return np.array(
             [allows(self.low, self.high, (float(bin_low), float(bin_high))) for bin_low, bin_high in bin_ranges],

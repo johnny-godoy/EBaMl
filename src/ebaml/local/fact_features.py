@@ -10,7 +10,7 @@ import numpy.typing as npt
 from interpret.utils._clean_x import _densify_categorical  # ruff: ignore[import-private-name] -- interpret has no public function that writes a value as the text of its category
 
 from ebaml.core import kernels
-from ebaml.core.custom_types import PANDAS_NA_TYPE, ExplainableBoostingModel, FeatureType, FeatureValue, Interval
+from ebaml.core.custom_types import PANDAS_NA_TYPE, BinRange, ExplainableBoostingModel, FeatureType, FeatureValue
 from ebaml.core.exceptions import InvalidInstanceError, UnsupportedModelError
 from ebaml.graphs.ebm_graph import EBMGraph
 from ebaml.graphs.model_structure import model_structure
@@ -117,12 +117,12 @@ class Feature:
         return f"{self.value:.4g}" if isinstance(self.value, float) else str(self.value)
 
 
-def bin_label(x_val: Interval | str) -> str:
+def bin_label(x_val: BinRange | str) -> str:
     """Render a bin: ``[lo, hi)`` for continuous features, the category otherwise.
 
     Parameters
     ----------
-    x_val: Interval | str
+    x_val: BinRange | str
         An interval ``(lo, hi)`` or a category.
 
     Returns
