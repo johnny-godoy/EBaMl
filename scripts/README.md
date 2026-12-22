@@ -231,7 +231,9 @@ number of mutants that did not run.
 If no line of `src/ebaml` changed, the script exits with code 0 and runs nothing. The PR run in CI uses `--base`. A
 change can let a mutant survive on a line that did not change, so the weekly run mutates all lines. The workflow
 `mutation-weekly.yml` runs all modules each Monday, and only if code changed in the last 7 days. It starts one job for
-each module with `--module`, and splits a module of more than 500 lines into one job for each 500 lines with `--part`.
+each module with `--module`. `python -m scripts.mutation.plan` counts the mutants of each module, and splits a module
+of more than 300 mutants into equal parts, one job for each part (`--part`). The count of lines does not tell how long a
+job runs, because modules of one size differ in their number of mutants.
 Each job has a time limit of 50 minutes. The workflow opens one issue that lists the jobs that did not pass and the
 surviving mutants of all jobs. It opens the issue for a job that hit the limit too.
 

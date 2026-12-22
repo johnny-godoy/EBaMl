@@ -256,6 +256,20 @@ def parse_part(text: str) -> tuple[int, int]:
     return index, count
 
 
+def init_session(session: Path) -> None:
+    """Write a new cosmic-ray session with all mutants of the project, and skip those that a pragma marks.
+
+    Parameters
+    ----------
+    session: Path
+        The file of the session. It does not exist yet.
+
+    """
+    run(sys.executable, "-m", "cosmic_ray.cli", "init", str(CONFIG), str(session))
+    # lines marked ``# pragma: no mutate`` hold mutants that are equivalent to the original code
+    run(sys.executable, "-m", "cosmic_ray.tools.filters.pragma_no_mutate", str(session))
+
+
 def count_survivors() -> int:
     """Count the mutants of the main session that survived.
 
@@ -657,9 +671,7 @@ def main(
     """
     SESSION.parent.mkdir(exist_ok=True)
     SESSION.unlink(missing_ok=True)
-    run(sys.executable, "-m", "cosmic_ray.cli", "init", str(CONFIG), str(SESSION))
-    # lines marked ``# pragma: no mutate`` hold mutants that are equivalent to the original code
-    run(sys.executable, "-m", "cosmic_ray.tools.filters.pragma_no_mutate", str(SESSION))
+    init_session(SESSION)
     missing = sorted(path for path in module or () if not (ROOT / path).is_file())
     if missing:
         sys.stderr.write(f"no such module: {', '.join(missing)}\n")

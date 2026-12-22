@@ -3,8 +3,8 @@ name: Mutation (weekly)
 # Full mutation run over every module. The PR run in ci.yml covers only changed modules, so this run catches a mutant
 # that a change elsewhere lets survive. It skips the work when no code changed in the last 7 days, because the project
 # can lie idle for longer than a week. Each module runs in its own job, so the modules run in parallel and one slow
-# module cannot hit the time limit of the others. A long module splits into parts of about 500 lines, one job for each
-# part (`--part`), so that the run time of a job does not grow with the module. A job stops itself after 50 minutes
+# module cannot hit the time limit of the others. A module with many mutants splits into parts, one job for each part
+# (`--part`), so that the run time of a job does not grow with the module (scripts/mutation/plan.py). A job stops itself after 50 minutes
 # (`--time-limit`), keeps the results so far and fails, so that a slow job reports its survivors and the mutants that
 # did not run. One issue lists the survivors and the incomplete jobs of all modules.
 on:
@@ -48,14 +48,15 @@ jobs:
           if [ "$changed" -gt 0 ] || [ "$FORCE" = "true" ]; then run=true; else run=false; fi
           echo "run=$run" >> "$GITHUB_OUTPUT"
           echo "Commits touching code in the last 7 days: $changed (run=$run)"
-      - name: List the modules, and split each long module into parts of about 500 lines
+      - uses: ./.github/actions/setup # cosmic-ray lists the mutants of each module; the plan imports no baml_sdk
+        if: steps.changes.outputs.run == 'true'
+        with:
+          generate: "false"
+      - name: List the modules, and split each module with many mutants into parts
         id: modules
+        if: steps.changes.outputs.run == 'true'
         run: |
-          matrix=$(find src/ebaml -name '*.py' -not -path 'src/ebaml/*/__init__.py' | sort | while read -r module; do
-            parts=$(( ($(wc -l < "$module") + 499) / 500 ))
-            [ "$parts" -ge 1 ] || parts=1
-            for part in $(seq "$parts"); do jq -cn --arg module "$module" --arg part "$part/$parts" '{module: $module, part: $part}'; done
-          done | jq -sc .)
+          matrix=$(uv run --no-sync python -m scripts.mutation.plan)
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
           echo "$matrix" | jq -r '.[] | "\(.module) \(.part)"'
 
