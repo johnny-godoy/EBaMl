@@ -10,6 +10,7 @@ import inspect
 import os
 import re
 import sys
+import threading
 from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import TypeAliasType
@@ -98,7 +99,12 @@ def describe(name: str, target: object) -> dict[str, object]:
             entry["kind"] = "enum"
             entry["members"] = [member.name for member in target]
         if attrs.has(target):
-            entry["fields"] = [_public_text(f"{field.name}: {field.type}") for field in attrs.fields(target)]
+            # a private field is not public API, and the type of a lock holds an address that changes in each run
+            entry["fields"] = [
+                _public_text(f"{field.name}: {field.type}")
+                for field in attrs.fields(target)
+                if not field.name.startswith("_")
+            ]
         if issubclass(target, BaseException):
             entry["kind"] = "exception"
         entry["signature"] = _signature(target)
@@ -132,6 +138,15 @@ def test_the_public_surface_matches_the_snapshot() -> None:
     assert sorted(current) == sorted(expected), "an exported name was added or removed"
     changed = [name for name in current if current[name] != expected[name]]
     assert not changed, f"the API of {changed} changed: review it, then update the snapshot (see the module docstring)"
+
+
+def test_the_description_of_a_class_leaves_out_its_private_fields() -> None:
+    @attrs.define
+    class Locked:
+        size: int
+        _lock: threading.RLock = attrs.field(init=False, factory=threading.RLock)
+
+    assert describe("Locked", Locked)["fields"] == ["size: <class 'int'>"]
 
 
 def test_all_has_no_duplicate() -> None:
