@@ -17,7 +17,16 @@ from typing import TYPE_CHECKING, cast
 # The hook module must load first, or the modules that load before it stay unchecked.
 import ebaml.core.beartype_hook  # ruff: ignore[unused-import] -- the import installs the beartype hook as a side effect
 import ebaml.core.log_setup  # ruff: ignore[unused-import] -- the import applies EBAML_LOG_LEVEL and EBAML_LOG_FORMAT
-from ebaml.core.custom_types import FeatureType, GraphMode, Normalization, RenderTiming, VisionFallback
+from ebaml.core.custom_types import (
+    Direction,
+    FeatureType,
+    GraphMode,
+    JSONObject,
+    MonotoneDirection,
+    Normalization,
+    RenderTiming,
+    VisionFallback,
+)
 from ebaml.core.exceptions import (
     APIKeyRejectedError,
     DataFileError,
@@ -63,6 +72,7 @@ from ebaml.edit.constraints import (
     Violation,
     check_constraints,
 )
+from ebaml.edit.data_effect import ClassChange, RowChanges
 from ebaml.edit.edit_effect import (
     AffectedProfile,
     ClassifierMetrics,
@@ -77,9 +87,10 @@ from ebaml.edit.edit_effect import (
     edit_effect,
 )
 from ebaml.edit.edit_report import BinChange, ClassShift, EditReport
-from ebaml.edit.edit_session import EditSession
+from ebaml.edit.edit_session import EditSession, RevisionInfo
 from ebaml.edit.edits import (
     Align,
+    AlignTarget,
     AssignScores,
     Clip,
     Edit,
@@ -97,7 +108,7 @@ from ebaml.edit.edits import (
 )
 from ebaml.edit.gamchanger_export import GamChangerExport, save_gamchanger
 from ebaml.edit.gamchanger_files import GamChangerCommit, apply_gamchanger, load_gamchanger
-from ebaml.edit.history import EditEntry, HistoryEntry, HistoryRow, SaveEntry
+from ebaml.edit.history import EditEntry, HistoryEntry, HistoryKind, HistoryRow, SaveEntry
 from ebaml.edit.pair_edits import PurifyPairTerm, ScalePairTerm, SetCells, ShiftCells, ZeroPairTerm
 from ebaml.edit.selections import (
     Bins,
@@ -119,7 +130,7 @@ from ebaml.graphs.model_kinds import (
 )
 from ebaml.graphs.model_structure import Additive, ModelStructure, Pairwise, model_structure
 from ebaml.graphs.pair_graph import PairAxis, PairGraph, PairTextOptions
-from ebaml.graphs.token_budget import check_token_budget
+from ebaml.graphs.token_budget import TokenEstimator, check_token_budget
 from ebaml.llm.difficulties import DifficultyProposal, FeatureDifficulty
 from ebaml.llm.options import GraphOptions, ModelOptions, PromptOptions
 from ebaml.llm.requests import (
@@ -129,6 +140,7 @@ from ebaml.llm.requests import (
     ExplainInstanceRequest,
     ProposeDifficultiesRequest,
 )
+from ebaml.llm.token_learning import TokenLearner
 from ebaml.local.audience import (
     Audience,
     DataScientist,
@@ -140,6 +152,7 @@ from ebaml.local.audience import (
     sample_size_word,
     strength_word,
 )
+from ebaml.local.binary_program import BinaryProgram, LinearConstraint, ProgramBackend, ProgramResult
 from ebaml.local.costs import DIFFICULTY_MULTIPLIERS, CostStrategy, DataCost, Difficulty, ScaledCost, UnitCost, UserCost
 from ebaml.local.covering_backend import (
     CoveringModel,
@@ -210,15 +223,18 @@ __all__ = [
     "Additive",
     "AffectedProfile",
     "Align",
+    "AlignTarget",
     "AssignScores",
     "Audience",
     "BinChange",
     "BinaryClassifier",
+    "BinaryProgram",
     "Bins",
     "Bounded",
     "Categories",
     "Change",
     "Choice",
+    "ClassChange",
     "ClassShift",
     "ClassifierMetrics",
     "Clip",
@@ -241,6 +257,7 @@ __all__ = [
     "DescribePairGraphRequest",
     "Difficulty",
     "DifficultyProposal",
+    "Direction",
     "EBMDescription",
     "EBMGraph",
     "EBMGraphError",
@@ -273,17 +290,20 @@ __all__ = [
     "GreedyCover",
     "HistoryEntry",
     "HistoryError",
+    "HistoryKind",
     "HistoryRow",
     "Interpolate",
     "Interval",
     "InvalidInstanceError",
     "InvalidOptionError",
     "InvalidSettingError",
+    "JSONObject",
     "LLMReplyError",
     "LLMRequestError",
     "Layperson",
     "Levels",
     "LimitSteps",
+    "LinearConstraint",
     "LocalExplanation",
     "LocalFacts",
     "LocalOptions",
@@ -303,6 +323,7 @@ __all__ = [
     "ModelStatus",
     "ModelStructure",
     "Monotone",
+    "MonotoneDirection",
     "Monotonize",
     "MulticlassClassifier",
     "MulticlassMetrics",
@@ -317,6 +338,8 @@ __all__ = [
     "PairTextOptions",
     "Pairwise",
     "Prediction",
+    "ProgramBackend",
+    "ProgramResult",
     "PromptOptions",
     "ProposeDifficultiesRequest",
     "ProviderUnreachableError",
@@ -332,6 +355,8 @@ __all__ = [
     "RemoveFeature",
     "RemoveTerms",
     "RenderTiming",
+    "RevisionInfo",
+    "RowChanges",
     "RuntimeTypeChecks",
     "SDKUnavailableError",
     "SaveEntry",
@@ -355,7 +380,9 @@ __all__ = [
     "SufficientReason",
     "TermFailure",
     "Threshold",
+    "TokenEstimator",
     "TokenFitError",
+    "TokenLearner",
     "UnitCost",
     "UnprovenInputWarning",
     "UnprovenInputs",

@@ -2,7 +2,8 @@
 
 ``MipCover`` and the lower bound of every solver write the covering problem as a ``CoveringModel``: plain numbers, with
 no type of a library. A ``MipBackend`` solves the model and returns a ``ModelResult``. ``ebaml.local.ortools_backend``
-holds the backend of OR-Tools. To add a library, write a class with the ``solve`` method of ``MipBackend``.
+holds the backend of OR-Tools. To add a library, write a class with the ``solve`` method of ``MipBackend``, and with the
+``solve_program`` method of ``ebaml.local.binary_program.ProgramBackend`` for the models with pair terms.
 """
 
 import enum

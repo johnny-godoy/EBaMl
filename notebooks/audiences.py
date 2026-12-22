@@ -24,6 +24,7 @@ def _():
         DescribeEBMRequest,
         ExplainInstanceRequest,
         InvalidOptionError,
+        JSONObject,
         Layperson,
         PromptOptions,
         compute_local_facts,
@@ -36,7 +37,6 @@ def _():
         sample_size_word,
         strength_word,
     )
-    from ebaml.core.custom_types import JSONObject
 
     return (
         Audience,

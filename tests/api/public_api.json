@@ -49,6 +49,19 @@
     "kind": "class",
     "signature": "(feature: str, selection: ebaml.edit.selections.Selection, to: E | str, class_label: ClassLabel | None = None) -> None"
   },
+  "AlignTarget": {
+    "bases": [
+      "str",
+      "object"
+    ],
+    "kind": "enum",
+    "members": [
+      "LEFT",
+      "RIGHT",
+      "MEAN"
+    ],
+    "signature": "(*values)"
+  },
   "AssignScores": {
     "bases": [
       "Edit",
@@ -94,6 +107,17 @@
     ],
     "kind": "class",
     "signature": "(classes: tuple[ClassLabel, ClassLabel]) -> None"
+  },
+  "BinaryProgram": {
+    "bases": [
+      "object"
+    ],
+    "fields": [
+      "costs: collections.abc.Sequence[float]",
+      "constraints: collections.abc.Sequence[ebaml.local.binary_program.LinearConstraint]"
+    ],
+    "kind": "class",
+    "signature": "(costs: collections.abc.Sequence[float], constraints: collections.abc.Sequence[ebaml.local.binary_program.LinearConstraint]) -> None"
   },
   "Bins": {
     "bases": [
@@ -157,6 +181,18 @@
     ],
     "kind": "class",
     "signature": "(group: int, alternative: int) -> None"
+  },
+  "ClassChange": {
+    "bases": [
+      "object"
+    ],
+    "fields": [
+      "from_class: ClassLabel",
+      "to_class: ClassLabel",
+      "row_count: <class 'int'>"
+    ],
+    "kind": "class",
+    "signature": "(from_class: ClassLabel, to_class: ClassLabel, row_count: int) -> None"
   },
   "ClassShift": {
     "bases": [
@@ -429,6 +465,19 @@
     ],
     "kind": "class",
     "signature": "(difficulties: list[ebaml.llm.difficulties.FeatureDifficulty], costs: ebaml.local.costs.ScaledCost) -> None"
+  },
+  "Direction": {
+    "bases": [
+      "str",
+      "object"
+    ],
+    "kind": "enum",
+    "members": [
+      "INCREASING",
+      "DECREASING",
+      "AUTO"
+    ],
+    "signature": "(*values)"
   },
   "EBMDescription": {
     "bases": [
@@ -857,6 +906,18 @@
     "kind": "exception",
     "signature": null
   },
+  "HistoryKind": {
+    "bases": [
+      "str",
+      "object"
+    ],
+    "kind": "enum",
+    "members": [
+      "EDIT",
+      "SAVE"
+    ],
+    "signature": "(*values)"
+  },
   "HistoryRow": {
     "bases": [
       "object"
@@ -935,6 +996,10 @@
     "kind": "exception",
     "signature": "(variable: str, value: str, valid_values: collections.abc.Collection[str] | str) -> None"
   },
+  "JSONObject": {
+    "kind": "TypeAliasType",
+    "name": "JSONObject"
+  },
   "LLMReplyError": {
     "bases": [
       "LLMRequestError",
@@ -987,6 +1052,19 @@
     ],
     "kind": "class",
     "signature": "(feature: str, step: float, selection: ebaml.edit.selections.Selection = NOTHING, class_label: ClassLabel | None = None) -> None"
+  },
+  "LinearConstraint": {
+    "bases": [
+      "object"
+    ],
+    "fields": [
+      "indices: collections.abc.Sequence[int]",
+      "coefficients: collections.abc.Sequence[float]",
+      "lower: float | None",
+      "upper: float | None"
+    ],
+    "kind": "class",
+    "signature": "(indices: collections.abc.Sequence[int], coefficients: collections.abc.Sequence[float], lower: float | None = None, upper: float | None = None) -> None"
   },
   "LocalExplanation": {
     "bases": [
@@ -1233,6 +1311,18 @@
     "kind": "class",
     "signature": "(feature: str, direction: E | str, selection: ebaml.edit.selections.Selection = NOTHING, class_label: ClassLabel | None = None) -> None"
   },
+  "MonotoneDirection": {
+    "bases": [
+      "str",
+      "object"
+    ],
+    "kind": "enum",
+    "members": [
+      "INCREASING",
+      "DECREASING"
+    ],
+    "signature": "(*values)"
+  },
   "Monotonize": {
     "bases": [
       "Edit",
@@ -1415,6 +1505,26 @@
     "kind": "class",
     "signature": "(decision: ClassLabel, output: float, lower: float, upper: float, score: float, score_std: float, margin: float, threshold: float = 0.0, output_kind: ebaml.local.local_kinds.OutputKind = <OutputKind.PROBABILITY: 'probability'>) -> None"
   },
+  "ProgramBackend": {
+    "bases": [
+      "object"
+    ],
+    "kind": "class",
+    "signature": "(*args, **kwargs)"
+  },
+  "ProgramResult": {
+    "bases": [
+      "object"
+    ],
+    "fields": [
+      "status: <enum 'ModelStatus'>",
+      "picked: list[int]",
+      "objective: float | None",
+      "bound: float | None"
+    ],
+    "kind": "class",
+    "signature": "(status: ebaml.local.covering_backend.ModelStatus, picked: list[int] = NOTHING, objective: float | None = None, bound: float | None = None) -> None"
+  },
   "PromptOptions": {
     "bases": [
       "object"
@@ -1592,6 +1702,35 @@
       "WITH_REQUESTS"
     ],
     "signature": "(*values)"
+  },
+  "RevisionInfo": {
+    "bases": [
+      "object"
+    ],
+    "fields": [
+      "revision: <class 'str'>",
+      "head: <class 'str'>",
+      "edit_count: <class 'int'>"
+    ],
+    "kind": "class",
+    "signature": "(revision: str, head: str, edit_count: int) -> None"
+  },
+  "RowChanges": {
+    "bases": [
+      "object"
+    ],
+    "fields": [
+      "row_count: <class 'int'>",
+      "rows_with_changed_value: <class 'int'>",
+      "rows_with_changed_class: int | None",
+      "largest_value_change: <class 'float'>",
+      "mean_value_change: <class 'float'>",
+      "rows_to_positive_class: int | None",
+      "rows_to_negative_class: int | None",
+      "class_changes: tuple[ebaml.edit.data_effect.ClassChange, ...]"
+    ],
+    "kind": "class",
+    "signature": "(row_count: int, rows_with_changed_value: int, rows_with_changed_class: int | None, largest_value_change: float, mean_value_change: float, rows_to_positive_class: int | None = None, rows_to_negative_class: int | None = None, class_changes: tuple[ebaml.edit.data_effect.ClassChange, ...] = ()) -> None"
   },
   "RuntimeTypeChecks": {
     "bases": [
@@ -1890,6 +2029,20 @@
     "kind": "class",
     "signature": "(value: float) -> None"
   },
+  "TokenEstimator": {
+    "bases": [
+      "object"
+    ],
+    "fields": [
+      "weights: <class 'ebaml.graphs.token_weights.TokenWeights'>",
+      "relative_spread: <class 'float'>",
+      "margin: <class 'float'>",
+      "learning: <class 'bool'>",
+      "prior_samples: <class 'float'>"
+    ],
+    "kind": "class",
+    "signature": "(weights: ebaml.graphs.token_weights.TokenWeights = TokenWeights(words=4.1323705, bytes=0.0, digits=0.2713857), relative_spread: float = 0.0901, margin: float = 1.0, learning: bool = False, prior_samples: float = 10.0) -> None"
+  },
   "TokenFitError": {
     "bases": [
       "EBaMlError",
@@ -1900,6 +2053,21 @@
     ],
     "kind": "exception",
     "signature": null
+  },
+  "TokenLearner": {
+    "bases": [
+      "object"
+    ],
+    "fields": [
+      "learning: <class 'bool'>",
+      "persist: <class 'bool'>",
+      "path: PathLike | None",
+      "table: <class 'ebaml.graphs.token_weights.WeightsTable'>",
+      "prior_samples: <class 'float'>",
+      "margin: <class 'float'>"
+    ],
+    "kind": "class",
+    "signature": "(learning: bool = False, persist: bool = True, path: PathLike | None = None, table: ebaml.graphs.token_weights.WeightsTable = NOTHING, prior_samples: float = 10.0, margin: float = 1.0) -> None"
   },
   "UnitCost": {
     "bases": [
