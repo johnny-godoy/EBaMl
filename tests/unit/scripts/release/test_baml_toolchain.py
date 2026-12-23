@@ -62,7 +62,12 @@ def test_the_setup_action_installs_the_toolchain_of_the_lock() -> None:
     # an installer with no version installs the newest toolchain, which writes an SDK that baml-bridge cannot read
     action = (ROOT / ".github/actions/setup/action.yml").read_text(encoding="utf-8")
     assert "python3 scripts/release/baml_toolchain.py" in action
-    assert re.search(r'install\.sh \| sh -s -- --version "\$\{?version\}?"', action)
+    assert 'toolchain use "$version" --global' in action
+
+
+def test_the_setup_action_runs_no_installer_script_of_a_server() -> None:
+    # a script of a server, piped to a shell, is code that no pin covers
+    assert re.search(r"\|\s*(ba)?sh\b", install_script()) is None
 
 
 INSTALL_STEP = "Install BAML toolchain"
@@ -74,7 +79,7 @@ def install_script() -> str:
     return str(step["run"])
 
 
-def run_install_step(tmp_path: Path, failure_count: int) -> CommandResult:
+def run_install_step(tmp_path: Path, failure_count: int, *, hash_matches: bool = True) -> CommandResult:
     """Run the install step of the setup action with an installer that fails ``failure_count`` times first.
 
     Returns
@@ -86,13 +91,20 @@ def run_install_step(tmp_path: Path, failure_count: int) -> CommandResult:
     fake_bin = tmp_path / "bin"
     fake_bin.mkdir()
     attempts = tmp_path / "attempts"
+    # the wrapper counts its attempts and fails as the server error of pkg.boundaryml.com did
+    wrapper = fake_bin / "fake_baml"
+    wrapper.write_text(
+        '#!/bin/bash\necho x >> "$ATTEMPTS"\n'
+        f'[ "$(wc -l < "$ATTEMPTS")" -gt {failure_count} ] || {{ echo "HTTP 520" >&2; exit 7; }}\n',
+        encoding="utf-8",
+    )
+    wrapper.chmod(0o755)
     fakes = {
-        "curl": "#!/bin/bash\necho 'echo install'\n",
-        # the installer counts its attempts and fails as the server error of pkg.boundaryml.com did
-        "sh": (
-            '#!/bin/bash\ncat > /dev/null\necho x >> "$ATTEMPTS"\n'
-            f'[ "$(wc -l < "$ATTEMPTS")" -gt {failure_count} ] || {{ echo "HTTP 520" >&2; exit 7; }}\n'
-        ),
+        "curl": "#!/bin/bash\nexit 0\n",
+        "sha256sum": f"#!/bin/bash\ncat > /dev/null\nexit {0 if hash_matches else 1}\n",
+        # the release archive holds bin/baml, and the step extracts it into the folder after -C
+        # the members of the archive start with ./, and tar extracts a member only by its exact name
+        "tar": f'#!/bin/bash\n[ "$5" = ./bin/baml ] || exit 2\nmkdir -p "$4/bin"\ncp "{wrapper}" "$4/bin/baml"\n',
         "sleep": "#!/bin/bash\nexit 0\n",
     }
     for name, text in fakes.items():
@@ -104,6 +116,9 @@ def run_install_step(tmp_path: Path, failure_count: int) -> CommandResult:
         "HOME": str(tmp_path),
         "GITHUB_PATH": str(tmp_path / "github_path"),
         "ATTEMPTS": str(attempts),
+        "RUNNER_TEMP": str(tmp_path),
+        "WRAPPER_VERSION": "0.0.0",
+        "WRAPPER_SHA256": "0" * 64,
     }
     bash = shutil.which("bash") or "bash"
     return run_fixed([bash, "-e", "-o", "pipefail", "-c", install_script()], cwd=ROOT, env=environment)
@@ -121,6 +136,12 @@ def test_the_setup_action_fails_when_every_toolchain_install_fails(tmp_path: Pat
     assert result.returncode != 0
     assert "did not install after 4 attempts" in result.stdout
     assert not (tmp_path / "github_path").exists()
+
+
+def test_the_setup_action_runs_no_wrapper_whose_hash_differs_from_the_pin(tmp_path: Path) -> None:
+    result = run_install_step(tmp_path, failure_count=0, hash_matches=False)
+    assert result.returncode != 0
+    assert not (tmp_path / "attempts").exists()
 
 
 def test_the_project_requires_the_baml_bridge_that_the_lock_pins() -> None:
