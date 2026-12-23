@@ -53,6 +53,15 @@ hooks = [
 repo = "local"
 hooks = [
   {
+    id = "zizmor",
+    name = "zizmor: security audit of the workflows",
+    language = "system",
+    entry = "uv run zizmor --offline .github",
+    files = "^\\.github/",
+    pass_filenames = false,
+    priority = 41,
+  },
+  {
     id = "ruff-format",
     name = "ruff format",
     language = "system",
