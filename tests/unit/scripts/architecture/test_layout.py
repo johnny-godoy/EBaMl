@@ -43,6 +43,13 @@ def test_package_that_is_no_layer(tmp_path: Path) -> None:
     assert found == ["misc: not a layer in the import-linter layers contract - add it there or remove it"]
 
 
+def test_the_directory_of_the_agent_skill_is_no_package_and_holds_no_module(tmp_path: Path) -> None:
+    skill = "src/ebaml/.agents/skills/ebaml"
+    assert problems(tmp_path, [*GOOD, f"{skill}/SKILL.md"]) == []
+    found = problems(tmp_path, [*GOOD, f"{skill}/scripts/tool.py"])
+    assert [message.split(":")[0] for message in found] == [".agents/skills/ebaml/scripts/tool.py"]
+
+
 def test_layer_without_package(tmp_path: Path) -> None:
     found = problems(tmp_path, GOOD, layers=("core", "llm"))
     assert [message.split(":")[0] for message in found] == ["llm"]

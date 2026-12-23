@@ -3,7 +3,7 @@
 import-linter limits what a module imports. This check limits where a module lives. The rules are:
 
 1. Each package of ``src/ebaml`` is one of the layers in the ``[tool.importlinter]`` layers contract, so no package
-   escapes the import limits.
+   escapes the import limits. The directory ``.agents`` holds the agent skill, which is Markdown and no package.
 2. Each package has an ``__init__.py`` with a docstring that says what the package holds.
 3. Only the modules in ``TOP_LEVEL_MODULES`` sit directly in ``src/ebaml``. A new module goes into a layer.
 4. Each module name is unique in ``src/ebaml``, because ``scripts/mutation/run.py`` finds the tests of a module by name.
@@ -41,6 +41,9 @@ SKIPPED_DIRECTORIES = frozenset({
 # The benchmark has no import of another part of ebaml, so it is a layer of its own.
 TOP_LEVEL_MODULES = frozenset({"__init__.py", "benchmark.py"})
 LAYERS_CONTRACT = "layers"
+# The directory of the agent skill. library-skills looks for it at this path in an installed package, and Python cannot
+# import a directory whose name starts with a dot. A module in it is still an error, because it has no test file.
+SKILLS_DIRECTORY = ".agents"
 # The tests of a package file ``__init__.py`` cannot be named ``test___init__.py``, so they have a short name.
 INIT_TESTS = {"test_init.py": "__init__.py"}
 # Each glob with the tool to use instead. A glob with a ``/`` matches the path from the root, and a glob without one
@@ -123,7 +126,8 @@ def layout_problems(src: Path, tests: Path, layers: Collection[str], top_level: 
 
     """
     problems = []
-    packages = sorted(path for path in src.iterdir() if path.is_dir() and path.name != "__pycache__")
+    not_packages = {"__pycache__", SKILLS_DIRECTORY}
+    packages = sorted(path for path in src.iterdir() if path.is_dir() and path.name not in not_packages)
     problems.extend(
         f"{package.name}: not a layer in the import-linter layers contract - add it there or remove it"
         for package in packages
