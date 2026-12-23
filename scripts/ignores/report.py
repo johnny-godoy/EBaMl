@@ -17,7 +17,9 @@ from typing import Annotated
 
 import cyclopts
 
+from scripts.ignores.native import find_native_sites
 from scripts.ignores.sites import Site, find_sites
+from scripts.ignores.tooling import find_tool_sites
 
 MISSING = "**MISSING**"
 
@@ -93,7 +95,7 @@ def compile_report(output: Annotated[Path | None, cyclopts.Parameter(name=["--ou
         The process exit code, always 0: use ``check_ignores`` to enforce.
 
     """
-    report = render(find_sites())
+    report = render([*find_sites(), *find_native_sites(), *find_tool_sites()])
     if output is None:
         sys.stdout.write(report)
     else:

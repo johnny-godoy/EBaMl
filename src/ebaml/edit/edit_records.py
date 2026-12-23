@@ -108,7 +108,7 @@ def _arguments(
         The arguments for the constructor of the class.
 
     """
-    arguments: dict[str, object] = {}  # nosemgrep: ebaml-no-object-type -- same reason
+    arguments: dict[str, object] = {}  # nosemgrep: ebaml-no-object-type -- a parsed record holds any type
     for field_name, value in record.items():
         match value:
             case {}:

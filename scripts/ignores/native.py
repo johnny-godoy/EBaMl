@@ -57,7 +57,7 @@ RUSTFMT_IGNORE_KEYS = frozenset({"ignore", "disable_all_formatting", "skip_child
 LAKE_IGNORE_KEYS = frozenset({"allowNonModules"})
 
 
-def _block_reason(lines: list[str], line: int, comment: re.Pattern[str], *, across_group: bool) -> str:
+def block_reason(lines: list[str], line: int, comment: re.Pattern[str], *, across_group: bool) -> str:
     """Read the ``reason:`` comment block above a line, across the keys of its group.
 
     Parameters
@@ -154,7 +154,7 @@ def lean_sites(name: str, source: str) -> list[Site]:
             reason = (
                 same_line["text"].strip()
                 if same_line
-                else _block_reason(lines, number, COMMENT["lean"], across_group=False)
+                else block_reason(lines, number, COMMENT["lean"], across_group=False)
             )
             sites.append(Site("lean", name, number, " ".join(match["what"].split()), reason))
     return sites
@@ -273,7 +273,7 @@ def config_sites(name: str, source: str) -> list[Site]:
     sites: list[Site] = []
     for ignore in _ignore_keys(name, data):
         line = _key_line(lines, ignore.key_path, ignore.array_table)
-        reason = _block_reason(lines, line, COMMENT["toml"], across_group=True) if line else ""
+        reason = block_reason(lines, line, COMMENT["toml"], across_group=True) if line else ""
         sites.append(Site(ignore.program, name, line, ignore.what, reason))
     return sites
 

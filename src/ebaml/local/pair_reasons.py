@@ -367,7 +367,8 @@ def find_pair_reason(
         answer = search.master()
         if answer.status is ModelStatus.INFEASIBLE:
             # the instance margin is positive but below the size that a cut asks for: the check in Python accepts all
-            everyone = set(range(len(model.features)))  # nosemgrep: ebaml-no-range-len -- a set of positions
+            # nosemgrep: ebaml-no-range-len -- the search takes a set of positions
+            everyone = set(range(len(model.features)))
             return attrs.evolve(
                 search.reason(everyone, search.worst(everyone), answer),
                 minimality=MinimalityStatus.FLOAT_NEAR_TIE,

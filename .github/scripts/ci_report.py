@@ -575,7 +575,7 @@ def api(method: str, path: str, payload: Mapping[str, object] | None = None) -> 
         },
     )
     # The scheme of the URL is checked above, and the host comes from the runner.
-    # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected  # ruff: ignore[commented-out-code] -- semgrep marker, not code
+    # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected -- the scheme of the URL is checked above  # ruff: ignore[line-too-long] -- a semgrep rule id cannot wrap
     with urllib.request.urlopen(request, timeout=30) as response:  # ruff: ignore[suspicious-url-open-usage] -- the scheme of the URL is checked above
         return json.load(response)
 
@@ -607,13 +607,13 @@ def fetch_archive(url: str) -> bytes:
     for handler in (urllib.request.HTTPSHandler(), urllib.request.HTTPDefaultErrorHandler()):
         opener.add_handler(handler)
     try:
-        # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected  # ruff: ignore[commented-out-code] -- semgrep marker, not code
+        # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected -- the URL comes from the GitHub API  # ruff: ignore[line-too-long] -- a semgrep rule id cannot wrap
         return bytes(opener.open(request, timeout=30).read())
     except urllib.error.HTTPError as error:
         location = error.headers.get("Location")
         if error.code != REDIRECT or not location or not location.startswith("https://"):
             raise
-    # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected  # ruff: ignore[commented-out-code] -- semgrep marker, not code
+    # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected -- the location is checked to be https above  # ruff: ignore[line-too-long] -- a semgrep rule id cannot wrap
     with urllib.request.urlopen(location, timeout=30) as response:  # ruff: ignore[suspicious-url-open-usage] -- the scheme is checked above
         return bytes(response.read())
 

@@ -107,7 +107,8 @@ class JSONKeys:
 def rounded_x_vals(
     x_vals: XValues,
     x_axis_precision: int | None,
-) -> list[str | tuple[float | str, float | str]]:  # nosemgrep: ebaml-return-attrs-not-container -- bins
+    # nosemgrep: ebaml-return-attrs-not-container -- a list of bins, not of fields
+) -> list[str | tuple[float | str, float | str]]:
     """Round the ends of the intervals of a graph axis, for the text.
 
     Rounding can hide a cut that matters, so it is an option of the caller. It removes the trailing digits that some
@@ -257,7 +258,8 @@ def _load_line(
     line: str,
     what: str,
     value_type: type[float] | GenericAlias,
-) -> dict[str, float] | dict[str, list[float]]:  # nosemgrep: ebaml-return-attrs-not-container -- the keys are bins
+    # nosemgrep: ebaml-return-attrs-not-container -- the keys are bins, which change by graph
+) -> dict[str, float] | dict[str, list[float]]:
     """Read the JSON object of one line of the textual representation of a graph.
 
     Parameters

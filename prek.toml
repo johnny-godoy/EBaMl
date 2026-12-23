@@ -46,6 +46,7 @@ hooks = [
 repo = "https://github.com/rhysd/actionlint"
 rev = "v1.7.12"
 hooks = [
+  # reason: actionlint runs shellcheck only where it is installed, so its findings would differ between machines.
   { id = "actionlint", args = ["-shellcheck="], files = "^\\.github/workflows/.*\\.ya?ml$", priority = 40 },
 ]
 
@@ -186,6 +187,15 @@ hooks = [
     language = "system",
     entry = "uv run python -m scripts.architecture.line_length",
     files = "\\.(rs|lean)$",
+    pass_filenames = false,
+    priority = 50,
+  },
+  {
+    id = "check-tool-ignores",
+    name = "workarounds of the other tools carry a written reason",
+    language = "system",
+    entry = "uv run python -m scripts.ignores.tooling",
+    # every file can hold a marker, and the scan is fast, so the hook has no filter
     pass_filenames = false,
     priority = 50,
   },
