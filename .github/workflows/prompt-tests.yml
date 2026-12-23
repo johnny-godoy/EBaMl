@@ -37,6 +37,8 @@ jobs:
         run: echo "::notice::OPENROUTER_API_KEY secret is not set; skipping the live prompt tests."
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: env.HAS_KEY == 'true'
+        with:
+          persist-credentials: false
       - uses: ./.github/actions/setup
         if: env.HAS_KEY == 'true'
         with:
