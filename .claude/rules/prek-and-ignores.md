@@ -89,6 +89,19 @@ The same holds for `scripts/ignores/repeats.py` and its hook.
 
 Exempt: generated code in `src/baml_sdk/`, `.pyi` files and `baml_src/`.
 
+### Other tools
+
+`scripts/ignores/tooling.py` (the `check-tool-ignores` hook) checks the workarounds of every other tool, and counts the
+repeats with `scripts/ignores/repeats.py`. A new tool that can be silenced needs a row here and a marker in that script.
+
+| Workaround | Where the reason goes |
+| --- | --- |
+| A comment: `zizmor: ignore`, `nosemgrep`, `trufflehog:ignore`, `trivy:ignore`, `shellcheck disable`, `jscpd:ignore-start`, `deptry: ignore`, `html-validate-disable`, `Assume` of Nagini, `assume` of Verus | A ` -- <reason>` directly after the marker. |
+| A rule of `.github/zizmor.yml`, an entry of `.semgrepignore`, `.trivyignore` or `.gitleaksignore`, an ignore key of import-linter or deptry, an `exclude` or `-shellcheck=` of `prek.toml` | A `# reason:` block directly above. |
+
+The `nosemgrep` of `ebaml-return-attrs-not-container` and `ebaml-no-object-type` has no repeat limit, because
+`types.md` asks for one ignore on each line that needs it (`REPEATABLE`).
+
 ### Rust and Lean
 
 The same rules apply to the workarounds of the Rust and the Lean code. `scripts/ignores/native.py` (the
