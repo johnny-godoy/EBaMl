@@ -160,6 +160,12 @@ jobs:
           (cd dist && sha256sum -- * > ../release-assets/SHA256SUMS)
           uv export --frozen --no-dev --all-extras --no-emit-project --format cyclonedx1.5 \
             --output-file release-assets/ebaml-sbom.cdx.json
+          # maturin puts an SBOM of the Rust crates into each wheel (PEP 770). The crates differ between platforms.
+          for wheel in dist/*.whl; do
+            platform="$(basename "$wheel" .whl)"
+            unzip -p "$wheel" '*.dist-info/sboms/*.cyclonedx.json' \
+              > "release-assets/ebaml-rust-sbom-${platform##*-}.cdx.json"
+          done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dist
@@ -300,8 +306,9 @@ jobs:
       - name: Check that the files are the ones that the build job tested
         run: (cd dist && sha256sum --check --strict ../release-assets/SHA256SUMS)
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-      # With trusted publishing, uv publish also uploads a PEP 740 attestation of each file (--no-attestations turns it
-      # off). The attestation names this workflow and the commit that built the file.
+      # uv publish uploads the attestations that it finds next to the files, and creates none, so this step writes a
+      # PEP 740 attestation of each file first. The attestation names this workflow and the commit that built the file.
+      - uses: astral-sh/attest-action@39b6ce43875c196a579e31635b11aa2a2036384a # v0.0.7
       - run: uv publish
 
   verify:
@@ -334,3 +341,14 @@ jobs:
           done
           echo "::error::ebaml $VERSION does not install from PyPI or fails its smoke test. See docs/releasing.md."
           exit 1
+      - name: Check that PyPI has an attestation of each file
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          files="$(curl -sSf "https://pypi.org/pypi/ebaml/$VERSION/json" | jq -er '.urls[].filename')"
+          for file in $files; do
+            if ! curl -sSf -o /dev/null "https://pypi.org/integrity/ebaml/$VERSION/$file/provenance"; then
+              echo "::error::PyPI has no attestation of $file. See docs/releasing.md."
+              exit 1
+            fi
+          done
