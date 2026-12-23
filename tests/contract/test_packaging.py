@@ -167,3 +167,10 @@ def test_the_release_writes_the_attestations_that_uv_publish_uploads_and_then_ch
     (upload,) = [position for position, step in enumerate(steps) if step.startswith("uv publish")]
     assert attest < upload
     assert any("/provenance" in step.get("run", "") for step in jobs["verify"]["steps"])
+
+
+def test_the_release_starts_only_after_the_ci_run_of_a_push_or_by_hand() -> None:
+    # The branch filter of workflow_run reads the branch name of the CI run, which a fork chooses.
+    workflow = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
+    condition = yaml.safe_load(workflow)["jobs"]["version"]["if"]
+    assert "github.event.workflow_run.event == 'push'" in condition

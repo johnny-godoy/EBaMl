@@ -19,7 +19,7 @@ name: Release
 # A tag pushed with the default token starts no other workflow, so the build and the upload run here, not on the tag.
 on:
   # A release needs a green CI run, so it starts when the CI workflow of main ends, not when main changes.
-  workflow_run: # zizmor: ignore[dangerous-triggers] -- runs only the head of main, never the code of the CI run
+  workflow_run: # zizmor: ignore[dangerous-triggers] -- releases only after a push to main, and only the head of main
     workflows: [CI]
     types: [completed]
     branches: [main]
@@ -37,8 +37,11 @@ jobs:
     name: version
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    # A failed or cancelled CI run does not release. A newer CI run releases the commits of the older one.
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    # A failed or cancelled CI run does not release. A newer CI run releases the commits of the older one. The CI run
+    # of a pull request releases nothing: a fork can name its branch main, which the filter of the trigger accepts.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     permissions:
       actions: read # list the CI runs of the commit
       contents: write # push the release commit and the tag
