@@ -1,0 +1,5 @@
+# Config of the zizmor hook of prek.toml, which audits the workflows and the composite actions.
+rules:
+  # reason: actionlint does not read the `$/` form of a local action, so the workflows keep `./`.
+  self-repository:
+    disable: true
