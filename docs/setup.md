@@ -28,6 +28,8 @@ The wheel holds the generated SDK, so it needs no BAML toolchain. Then set the A
 [Usage](usage.md). The wheel needs one version of `baml-bridge`, and it pins that version. To change a prompt or the provider in a
 `.baml` file, work from a source checkout.
 
+If a coding agent writes your code, install the [agent skill](agent-skill.md) that ships with the package.
+
 ## Work from a source checkout
 
 Steps 1, 2, 4, 5 and 6 are for a source checkout. Step 3 also applies to an installation from PyPI.

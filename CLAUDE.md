@@ -30,7 +30,7 @@ uv run python -m scripts.dev.tasks run NAME [--fail-fast]   # one task of the ta
 | `lint` | After any change | `prek run --all-files`: every hook (ruff, pyrefly, semgrep, layout, size, ignores, cargo fmt and clippy, ...). |
 | `unit` | After a change of `src/` | `tests/unit` with the 100 % coverage gate. |
 | `suites` | After a change that crosses a boundary | Integration, API and contract tests, against a local LLM server. |
-| `docs-examples` | After a change of docs or docstrings | The code examples of `README.md`, `docs/` and the docstrings, with fake LLM replies. |
+| `docs-examples` | After a change of docs or docstrings | The code examples of `README.md`, `docs/`, the agent skill and the docstrings, with fake LLM replies. |
 | `check` | Before you report done | `sdk`, `baml`, `lint`, `unit`, `suites` and `docs-examples`. |
 | `rust` | After a change of `rust/` | `cargo fmt`, `clippy -D warnings`, `cargo test` and `cargo doc` (the gate `cargo test + doc`). |
 | `docs` | After a change of the site | The strict docs build, and the site tests (axe, keyboard, links, HTML, Lighthouse, AEO; needs `npm ci --prefix tests/site`). |
@@ -146,6 +146,9 @@ Rules in `.claude/rules/` load automatically. Follow them, and keep these points
 - Hold the Rust and the Lean code to the same bar: clippy with the pedantic groups and `-D warnings`, the style linters
   of Mathlib with each warning an error, 120 columns, the size limits and a reason for each workaround. Read
   `.claude/rules/rust.md` or `.claude/rules/lean.md` before you change `rust/` or `proofs/`.
+- Keep the agent skill in `src/ebaml/.agents/skills/ebaml/` true. It ships in the wheel and teaches the coding agents of
+  users the public API, so a change of the API, a default or a limit changes the skill in the same commit. Its code
+  blocks run in `docs-examples`, and `tests/contract/test_agent_skill.py` checks its names and links.
 - Import public names from `ebaml` in examples, docs and notebooks (`from ebaml import describe_ebm`), so that they show the
   public API. A guard test fails on a deep import of an exported name.
 - The `python` code blocks of `README.md` and `docs/*.md` and the docstring `Examples` run as tests, so the site shows

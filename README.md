@@ -106,6 +106,7 @@ The [documentation](https://johnny-godoy.github.io/EBaMl/) holds the guides:
 | [Local explanations](https://johnny-godoy.github.io/EBaMl/local-explanations/) | Explain one prediction, and learn what each guarantee means. |
 | [Editing a model](https://johnny-godoy.github.io/EBaMl/editing/) | Change the graphs of an EBM to meet a requirement of the business. |
 | [MCP server](https://johnny-godoy.github.io/EBaMl/mcp/) | Give an EBM to an agent, and chat with it in the terminal (`ebaml-chat`). |
+| [Agent skill](https://johnny-godoy.github.io/EBaMl/agent-skill/) | Teach your coding agent to write code with EBaMl. |
 | [Notebooks](https://johnny-godoy.github.io/EBaMl/notebooks/) | Run each feature step by step in a marimo notebook. |
 | [API reference](https://johnny-godoy.github.io/EBaMl/api/) | Read every public function and class. |
 | [Stability](https://johnny-godoy.github.io/EBaMl/stability/) | See what the public API covers, and which classes you can extend with a promise. |

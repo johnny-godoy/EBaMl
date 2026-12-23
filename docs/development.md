@@ -42,7 +42,7 @@ baml test -x root::Live   # run the offline BAML tests
 baml generate     # regenerate src/baml_sdk/
 export EBAML_AUTO_GENERATE_SDK=on   # optional: let ebaml repair a missing or skewed baml_sdk itself
 uv run pytest     # Python unit tests, fails under 100% coverage
-uv run pytest README.md docs src --no-cov   # the code examples of the docs and the docstrings
+uv run pytest README.md docs src --no-cov   # the code examples of the docs, the agent skill and the docstrings
 prek run --all-files                       # every hook: formatters, ruff, vulture, pyrefly, baml fmt, ...
 uv run python scripts/mutation/run.py          # mutation testing of all modules, fails if any mutant survives
 uv run python scripts/mutation/run.py --base origin/main   # the same, but only for the lines changed since main

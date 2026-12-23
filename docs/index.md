@@ -37,6 +37,14 @@ Choose the page for what you need:
 
     [Setup](setup.md), [Usage](usage.md) and [API reference](api.md)
 
+-   **A coding agent writes my code**
+
+    ---
+
+    Install the skill that ships with the package, so that the agent knows the API and its limits.
+
+    [Agent skill](agent-skill.md)
+
 -   **I build an agent**
 
     ---
