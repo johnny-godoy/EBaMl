@@ -20,10 +20,10 @@ MAX_DESCRIPTION_LENGTH = 1024
 MAX_SKILL_LINES = 500
 CODE_SPAN: re.Pattern[str] = re.compile(r"`([^`\n]+)`")
 CODE_BLOCK: re.Pattern[str] = re.compile(r"^```.*?^```", re.MULTILINE | re.DOTALL)
-# a name in CamelCase with two humps or more, such as EditSession, which no word of plain text looks like
-CLASS_NAME: re.Pattern[str] = re.compile(
-    r"(?<![\w.])[A-Z][a-z]+(?:[A-Z]+[a-z]*)+\b|(?<![\w.])[A-Z]{2,}[a-z]+[A-Za-z]*\b",
-)
+# One repetition only, so that the search takes linear time. The function class_names drops the names with one capital.
+CAPITALIZED_NAME: re.Pattern[str] = re.compile(r"(?<![\w.])[A-Z][A-Za-z]*\b")
+# a class name in CamelCase, such as EditSession, has two capitals or more, and no word of plain text does
+MIN_CAPITALS = 2
 LINK: re.Pattern[str] = re.compile(r"\]\(([^)\s]+)\)")
 # the classes of interpret and of Python that the skill names too
 OTHER_CLASSES = {"ExplainableBoostingClassifier", "ExplainableBoostingRegressor", "ValueError"}
@@ -44,7 +44,8 @@ def class_names(text: str) -> set[str]:
 
     """
     spans = CODE_SPAN.findall(CODE_BLOCK.sub("", text))
-    return {name for span in spans for name in CLASS_NAME.findall(span)}
+    names = {name for span in spans for name in CAPITALIZED_NAME.findall(span)}
+    return {name for name in names if not name.isupper() and sum(map(str.isupper, name)) >= MIN_CAPITALS}
 
 
 def test_the_guard_finds_the_class_names_of_code_spans_only() -> None:
