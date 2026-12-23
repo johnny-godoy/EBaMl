@@ -152,7 +152,10 @@ TASKS: dict[str, Task] = {
     "lint": Task("Every hook of prek: ruff, types, semgrep, layout, size, ignores, cargo fmt and clippy.", LINT),
     "unit": Task("The unit tests, with the 100 % coverage gate.", UNIT),
     "suites": Task("The integration, API and contract tests, against a local LLM server.", SUITES),
-    "docs-examples": Task("The code examples of the docs and the docstrings, with fake LLM replies.", DOC_EXAMPLES),
+    "docs-examples": Task(
+        "The code examples of the docs, the agent skill and the docstrings, with fake LLM replies.",
+        DOC_EXAMPLES,
+    ),
     "check": Task(
         "The gate before a change is done: the SDK, the BAML tests, prek, and every Python test suite.",
         SDK + BAML_TESTS + LINT + UNIT + SUITES + DOC_EXAMPLES,

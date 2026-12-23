@@ -5,9 +5,10 @@ wheel, a source distribution or a published version in a new environment, and it
 checkout and no ``baml`` command on the path. The release workflow runs it on the built files before the upload, and on
 the published version after the upload.
 
-The smoke test checks that the installed version is the expected one, that ``ebaml`` comes from the environment and
-not from a checkout, that the generated ``baml_sdk`` imports, and that the graph of a small EBM converts to text and
-the text parses. With the ``mcp`` extra, it also runs ``ebaml-mcp --help``. It sends no request to an LLM provider.
+The smoke test checks that the installed version is the expected one, that ``ebaml`` comes from the environment and not
+from a checkout, that the generated ``baml_sdk`` imports, that the package holds the agent skill, and that the graph of
+a small EBM converts to text and the text parses. With the ``mcp`` extra, it also runs ``ebaml-mcp --help``. It sends no
+request to an LLM provider.
 
 Run it from the repo root: ``uv run python -m scripts.release.smoke_install dist/ebaml-1.2.3-py3-none-any.whl 1.2.3``.
 """
@@ -48,6 +49,9 @@ assert "site-packages" in ebaml.__file__, f"ebaml was not imported from the envi
 assert "site-packages" in baml_sdk.__file__, f"baml_sdk was not imported from the environment: {baml_sdk.__file__}"
 assert shutil.which("baml") is None, "the baml command is on the path, so the test does not show that it is not needed"
 assert callable(describe_graph)
+skill = Path(ebaml.__file__).parent / ".agents" / "skills" / "ebaml"
+assert (skill / "SKILL.md").is_file(), f"the package holds no agent skill: {skill}"
+assert list(skill.glob("references/*.md")), f"the agent skill holds no references: {skill}"
 
 random_generator = np.random.default_rng(0)
 features = random_generator.normal(size=(300, 2))
