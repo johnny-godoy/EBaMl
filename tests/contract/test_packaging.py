@@ -53,6 +53,17 @@ def test_a_wheel_built_from_the_source_tree_includes_every_file_of_the_gitignore
     assert {"**/.gitignore", "**/__pycache__/**"} <= set(maturin["exclude"])
 
 
+@pytest.mark.parametrize(("distribution", "source"), [("wheel", ROOT / "src"), ("sdist", ROOT)])
+def test_the_include_list_names_every_file_of_the_agent_skill(distribution: str, source: Path) -> None:
+    # maturin skips hidden directories, so a wheel without this entry installs with no skill and no error.
+    includes = PYPROJECT["tool"]["maturin"]["include"]
+    globs = [entry["path"] for entry in includes if entry["format"] == distribution]
+    included = {path for pattern in globs for path in source.glob(pattern) if path.is_file()}
+    skill_files = {path for path in (ROOT / "src" / "ebaml" / ".agents").rglob("*") if path.is_file()}
+    assert skill_files
+    assert skill_files <= included
+
+
 def test_the_release_build_strips_the_symbols_of_the_compiled_module() -> None:
     # pydistcheck in the build job of release.yml fails on a compiled object with debug symbols. The Linux wheels kept
     # them, so the release stopped after the tag, before the GitHub release and the upload.

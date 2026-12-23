@@ -105,7 +105,13 @@ python-packages = ["baml_sdk"]
 exclude = ["**/.gitignore", "**/__pycache__/**"]
 # maturin skips gitignored files, and cibuildwheel builds the wheel from the source tree, so name every file of the
 # generated package for both formats. A wheel path is relative to python-source.
-include = [{ path = "src/baml_sdk/**/*", format = "sdist" }, { path = "baml_sdk/**/*", format = "wheel" }]
+# maturin also skips each directory whose name starts with a dot, so name the files of the agent skill too.
+include = [
+    { path = "src/baml_sdk/**/*", format = "sdist" },
+    { path = "baml_sdk/**/*", format = "wheel" },
+    { path = "src/ebaml/.agents/**/*", format = "sdist" },
+    { path = "ebaml/.agents/**/*", format = "wheel" },
+]
 
 [tool.ruff]
 # reason: semgrep/ebaml.py holds bad code on purpose, as test data for the semgrep rules, and a fix by ruff would break
@@ -333,6 +339,9 @@ manylinux-aarch64-image = "manylinux_2_34"
 [tool.pytest.ini_options]
 testpaths = ["tests/unit", "tests/integration", "tests/api", "tests/contract"]
 addopts = "--cov=ebaml --cov-report=term-missing --strict-markers"
+# reason: the default list skips each directory whose name starts with a dot, and the examples of the agent skill are in
+# src/ebaml/.agents. This list is the default list with the names of the tool directories in place of ".*".
+norecursedirs = [".git", ".venv", ".hypothesis", ".lake", ".mutation", "*.egg", "build", "dist", "node_modules", "venv"]
 # reason: the suites are named by directory, and the hook of tests/conftest.py adds the marker of each test.
 markers = [
     "unit: one module of ebaml, with its neighbours faked (tests/unit)",

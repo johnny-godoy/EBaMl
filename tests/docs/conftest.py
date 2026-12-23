@@ -1,9 +1,11 @@
 """Run the code examples of the documentation as tests, with Sybil.
 
-The examples are in two places, and the site shows both. The ``Examples`` sections of the docstrings in ``src/ebaml``
-are doctests, and the API reference page shows them. The ``python`` code blocks of ``README.md`` and ``docs/*.md`` run
-in order, and the code blocks of one file share their variables. The root ``conftest.py`` gives the collection hook of
-this file to pytest, because a collection hook works only for the files below its ``conftest.py``.
+The examples are in three places. The site shows the first two. The ``Examples`` sections of the docstrings in
+``src/ebaml`` are doctests, and the API reference page shows them. The ``python`` code blocks of ``README.md`` and
+``docs/*.md`` run in order, and the code blocks of one file share their variables. The files of the agent skill, which
+the package ships in ``src/ebaml/.agents/skills``, run in the same way, so an agent never copies code that fails. The
+root ``conftest.py`` gives the collection hook of this file to pytest, because a collection hook works only for the
+files below its ``conftest.py``.
 
 The examples use ``X`` and ``y`` with no definition, and they call the LLM. ``setup`` gives each Markdown file and each
 docstring a small binary data set, and it replaces the LLM calls of ``baml_sdk`` with fakes that send no request.
@@ -137,7 +139,13 @@ def teardown(namespace: MutableMapping[str, object]) -> None:
 MARKDOWN: Sybil = Sybil(
     parsers=[PythonCodeBlockParser(doctest_optionflags=OPTIONS), SkipParser()],
     path=str(ROOT),
-    patterns=["README.md", "docs/*.md"],
+    # "**/" needs one directory at least, so the SKILL.md at the top of the skill needs a pattern of its own
+    patterns=[
+        "README.md",
+        "docs/*.md",
+        "src/ebaml/.agents/skills/ebaml/*.md",
+        "src/ebaml/.agents/skills/ebaml/**/*.md",
+    ],
     setup=setup,
     teardown=teardown,
     name="markdown",
