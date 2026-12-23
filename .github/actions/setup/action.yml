@@ -18,16 +18,26 @@ runs:
         python-version: ${{ inputs.python }}
     - name: Install BAML toolchain
       shell: bash
-      # The installer takes the newest toolchain unless it gets a version. A toolchain newer than the baml-bridge of
-      # uv.lock writes a baml_sdk that baml-bridge cannot read (see scripts/release/baml_toolchain.py), so install the version
-      # that the lock file pins for baml-bridge.
-      # pkg.boundaryml.com sometimes answers with a server error (HTTP 520), and one such answer fails the job. So try
-      # the install up to 4 times, with a longer wait after each failure.
-      run: | # nosemgrep: yaml.github-actions.security.gha-curl-pipe-shell.gha-curl-pipe-shell -- BAML publishes no checksum for its installer, so the version is the only pin
+      # The wrapper `baml` comes from its GitHub release, with a pinned hash, and no script of a server runs. To bump it,
+      # take the version and the x86_64-unknown-linux-gnu hash from https://pkg.boundaryml.com/manifest/v1/wrapper.json.
+      # The wrapper then installs the toolchain. The newest toolchain can write a baml_sdk that the baml-bridge of uv.lock
+      # cannot read (see scripts/release/baml_toolchain.py), so install the version that the lock file pins for
+      # baml-bridge. pkg.boundaryml.com sometimes answers with a server error (HTTP 520), and one such answer fails the
+      # job. So try the install up to 4 times, with a longer wait after each failure.
+      env:
+        WRAPPER_VERSION: "0.4.2"
+        WRAPPER_SHA256: f828e372ef6d811b6d34492a63be9fd793b043b496ceb9144e8199991c13c964
+      run: | # zizmor: ignore[github-env] -- the line added to GITHUB_PATH is a constant folder under HOME
         version="$(python3 scripts/release/baml_toolchain.py)"
+        archive="$RUNNER_TEMP/baml-wrapper.tar.gz"
+        curl -fsSL --retry 3 -o "$archive" \
+          "https://github.com/BoundaryML/baml/releases/download/baml-wrapper-$WRAPPER_VERSION/baml-wrapper-$WRAPPER_VERSION-x86_64-unknown-linux-gnu.tar.gz"
+        echo "$WRAPPER_SHA256  $archive" | sha256sum --check
+        mkdir -p "$HOME/.baml"
+        tar -xzf "$archive" -C "$HOME/.baml" ./bin/baml
         max_attempts=4
         for attempt in $(seq "$max_attempts"); do
-          if curl -fsSL --retry 3 https://pkg.boundaryml.com/install.sh | sh -s -- --version "$version"; then
+          if "$HOME/.baml/bin/baml" toolchain use "$version" --global; then
             break
           fi
           if [ "$attempt" -eq "$max_attempts" ]; then
