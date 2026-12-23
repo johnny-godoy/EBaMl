@@ -34,6 +34,7 @@ nav = [
     { "Editing a model" = "editing.md" },
     { "Async API" = "async.md" },
     { "MCP server" = "mcp.md" },
+    { "Agent skill" = "agent-skill.md" },
   ] },
   { Notebooks = [
     { "All notebooks" = "notebooks.md" },

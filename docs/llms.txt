@@ -27,6 +27,7 @@ documentation, with one line on what it answers.
 - [Editing a model](https://johnny-godoy.github.io/EBaMl/editing/): Change the graph of one feature of a fitted EBM, so that the model meets a requirement of the business.
 - [Async API](https://johnny-godoy.github.io/EBaMl/async/): The async form of each function of EBaMl that calls an LLM, with concurrency, partial results, cancellation and timeouts.
 - [MCP server](https://johnny-godoy.github.io/EBaMl/mcp/): Give an agent a fitted EBM through the Model Context Protocol: read, explain and edit the model with ebaml-mcp.
+- [Agent skill](https://johnny-godoy.github.io/EBaMl/agent-skill/): Install the agent skill that ships with EBaMl, so that a coding agent writes correct code with the library.
 
 ## Notebooks
 
