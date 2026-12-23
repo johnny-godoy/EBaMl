@@ -156,3 +156,14 @@ def test_the_scripts_of_the_project_are_the_commands_that_the_docs_name() -> Non
         assert name in documented or name in "".join(
             path.read_text(encoding="utf-8") for path in (ROOT / "docs").glob("*.md")
         )
+
+
+def test_the_release_writes_the_attestations_that_uv_publish_uploads_and_then_checks_them() -> None:
+    # uv publish creates no attestation, so without the attest step PyPI got files with no provenance.
+    workflow = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
+    jobs = yaml.safe_load(workflow)["jobs"]
+    steps = [step.get("uses", "") + step.get("run", "") for step in jobs["publish"]["steps"]]
+    (attest,) = [position for position, step in enumerate(steps) if step.startswith("astral-sh/attest-action@")]
+    (upload,) = [position for position, step in enumerate(steps) if step.startswith("uv publish")]
+    assert attest < upload
+    assert any("/provenance" in step.get("run", "") for step in jobs["verify"]["steps"])

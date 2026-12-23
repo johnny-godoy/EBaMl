@@ -15,8 +15,9 @@ user can check, and what to do when a release fails. The workflow is `.github/wo
 | `ebaml-<version>.tar.gz` | The source distribution. |
 | `SHA256SUMS` | The SHA-256 checksum of each distribution file. |
 | `ebaml-sbom.cdx.json` | A CycloneDX 1.5 SBOM of the packages in `uv.lock`, the set that the release was tested with. |
+| `ebaml-rust-sbom-<platform>.cdx.json` | A CycloneDX SBOM of the Rust crates in the wheel of that platform. |
 
-The GitHub release has all four files. PyPI has the two distribution files and an attestation for each.
+The GitHub release has all these files. PyPI has the distribution files and an attestation for each.
 
 ## The order of the gates
 
@@ -36,10 +37,11 @@ The GitHub release has all four files. PyPI has the two distribution files and a
    tag `v<version>` and deletes the release branch. If `main` moved on while the jobs ran, the push fails and changes
    nothing. The fragments then stay on `main`, and the CI run of the newer commit releases them. The GitHub release
    comes after the tag.
-5. **Upload.** The publish job checks `SHA256SUMS` against the downloaded files. It then runs `uv publish`, which uploads
-   a PEP 740 attestation for each file. It runs only if the repository variable `PUBLISH_TO_PYPI` is `true`.
+5. **Upload.** The publish job checks `SHA256SUMS` against the downloaded files. It then writes a PEP 740 attestation for each file, and `uv publish`
+   uploads the files with their attestations. It runs only if the repository variable `PUBLISH_TO_PYPI` is `true`.
 6. **Verify.** The last job installs the published version from PyPI in a clean environment and runs the smoke test
-   again. PyPI can need some minutes to list a new version, so the job tries again for several minutes.
+   again. PyPI can need some minutes to list a new version, so the job tries again for several minutes. The job also fails if
+   PyPI has no attestation of a file.
 
 A weekly workflow (`install-weekly.yml`) installs the wheel of `main` with the newest dependencies and with the lowest
 versions that the requirements allow. It opens an issue if the smoke test fails. The smoke test found two faults that
