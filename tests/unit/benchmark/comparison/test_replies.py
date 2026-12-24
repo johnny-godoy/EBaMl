@@ -22,7 +22,7 @@ def test_the_json_object_of_a_reply_is_found(text: str, expected: dict[str, obje
 
 
 def test_the_changes_of_a_reply_keep_the_types_of_the_columns(table: Table) -> None:
-    changed = apply_changes(table, PERSON, {"income": "70", "job": "pilot"})
+    changed = apply_changes(table, PERSON, {"income": "70", " Job": "pilot"})
     assert changed is not None
     assert changed.tolist() == [70.0, 40.0, "pilot"]
     assert PERSON.tolist() == [10.0, 40.0, "clerk"]

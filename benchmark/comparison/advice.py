@@ -17,7 +17,7 @@ from benchmark.comparison.datasets import load
 from benchmark.comparison.jobs import Estimate, estimate, run_threads, write_results
 from benchmark.comparison.models import fitted
 from benchmark.comparison.replies import Row, apply_changes, read_json
-from benchmark.comparison.tables import split
+from benchmark.comparison.tables import Split, split
 from ebaml import (
     EBMGraph,
     ExplainInstanceRequest,
@@ -29,7 +29,8 @@ from ebaml import (
 )
 from ebaml.core.ebm_classes import ExplainableBoostingClassifier
 
-DATASETS = ("diabetes", "german")
+# One change flips almost everybody in the first two groups. The third group is harder: its people need two or more.
+GROUPS: Mapping[str, int] = {"diabetes": 1, "german": 1, "heloc": 2}
 PEOPLE = 12
 METHODS = ("llm-alone", "ebaml")
 # the smallest change of the model itself, with no confidence margin, because the LLM alone is asked for the same
@@ -45,7 +46,7 @@ class Advice:
     dataset: str
         The dataset.
     person: int
-        The position of the person in the rejected test rows.
+        The position of the person among the rejected test rows of the group.
     method: str
         The method.
     decision_right: bool
@@ -124,12 +125,28 @@ def _computed(key: str, model: ExplainableBoostingClassifier, names: Sequence[st
     return ask(READER, [{"role": "user", "content": prompt}])
 
 
+def _find_person(dataset: str, number: int, data: Split, model: ExplainableBoostingClassifier) -> tuple[Row, int]:
+    """Find a rejected person of the group, and the fewest changes that flip the decision.
+
+    Returns
+    -------
+    tuple[Row, int]
+        The person and the number of changes.
+
+    """
+    names = data.training.names
+    rejected = data.test.rows[model.predict(data.test.rows) == 0]
+    facts = (compute_local_facts(model, dict(zip(names, person, strict=True)), OPTIONS) for person in rejected)
+    sizes = (len(fact.counterfactuals[0].changes) for fact in facts)
+    fitting = (pair for pair in zip(rejected, sizes, strict=True) if pair[1] >= GROUPS[dataset])
+    return next(itertools.islice(fitting, number, None))
+
+
 def _advise(job: tuple[str, int, str]) -> Advice:
     dataset, number, method = job
     data = split(load(dataset))
     model, names = fitted(dataset, data), data.training.names
-    person = data.test.rows[model.predict(data.test.rows) == 0][number]
-    facts = compute_local_facts(model, dict(zip(names, person, strict=True)), OPTIONS)
+    person, fewest = _find_person(dataset, number, data, model)
     reply = (
         _alone(model, names, person)
         if method == "llm-alone"
@@ -147,7 +164,7 @@ def _advise(job: tuple[str, int, str]) -> Advice:
         decision_right=str(found.get("decision")) == "0",
         flips=row is not None and bool(model.predict(row.reshape(1, -1))[0] == 1),
         changes=len(named),
-        fewest=len(facts.counterfactuals[0].changes),
+        fewest=fewest,
         unreadable=row is None or not named,
     )
 
@@ -240,7 +257,7 @@ def run(*, workers: int = 4, progress: bool = True) -> None:
 
     """
     warnings.filterwarnings("ignore")
-    jobs = list(itertools.product(DATASETS, range(PEOPLE), METHODS))
+    jobs = list(itertools.product(GROUPS, range(PEOPLE), METHODS))
     advice = run_threads(_advise, jobs, threads=workers, progress=progress)
-    summaries = [summarize(dataset, method, advice) for dataset, method in itertools.product(DATASETS, METHODS)]
+    summaries = [summarize(dataset, method, advice) for dataset, method in itertools.product(GROUPS, METHODS)]
     write_results("advice", Results(WRITER, READER, summaries, advice))

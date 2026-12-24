@@ -37,6 +37,11 @@ def read_json(text: str) -> dict[str, JSON]:
     return {}
 
 
+def _plain(name: str) -> str:
+    # a text for a person writes "checking account" for the feature checking_account
+    return re.sub(r"[\s_]+", " ", name).strip().lower()
+
+
 def apply_changes(training: Table, person: Row, changes: Mapping[str, JSON]) -> Row | None:
     """Make the changes of a reply.
 
@@ -56,10 +61,12 @@ def apply_changes(training: Table, person: Row, changes: Mapping[str, JSON]) -> 
 
     """
     row = person.copy()
-    for name, value in changes.items():
-        if name not in training.names:
+    positions = {_plain(name): position for position, name in enumerate(training.names)}
+    for written, value in changes.items():
+        position = positions.get(_plain(written))
+        if position is None:
             return None
-        position = training.names.index(name)
+        name = training.names[position]
         if name in training.nominal:
             if str(value) not in set(training.rows[:, position].astype(str)):
                 return None
