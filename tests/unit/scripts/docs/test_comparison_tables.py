@@ -100,14 +100,17 @@ def test_a_table_says_that_its_suite_is_work_in_progress(
     table: Callable[[Path], str],
     results: Path,
 ) -> None:
-    set_pending(results, **{suite: Pending(measured=suite != "descriptions", reason="The prompt changed.")})
+    set_pending(
+        results,
+        **{suite: Pending(title="A result", measured=suite != "descriptions", reason="The prompt changed.")},
+    )
     assert "The prompt changed." in table(results)
 
 
 def test_a_suite_with_a_new_result_shows_no_note(results: Path) -> None:
     set_pending(results)
     assert "Work in progress" not in comparison_tables.advice_table(results)
-    assert comparison_tables.pending_list(results) == "Each suite has a result for the current version of EBaMl.\n"
+    assert comparison_tables.pending_list(results) == "Each result is up to date.\n"
 
 
 def test_the_descriptions_show_their_scores_after_the_suite_ran(results: Path) -> None:

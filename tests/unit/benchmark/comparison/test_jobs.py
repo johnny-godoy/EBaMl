@@ -57,7 +57,7 @@ def test_a_new_result_ends_the_work_in_progress_of_its_suite_only(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(jobs, "RESULTS_DIR", tmp_path)
-    waiting = jobs.Pending(measured=False, reason="It did not run.")
+    waiting = jobs.Pending(title="Descriptions", measured=False, reason="It did not run.")
     (tmp_path / jobs.PENDING_FILE).write_bytes(msgspec.json.encode({"advice": waiting, "descriptions": waiting}))
     jobs.write_results("advice", [])
     assert jobs.read_pending(tmp_path) == {"descriptions": waiting}
