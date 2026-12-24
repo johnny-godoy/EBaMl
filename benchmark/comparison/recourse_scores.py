@@ -6,20 +6,29 @@ The module imports no compared method, so the unit tests run without the group `
 import itertools
 from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
+from typing import Protocol
 
 import attrs
 import numpy as np
 import numpy.typing as npt
 
 from benchmark.comparison.jobs import Estimate, attempt, estimate
-from ebaml.core.ebm_classes import ExplainableBoostingClassifier
 
-# two plans tie if their distances differ by less than this
-TIE = 1e-6
+# Two plans tie if their distances differ by less than this share. The packages take slightly different values inside
+# the same bin, such as its edge or its edge plus a small step, and that choice is not a better plan.
+TIE_SHARE = 0.01
 
 type Row = npt.NDArray[np.object_]
 # a fitted method gives the plans of one person, each one as a whole row
 type Method = Callable[[Row], list[Row]]
+
+
+class Predictor(Protocol):
+    """A model whose class 1 is the good outcome."""
+
+    def predict(self, rows: Row, /) -> npt.NDArray[np.int_]:
+        """Predict the class of each row."""
+        ...
 
 
 @attrs.frozen
@@ -122,8 +131,8 @@ class Ruler:
 class Judge:
     """Everything that scores a plan, and that no method sees."""
 
-    model: ExplainableBoostingClassifier
-    refits: Sequence[ExplainableBoostingClassifier]
+    model: Predictor
+    refits: Sequence[Predictor]
     ruler: Ruler
     immutable: Sequence[str]
 
@@ -209,7 +218,7 @@ class Summary:
     excess: Estimate | None
         The distance of that plan divided by the shortest distance that any method found for the person, minus 1.
     shortest: int
-        The people for whom no method found a shorter good plan.
+        The people for whom no method found a good plan that is shorter by more than ``TIE_SHARE``.
     plans: float
         The mean number of good plans.
     invalid: int
@@ -279,7 +288,7 @@ def summarize(run: MethodRun, rivals: Sequence[MethodRun]) -> Summary:
         changed=estimate([plan.changed for plan in best.values()]),
         refit_share=estimate([plan.refit_share for plan in best.values()]),
         excess=estimate([plan.distance / shortest[person] - 1 for person, plan in best.items()]),
-        shortest=sum(plan.distance <= shortest[person] + TIE for person, plan in best.items()),
+        shortest=sum(plan.distance <= shortest[person] * (1 + TIE_SHARE) for person, plan in best.items()),
         plans=float(np.mean([len(_good_plans(answer)) for answer in run.answers])),
         invalid=sum(len(answer.plans) - len(_good_plans(answer)) for answer in run.answers),
         diversity=estimate([answer.diversity for answer in run.answers if answer.diversity is not None]),
