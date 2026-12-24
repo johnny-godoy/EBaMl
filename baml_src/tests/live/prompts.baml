@@ -120,7 +120,7 @@ testset "PromptChecks" {
 // The guidance of the two built-in audiences. A test in tests/unit/ebaml/local/test_audience.py checks that these texts
 // equal Layperson.guidance() and DataScientist.guidance(), so the live tests run the prompts that users get.
 function live_layperson_guidance() -> string {
-    "The reader is not technical and knows no statistics, so write in everyday words. Express strength and likelihood in plain words such as 'strongly', 'slightly', 'very likely' or 'about as likely as not'. Mention only values of the person's own inputs (for example their age), because model numbers (scores, log-odds, probabilities, percentages, intervals, standard deviations) mean nothing to this reader. The predicted value of a number prediction and the limits of the question are not model numbers: quote them as the facts give them, because the reader asked about them."
+    "The reader is not technical and knows no statistics, so write in everyday words. Express strength and likelihood in plain words such as 'strongly', 'slightly', 'very likely' or 'about as likely as not'. The only numbers to mention are values of the inputs: the value that the person has (for example their age), and the new value that each change asks for. Model numbers (scores, log-odds, probabilities, percentages, confidence intervals, standard deviations) mean nothing to this reader. The predicted value of a number prediction and the limits of the question are not model numbers: quote them as the facts give them, because the reader asked about them."
 }
 
 function live_data_scientist_guidance() -> string {
@@ -252,6 +252,12 @@ testset "Live" {
         );
         log_reply(text);
         assert.is_true(text.includes("income"));
+        // the target bin "[4.5e+04, 5e+04)" may be written as "45,000", "45 000" or "45k"
+        assert.is_true(
+            baml.regex
+                .new("4\\.5e\\+?04|45[,. ]?000|45k")
+                .has_match(text),
+        );
         assert.is_true(
             !text.includes("0.83") && !text.includes("1.37") && !text.includes("2.91"),
         );

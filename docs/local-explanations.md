@@ -503,7 +503,8 @@ class Executive(Layperson):
         return (
             "The reader is a chief executive who has one minute, so open with the bottom line in one sentence. "
             "Then name the one or two inputs that matter most, because the reader decides on the result and not "
-            "on the method. Use business words, and mention only values of the person's own inputs."
+            "on the method. Use business words. The only numbers to mention are the values that the person has and "
+            "the new values that the changes ask for."
         )
 ```
 

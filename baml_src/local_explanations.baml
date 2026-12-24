@@ -69,6 +69,8 @@ function counterfactual_question(num_sentences: int) -> string {
     `
         Explain, in at most ${num_sentences} sentences, what would have to change for the prediction to be different.
                 The facts list a set of input changes that flips the prediction (a minimum change required), and whether the flip survives the model's uncertainty.
+                Name the prediction now, and then the prediction after the changes, because a reader who sees one of them alone can take it for the other.
+                For each change, name the input, the value that it has now and the new value that "to" gives, because the reader can act on a change only if they know how far to go. A word such as "lower" leaves that open. If "to" is a range such as "[20, 30)", give both of its ends in words, such as "from 20 to just below 30".
                 If "is_optimal" is true, this is exact, not a guess: no smaller set of changes gives the new prediction within the limits that the facts list, because the model adds up one independent effect per input and the computation proves the size.
                 If "is_optimal" is false, the facts ask for a chosen class, and the search ended at its time limit or was a fast search, so it did not prove the size. Describe the set as a set of changes that reaches that class, and keep its size out of the answer, because any word about the size reads as a claim that the facts do not make.
                 If the facts give "smallest_possible_number_of_changes", no set reaches the new prediction with fewer changes than that number. When "is_optimal" is false, you may state the gap between "number_of_changes" and that number, because the gap tells this reader how far the set can be from the smallest one.
@@ -93,7 +95,7 @@ function sufficient_reason_question(num_sentences: int) -> string {
                 The guarantee covers the values of the other inputs that the model saw in training. If "rare_values_left_out" is true, say that it covers every realistic value of the other inputs, because rare extreme values are left out. If it is false, it covers every value seen in training, so make no statement about rare values.
                 If "guarantee_holds_even_if_the_model_is_somewhat_off" is true, or "guarantee_holds_at_confidence" is above 0, the guarantee holds even when the model's effects are at the unfavourable edge of their confidence interval, and you may say so. If the key is false or 0, every effect is taken as the model fitted it, so make no statement about the model's uncertainty, because the facts support none.
                 Present it as a statement about this model, not about the real world.
-                If there is no such set, say that the search found no set of inputs that settles the prediction under these conditions, because that result does not show that each single input is needed.
+                If there is no such set, say that the search found no set of inputs that settles the prediction under these conditions, because that result does not show that each single input is needed. When the key about the guarantee is true or above 0, add that the search asked for a set that holds despite the model's uncertainty, so a set that settles the prediction only with the effects as fitted is outside this result.
     `
 }
 

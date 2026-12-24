@@ -108,6 +108,13 @@ def test_each_audience_is_told_the_size_of_the_sample() -> None:
     assert audiences.DataScientist().sample(50) == {"number_of_samples": 50}
 
 
+def test_the_layperson_guidance_asks_for_the_new_value_of_each_change() -> None:
+    # "Mention only values of the person's own inputs" made the LLM drop the target of a change
+    guidance = audiences.Layperson().guidance()
+    assert "the new value that each change asks for" in guidance
+    assert "only values of the person's own inputs" not in guidance
+
+
 def test_round_keeps_three_decimals() -> None:
     assert audiences.round_value(0.12351) == pytest.approx(0.124, abs=1e-12)
     assert audiences.round_value(0.12349) == pytest.approx(0.123, abs=1e-12)
