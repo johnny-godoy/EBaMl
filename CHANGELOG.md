@@ -7,6 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!-- scriv-insert-here -->
 
+<a id='changelog-0.19.3'></a>
+## [0.19.3] - 2026-12-24
+
+### Added
+
+- The status `MinimalityStatus.INPUT_OUTSIDE_PROVED_RANGE` marks a counterfactual, a sufficient reason or a cover whose numbers are outside the range that the proofs cover (`EBAML_UNPROVEN_INPUTS=warn`). The explanation then never calls the set the smallest, and it does not report a near tie that does not exist.
+
+- `ebaml` exports the types of a solver backend for models with pair terms: `ProgramBackend`, `BinaryProgram`, `LinearConstraint` and `ProgramResult`. The guide "Your own solver backend" shows both methods that a backend needs.
+- `ebaml` exports `TokenLearner`, `TokenEstimator`, `JSONObject`, `Direction`, `MonotoneDirection`, `AlignTarget`, `HistoryKind`, `RevisionInfo`, `RowChanges` and `ClassChange`, so no option, result or custom audience of the guides needs an import from a submodule.
+- The docs page "Stability" says what the public API covers and which classes keep a promise for your subclass.
+
+- The package ships an agent skill, so that a coding agent such as Claude Code knows how to write code with `ebaml`. Install it in a project with `uvx library-skills --claude --skill ebaml --no-tool-skill`.
+
+### Changed
+
+- The public Python API is the names that `ebaml` exports. The submodules and `ebaml.benchmark` are internal and can change in any release. The page "API reference" lists each exported name.
+
+### Fixed
+
+- With `EBAML_UNPROVEN_INPUTS=warn`, a search of a covering problem on numbers above 2^900 finishes with a warning. It raised `UnsupportedModelError` at its last step.
+- A relative path in `EBAML_BAML_BIN` resolves against the working directory, and not against the source checkout.
+- The runtime type checks of `beartype` cover the exception classes of `ebaml`.
+
+### Security
+
+- PyPI gets a PEP 740 attestation of each distribution file, so you can check which workflow and commit built it.
+- Each GitHub release has a CycloneDX SBOM of the Rust crates of each wheel.
+
 <a id='changelog-0.19.2'></a>
 ## [0.19.2] - 2026-12-21
 
