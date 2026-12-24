@@ -2,7 +2,9 @@ name: Wheels
 
 # Build the platform wheels of ebaml, which hold the compiled Rust kernels, and the sdist, and test each wheel:
 #   sdk:    generate baml_sdk once. It is plain Python, and every wheel ships the same copy.
-#   wheel:  build one abi3 wheel for each platform with cibuildwheel, and run the unit suite on it.
+#   wheel:  build one abi3 wheel for each platform with cibuildwheel, and run the unit suite on it. No job waits for an
+#           arm64 macOS runner, because GitHub often has none to give and a release then fails for every platform. An
+#           Intel runner cross-builds that wheel and cannot run it, so macos-arm64-daily.yml tests the published one.
 #   sdist:  build the sdist and check that a build from it gives a wheel that loads the kernels.
 # A pull request runs it when the build or the kernels change. The release workflow calls it with the tag.
 on:
@@ -46,14 +48,19 @@ jobs:
           include-hidden-files: true
 
   wheel:
-    name: wheel (${{ matrix.os }})
+    name: wheel (${{ matrix.wheel }})
     needs: sdk
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     strategy:
       fail-fast: false # a failure on one platform must not hide the result of the others
       matrix:
-        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, macos-15-intel, windows-latest]
+        include:
+          - { wheel: linux-x86_64, os: ubuntu-latest, arch: native }
+          - { wheel: linux-aarch64, os: ubuntu-24.04-arm, arch: native }
+          - { wheel: macos-x86_64, os: macos-15-intel, arch: native }
+          - { wheel: macos-arm64, os: macos-15-intel, arch: arm64, skip_test: "*-macosx_arm64" }
+          - { wheel: windows-amd64, os: windows-latest, arch: native }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -70,9 +77,20 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - uses: pypa/cibuildwheel@c00fd09edf27d24e38c7ca523f71e198115bee93 # v4.4.0
+        env:
+          CIBW_ARCHS: ${{ matrix.arch }}
+          CIBW_TEST_SKIP: ${{ matrix.skip_test }}
+          # the Rust standard library of the cross-built wheel; rustup adds it to the toolchain of rust-toolchain.toml
+          CIBW_BEFORE_ALL_MACOS: rustup target add aarch64-apple-darwin
+      # A cross build that ignores the target gives an Intel binary in an arm64 wheel, and no test of this job sees it.
+      - name: Check that the kernels of the arm64 wheel are arm64 code
+        if: matrix.arch == 'arm64'
+        run: |
+          unzip -o wheelhouse/*macosx*arm64.whl 'ebaml/core/_kernels*' -d "$RUNNER_TEMP/kernels"
+          test "$(lipo -archs "$RUNNER_TEMP"/kernels/ebaml/core/_kernels*.so)" = arm64
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: wheel-${{ matrix.os }}
+          name: wheel-${{ matrix.wheel }}
           path: wheelhouse/*.whl
 
   sdist:
