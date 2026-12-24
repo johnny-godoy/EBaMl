@@ -28,7 +28,7 @@ from playwright.sync_api import Page
 from sklearn.metrics import log_loss, roc_auc_score
 
 from benchmark.comparison.datasets import load
-from benchmark.comparison.gamchanger_page import TOOLS, PageRequest, browser_page, make_edit, write_page
+from benchmark.comparison.gamchanger_page import TOOLS, PageRequest, SavedEdit, browser_page, make_edit, write_page
 from benchmark.comparison.jobs import attempt, run_jobs, write_results
 from benchmark.comparison.models import fit_job, fit_jobs, fitted
 from benchmark.comparison.tables import SEED, Split, split
@@ -51,6 +51,7 @@ from ebaml.core.ebm_classes import ExplainableBoostingClassifier
 
 PAGE_DATASETS = ("diabetes", "german", "compas", "heloc", "lending-club", "taiwan")
 FEATURES = 4
+ROUNDING = 1e-4
 # the selection leaves the two ends out, so that every tool has a neighbour bin on each side
 SPAN = (0.2, 0.8)
 _BIN_COUNT = re.compile(r"(\d+) bins? \((-?[\d.]+) <= x")
@@ -125,8 +126,9 @@ class PageEdit:
     difference: float
         The largest difference between the scores of the two tools, after ebaml adapts the selection to the meaning
         of the tool.
-    same_selection_difference: float
-        The largest difference when ebaml takes the bins that GAM Changer selected as they are.
+    same_selection_difference: float | None
+        The largest difference when ebaml takes the bins that GAM Changer selected as they are. ``None`` if ebaml
+        rejects the edit, because an alignment needs a bin outside the selection.
     read_difference: float
         The largest difference between the log-odds of ``apply_gamchanger`` and of ``get_edited_model`` on test rows.
     page_seconds: float
@@ -144,15 +146,18 @@ class PageEdit:
     bins: int = 0
     largest_change: float = 0.0
     difference: float = 0.0
-    same_selection_difference: float = 0.0
+    same_selection_difference: float | None = None
     read_difference: float = 0.0
     page_seconds: float = 0.0
     ebaml_seconds: float = 0.0
     error: str = ""
 
 
-def _selected(description: str, places: Sequence[float]) -> Bins:
+def _selected(description: str, places: Sequence[float], changed: npt.NDArray[np.int_]) -> Bins:
     """Find the bins that GAM Changer selected, from the text of its commit.
+
+    The text gives the number of bins and rounds the first value to two decimals, so several narrow bins can fit it. The
+    selection also holds every bin that the edit changed, and that leaves the right one.
 
     Returns
     -------
@@ -169,8 +174,13 @@ def _selected(description: str, places: Sequence[float]) -> Bins:
     if found is None:
         msg = f"GAM Changer names no range of bins: {description}"
         raise ValueError(msg)
-    first = int(np.argmin(np.abs(np.asarray(places) - float(found[2]))))
-    return Bins(first, first + int(found[1]) - 1)
+    count = int(found[1])
+    distances = np.abs(np.asarray(places) - float(found[2]))
+    if len(changed):
+        starts = np.arange(len(places))
+        distances[(starts > changed.min()) | (starts + count - 1 < changed.max())] = np.inf
+    first = int(np.argmin(distances))
+    return Bins(first, first + count - 1)
 
 
 @attrs.frozen
@@ -183,44 +193,61 @@ class _Bench:
     page: Page
     folder: Path
 
-    def edit(self, feature: str, tool: str) -> PageEdit:
-        """Make one edit in both tools.
+    def edits(self, feature: str) -> list[PageEdit]:
+        """Make every edit of a feature in both tools.
 
         Parameters
         ----------
         feature: str
             The feature.
-        tool: str
-            A key of ``TOOLS``.
 
         Returns
         -------
-        PageEdit
-            The comparison.
+        list[PageEdit]
+            One comparison for each tool.
 
         """
         position = self.data.training.names.index(feature)
-        request = PageRequest(self.folder / "page.html", position, tool, SPAN, self.folder / "edit.gamchanger")
-        start = time.perf_counter()
-        saved = make_edit(self.page, request)
-        page_seconds = time.perf_counter() - start
-        selection = _selected(saved.description, saved.places)
-        start = time.perf_counter()
-        own = self._scores_after(EDITS[tool](feature, selection), position)
-        ebaml_seconds = time.perf_counter() - start
-        same = self._scores_after(SAME_SELECTION[tool](feature, selection), position)
+        original = np.asarray(self.model.term_scores_[position][1:-1], dtype=float)
+        made = {tool: attempt(functools.partial(self._in_page, position, tool)) for tool in TOOLS}
+        saved = [found.result for found in made.values() if found.result is not None]
+        # The mouse makes the same selection for each tool, so every edit helps to find its bins.
+        changed = np.flatnonzero(
+            np.any([np.abs(np.asarray(edit.scores) - original) > ROUNDING for edit in saved], axis=0),
+        )
+        results = []
+        for tool, found in made.items():
+            if found.result is None:
+                results.append(PageEdit(self.name, feature, tool, error=f"{found.error}: {found.detail}"[:300]))
+                continue
+            selection = _selected(found.result.description, found.result.places, changed)
+            compared = attempt(functools.partial(self._compare, feature, tool, found.result, selection))
+            failed = PageEdit(self.name, feature, tool, error=f"{compared.error}: {compared.detail}"[:300])
+            results.append(attrs.evolve(compared.result or failed, page_seconds=found.seconds))
+        return results
+
+    def _in_page(self, position: int, tool: str) -> SavedEdit:
+        target = self.folder / f"{position}-{tool.replace(' ', '-')}.gamchanger"
+        return make_edit(self.page, PageRequest(self.folder / "page.html", position, tool, SPAN, target))
+
+    def _compare(self, feature: str, tool: str, saved: SavedEdit, selection: Bins) -> PageEdit:
+        position = self.data.training.names.index(feature)
+        original = self.model.term_scores_[position][1:-1]
+        own = attempt(lambda: self._scores_after(EDITS[tool](feature, selection), position))
+        same = attempt(lambda: self._scores_after(SAME_SELECTION[tool](feature, selection), position)).result
         theirs = np.asarray(saved.scores)
+        if own.result is None:
+            return PageEdit(self.name, feature, tool, error=f"{own.error}: {own.detail}"[:300])
         return PageEdit(
             self.name,
             feature,
             tool,
             bins=selection.last - selection.first + 1,
-            largest_change=float(np.abs(theirs - self.model.term_scores_[position][1:-1]).max()),
-            difference=float(np.abs(theirs - own).max()),
-            same_selection_difference=float(np.abs(theirs - same).max()),
+            largest_change=float(np.abs(theirs - original).max()),
+            difference=float(np.abs(theirs - own.result).max()),
+            same_selection_difference=None if same is None else float(np.abs(theirs - same).max()),
             read_difference=self._read_difference(saved.path),
-            page_seconds=page_seconds,
-            ebaml_seconds=ebaml_seconds,
+            ebaml_seconds=own.seconds,
         )
 
     def _scores_after(self, edit: Edit, position: int) -> npt.NDArray[np.float64]:
@@ -247,12 +274,7 @@ class _Bench:
 def _compare(bench: _Bench) -> list[PageEdit]:
     names, importances = bench.data.training.names, bench.model.term_importances()
     ranked = sorted(bench.data.training.continuous, key=lambda feature: -float(importances[names.index(feature)]))
-    results = []
-    for feature, tool in itertools.product(ranked[:FEATURES], TOOLS):
-        made = attempt(functools.partial(bench.edit, feature, tool))
-        failed = PageEdit(bench.name, feature, tool, error=f"{made.error}: {made.detail}"[:300])
-        results.append(made.result or failed)
-    return results
+    return list(itertools.chain.from_iterable(bench.edits(feature) for feature in ranked[:FEATURES]))
 
 
 def page_job(name: str) -> list[PageEdit]:
