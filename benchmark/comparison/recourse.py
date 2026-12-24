@@ -10,6 +10,8 @@ import itertools
 import warnings
 from collections.abc import Mapping
 
+import attrs
+
 from benchmark.comparison.datasets import load
 from benchmark.comparison.jobs import run_jobs, write_results
 from benchmark.comparison.models import fit_job, fit_jobs, fitted
@@ -19,24 +21,56 @@ from benchmark.comparison.tables import split
 
 DATASETS = ("german", "adult", "lending-club", "taiwan", "heloc", "compas")
 REFITS = 10
-PEOPLE = 100
-SCENARIOS: Mapping[str, Mapping[str, int]] = {
+PAIR_TERMS = 5
+
+
+@attrs.frozen(kw_only=True)
+class Scenario:
+    """What every method is asked for.
+
+    Attributes
+    ----------
+    plans: int
+        The number of plans for each person.
+    limits: bool
+        Whether a plan must leave the immutable features alone.
+    pairs: int
+        The number of pair terms of the model.
+    refits: int
+        The number of refitted models that check a plan.
+    people: int
+        The most people of each dataset.
+    datasets: tuple[str, ...]
+        The datasets.
+
+    """
+
+    plans: int = 1
+    limits: bool = False
+    pairs: int = 0
+    refits: int = REFITS
+    people: int = 100
+    datasets: tuple[str, ...] = DATASETS
+
+
+SCENARIOS: Mapping[str, Scenario] = {
     # one plan, any feature: the setting of the paper
-    "one-plan": {"plans": 1, "limits": 0},
-    # one plan that leaves the immutable features alone
-    "limits": {"plans": 1, "limits": 1},
-    # five plans, as the interface of GAM Coach shows
-    "five-plans": {"plans": 5, "limits": 0},
+    "one-plan": Scenario(),
+    "limits": Scenario(limits=True),
+    # the interface of GAM Coach shows five plans
+    "five-plans": Scenario(plans=5),
+    # a pair term makes the program a thousand times slower, so this scenario asks fewer people
+    "pair-terms": Scenario(pairs=PAIR_TERMS, refits=0, people=20, datasets=("german", "diabetes", "compas")),
 }
 
 
-def run_job(job: tuple[str, str, str, int]) -> MethodRun:
+def run_job(job: tuple[str, str, str]) -> MethodRun:
     """Run one method on the rejected people of one dataset.
 
     Parameters
     ----------
-    job: tuple[str, str, str, int]
-        The dataset, the key of ``SCENARIOS``, the key of ``METHODS`` and the most people.
+    job: tuple[str, str, str]
+        The dataset, the key of ``SCENARIOS`` and the key of ``METHODS``.
 
     Returns
     -------
@@ -45,16 +79,16 @@ def run_job(job: tuple[str, str, str, int]) -> MethodRun:
 
     """
     warnings.filterwarnings("ignore")
-    name, scenario, key, people = job
-    data = split(load(name))
-    model = fitted(name, data)
-    refits = [fitted(name, data, refit=refit) for refit in range(1, REFITS + 1)]
-    scales = deviations(data.training)
-    rejected = data.test.rows[model.predict(data.test.rows) == 0][:people]
+    name, scenario, key = job
     setting = SCENARIOS[scenario]
-    immutable = data.training.immutable if setting["limits"] else []
+    data = split(load(name))
+    model = fitted(name, data, pairs=setting.pairs)
+    refits = [fitted(name, data, refit=refit) for refit in range(1, setting.refits + 1)]
+    scales = deviations(data.training)
+    rejected = data.test.rows[model.predict(data.test.rows) == 0][: setting.people]
+    immutable = data.training.immutable if setting.limits else []
     judge = Judge(model, refits, Ruler(data.training.names, scales), immutable)
-    method = METHODS[key](Task(model, data.training, scales, setting["plans"], immutable))
+    method = METHODS[key](Task(model, data.training, scales, setting.plans, immutable))
     return MethodRun(
         name,
         scenario,
@@ -63,21 +97,28 @@ def run_job(job: tuple[str, str, str, int]) -> MethodRun:
     )
 
 
-def run(*, people: int = PEOPLE, workers: int = 4, progress: bool = True) -> None:
+def run(*, workers: int = 4, progress: bool = True) -> None:
     """Run the suite, and write its results.
 
     Parameters
     ----------
-    people: int
-        The most people of each dataset.
     workers: int
         The number of processes.
     progress: bool
         Whether to show a progress bar.
 
     """
-    run_jobs(fit_job, fit_jobs(DATASETS, refits=REFITS), workers=workers, progress=progress)
-    jobs = [(*job, people) for job in itertools.product(DATASETS, SCENARIOS, METHODS)]
+    fits = [
+        job
+        for scenario in SCENARIOS.values()
+        for job in fit_jobs(scenario.datasets, pairs=scenario.pairs, refits=scenario.refits)
+    ]
+    run_jobs(fit_job, list(dict.fromkeys(fits)), workers=workers, progress=progress)
+    jobs = [
+        (dataset, name, method)
+        for (name, scenario), method in itertools.product(SCENARIOS.items(), METHODS)
+        for dataset in scenario.datasets
+    ]
     runs = run_jobs(run_job, jobs, workers=workers, progress=progress)
     summaries = [
         summarize(run, [rival for rival in runs if (rival.dataset, rival.scenario) == (run.dataset, run.scenario)])

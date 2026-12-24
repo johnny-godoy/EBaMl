@@ -18,11 +18,13 @@ from gamcoach.gamcoach import GAMCoach
 from benchmark.comparison.recourse_scores import Method, Row
 from benchmark.comparison.tables import SEED, Rows, Table
 from ebaml import CostStrategy, EBMGraph, LocalOptions, RecourseOptions, UnitCost, compute_local_facts
-from ebaml.core.ebm_classes import ExplainableBoostingClassifier
+from ebaml.core.ebm_classes import ExplainableBoostingClassifier, ExplainableBoostingRegressor
 from ebaml.local.fact_features import Feature
 
 # a bin of the instance can touch the value of the instance, and a cost must be above zero
 SMALLEST_COST = 1e-9
+
+type Model = ExplainableBoostingClassifier | ExplainableBoostingRegressor
 
 
 @attrs.frozen
@@ -142,20 +144,28 @@ class NearestValueCost:
         return "each change costs the distance to the nearest value of the new bin"
 
 
-def _ebaml(task: Task, costs: CostStrategy, *, confidence_level: float, min_support: float) -> Method:
-    names = task.training.names
-    graphs = [EBMGraph.from_ebm(task.model, index) for index, _ in enumerate(names)]
-    options = LocalOptions(
-        confidence_level=confidence_level,
-        min_support=min_support,
-        # the comparison times the plan, and the completions are another explanation
-        max_steps=1,
-        n_samples=1,
-        recourse=RecourseOptions(immutable=task.immutable, costs=costs, plans=task.plans),
-    )
+def planner(model: Model, names: Sequence[str], options: LocalOptions) -> Method:
+    """Make the method of EBaMl for a set of options.
+
+    Parameters
+    ----------
+    model: Model
+        The model to explain.
+    names: Sequence[str]
+        The names of the features.
+    options: LocalOptions
+        The options of the explanation.
+
+    Returns
+    -------
+    Method
+        The method. A row takes the value of the new bin that is the nearest to its own.
+
+    """
+    graphs = [EBMGraph.from_ebm(model, index) for index, _ in enumerate(names)]
 
     def make(person: Row) -> list[Row]:
-        facts = compute_local_facts(task.model, dict(zip(names, person, strict=True)), options)
+        facts = compute_local_facts(model, dict(zip(names, person, strict=True)), options)
         plans = []
         for plan in facts.counterfactuals:
             row = person.copy()
@@ -167,6 +177,18 @@ def _ebaml(task: Task, costs: CostStrategy, *, confidence_level: float, min_supp
         return plans
 
     return make
+
+
+def _ebaml(task: Task, costs: CostStrategy, *, confidence_level: float, min_support: float) -> Method:
+    options = LocalOptions(
+        confidence_level=confidence_level,
+        min_support=min_support,
+        # the comparison times the plan, and the completions are another explanation
+        max_steps=1,
+        n_samples=1,
+        recourse=RecourseOptions(immutable=task.immutable, costs=costs, plans=task.plans),
+    )
+    return planner(task.model, task.training.names, options)
 
 
 def _ebaml_exact(task: Task) -> Method:
@@ -209,10 +231,20 @@ class _Frame(typing.Protocol):
     def to_numpy(self, *, dtype: type) -> Rows: ...
 
 
-class _FramePredictor:
+class FramePredictor:
     """The EBM behind the interface of scikit-learn that DiCE calls, with a data frame as its input."""
 
-    def __init__(self, model: ExplainableBoostingClassifier, names: Sequence[str]) -> None:
+    def __init__(self, model: Model, names: Sequence[str]) -> None:
+        """Keep the model and the order of its columns.
+
+        Parameters
+        ----------
+        model: Model
+            The model.
+        names: Sequence[str]
+            The names of the columns.
+
+        """
         self.model = model
         self.names = list(names)
 
@@ -240,7 +272,24 @@ class _FramePredictor:
         return typing.cast("npt.NDArray[np.float64]", self.model.predict_proba(rows))
 
 
-def _frame(names: Sequence[str], rows: Rows, nominal: Sequence[str]) -> pl.DataFrame:
+def frame_of(names: Sequence[str], rows: Rows, nominal: Sequence[str]) -> pl.DataFrame:
+    """Make a frame with a text column for each nominal feature.
+
+    Parameters
+    ----------
+    names: Sequence[str]
+        The names of the columns.
+    rows: Rows
+        The rows.
+    nominal: Sequence[str]
+        The nominal features.
+
+    Returns
+    -------
+    pl.DataFrame
+        The frame.
+
+    """
     return pl.DataFrame({
         name: rows[:, index].astype(str if name in nominal else float) for index, name in enumerate(names)
     })
@@ -248,14 +297,14 @@ def _frame(names: Sequence[str], rows: Rows, nominal: Sequence[str]) -> pl.DataF
 
 def _dice(task: Task, algorithm: str) -> Method:
     training = task.training
-    frame = _frame(training.names, training.rows, training.nominal).with_columns(label=pl.Series(training.labels))
+    frame = frame_of(training.names, training.rows, training.nominal).with_columns(label=pl.Series(training.labels))
     data = dice_ml.Data(dataframe=frame.to_pandas(), continuous_features=training.continuous, outcome_name="label")
-    model = dice_ml.Model(model=_FramePredictor(task.model, training.names), backend="sklearn")
+    model = dice_ml.Model(model=FramePredictor(task.model, training.names), backend="sklearn")
     explainer = dice_ml.Dice(data, model, method=algorithm)
     features = [name for name in training.names if name not in task.immutable]
 
     def make(person: Row) -> list[Row]:
-        query = _frame(training.names, person.reshape(1, -1), training.nominal).to_pandas()
+        query = frame_of(training.names, person.reshape(1, -1), training.nominal).to_pandas()
         # the genetic algorithm of DiCE draws from the global generator of numpy
         np.random.seed(SEED)  # ruff: ignore[numpy-legacy-random] -- DiCE reads the global generator only
         found = explainer.generate_counterfactuals(

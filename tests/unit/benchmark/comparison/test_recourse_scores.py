@@ -58,3 +58,8 @@ def test_an_invalid_plan_neither_solves_a_person_nor_sets_the_shortest_distance(
     assert summarize(good, [good, bad]).shortest == 1
     summary = summarize(bad, [good, bad])
     assert (summary.solved, summary.invalid, summary.distance) == (0, 2, None)
+
+
+def test_two_plans_tie_if_they_differ_only_by_the_value_inside_a_bin() -> None:
+    first, second = _run("first", [_plan(1.0)]), _run("second", [_plan(1.005)])
+    assert summarize(second, [first, second]).shortest == 1
