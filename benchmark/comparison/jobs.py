@@ -230,14 +230,18 @@ class Pending:
 
     Attributes
     ----------
+    title: str
+        The name of the result that a reader of the documentation sees.
     measured: bool
         Whether a results file exists. It is false for a suite with no result, and true for results that a change of
         EBaMl made old.
     reason: str
-        What is missing, in full sentences. The reports and the documentation show it.
+        What the result does not cover yet, in full sentences for a user of EBaMl. The reports and the documentation
+        show it.
 
     """
 
+    title: str
     measured: bool
     reason: str
 

@@ -9,7 +9,7 @@ Other projects explain, edit or coach with the same kind of model. EBaMl builds 
 better choice for some jobs. This page says what each project does, what EBaMl adds to it, and when to use the other
 project. [Credits and references](credits.md) credits each project.
 
-Each section also has measured results on real datasets. The tables come from the committed results of the
+Each section also has measured results on real datasets. The tables come from the
 [comparison benchmark](benchmark-comparison.md), and each section links to its report. A report has the method, the
 intervals and the limits. Some results are work in progress, and the page [says which ones](#what-is-not-measured-yet).
 
@@ -48,20 +48,19 @@ We know of no other tool that does all of the following in one package:
 
 ### Planned for the next version
 
-Another tool does better on these points in version 0.19. Each one has a step in the
-[improvement plan](https://github.com/johnny-godoy/EBaMl/blob/main/docs/plans/comparison-parity.md), and the next
-version aims to close the gap.
+Another tool does better on these points in version 0.19. Each one has a planned improvement, and the next version aims to
+close the gap.
 
 | Point | Result in version 0.19 | Planned improvement |
 | --- | --- | --- |
-| Recourse in words | The computed plans are right each time, and the words leave out some target values. An LLM alone gave a valid plan to more people. | Python checks that the text names each target. The prompt already asks for it, and a new measurement is in progress. |
-| Questions that count rows | `ebaml-chat` cannot count rows, and TalkToModel can. | A tool that selects and counts rows. |
-| Missing sufficient reasons | With the default 95 % confidence, many people get no sufficient reason. | A second answer for the model as it is fitted, with its own guarantee. |
+| Recourse in words | The computed plans are right each time, and the words leave out some target values. An LLM alone gave a valid plan to more people. | Each text names the value to reach for every change, and EBaMl checks that it does. |
+| Questions that count rows | `ebaml-chat` cannot count rows, and TalkToModel can. | The chat selects rows by their values, counts them and compares groups. |
+| Missing sufficient reasons | With the default 95 % confidence, many people get no sufficient reason. | A second answer that holds for the model as it is fitted, with the difference in plain words. |
 | Long sufficient reasons | Anchors names fewer features, with no guarantee. | An option for a short reason with an estimated probability. |
-| Time of a plan | GAM Coach is faster. | A smaller program for the solver. |
-| Plans after a new fit | On one dataset, the plans of GAM Coach survive more often. | A choice of the plan with the larger margin, if a test confirms the cause. |
+| Time of a plan | GAM Coach is faster. | Faster plans, most of all for several plans at once. |
+| Plans after a new fit | On one dataset, the plans of GAM Coach survive more often. | Among equally short plans, the one that passes the decision by the larger margin. |
 
-One gap has no planned step: EBaMl has no study with people. TalkToModel, GAM Changer and GAM Coach each have one.
+The next version does not add a study with people. TalkToModel, GAM Changer and GAM Coach each have one, and EBaMl has none.
 
 ## InterpretML
 
@@ -195,11 +194,11 @@ Read the [report on accuracy (PDF)](reports/accuracy.pdf).
 
 ## What is not measured yet
 
-These suites of the benchmark are work in progress:
+These results are work in progress:
 
 --8<-- "docs/generated/comparison-pending.txt"
 
-No suite covers these points:
+The comparison does not cover these points:
 
 - **People.** No study shows that an explanation of EBaMl helps a person.
 - **A strong LLM.** Each result with an LLM uses free models.

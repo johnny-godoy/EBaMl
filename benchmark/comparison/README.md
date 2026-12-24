@@ -54,9 +54,10 @@ Each suite writes `benchmark/comparison/results/<suite>.json`. The reports in `b
 files that read these results, so a new run changes the numbers. The text around the numbers is written by hand: read it
 again after a new run.
 
-`results/pending.json` names each suite whose result is missing or old, with the reason. The reports and the
+`results/pending.json` names each suite whose result is missing or old, with a title and the reason. The reports and the
 documentation show that reason as work in progress. A suite removes its own entry when it writes a new result. If you
-change what a suite measures, such as a prompt, and you do not run it again, add an entry.
+change what a suite measures, such as a prompt, and you do not run it again, add an entry. Write the title and the reason
+for a user of EBaMl: say what the result covers, and not how a run went.
 
 | Report | Question |
 | --- | --- |

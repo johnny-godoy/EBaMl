@@ -3,11 +3,9 @@ title: Comparison benchmark
 description: "The comparison benchmark of EBaMl with GAM Coach, DiCE, GAM Changer, TalkToEBM, TalkToModel and InterpretML."
 ---
 
---8<-- "benchmark/comparison/README.md"
-
 ## Read the reports
 
-The build of this site compiles each report from the committed results.
+Each report has the method, the datasets, the results with their intervals, and the limits.
 
 | Report (PDF) | Compared with |
 | --- | --- |
@@ -20,3 +18,5 @@ The build of this site compiles each report from the committed results.
 | [Accuracy](reports/accuracy.pdf) | XGBoost, a random forest and a linear model |
 
 [Why not another tool?](why-not.md) shows the main numbers next to a description of each tool.
+
+--8<-- "benchmark/comparison/README.md"
