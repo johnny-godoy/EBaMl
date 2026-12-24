@@ -65,5 +65,6 @@ def run(
     """
     for suite in suites or OFFLINE_SUITES:
         # a suite imports the methods that it compares, which only the group comparison installs
+        # nosemgrep: non-literal-import -- the name comes from the fixed table MODULES
         importlib.import_module(MODULES[suite]).run(workers=workers, progress=progress)
     return 0
