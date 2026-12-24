@@ -6,6 +6,13 @@
 #let tools = done.map(edit => edit.tool).dedup()
 #let names = (diabetes: "Diabetes", heloc: "HELOC", "lending-club": "LendingClub", compas: "COMPAS", adult: "Adult", german: "German Credit", taiwan: "Taiwan default")
 
+#let method-names = (original: "Original", ebaml: "EBaMl", interpretml-monotonize: "InterpretML monotonize", interpretml-refit: "Fitted again")
+#let feature-count = edits.map(edit => (edit.dataset, edit.feature)).dedup().len()
+#let dataset-count = edits.map(edit => edit.dataset).dedup().len()
+#let small(value) = if value < 0.0001 [< 0.0001] else { fixed(value, 4) }
+#let most-of(rows, field) = calc.max(..rows.map(row => row.at(field)).filter(value => value != none))
+#let heloc(method) = only(data.repairs, dataset: "heloc", method: method)
+
 #show: report.with(
   title: "Editing: EBaMl and GAM Changer",
   question: [Does an edit in code change the model exactly as the same edit in the visual tool, and what does a repair of a domain rule cost?],
@@ -13,7 +20,13 @@
 
 = Summary
 
-FINDINGS
+- *The edits agree.* EBaMl makes the same edit as each of the #tools.len() tools of GAM Changer, on #feature-count graphs of #dataset-count datasets. The largest
+  difference of a score is #small(most-of(done, "difference")).
+- *An alignment to one side needs care.* GAM Changer aligns to the first or the last selected bin, and EBaMl aligns to the
+  neighbor outside the selection. With the same bins, the results differ by up to #fixed(most-of(done, "same_selection_difference"), 2).
+- *A repair by EBaMl keeps the missing records of HELOC in place.* It moves the class of #percent(heloc("ebaml").flipped, digits: 1) of the people, and
+  `monotonize` moves #percent(heloc("interpretml-monotonize").flipped, digits: 1). On the three other datasets, the two repairs give the same model.
+- *A repair is cheap.* The AUC changes by less than 0.01 for each way and each dataset.
 
 = The original method
 
@@ -28,7 +41,7 @@ of GAM Changer.
 = Part 1: the same edits in both tools
 
 *Protocol.* The suite writes the page of GAM Changer 0.1.13 for a fitted EBM and opens it in a headless Chromium. For the
-three most important continuous features of each dataset, it selects the middle bins by mouse, clicks each tool, commits the edit and
+four most important continuous features of each dataset, it selects the middle bins by mouse, clicks each tool, commits the edit and
 saves the file. EBaMl then makes the same edit on the same model. The suite compares the scores of each bin.
 
 #figure(
@@ -40,8 +53,7 @@ saves the file. EBaMl then makes the same edit on the same model. The suite comp
     table.hline(),
     ..tools.map(tool => {
       let own = where(done, tool: tool)
-      let most(field) = calc.max(..own.map(edit => edit.at(field)))
-      let small(value) = if value < 0.0001 [< 0.0001] else { fixed(value, 4) }
+      let most(field) = most-of(own, field)
       (
         tool, str(own.len()), fixed(most("largest_change"), 2), small(most("same_selection_difference")), small(most("difference")), small(most("read_difference")),
       )
@@ -50,7 +62,13 @@ saves the file. EBaMl then makes the same edit on the same model. The suite comp
   ),
 ) <tools>
 
-DISCUSSION1
+The column _adapted bins_ moves the selection of an alignment by one bin, so that both tools read the same target score. The two tools then agree for
+every edit. The column _same bins_ shows what happens to a user who copies a selection as it is. EBaMl also rejects an alignment to the right when the selection
+ends at the last bin, because no neighbor exists: #where(done, same_selection_difference: none).len() of the edits with the same bins.
+
+The last column shows the way back. EBaMl opens the file that GAM Changer saved, and each score is the one of the file.
+
+An edit takes EBaMl at most #duration(most-of(done, "ebaml_seconds")).
 
 = Part 2: the repair of a domain rule
 
@@ -69,7 +87,7 @@ not fall when the blood sugar rises. Each dataset gets a short list of monotone 
     table.hline(), table.header([Dataset], [Model], [Broken rules], [AUC], [Log loss], [Moved], [Flipped], [Time]), table.hline(),
     ..data.repairs.map(repair => repair.dataset).dedup().map(dataset => (
       ..where(data.repairs, dataset: dataset).enumerate().map(((position, repair)) => (
-        if position == 0 { names.at(dataset) } else [], METHODNAMES.at(repair.method, default: repair.method), [#repair.broken of #repair.rules], fixed(repair.auc, 4),
+        if position == 0 { names.at(dataset) } else [], method-names.at(repair.method, default: repair.method), [#repair.broken of #repair.rules], fixed(repair.auc, 4),
         fixed(repair.loss, 4), fixed(repair.moved, 3), percent(repair.flipped, digits: 1), if repair.seconds == 0 [–] else { duration(repair.seconds) },
       )).flatten(),
       table.hline(stroke: 0.4pt + context-mark),
@@ -77,7 +95,17 @@ not fall when the blood sugar rises. Each dataset gets a short list of monotone 
   ),
 ) <repairs>
 
-DISCUSSION2
+*On Diabetes, LendingClub and COMPAS*, `monotonize` and EBaMl give the same scores, because both fit the nearest monotone graph with the
+weights of the training rows. The difference is in the work: EBaMl finds the broken rules and proposes each repair, and a user of `monotonize` names each
+feature.
+
+*On HELOC*, the features hold negative codes for missing records. `monotonize` treats these codes as the lowest values, so it moves their
+scores by up to #fixed(heloc("interpretml-monotonize").codes_moved, 2). A new fit with constraints does the same (#fixed(heloc("interpretml-refit").codes_moved, 2)).
+The rule of EBaMl covers a range of values, so the codes move by at most #fixed(heloc("ebaml").codes_moved, 2). The AUC of EBaMl is #fixed(heloc("ebaml").auc, 4), against
+#fixed(heloc("interpretml-monotonize").auc, 4). A user of `interpret` can code these records as missing values, but only before the fit.
+
+The original model breaks #heloc("original").broken of the #heloc("original").rules rules of HELOC. A new fit repairs them too, and it also changes the graphs with no rule,
+because all the graphs share the fit.
 
 = Limits
 

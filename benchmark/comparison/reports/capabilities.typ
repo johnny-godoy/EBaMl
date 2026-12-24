@@ -11,7 +11,12 @@
 
 = Summary
 
-FINDINGS
+- Each rival covers a part of EBaMl, and none covers all of it. So a comparison needs one report for each part, with the rival that fits.
+- Three rows of @matrix have a "yes" for EBaMl only: the text of a pair term or a multiclass model, the sufficient reason, and the tools for an
+  agent.
+- Each rival also has something that EBaMl lacks. InterpretML fits the model and works for other models. TalkToModel answers questions about groups of
+  rows. GAM Changer and GAM Coach have a visual interface.
+- *The main gap is people.* TalkToModel, GAM Changer and GAM Coach have a study with people, and EBaMl has none.
 
 = Who does what
 

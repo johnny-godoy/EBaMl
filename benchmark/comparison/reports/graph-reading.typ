@@ -97,7 +97,7 @@ The model then checks the changes of both.
     columns: 7, align: (left, left, right, right, right, right, right),
     table.hline(), table.header([Dataset], [Method], [People], [Class right], [Plan flips the class], [Fewest], [No usable change]), table.hline(),
     ..advice.summaries.map(row => (
-      (diabetes: "Diabetes", german: "German Credit").at(row.dataset), (ebaml: "EBaMl", llm-alone: "LLM alone").at(row.method), str(row.people),
+      (diabetes: "Diabetes", german: "German Credit", heloc: "HELOC").at(row.dataset), (ebaml: "EBaMl", llm-alone: "LLM alone").at(row.method), str(row.people),
       share-interval(row.decision_right), share-interval(row.flips), share-interval(row.smallest), str(row.unreadable),
     )).flatten(),
     table.hline(),
