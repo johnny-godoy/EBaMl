@@ -18,6 +18,8 @@
 - *It cannot count.* No tool of EBaMl counts rows or predictions, and TalkToModel can do both. The chat mostly says that it cannot tell, and does not invent a number.
 - This is one free model and #data.answers.len() questions. It is no evidence that one system is better than the other.
 
+#planned[The plan adds a tool that selects and counts rows, and an answer that tells "no reason at 95 % confidence" from "no reason".]
+
 = The original method
 
 TalkToModel @talktomodel turns a question into a small program with a language model, and it runs the program on the model
