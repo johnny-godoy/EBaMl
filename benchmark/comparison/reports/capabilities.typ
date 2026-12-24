@@ -18,6 +18,8 @@
   rows. GAM Changer and GAM Coach have a visual interface.
 - *The main gap is people.* TalkToModel, GAM Changer and GAM Coach have a study with people, and EBaMl has none.
 
+#planned[The plan adds a tool that answers questions about groups of rows. A study with people is not in the plan.]
+
 = Who does what
 
 The table uses the papers and the published packages of InterpretML @interpretml, TalkToEBM @talktoebm, TalkToModel @talktomodel,

@@ -21,6 +21,8 @@
 - *Do not claim yet that an LLM needs computed facts.* On these additive models of 8 to 22 features, a free model that reasons did not need them.
 #if not is-measured("descriptions") [- *The quality of the descriptions is not measured yet* (part 2).]
 
+#planned[The plan adds a check that the words name each target value, and it spends the tokens of a graph text better.]
+
 = The original method
 
 TalkToEBM @talktoebm turns each graph of an EBM into a JSON text, simplifies it to fit a token budget, and asks an LLM to

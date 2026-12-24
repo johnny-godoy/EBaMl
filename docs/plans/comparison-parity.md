@@ -199,7 +199,8 @@ Give each step its own pull request, in this order: 1, 3, 2, 4, 5, 6, 9, 7, 8. F
 3. Rerun the suite that found the gap, and commit the new results with the report. Do not change the score, the people
    or the questions of a suite in the same pull request as the fix, because then nobody can tell which one moved the
    number.
-4. Update the row of this plan, and delete the step when it is done.
+4. Update the row of this plan, and delete the step when it is done. Then delete its row under "Planned for the next
+   version" in `docs/why-not.md`, and its note in the report (`planned`).
 </steps>
 
 <done>

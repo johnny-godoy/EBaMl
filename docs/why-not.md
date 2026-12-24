@@ -46,14 +46,22 @@ We know of no other tool that does all of the following in one package:
 - Its edits give the same scores as the same edits in GAM Changer.
 - Its graph text is about as exact as that of TalkToEBM at the same token budget.
 
-**EBaMl is behind** in these cases:
+### Planned for the next version
 
-- An LLM alone, with every graph in its prompt, gave a valid plan to more people than the words of EBaMl. The facts of
-  EBaMl were right each time, and its words left out some target values (work in progress).
-- GAM Coach is faster, and on one dataset its plans survive a new fit of the model more often.
-- Its sufficient reasons are long. Anchors names fewer features, with no guarantee.
-- Its chat cannot count rows, which TalkToModel can do.
-- It has no study with people. TalkToModel, GAM Changer and GAM Coach each have one.
+Another tool does better on these points in version 0.19. Each one has a step in the
+[improvement plan](https://github.com/johnny-godoy/EBaMl/blob/main/docs/plans/comparison-parity.md), and the next
+version aims to close the gap.
+
+| Point | Result in version 0.19 | Planned improvement |
+| --- | --- | --- |
+| Recourse in words | The computed plans are right each time, and the words leave out some target values. An LLM alone gave a valid plan to more people. | Python checks that the text names each target. The prompt already asks for it, and a new measurement is in progress. |
+| Questions that count rows | `ebaml-chat` cannot count rows, and TalkToModel can. | A tool that selects and counts rows. |
+| Missing sufficient reasons | With the default 95 % confidence, many people get no sufficient reason. | A second answer for the model as it is fitted, with its own guarantee. |
+| Long sufficient reasons | Anchors names fewer features, with no guarantee. | An option for a short reason with an estimated probability. |
+| Time of a plan | GAM Coach is faster. | A smaller program for the solver. |
+| Plans after a new fit | On one dataset, the plans of GAM Coach survive more often. | A choice of the plan with the larger margin, if a test confirms the cause. |
+
+One gap has no planned step: EBaMl has no study with people. TalkToModel, GAM Changer and GAM Coach each have one.
 
 ## InterpretML
 
@@ -94,6 +102,7 @@ difference with one free LLM. An "LLM alone" is not TalkToEBM: it reads the grap
 
 --8<-- "docs/generated/comparison-advice.txt"
 
+A check that the words name each target value is [planned for the next version](#planned-for-the-next-version).
 Read the [report on graphs in words (PDF)](reports/graph-reading.pdf).
 
 ## TalkToModel
@@ -111,7 +120,8 @@ benchmark does not run TalkToModel, so the table shows EBaMl only, with one free
 
 --8<-- "docs/generated/comparison-conversation.txt"
 
-Read the [report on the conversation (PDF)](reports/conversation.pdf). It has the published results of TalkToModel.
+A tool that counts rows and a clearer answer about sufficient reasons are
+[planned for the next version](#planned-for-the-next-version). Read the [report on the conversation (PDF)](reports/conversation.pdf). It has the published results of TalkToModel.
 
 ## GAM Changer
 
@@ -150,7 +160,8 @@ baseline of the GAM Coach paper. DiCE works for any classifier, so it cannot use
 --8<-- "docs/generated/comparison-recourse.txt"
 
 The plans of DiCE survive a new fit more often on some datasets, and they are much longer. The time of EBaMl covers
-each local fact, and the time of the other tools covers the plan only. Read the [report on recourse (PDF)](reports/recourse.pdf).
+each local fact, and the time of the other tools covers the plan only. A faster solver is
+[planned for the next version](#planned-for-the-next-version). Read the [report on recourse (PDF)](reports/recourse.pdf).
 
 ## SHAP, LIME and Anchors
 
@@ -165,7 +176,8 @@ features? The table asks that question of each tool. It is the aim of EBaMl and 
 --8<-- "docs/generated/comparison-reasons.txt"
 
 The top features of a ranking are a good summary for a typical person, and only the guarantee fails. By default,
-EBaMl also asks for 95 % confidence, and then many people get no sufficient reason. Read the [report on
+EBaMl also asks for 95 % confidence, and then many people get no sufficient reason. A second answer for these
+people, and an option for a short reason, are [planned for the next version](#planned-for-the-next-version). Read the [report on
 reasons (PDF)](reports/reasons.pdf).
 
 ## Why not XGBoost?

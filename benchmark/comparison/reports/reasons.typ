@@ -33,6 +33,9 @@
   #percent(calc.min(..abstained)) to #percent(calc.max(..abstained)) of the people get none.
 - EBaMl and `interpret` give the same answer in every run. SHAP, LIME and Anchors depend on their samples.
 
+#planned[The plan adds a second answer for the fitted model when no reason exists at 95 % confidence, and an option for a short reason with an
+  estimated probability.]
+
 = What the tools answer
 
 The tools answer two different questions, and a comparison must keep them apart.
