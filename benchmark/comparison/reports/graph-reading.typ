@@ -1,8 +1,11 @@
 #import "report.typ": *
 
 #let texts = results("graph_texts")
-#let quiz = results("descriptions")
 #let advice = results("advice")
+
+#let terms(kind, tool) = only(texts.summaries, kind: kind, tool: tool)
+#let people(method, field) = where(advice.summaries, method: method).map(row => calc.round(row.at(field).mean * row.people)).sum()
+#let everybody = where(advice.summaries, method: "ebaml").map(row => row.people).sum()
 
 #show: report.with(
   title: "Graphs in words: EBaMl and TalkToEBM",
@@ -11,7 +14,12 @@
 
 = Summary
 
-FINDINGS
+- *At an equal budget, the graph text of EBaMl is no better than that of TalkToEBM.* Its default options give a smaller error, because
+  they allow longer texts. EBaMl also writes pair terms and multiclass terms, where TalkToEBM fails.
+- *The LLM alone gives correct recourse more often than the words of EBaMl:* #people("llm-alone", "flips") against #people("ebaml", "flips") of #everybody people. The facts that EBaMl
+  computes are right for all #people("ebaml-facts", "flips"), and its text then leaves out the target value.
+- *Do not claim yet that an LLM needs computed facts.* On these additive models of 8 to 22 features, a free model that reasons did not need them.
+- *The quality of the descriptions is not measured yet* (part 2).
 
 = The original method
 
@@ -44,73 +52,78 @@ when a stronger simplification would cost detail.
   ),
 ) <texts>
 
-DISCUSSION1
+*Binary classifiers.* With its default options, EBaMl keeps more detail than TalkToEBM: the mean error is #percent(terms("binary", "ebaml").mean_error.mean, digits: 2) against #percent(terms("binary", "talktoebm").mean_error.mean, digits: 2). It pays with longer
+texts, and #terms("binary", "ebaml").over_budget of #terms("binary", "ebaml").terms texts pass 3000 tokens. With the strict option, the order turns: EBaMl uses fewer tokens and has a slightly larger error (#percent(terms("binary", "ebaml-strict").mean_error.mean, digits: 2)). At an
+equal budget, EBaMl is therefore not better than TalkToEBM. The regressors show the same pattern.
+
+*Other terms.* TalkToEBM raises an exception for each pair term and each multiclass term of this suite, and EBaMl writes almost all of them. EBaMl fails on one
+pair term with 62 times 50 bins, because no simplification fits its budget.
 
 = Part 2: what a description holds
 
-*Protocol.* The same LLM (#raw(quiz.writer)) writes the description of 12 graphs with each tool, twice. A second LLM (#raw(quiz.reader))
-reads one description and answers up to nine questions about the graph: which of two values has the higher
+*Protocol.* The same LLM (#raw(advice.writer)) writes the description of 12 graphs with each tool, twice. A second LLM (#raw(advice.reader))
+reads one description and answers up to ten questions about the graph, one at a time: which of two values has the higher
 score, and whether a value raises or lowers the prediction. The model gives the right answers. The reader can answer
 "cannot tell". Two controls bound the score: _no description_ gives the reader only the name of the feature, and _graph
 text_ gives it the JSON text itself.
 
-#let sources = (("ebaml", "EBaMl"), ("talktoebm", "TalkToEBM"), ("graph text", "Graph text"), ("nothing", "No description"))
-#figure(
-  caption: [The answers of the reader. The interval is a 95 % bootstrap interval over the descriptions.],
-  grid(
-    columns: (1fr, 1fr), column-gutter: 14pt,
-    panel("Right answers", sources.map(((key, name)) => (name, only(quiz.summaries, source: key).correct, key == "ebaml")), ticks: (0, 0.5, 1), show-value: value => percent(value), label-width: 2.4cm),
-    panel("Wrong answers", sources.map(((key, name)) => (name, only(quiz.summaries, source: key).wrong, key == "ebaml")), ticks: (0, 0.5, 1), show-value: value => percent(value), label-width: 2.4cm),
-  ),
-) <quiz>
-
-#figure(
-  caption: [The same answers as numbers. An answer that is neither right nor wrong is "cannot tell".],
-  table(
-    columns: 5, align: (left, right, right, right, right),
-    table.hline(), table.header([Source], [Texts], [Right], [Wrong], [Words in a text]), table.hline(),
-    ..sources.map(((key, name)) => {
-      let row = only(quiz.summaries, source: key)
-      (name, str(row.texts), share-interval(row.correct), share-interval(row.wrong), fixed(row.words, 0))
-    }).flatten(),
-    table.hline(),
-  ),
-) <quiz-table>
-
-DISCUSSION2
+*This part has no result yet.* The daily limit of the free models ended the run. In a first version, the reader got all questions
+about a text in one request. It then answered "cannot tell" to whole texts that held the answers, so that version measured the
+reader and not the descriptions, and this report leaves its scores out. Each question is now a request of its own. Make
+no claim about the quality of the descriptions before this part has run.
 
 = Part 3: recourse in words
 
 *Protocol.* TalkToEBM leaves the reasoning to the LLM. EBaMl computes each fact in Python, and the LLM only writes the words. This
-part measures the difference for one task. For 12 rejected people of two datasets:
+part measures the difference for one task. For 12 rejected people of each of three
+datasets. The people of HELOC need two or more changes, and one change is enough for almost everybody else:
 
 - _The LLM alone_ gets the text of every graph, the intercept and the values of the person. It gives the class and the
   smallest set of changes that flips it. The prompt explains how an EBM adds its scores.
 - _EBaMl_ computes the facts, and the same LLM writes the explanation (`explain_instance`). The second LLM reads only
   these words and lists the changes in them, so an error of the words counts against EBaMl.
+- _EBaMl, facts only_ checks the computed changes with no LLM. It shows whether the facts or the words lose a plan.
 
-The model then checks the changes of both.
+The model then checks the changes of each way. An answer of the LLM alone can have 32,000 tokens. Each group has 12 people.
 
 #figure(
   caption: [The changes that each way gives, checked by the model. _Fewest_ is the share of people with a valid plan of the smallest size.],
   table(
-    columns: 7, align: (left, left, right, right, right, right, right),
-    table.hline(), table.header([Dataset], [Method], [People], [Class right], [Plan flips the class], [Fewest], [No usable change]), table.hline(),
-    ..advice.summaries.map(row => (
-      (diabetes: "Diabetes", german: "German Credit", heloc: "HELOC").at(row.dataset), (ebaml: "EBaMl", llm-alone: "LLM alone").at(row.method), str(row.people),
-      share-interval(row.decision_right), share-interval(row.flips), share-interval(row.smallest), str(row.unreadable),
+    columns: 5, align: (left, left, right, right, right),
+    table.hline(), table.header([Dataset], [Method], [Class right], [Plan flips the class], [Fewest]), table.hline(),
+    ..(("diabetes", "Diabetes"), ("german", "German Credit"), ("heloc", "HELOC")).map(((key, name)) => (
+      ..where(advice.summaries, dataset: key).enumerate().map(((position, row)) => (
+        if position == 0 { name } else [], (ebaml: "EBaMl", llm-alone: "LLM alone", ebaml-facts: "EBaMl, facts only").at(row.method),
+        share-interval(row.decision_right), share-interval(row.flips), share-interval(row.smallest),
+      )).flatten(),
+      table.hline(stroke: 0.4pt + context-mark),
     )).flatten(),
-    table.hline(),
   ),
 ) <advice>
 
-DISCUSSION3
+*The LLM alone is better than the words of EBaMl here.* It gives a valid plan to #people("llm-alone", "flips") of #everybody people, and EBaMl to #people("ebaml", "flips"). This is against the
+premise that an LLM cannot reason over the graphs of an EBM. The writer is a model that reasons before it answers, and the models have 8 to 22 features and no pair
+term. The LLM also reads the graphs in the text format of EBaMl.
+
+*The facts of EBaMl are right, and the words lose them.* The computed changes flip the class with the fewest changes for #people("ebaml-facts", "smallest") of #everybody people. In
+all #(people("ebaml-facts", "flips") - people("ebaml", "flips")) lost cases, the text names the right features and leaves out the target value. One text says that "Glucose would have to be
+lowered from 138", and the computed target is a glucose of 59 to 61.5. The reader then takes 137, and the class does not change. The remedy is in the
+prompt or in a check of the text: each change must name its target value. Repeat this part after that change.
+
+*The class.* The reader gets the class wrong for #(everybody - people("ebaml", "decision_right")) people of EBaMl. In the texts that we read, the sentence "from class 0 to class 1" gives
+the class, and the reader takes the new class for the present one. This is an error of the reader.
+
+*The price of the LLM alone.* For 8 of the 12 people of HELOC, 8000 tokens were not enough for its reasoning. EBaMl computes the changes in less than a second, with a proof
+of the size for this kind of model.
 
 = Limits
 
 - Both LLMs are free models. The paper of TalkToEBM uses GPT-4, and a stronger model can read a graph better. Repeat parts 2 and
   3 with a stronger model before a paper uses them.
-- The samples are small: 12 graphs and 24 people. The intervals show it.
+- The sample of part 3 is small: #everybody people. The intervals show it.
+- We changed part 3 after a first run, because the first version measured the wrong thing. The reader's spelling "checking account" did not match `checking_account`, and the LLM alone
+  had 8000 tokens. Each change applies to every method.
+- The plans of part 3 can be impossible for a person. Some of them set a feature of HELOC to the code of a missing record.
 - The quiz asks for directions and orders. It does not score whether a description names a surprise, which is the main
   claim of the paper of TalkToEBM.
 - The reader is an LLM, so a wrong answer can be an error of the reader. The control _graph text_ shows its size.
