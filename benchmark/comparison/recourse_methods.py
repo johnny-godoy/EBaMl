@@ -17,7 +17,7 @@ from gamcoach.gamcoach import GAMCoach
 
 from benchmark.comparison.recourse_scores import Method, Row
 from benchmark.comparison.tables import SEED, Rows, Table
-from ebaml import CostStrategy, EBMGraph, LocalOptions, RecourseOptions, UnitCost, compute_local_facts
+from ebaml import CostStrategy, EBMGraph, LocalOptions, MipCover, RecourseOptions, UnitCost, compute_local_facts
 from ebaml.core.ebm_classes import ExplainableBoostingClassifier, ExplainableBoostingRegressor
 from ebaml.local.fact_features import Feature
 
@@ -43,6 +43,8 @@ class Task:
         How many plans to ask for.
     immutable: Sequence[str]
         The features that a plan must not change.
+    solver_seconds: float
+        The time limit of the solver of EBaMl, which runs for a model with pair terms.
 
     """
 
@@ -51,6 +53,7 @@ class Task:
     deviations: Mapping[str, float]
     plans: int = 1
     immutable: Sequence[str] = ()
+    solver_seconds: float = 10
 
 
 def deviations(training: Table) -> dict[str, float]:
@@ -186,6 +189,7 @@ def _ebaml(task: Task, costs: CostStrategy, *, confidence_level: float, min_supp
         # the comparison times the plan, and the completions are another explanation
         max_steps=1,
         n_samples=1,
+        search=MipCover(time_limit=task.solver_seconds),
         recourse=RecourseOptions(immutable=task.immutable, costs=costs, plans=task.plans),
     )
     return planner(task.model, task.training.names, options)
