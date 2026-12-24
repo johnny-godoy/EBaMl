@@ -47,7 +47,7 @@ def cells(table: str, label: str) -> list[str]:
 
 def test_the_page_includes_each_table() -> None:
     included: list[str] = re.findall(
-        r'--8<-- "docs/generated/(comparison-[\w-]+\.md)"',
+        r'--8<-- "docs/generated/(comparison-[\w-]+\.txt)"',
         PAGE.read_text(encoding="utf-8"),
     )
     assert sorted(included) == sorted(TABLES)
@@ -57,6 +57,11 @@ def test_each_table_is_written_from_the_committed_results(tmp_path: Path) -> Non
     paths = write_tables(tmp_path / "generated")
     assert [path.name for path in paths] == list(TABLES)
     assert all(path.read_text(encoding="utf-8").strip() for path in paths)
+
+
+def test_no_table_becomes_a_page_of_the_site() -> None:
+    """The tables were Markdown files, so the site had a page for each one that no nav entry led to."""
+    assert not [name for name in TABLES if name.endswith(".md")]
 
 
 def test_every_row_of_a_table_has_the_cells_of_its_header(tmp_path: Path) -> None:

@@ -493,17 +493,18 @@ def pending_list(directory: Path = RESULTS_DIR) -> str:
     return "".join(lines) or "Each suite has a result for the current version of EBaMl.\n"
 
 
-# the name of each file, and the function that makes its text
+# The name of each file, and the function that makes its text. Zensical makes a page of each ``.md`` file of ``docs/``,
+# so the tables are ``.txt`` files.
 TABLES: Mapping[str, Callable[[Path], str]] = {
-    "comparison-recourse.md": recourse_table,
-    "comparison-reasons.md": reasons_table,
-    "comparison-editing.md": editing_table,
-    "comparison-graph-texts.md": graph_text_table,
-    "comparison-descriptions.md": descriptions_table,
-    "comparison-advice.md": advice_table,
-    "comparison-conversation.md": conversation_table,
-    "comparison-accuracy.md": accuracy_table,
-    "comparison-pending.md": pending_list,
+    "comparison-recourse.txt": recourse_table,
+    "comparison-reasons.txt": reasons_table,
+    "comparison-editing.txt": editing_table,
+    "comparison-graph-texts.txt": graph_text_table,
+    "comparison-descriptions.txt": descriptions_table,
+    "comparison-advice.txt": advice_table,
+    "comparison-conversation.txt": conversation_table,
+    "comparison-accuracy.txt": accuracy_table,
+    "comparison-pending.txt": pending_list,
 }
 
 
