@@ -18,6 +18,15 @@ the paper of a project when your work uses it.
 | GAM Changer | Wang, Kale, Nori, Stella, Nunnally, Chau, Vorvoreanu, Wortman Vaughan and Caruana | [arXiv:2112.03245](https://arxiv.org/abs/2112.03245), 2021, and [arXiv:2206.15465](https://arxiv.org/abs/2206.15465), KDD 2022 | [interpretml/gam-changer](https://github.com/interpretml/gam-changer) |
 | GAM Coach | Wang, Wortman Vaughan, Caruana and Chau | [arXiv:2302.14165](https://arxiv.org/abs/2302.14165), CHI 2023 | [poloclub/gam-coach](https://github.com/poloclub/gam-coach) |
 
+The [comparison benchmark](benchmark-comparison.md) also runs these projects:
+
+| Project | Authors | Paper | Code |
+| --- | --- | --- | --- |
+| DiCE | Mothilal, Sharma and Tan | [arXiv:1905.07697](https://arxiv.org/abs/1905.07697), FAT* 2020 | [interpretml/DiCE](https://github.com/interpretml/DiCE) |
+| SHAP | Lundberg and Lee | [arXiv:1705.07874](https://arxiv.org/abs/1705.07874), NeurIPS 2017 | [shap/shap](https://github.com/shap/shap) |
+| LIME | Ribeiro, Singh and Guestrin | [arXiv:1602.04938](https://arxiv.org/abs/1602.04938), KDD 2016 | [marcotcr/lime](https://github.com/marcotcr/lime) |
+| Anchors | Ribeiro, Singh and Guestrin | [AAAI 2018](https://ojs.aaai.org/index.php/AAAI/article/view/11491) | [marcotcr/anchor](https://github.com/marcotcr/anchor) |
+
 ## What EBaMl takes from each project
 
 - **InterpretML.** EBaMl reads the EBM that `interpret` fits, so it needs the package.

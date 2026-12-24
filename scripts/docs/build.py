@@ -4,7 +4,9 @@ Run it from the repo root: ``uv run --group docs python -m scripts.docs.build [b
 command, so a local build fails exactly when CI fails.
 
 The proof papers of ``proofs/papers/<topic>/paper.typ`` are compiled into ``docs/proofs/<topic>.pdf`` in the same way,
-and the proof pages link to them. ``scripts/docs/figures.py`` writes the figures of the pages into ``docs/generated/``
+and the proof pages link to them. The reports of the comparison benchmark go to ``docs/reports/<name>.pdf``, and
+``scripts/docs/comparison_tables.py`` writes their main numbers as tables into ``docs/generated/``.
+``scripts/docs/figures.py`` writes the figures of the pages into ``docs/generated/``
 from a fitted EBM.
 
 The notebook pages embed ``notebooks/<name>.html``. The script exports these files into ``docs/notebooks/`` before
@@ -36,7 +38,9 @@ from urllib.parse import unquote, urljoin, urlsplit
 import cyclopts
 import structlog
 import typst
+from benchmark.comparison.build_reports import build as build_reports
 
+from scripts.docs.comparison_tables import write_tables
 from scripts.docs.figures import write_figures
 from scripts.fixed_command import CommandFailedError, run_fixed
 
@@ -65,6 +69,7 @@ EXPORT_DIR = ROOT / "docs" / "notebooks"
 PACKAGE: tuple[Path, ...] = tuple(sorted((ROOT / "src" / "ebaml").rglob("*.py")))
 PAPERS_ROOT = ROOT / "proofs" / "papers"
 PAPER_DIR = ROOT / "docs" / "proofs"
+REPORT_DIR = ROOT / "docs" / "reports"
 WARNING_PREFIX = "griffe:"
 CONFIG = ROOT / "zensical.toml"
 SITE_DIR = ROOT / "site"
@@ -130,6 +135,15 @@ def export_papers() -> None:
     for paper in sorted(PAPERS_ROOT.glob("*/paper.typ")):
         PAPER_DIR.mkdir(parents=True, exist_ok=True)
         typst.compile(paper, output=PAPER_DIR / f"{paper.parent.name}.pdf", root=PAPERS_ROOT)
+
+
+def write_sources() -> None:
+    """Write each file that the pages show and that git does not track."""
+    export_notebooks()
+    export_papers()
+    build_reports(output=REPORT_DIR)
+    write_figures()
+    write_tables()
 
 
 def find_warnings(output: str) -> list[str]:
@@ -223,7 +237,7 @@ def find_broken_links(site: Path, base: str) -> list[str]:
 
 
 def build() -> int:
-    """Export the notebooks, papers and figures, build the site strictly, and fail on a warning or a broken link.
+    """Write the sources of the pages, build the site strictly, and fail on a warning or a broken link.
 
     Returns
     -------
@@ -232,9 +246,7 @@ def build() -> int:
         and 0 otherwise.
 
     """
-    export_notebooks()
-    export_papers()
-    write_figures()
+    write_sources()
     command = [sys.executable, "-m", "zensical", "build", "--strict"]
     result = run_fixed(command, cwd=ROOT)
     # one text for both streams, so the gate sees the warnings wherever Zensical writes them
@@ -252,7 +264,7 @@ def build() -> int:
 
 
 def serve() -> int:
-    """Export the notebooks, the papers and the figures, and start the preview server of Zensical.
+    """Write the sources of the pages, and start the preview server of Zensical.
 
     Returns
     -------
@@ -260,9 +272,7 @@ def serve() -> int:
         The exit code of the server.
 
     """
-    export_notebooks()
-    export_papers()
-    write_figures()
+    write_sources()
     command = [sys.executable, "-m", "zensical", "serve"]
     return run_fixed(command, cwd=ROOT, capture_output=False).returncode
 
