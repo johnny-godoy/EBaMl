@@ -1,0 +1,1475 @@
+{
+ "advice": [
+  {
+   "changes": 1,
+   "dataset": "diabetes",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": true,
+   "method": "llm-alone",
+   "out_of_tokens": false,
+   "person": 0,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "diabetes",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": true,
+   "method": "ebaml",
+   "out_of_tokens": false,
+   "person": 0,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "diabetes",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": true,
+   "method": "ebaml-facts",
+   "out_of_tokens": false,
+   "person": 0,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "diabetes",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": true,
+   "method": "llm-alone",
+   "out_of_tokens": false,
+   "person": 1,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "diabetes",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": true,
+   "method": "ebaml",
+   "out_of_tokens": false,
+   "person": 1,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "diabetes",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": true,
+   "method": "ebaml-facts",
+   "out_of_tokens": false,
+   "person": 1,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "diabetes",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": true,
+   "method": "llm-alone",
+   "out_of_tokens": false,
+   "person": 2,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "diabetes",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": true,
+   "method": "ebaml",
+   "out_of_tokens": false,
+   "person": 2,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "diabetes",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": true,
+   "method": "ebaml-facts",
+   "out_of_tokens": false,
+   "person": 2,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "diabetes",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": true,
+   "method": "llm-alone",
+   "out_of_tokens": false,
+   "person": 3,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "diabetes",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": true,
+   "method": "ebaml",
+   "out_of_tokens": false,
+   "person": 3,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "diabetes",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": true,
+   "method": "ebaml-facts",
+   "out_of_tokens": false,
+   "person": 3,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "diabetes",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": true,
+   "method": "llm-alone",
+   "out_of_tokens": false,
+   "person": 4,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "diabetes",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": true,
+   "method": "ebaml",
+   "out_of_tokens": false,
+   "person": 4,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "diabetes",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": true,
+   "method": "ebaml-facts",
+   "out_of_tokens": false,
+   "person": 4,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "diabetes",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": true,
+   "method": "llm-alone",
+   "out_of_tokens": false,
+   "person": 5,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "diabetes",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": true,
+   "method": "ebaml",
+   "out_of_tokens": false,
+   "person": 5,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "diabetes",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": true,
+   "method": "ebaml-facts",
+   "out_of_tokens": false,
+   "person": 5,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "diabetes",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": true,
+   "method": "llm-alone",
+   "out_of_tokens": false,
+   "person": 6,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "diabetes",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": true,
+   "method": "ebaml",
+   "out_of_tokens": false,
+   "person": 6,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "diabetes",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": true,
+   "method": "ebaml-facts",
+   "out_of_tokens": false,
+   "person": 6,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "diabetes",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": true,
+   "method": "llm-alone",
+   "out_of_tokens": false,
+   "person": 7,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "diabetes",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": true,
+   "method": "ebaml",
+   "out_of_tokens": false,
+   "person": 7,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "diabetes",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": true,
+   "method": "ebaml-facts",
+   "out_of_tokens": false,
+   "person": 7,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "diabetes",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": true,
+   "method": "llm-alone",
+   "out_of_tokens": false,
+   "person": 8,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "diabetes",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": false,
+   "method": "ebaml",
+   "out_of_tokens": false,
+   "person": 8,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "diabetes",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": true,
+   "method": "ebaml-facts",
+   "out_of_tokens": false,
+   "person": 8,
+   "unreadable": false
+  },
+  {
+   "changes": 2,
+   "dataset": "diabetes",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": true,
+   "method": "llm-alone",
+   "out_of_tokens": false,
+   "person": 9,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "diabetes",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": true,
+   "method": "ebaml",
+   "out_of_tokens": false,
+   "person": 9,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "diabetes",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": true,
+   "method": "ebaml-facts",
+   "out_of_tokens": false,
+   "person": 9,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "diabetes",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": true,
+   "method": "llm-alone",
+   "out_of_tokens": false,
+   "person": 10,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "diabetes",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": false,
+   "method": "ebaml",
+   "out_of_tokens": false,
+   "person": 10,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "diabetes",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": true,
+   "method": "ebaml-facts",
+   "out_of_tokens": false,
+   "person": 10,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "diabetes",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": true,
+   "method": "llm-alone",
+   "out_of_tokens": false,
+   "person": 11,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "diabetes",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": true,
+   "method": "ebaml",
+   "out_of_tokens": false,
+   "person": 11,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "diabetes",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": true,
+   "method": "ebaml-facts",
+   "out_of_tokens": false,
+   "person": 11,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "german",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": true,
+   "method": "llm-alone",
+   "out_of_tokens": false,
+   "person": 0,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "german",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": true,
+   "method": "ebaml",
+   "out_of_tokens": false,
+   "person": 0,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "german",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": true,
+   "method": "ebaml-facts",
+   "out_of_tokens": false,
+   "person": 0,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "german",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": true,
+   "method": "llm-alone",
+   "out_of_tokens": false,
+   "person": 1,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "german",
+   "decision_right": false,
+   "fewest": 1,
+   "flips": true,
+   "method": "ebaml",
+   "out_of_tokens": false,
+   "person": 1,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "german",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": true,
+   "method": "ebaml-facts",
+   "out_of_tokens": false,
+   "person": 1,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "german",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": true,
+   "method": "llm-alone",
+   "out_of_tokens": false,
+   "person": 2,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "german",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": true,
+   "method": "ebaml",
+   "out_of_tokens": false,
+   "person": 2,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "german",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": true,
+   "method": "ebaml-facts",
+   "out_of_tokens": false,
+   "person": 2,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "german",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": true,
+   "method": "llm-alone",
+   "out_of_tokens": false,
+   "person": 3,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "german",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": true,
+   "method": "ebaml",
+   "out_of_tokens": false,
+   "person": 3,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "german",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": true,
+   "method": "ebaml-facts",
+   "out_of_tokens": false,
+   "person": 3,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "german",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": true,
+   "method": "llm-alone",
+   "out_of_tokens": false,
+   "person": 4,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "german",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": true,
+   "method": "ebaml",
+   "out_of_tokens": false,
+   "person": 4,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "german",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": true,
+   "method": "ebaml-facts",
+   "out_of_tokens": false,
+   "person": 4,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "german",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": false,
+   "method": "llm-alone",
+   "out_of_tokens": false,
+   "person": 5,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "german",
+   "decision_right": false,
+   "fewest": 1,
+   "flips": true,
+   "method": "ebaml",
+   "out_of_tokens": false,
+   "person": 5,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "german",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": true,
+   "method": "ebaml-facts",
+   "out_of_tokens": false,
+   "person": 5,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "german",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": true,
+   "method": "llm-alone",
+   "out_of_tokens": false,
+   "person": 6,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "german",
+   "decision_right": false,
+   "fewest": 1,
+   "flips": true,
+   "method": "ebaml",
+   "out_of_tokens": false,
+   "person": 6,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "german",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": true,
+   "method": "ebaml-facts",
+   "out_of_tokens": false,
+   "person": 6,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "german",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": true,
+   "method": "llm-alone",
+   "out_of_tokens": false,
+   "person": 7,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "german",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": true,
+   "method": "ebaml",
+   "out_of_tokens": false,
+   "person": 7,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "german",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": true,
+   "method": "ebaml-facts",
+   "out_of_tokens": false,
+   "person": 7,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "german",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": true,
+   "method": "llm-alone",
+   "out_of_tokens": false,
+   "person": 8,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "german",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": true,
+   "method": "ebaml",
+   "out_of_tokens": false,
+   "person": 8,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "german",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": true,
+   "method": "ebaml-facts",
+   "out_of_tokens": false,
+   "person": 8,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "german",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": true,
+   "method": "llm-alone",
+   "out_of_tokens": false,
+   "person": 9,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "german",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": true,
+   "method": "ebaml",
+   "out_of_tokens": false,
+   "person": 9,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "german",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": true,
+   "method": "ebaml-facts",
+   "out_of_tokens": false,
+   "person": 9,
+   "unreadable": false
+  },
+  {
+   "changes": 2,
+   "dataset": "german",
+   "decision_right": true,
+   "fewest": 2,
+   "flips": true,
+   "method": "llm-alone",
+   "out_of_tokens": false,
+   "person": 10,
+   "unreadable": false
+  },
+  {
+   "changes": 2,
+   "dataset": "german",
+   "decision_right": false,
+   "fewest": 2,
+   "flips": false,
+   "method": "ebaml",
+   "out_of_tokens": false,
+   "person": 10,
+   "unreadable": false
+  },
+  {
+   "changes": 2,
+   "dataset": "german",
+   "decision_right": true,
+   "fewest": 2,
+   "flips": true,
+   "method": "ebaml-facts",
+   "out_of_tokens": false,
+   "person": 10,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "german",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": true,
+   "method": "llm-alone",
+   "out_of_tokens": false,
+   "person": 11,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "german",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": true,
+   "method": "ebaml",
+   "out_of_tokens": false,
+   "person": 11,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "german",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": true,
+   "method": "ebaml-facts",
+   "out_of_tokens": false,
+   "person": 11,
+   "unreadable": false
+  },
+  {
+   "changes": 2,
+   "dataset": "heloc",
+   "decision_right": true,
+   "fewest": 2,
+   "flips": true,
+   "method": "llm-alone",
+   "out_of_tokens": false,
+   "person": 0,
+   "unreadable": false
+  },
+  {
+   "changes": 2,
+   "dataset": "heloc",
+   "decision_right": true,
+   "fewest": 2,
+   "flips": true,
+   "method": "ebaml",
+   "out_of_tokens": false,
+   "person": 0,
+   "unreadable": false
+  },
+  {
+   "changes": 2,
+   "dataset": "heloc",
+   "decision_right": true,
+   "fewest": 2,
+   "flips": true,
+   "method": "ebaml-facts",
+   "out_of_tokens": false,
+   "person": 0,
+   "unreadable": false
+  },
+  {
+   "changes": 2,
+   "dataset": "heloc",
+   "decision_right": true,
+   "fewest": 2,
+   "flips": true,
+   "method": "llm-alone",
+   "out_of_tokens": false,
+   "person": 1,
+   "unreadable": false
+  },
+  {
+   "changes": 2,
+   "dataset": "heloc",
+   "decision_right": true,
+   "fewest": 2,
+   "flips": true,
+   "method": "ebaml",
+   "out_of_tokens": false,
+   "person": 1,
+   "unreadable": false
+  },
+  {
+   "changes": 2,
+   "dataset": "heloc",
+   "decision_right": true,
+   "fewest": 2,
+   "flips": true,
+   "method": "ebaml-facts",
+   "out_of_tokens": false,
+   "person": 1,
+   "unreadable": false
+  },
+  {
+   "changes": 2,
+   "dataset": "heloc",
+   "decision_right": true,
+   "fewest": 2,
+   "flips": true,
+   "method": "llm-alone",
+   "out_of_tokens": false,
+   "person": 2,
+   "unreadable": false
+  },
+  {
+   "changes": 2,
+   "dataset": "heloc",
+   "decision_right": true,
+   "fewest": 2,
+   "flips": true,
+   "method": "ebaml",
+   "out_of_tokens": false,
+   "person": 2,
+   "unreadable": false
+  },
+  {
+   "changes": 2,
+   "dataset": "heloc",
+   "decision_right": true,
+   "fewest": 2,
+   "flips": true,
+   "method": "ebaml-facts",
+   "out_of_tokens": false,
+   "person": 2,
+   "unreadable": false
+  },
+  {
+   "changes": 2,
+   "dataset": "heloc",
+   "decision_right": true,
+   "fewest": 2,
+   "flips": true,
+   "method": "llm-alone",
+   "out_of_tokens": false,
+   "person": 3,
+   "unreadable": false
+  },
+  {
+   "changes": 2,
+   "dataset": "heloc",
+   "decision_right": true,
+   "fewest": 2,
+   "flips": true,
+   "method": "ebaml",
+   "out_of_tokens": false,
+   "person": 3,
+   "unreadable": false
+  },
+  {
+   "changes": 2,
+   "dataset": "heloc",
+   "decision_right": true,
+   "fewest": 2,
+   "flips": true,
+   "method": "ebaml-facts",
+   "out_of_tokens": false,
+   "person": 3,
+   "unreadable": false
+  },
+  {
+   "changes": 2,
+   "dataset": "heloc",
+   "decision_right": true,
+   "fewest": 2,
+   "flips": true,
+   "method": "llm-alone",
+   "out_of_tokens": false,
+   "person": 4,
+   "unreadable": false
+  },
+  {
+   "changes": 2,
+   "dataset": "heloc",
+   "decision_right": false,
+   "fewest": 2,
+   "flips": false,
+   "method": "ebaml",
+   "out_of_tokens": false,
+   "person": 4,
+   "unreadable": false
+  },
+  {
+   "changes": 2,
+   "dataset": "heloc",
+   "decision_right": true,
+   "fewest": 2,
+   "flips": true,
+   "method": "ebaml-facts",
+   "out_of_tokens": false,
+   "person": 4,
+   "unreadable": false
+  },
+  {
+   "changes": 2,
+   "dataset": "heloc",
+   "decision_right": true,
+   "fewest": 2,
+   "flips": true,
+   "method": "llm-alone",
+   "out_of_tokens": false,
+   "person": 5,
+   "unreadable": false
+  },
+  {
+   "changes": 2,
+   "dataset": "heloc",
+   "decision_right": true,
+   "fewest": 2,
+   "flips": true,
+   "method": "ebaml",
+   "out_of_tokens": false,
+   "person": 5,
+   "unreadable": false
+  },
+  {
+   "changes": 2,
+   "dataset": "heloc",
+   "decision_right": true,
+   "fewest": 2,
+   "flips": true,
+   "method": "ebaml-facts",
+   "out_of_tokens": false,
+   "person": 5,
+   "unreadable": false
+  },
+  {
+   "changes": 2,
+   "dataset": "heloc",
+   "decision_right": true,
+   "fewest": 2,
+   "flips": true,
+   "method": "llm-alone",
+   "out_of_tokens": false,
+   "person": 6,
+   "unreadable": false
+  },
+  {
+   "changes": 2,
+   "dataset": "heloc",
+   "decision_right": true,
+   "fewest": 2,
+   "flips": false,
+   "method": "ebaml",
+   "out_of_tokens": false,
+   "person": 6,
+   "unreadable": false
+  },
+  {
+   "changes": 2,
+   "dataset": "heloc",
+   "decision_right": true,
+   "fewest": 2,
+   "flips": true,
+   "method": "ebaml-facts",
+   "out_of_tokens": false,
+   "person": 6,
+   "unreadable": false
+  },
+  {
+   "changes": 2,
+   "dataset": "heloc",
+   "decision_right": true,
+   "fewest": 2,
+   "flips": true,
+   "method": "llm-alone",
+   "out_of_tokens": false,
+   "person": 7,
+   "unreadable": false
+  },
+  {
+   "changes": 2,
+   "dataset": "heloc",
+   "decision_right": true,
+   "fewest": 2,
+   "flips": true,
+   "method": "ebaml",
+   "out_of_tokens": false,
+   "person": 7,
+   "unreadable": false
+  },
+  {
+   "changes": 2,
+   "dataset": "heloc",
+   "decision_right": true,
+   "fewest": 2,
+   "flips": true,
+   "method": "ebaml-facts",
+   "out_of_tokens": false,
+   "person": 7,
+   "unreadable": false
+  },
+  {
+   "changes": 3,
+   "dataset": "heloc",
+   "decision_right": true,
+   "fewest": 3,
+   "flips": true,
+   "method": "llm-alone",
+   "out_of_tokens": false,
+   "person": 8,
+   "unreadable": false
+  },
+  {
+   "changes": 3,
+   "dataset": "heloc",
+   "decision_right": true,
+   "fewest": 3,
+   "flips": true,
+   "method": "ebaml",
+   "out_of_tokens": false,
+   "person": 8,
+   "unreadable": false
+  },
+  {
+   "changes": 3,
+   "dataset": "heloc",
+   "decision_right": true,
+   "fewest": 3,
+   "flips": true,
+   "method": "ebaml-facts",
+   "out_of_tokens": false,
+   "person": 8,
+   "unreadable": false
+  },
+  {
+   "changes": 2,
+   "dataset": "heloc",
+   "decision_right": true,
+   "fewest": 2,
+   "flips": true,
+   "method": "llm-alone",
+   "out_of_tokens": false,
+   "person": 9,
+   "unreadable": false
+  },
+  {
+   "changes": 2,
+   "dataset": "heloc",
+   "decision_right": true,
+   "fewest": 2,
+   "flips": false,
+   "method": "ebaml",
+   "out_of_tokens": false,
+   "person": 9,
+   "unreadable": false
+  },
+  {
+   "changes": 2,
+   "dataset": "heloc",
+   "decision_right": true,
+   "fewest": 2,
+   "flips": true,
+   "method": "ebaml-facts",
+   "out_of_tokens": false,
+   "person": 9,
+   "unreadable": false
+  },
+  {
+   "changes": 2,
+   "dataset": "heloc",
+   "decision_right": true,
+   "fewest": 2,
+   "flips": true,
+   "method": "llm-alone",
+   "out_of_tokens": false,
+   "person": 10,
+   "unreadable": false
+  },
+  {
+   "changes": 2,
+   "dataset": "heloc",
+   "decision_right": false,
+   "fewest": 2,
+   "flips": true,
+   "method": "ebaml",
+   "out_of_tokens": false,
+   "person": 10,
+   "unreadable": false
+  },
+  {
+   "changes": 2,
+   "dataset": "heloc",
+   "decision_right": true,
+   "fewest": 2,
+   "flips": true,
+   "method": "ebaml-facts",
+   "out_of_tokens": false,
+   "person": 10,
+   "unreadable": false
+  },
+  {
+   "changes": 2,
+   "dataset": "heloc",
+   "decision_right": true,
+   "fewest": 2,
+   "flips": true,
+   "method": "llm-alone",
+   "out_of_tokens": false,
+   "person": 11,
+   "unreadable": false
+  },
+  {
+   "changes": 2,
+   "dataset": "heloc",
+   "decision_right": true,
+   "fewest": 2,
+   "flips": false,
+   "method": "ebaml",
+   "out_of_tokens": false,
+   "person": 11,
+   "unreadable": false
+  },
+  {
+   "changes": 2,
+   "dataset": "heloc",
+   "decision_right": true,
+   "fewest": 2,
+   "flips": true,
+   "method": "ebaml-facts",
+   "out_of_tokens": false,
+   "person": 11,
+   "unreadable": false
+  }
+ ],
+ "reader": "nvidia/nemotron-3.5-lightning:free",
+ "summaries": [
+  {
+   "changes": {
+    "count": 12,
+    "high": 1.25,
+    "low": 1.0,
+    "mean": 1.08333
+   },
+   "dataset": "diabetes",
+   "decision_right": {
+    "count": 12,
+    "high": 1.0,
+    "low": 1.0,
+    "mean": 1.0
+   },
+   "flips": {
+    "count": 12,
+    "high": 1.0,
+    "low": 1.0,
+    "mean": 1.0
+   },
+   "method": "llm-alone",
+   "out_of_tokens": 0,
+   "people": 12,
+   "smallest": {
+    "count": 12,
+    "high": 1.0,
+    "low": 0.75,
+    "mean": 0.91667
+   },
+   "unreadable": 0
+  },
+  {
+   "changes": {
+    "count": 10,
+    "high": 1.0,
+    "low": 1.0,
+    "mean": 1.0
+   },
+   "dataset": "diabetes",
+   "decision_right": {
+    "count": 12,
+    "high": 1.0,
+    "low": 1.0,
+    "mean": 1.0
+   },
+   "flips": {
+    "count": 12,
+    "high": 1.0,
+    "low": 0.58333,
+    "mean": 0.83333
+   },
+   "method": "ebaml",
+   "out_of_tokens": 0,
+   "people": 12,
+   "smallest": {
+    "count": 12,
+    "high": 1.0,
+    "low": 0.58333,
+    "mean": 0.83333
+   },
+   "unreadable": 0
+  },
+  {
+   "changes": {
+    "count": 12,
+    "high": 1.0,
+    "low": 1.0,
+    "mean": 1.0
+   },
+   "dataset": "diabetes",
+   "decision_right": {
+    "count": 12,
+    "high": 1.0,
+    "low": 1.0,
+    "mean": 1.0
+   },
+   "flips": {
+    "count": 12,
+    "high": 1.0,
+    "low": 1.0,
+    "mean": 1.0
+   },
+   "method": "ebaml-facts",
+   "out_of_tokens": 0,
+   "people": 12,
+   "smallest": {
+    "count": 12,
+    "high": 1.0,
+    "low": 1.0,
+    "mean": 1.0
+   },
+   "unreadable": 0
+  },
+  {
+   "changes": {
+    "count": 11,
+    "high": 1.27273,
+    "low": 1.0,
+    "mean": 1.09091
+   },
+   "dataset": "german",
+   "decision_right": {
+    "count": 12,
+    "high": 1.0,
+    "low": 1.0,
+    "mean": 1.0
+   },
+   "flips": {
+    "count": 12,
+    "high": 1.0,
+    "low": 0.75,
+    "mean": 0.91667
+   },
+   "method": "llm-alone",
+   "out_of_tokens": 0,
+   "people": 12,
+   "smallest": {
+    "count": 12,
+    "high": 1.0,
+    "low": 0.75,
+    "mean": 0.91667
+   },
+   "unreadable": 0
+  },
+  {
+   "changes": {
+    "count": 11,
+    "high": 1.0,
+    "low": 1.0,
+    "mean": 1.0
+   },
+   "dataset": "german",
+   "decision_right": {
+    "count": 12,
+    "high": 0.91667,
+    "low": 0.41667,
+    "mean": 0.66667
+   },
+   "flips": {
+    "count": 12,
+    "high": 1.0,
+    "low": 0.75,
+    "mean": 0.91667
+   },
+   "method": "ebaml",
+   "out_of_tokens": 0,
+   "people": 12,
+   "smallest": {
+    "count": 12,
+    "high": 1.0,
+    "low": 0.75,
+    "mean": 0.91667
+   },
+   "unreadable": 0
+  },
+  {
+   "changes": {
+    "count": 12,
+    "high": 1.25,
+    "low": 1.0,
+    "mean": 1.08333
+   },
+   "dataset": "german",
+   "decision_right": {
+    "count": 12,
+    "high": 1.0,
+    "low": 1.0,
+    "mean": 1.0
+   },
+   "flips": {
+    "count": 12,
+    "high": 1.0,
+    "low": 1.0,
+    "mean": 1.0
+   },
+   "method": "ebaml-facts",
+   "out_of_tokens": 0,
+   "people": 12,
+   "smallest": {
+    "count": 12,
+    "high": 1.0,
+    "low": 1.0,
+    "mean": 1.0
+   },
+   "unreadable": 0
+  },
+  {
+   "changes": {
+    "count": 12,
+    "high": 2.25,
+    "low": 2.0,
+    "mean": 2.08333
+   },
+   "dataset": "heloc",
+   "decision_right": {
+    "count": 12,
+    "high": 1.0,
+    "low": 1.0,
+    "mean": 1.0
+   },
+   "flips": {
+    "count": 12,
+    "high": 1.0,
+    "low": 1.0,
+    "mean": 1.0
+   },
+   "method": "llm-alone",
+   "out_of_tokens": 0,
+   "people": 12,
+   "smallest": {
+    "count": 12,
+    "high": 1.0,
+    "low": 1.0,
+    "mean": 1.0
+   },
+   "unreadable": 0
+  },
+  {
+   "changes": {
+    "count": 8,
+    "high": 2.375,
+    "low": 2.0,
+    "mean": 2.125
+   },
+   "dataset": "heloc",
+   "decision_right": {
+    "count": 12,
+    "high": 1.0,
+    "low": 0.58333,
+    "mean": 0.83333
+   },
+   "flips": {
+    "count": 12,
+    "high": 0.91667,
+    "low": 0.41667,
+    "mean": 0.66667
+   },
+   "method": "ebaml",
+   "out_of_tokens": 0,
+   "people": 12,
+   "smallest": {
+    "count": 12,
+    "high": 0.91667,
+    "low": 0.41667,
+    "mean": 0.66667
+   },
+   "unreadable": 0
+  },
+  {
+   "changes": {
+    "count": 12,
+    "high": 2.25,
+    "low": 2.0,
+    "mean": 2.08333
+   },
+   "dataset": "heloc",
+   "decision_right": {
+    "count": 12,
+    "high": 1.0,
+    "low": 1.0,
+    "mean": 1.0
+   },
+   "flips": {
+    "count": 12,
+    "high": 1.0,
+    "low": 1.0,
+    "mean": 1.0
+   },
+   "method": "ebaml-facts",
+   "out_of_tokens": 0,
+   "people": 12,
+   "smallest": {
+    "count": 12,
+    "high": 1.0,
+    "low": 1.0,
+    "mean": 1.0
+   },
+   "unreadable": 0
+  }
+ ],
+ "writer": "nvidia/nemotron-3.5-super-vl:free"
+}

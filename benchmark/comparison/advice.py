@@ -7,10 +7,13 @@ them, so the score of EBaMl includes each number that the words lose or distort.
 """
 
 import itertools
+import math
 import warnings
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 
 import attrs
+import msgspec
+import numpy as np
 
 from benchmark.comparison.chat_client import READER, WRITER, OutOfTokensError, ask, cached_text
 from benchmark.comparison.datasets import load
@@ -32,7 +35,8 @@ from ebaml.core.ebm_classes import ExplainableBoostingClassifier
 # One change flips almost everybody in the first two groups. The third group is harder: its people need two or more.
 GROUPS: Mapping[str, int] = {"diabetes": 1, "german": 1, "heloc": 2}
 PEOPLE = 12
-METHODS = ("llm-alone", "ebaml")
+# the facts of EBaMl with no LLM show whether the computation or the words lose a plan
+METHODS = ("llm-alone", "ebaml", "ebaml-facts")
 # the smallest change of the model itself, with no confidence margin, because the LLM alone is asked for the same
 OPTIONS = LocalOptions(confidence_level=0.0, min_support=0.0, max_steps=3)
 
@@ -128,6 +132,31 @@ def _computed(key: str, model: ExplainableBoostingClassifier, names: Sequence[st
     return ask(READER, [{"role": "user", "content": prompt}])
 
 
+def _inside(target: str | tuple[float, float]) -> str | float:
+    """Pick a value of a bin.
+
+    Returns
+    -------
+    str | float
+        The category, or the lowest value of a bin of numbers. The first bin has no lowest value, so it gives a value
+        just below its end.
+
+    """
+    if isinstance(target, str):
+        return target
+    low, high = target
+    return float(low) if math.isfinite(low) else float(np.nextafter(high, -np.inf))
+
+
+def _facts(model: ExplainableBoostingClassifier, names: Sequence[str], person: Row) -> str:
+    facts = compute_local_facts(model, dict(zip(names, person, strict=True)), OPTIONS)
+    changes = {
+        change.feature: _inside(EBMGraph.from_ebm(model, names.index(change.feature)).x_vals[change.to_bin])
+        for change in facts.counterfactuals[0].changes
+    }
+    return msgspec.json.encode({"decision": 0, "changes": changes}).decode()
+
+
 def _find_person(dataset: str, number: int, data: Split, model: ExplainableBoostingClassifier) -> tuple[Row, int]:
     """Find a rejected person of the group, and the fewest changes that flip the decision.
 
@@ -145,17 +174,20 @@ def _find_person(dataset: str, number: int, data: Split, model: ExplainableBoost
     return next(itertools.islice(fitting, number, None))
 
 
+_REPLIES: Mapping[str, Callable[[str, ExplainableBoostingClassifier, Sequence[str], Row], str]] = {
+    "llm-alone": lambda _key, model, names, person: _alone(model, names, person),
+    "ebaml": _computed,
+    "ebaml-facts": lambda _key, model, names, person: _facts(model, names, person),
+}
+
+
 def _advise(job: tuple[str, int, str]) -> Advice:
     dataset, number, method = job
     data = split(load(dataset))
     model, names = fitted(dataset, data), data.training.names
     person, fewest = _find_person(dataset, number, data, model)
     try:
-        reply = (
-            _alone(model, names, person)
-            if method == "llm-alone"
-            else _computed(f"{dataset}-{number}", model, names, person)
-        )
+        reply = _REPLIES[method](f"{dataset}-{number}", model, names, person)
     except OutOfTokensError:
         reply = None
     found = {} if reply is None else read_json(reply)
