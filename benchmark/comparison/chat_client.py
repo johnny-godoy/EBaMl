@@ -6,10 +6,12 @@ picks another model for each request.
 """
 
 import hashlib
+import itertools
 import os
 import threading
 import time
 from collections.abc import Callable, Mapping, Sequence
+from pathlib import Path
 
 import msgspec
 import openai
@@ -31,6 +33,7 @@ TIMEOUT_SECONDS = 900
 # the free models of OpenRouter share one limit for each minute, so the requests start one after another
 SECONDS_BETWEEN_REQUESTS = 3.2
 CACHE_DIR = RAW_DIR / "replies"
+ROOT = Path(__file__).resolve().parents[2]
 
 type Message = Mapping[str, str]
 
@@ -109,7 +112,28 @@ def ask(model: str, messages: Sequence[Message], *, temperature: float = 0.0, re
     raise NoReplyError(model)
 
 
-def cached_text(name: str, make: Callable[[], str]) -> str:
+def fingerprint(sources: Sequence[Path]) -> str:
+    """Name the current version of the code that makes a text.
+
+    Parameters
+    ----------
+    sources: Sequence[Path]
+        The files, and the directories whose Python and BAML files count.
+
+    Returns
+    -------
+    str
+        A short hash of the files.
+
+    """
+    files = itertools.chain.from_iterable(
+        [source] if source.is_file() else sorted(source.rglob("*.py")) + sorted(source.rglob("*.baml"))
+        for source in sources
+    )
+    return hashlib.sha256(b"".join(path.read_bytes() for path in files)).hexdigest()[:12]
+
+
+def cached_text(name: str, make: Callable[[], str], *, sources: Sequence[Path] = ()) -> str:
     """Make a text whose requests do not pass ``ask``, such as a description of EBaMl, and keep it in a file.
 
     Parameters
@@ -118,6 +142,9 @@ def cached_text(name: str, make: Callable[[], str]) -> str:
         The name of the file in the cache.
     make: Callable[[], str]
         The function that sends the requests.
+    sources: Sequence[Path]
+        The files and directories of the prompts and the code that make the text. A change of one of them makes the
+        text again, so that no run scores the words of an earlier version.
 
     Returns
     -------
@@ -130,7 +157,7 @@ def cached_text(name: str, make: Callable[[], str]) -> str:
         If each attempt fails.
 
     """
-    path = CACHE_DIR / f"{name}.txt"
+    path = CACHE_DIR / (f"{name}-{fingerprint(sources)}.txt" if sources else f"{name}.txt")
     if path.exists():
         return path.read_text()
     for attempt in range(ATTEMPTS):

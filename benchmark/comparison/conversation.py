@@ -21,7 +21,7 @@ import numpy as np
 import polars as pl
 from scripts.fixed_command import run_with_input
 
-from benchmark.comparison.chat_client import WRITER, NoReplyError, cached_text
+from benchmark.comparison.chat_client import ROOT, WRITER, NoReplyError, cached_text
 from benchmark.comparison.conversation_questions import CANNOT_TELL, UNSUPPORTED, Asked, Case, questions
 from benchmark.comparison.datasets import load
 from benchmark.comparison.jobs import Estimate, estimate, run_threads, write_results
@@ -32,6 +32,12 @@ DATASETS = ("diabetes", "german")
 ROWS_PER_QUESTION = 2
 DATA_ROWS = 100
 TIMEOUT_SECONDS = 420
+# what decides the answers of the chat: its prompt, its tools and the facts that they return
+SOURCES = (
+    ROOT / "baml_src" / "mcp_agent.baml",
+    ROOT / "src" / "ebaml" / "mcp",
+    ROOT / "src" / "ebaml" / "local",
+)
 
 
 @attrs.frozen
@@ -78,6 +84,7 @@ def _answer(job: tuple[str, int, int]) -> Answered:
         reply = cached_text(
             f"chat-{dataset}-{row}-{question.kind.replace(' ', '-')}",
             lambda: _chat(model_path(dataset, pairs=0, refit=0), path, question),
+            sources=SOURCES,
         )
     lines = re.findall(r"ANSWER:\s*(.+)", reply.replace("**", ""))
     answer = lines[-1].strip() if lines else ""

@@ -108,7 +108,8 @@ term. The LLM also reads the graphs in the text format of EBaMl.
 *The facts of EBaMl are right, and the words lose them.* The computed changes flip the class with the fewest changes for #people("ebaml-facts", "smallest") of #everybody people. In
 all #(people("ebaml-facts", "flips") - people("ebaml", "flips")) lost cases, the text names the right features and leaves out the target value. One text says that "Glucose would have to be
 lowered from 138", and the computed target is a glucose of 59 to 61.5. The reader then takes 137, and the class does not change. The remedy is in the
-prompt or in a check of the text: each change must name its target value. Repeat this part after that change.
+prompt or in a check of the text: each change must name its target value. The prompt now asks for that value, and
+_the scores of this part are those of the prompt without that request_. Repeat this part before a paper uses it.
 
 *The class.* The reader gets the class wrong for #(everybody - people("ebaml", "decision_right")) people of EBaMl. In the texts that we read, the sentence "from class 0 to class 1" gives
 the class, and the reader takes the new class for the present one. This is an error of the reader.

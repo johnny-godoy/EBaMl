@@ -10,12 +10,13 @@ import itertools
 import os
 import warnings
 from collections.abc import Mapping, Sequence
+from pathlib import Path
 from typing import override
 
 import attrs
 import numpy as np
 
-from benchmark.comparison.chat_client import READER, WRITER, ask, cached_text
+from benchmark.comparison.chat_client import READER, ROOT, WRITER, ask, cached_text
 from benchmark.comparison.datasets import load
 from benchmark.comparison.jobs import run_threads, write_results
 from benchmark.comparison.models import fitted
@@ -44,6 +45,12 @@ GRAPHS: Sequence[tuple[str, str]] = (
     ("lending-club", "dti"),
 )
 SOURCES = ("nothing", "talktoebm", "ebaml", "graph text")
+# what decides each text of EBaMl
+_GRAPH_CODE = ROOT / "src" / "ebaml" / "graphs"
+MAKERS: Mapping[str, Sequence[Path]] = {
+    "ebaml": (ROOT / "baml_src" / "talk_to_ebm.baml", _GRAPH_CODE),
+    "graph text": (_GRAPH_CODE,),
+}
 REPEATS = 2
 # the shares of the people whose value lies below each probe
 PROBES = (0.05, 0.35, 0.65, 0.95)
@@ -162,7 +169,7 @@ def _reply(job: tuple[str, str, str, int]) -> Reply:
     questions = quiz(model, data.training, feature)
     position = data.training.names.index(feature)
     name = f"description-{dataset}-{feature}-{source.replace(' ', '-')}-{repeat}"
-    text = cached_text(name, lambda: _text(source, model, position, repeat))
+    text = cached_text(name, lambda: _text(source, model, position, repeat), sources=MAKERS.get(source, ()))
     answers = [_answer(feature, text, question) for question in questions]
     return Reply(
         dataset,
