@@ -289,9 +289,10 @@ class Layperson(Audience):
         return (
             "The reader is not technical and knows no statistics, so write in everyday words. Express strength and "
             "likelihood in plain words such as 'strongly', 'slightly', 'very likely' or 'about as likely as not'. "
-            "Mention only values of the person's own inputs (for example their age), because model numbers (scores, "
-            "log-odds, probabilities, percentages, intervals, standard deviations) mean nothing to this reader. The "
-            "predicted value of a number prediction and the limits of the question are not model numbers: quote them "
+            "The only numbers to mention are values of the inputs: the value that the person has (for example their "
+            "age), and the new value that each change asks for. Model numbers (scores, log-odds, probabilities, "
+            "percentages, confidence intervals, standard deviations) mean nothing to this reader. The predicted "
+            "value of a number prediction and the limits of the question are not model numbers: quote them "
             "as the facts give them, because the reader asked about them."
         )
 

@@ -234,6 +234,27 @@ test "the counterfactual presents other plans as alternatives with their own cla
     )
 }
 
+test "the counterfactual names the target value of each change" {
+    // The LLM wrote "Glucose would have to be lowered from 138" and left out the target "[59, 61.5)", so nobody could
+    // follow the advice.
+    let question = counterfactual_question(3);
+    assert.is_true(question.includes(
+        "name the input, the value that it has now and the new value that \"to\" gives",
+    ));
+    assert.is_true(question.includes("give both of its ends"));
+    assert.is_true(question.includes(
+        "the prediction now, and then the prediction after the changes",
+    ))
+}
+
+test "a missing sufficient reason names the uncertainty that the search asked for" {
+    // The default search asks for a set that survives the uncertainty, so "no set" alone claims too much.
+    let question = sufficient_reason_question(3);
+    assert.is_true(question.includes(
+        "a set that settles the prediction only with the effects as fitted",
+    ))
+}
+
 test "each local function gets its own facts, question and system role" {
     let facts = LocalFactTexts {
         prediction: "PRED-FACT",

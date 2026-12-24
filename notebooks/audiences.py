@@ -186,8 +186,8 @@ def _(Layperson):
             return (
                 "The reader is a child of about ten, so use short sentences, ordinary words and one comparison from "
                 "everyday life, because a child follows an image better than a rule. Express strength and likelihood "
-                "in plain words, and mention only values of the person's own inputs, because model numbers mean "
-                "nothing to this reader."
+                "in plain words. The only numbers to mention are the values that the person has and the new values "
+                "that the changes ask for, because model numbers mean nothing to this reader."
             )
 
     class Executive(Layperson):
@@ -198,8 +198,8 @@ def _(Layperson):
             return (
                 "The reader is a chief executive who has one minute, so open with the bottom line in one sentence. "
                 "Then name the one or two inputs that matter most, because the reader decides on the result and not "
-                "on the method. Use business words, and mention only values of the person's own inputs, because model "
-                "numbers do not help this decision."
+                "on the method. Use business words. The only numbers to mention are the values that the person has and "
+                "the new values that the changes ask for, because model numbers do not help this decision."
             )
 
     class SimplifiedEnglish(Layperson):
@@ -210,8 +210,9 @@ def _(Layperson):
             return (
                 "The reader needs text with one meaning, so write in Simplified Technical English (ASD-STE100): one "
                 "idea in each sentence, at most 20 words in a sentence, the active voice, the simple present tense, "
-                "and the same word for the same thing every time. Express strength and likelihood in plain words, and "
-                "mention only values of the person's own inputs, because model numbers mean nothing to this reader."
+                "and the same word for the same thing every time. Express strength and likelihood in plain words. "
+                "The only numbers to mention are the values that the person has and the new values that the changes "
+                "ask for, because model numbers mean nothing to this reader."
             )
 
     return Eli5, Executive, SimplifiedEnglish
