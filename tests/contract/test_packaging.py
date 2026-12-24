@@ -2,6 +2,7 @@
 
 import importlib.metadata
 import importlib.util
+import re
 import sys
 import tomllib
 from pathlib import Path
@@ -185,3 +186,25 @@ def test_the_release_starts_only_after_the_ci_run_of_a_push_or_by_hand() -> None
     workflow = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
     condition = yaml.safe_load(workflow)["jobs"]["version"]["if"]
     assert "github.event.workflow_run.event == 'push'" in condition
+
+
+def test_no_release_job_waits_for_an_arm64_macos_runner() -> None:
+    # GitHub often has no arm64 macOS runner: the job was cancelled, and no platform got its release.
+    intel_or_other = re.compile(r"^(ubuntu-|windows-|macos-\d+-intel$)")
+    workflows = ROOT / ".github" / "workflows"
+    wheel = yaml.safe_load((workflows / "wheels.yml").read_text(encoding="utf-8"))["jobs"]["wheel"]
+    labels = [entry["os"] for entry in wheel["strategy"]["matrix"]["include"]]
+    for name in ("release.yml", "wheels.yml"):
+        jobs = yaml.safe_load((workflows / name).read_text(encoding="utf-8"))["jobs"]
+        labels += [job["runs-on"] for job in jobs.values() if not job.get("runs-on", "${{").startswith("${{")]
+    assert [label for label in labels if not intel_or_other.match(label)] == []
+
+
+def test_the_cross_built_arm64_wheel_is_checked_and_then_tested_on_an_arm64_runner() -> None:
+    workflows = ROOT / ".github" / "workflows"
+    wheel = yaml.safe_load((workflows / "wheels.yml").read_text(encoding="utf-8"))["jobs"]["wheel"]
+    assert "arm64" in [entry["arch"] for entry in wheel["strategy"]["matrix"]["include"]]
+    assert any("lipo -archs" in step.get("run", "") for step in wheel["steps"])
+    daily = yaml.safe_load((workflows / "macos-arm64-daily.yml").read_text(encoding="utf-8"))
+    assert daily["jobs"]["test"]["runs-on"] == "macos-latest"
+    assert any("--only-binary ebaml" in step.get("run", "") for step in daily["jobs"]["test"]["steps"])

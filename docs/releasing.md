@@ -66,12 +66,20 @@ uvx pypi-attestations verify pypi --repository https://github.com/johnny-godoy/E
 The SBOM lists the locked packages. A user who installs from PyPI gets the newest releases that the requirements allow,
 so the installed set can differ from the SBOM.
 
+## The macOS arm64 wheel
+
+GitHub often has no arm64 macOS runner to give, so no release waits for one. An Intel runner cross-builds the wheel,
+and the build checks that its kernels are arm64 code. The tests of the wheel cannot run there. The workflow
+`macos-arm64-daily.yml` installs the latest wheel from PyPI on an arm64 runner each day, runs the unit suite and opens
+an issue if it fails. A day with no runner tests nothing, and the next day tries again.
+
 ## Recover from a failed release
 
 PyPI never accepts the same file name twice, so a release is fixed with a new version.
 
 | Failure | What to do |
 | --- | --- |
+| The daily test of the macOS arm64 wheel fails. | The release is public. Fix the defect in a pull request with a `Fixed` fragment. If the wheel does not load, yank the version. |
 | The build or the smoke job fails. | Nothing is public: `main` and the tags do not change, and the cleanup job deletes the release branch. Fix the cause in a pull request with a fragment. The next merge releases the pending fragments. |
 | The tag job fails. | Read the log. If `main` moved on, the CI run of the newer commit releases the fragments. Else fix the cause and run the workflow again by hand. |
 | The upload fails before PyPI accepts a file. | Use "Re-run failed jobs" on the same workflow run. The jobs reuse the built files, so the upload sends the files that the build job tested. |

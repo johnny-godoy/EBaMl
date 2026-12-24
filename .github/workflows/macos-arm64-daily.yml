@@ -1,0 +1,62 @@
+name: macOS arm64 wheel (daily)
+
+# The release cross-builds the wheel for macOS on arm64 and cannot run it (wheels.yml). This workflow installs that wheel
+# from PyPI on an arm64 runner and runs the unit suite of its tag. GitHub often has no such runner: the job is then
+# cancelled, and the next day tries again, so no release waits for it. A failed test opens an issue.
+on:
+  schedule:
+    - cron: "23 5 * * *"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/macos-arm64-daily.yml
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  test:
+    name: macos arm64 wheel
+    runs-on: macos-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Find the latest version on PyPI
+        id: latest
+        run: echo "version=$(curl -sSf https://pypi.org/pypi/ebaml/json | jq -er .info.version)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: v${{ steps.latest.outputs.version }}
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.12"
+      - name: Install the published wheel and run the unit suite
+        # The cooldown of pyproject.toml would hide a release of the last days, so the install of ebaml lifts it.
+        env:
+          VERSION: ${{ steps.latest.outputs.version }}
+        run: |
+          uv sync --frozen --no-install-project --all-extras
+          uv pip install --no-deps --only-binary ebaml --exclude-newer "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "ebaml==$VERSION"
+          .venv/bin/python -m pytest tests/unit/ebaml --no-cov -q -p no:cacheprovider
+      - name: Open an issue, or comment on the open one
+        if: failure() && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.latest.outputs.version }}
+        run: |
+          body="The wheel of ebaml $VERSION for macOS on arm64 failed its daily test, or the test could not run.
+          Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          open=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search 'in:title "macOS arm64 wheel"' \
+            --json number --jq '.[0].number // empty')
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --repo "$GITHUB_REPOSITORY" --body "$body"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "macOS arm64 wheel fails its test ($VERSION)" --body "$body"
+          fi
