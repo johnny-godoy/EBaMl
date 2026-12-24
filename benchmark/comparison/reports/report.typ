@@ -10,6 +10,13 @@
 
 #let results(suite) = json("../results/" + suite + ".json")
 
+// The suites that are work in progress. A suite removes its own entry when it writes a new result.
+#let pending = json("../results/pending.json")
+#let is-measured(suite) = pending.at(suite, default: (measured: true)).measured
+#let pending-note(suite) = if suite in pending {
+  block(fill: rgb("#fff6e5"), inset: 8pt, radius: 3pt, width: 100%)[*Work in progress.* #pending.at(suite).reason]
+}
+
 #let report(title: none, question: none, body) = {
   show: paper.with(title: title)
   set table(stroke: none, inset: (x: 5pt, y: 3.6pt))

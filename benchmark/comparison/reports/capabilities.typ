@@ -62,7 +62,7 @@ GAM Changer @gamchanger and GAM Coach @gamcoach. _Part_ means that the tool cove
     [Sufficient reasons], [Anchors, InterpretML, SHAP, LIME], [Report `reasons`],
     [Edits, `.gamchanger` files, constraints and repairs], [GAM Changer, InterpretML], [Report `editing`],
     [Graph texts and their simplification], [TalkToEBM], [Report `graph-reading`, part 1],
-    [Descriptions of graphs], [TalkToEBM], [Report `graph-reading`, part 2, which has no result yet],
+    [Descriptions of graphs], [TalkToEBM], [Report `graph-reading`, part 2#if not is-measured("descriptions") [, which has no result yet]],
     [Local explanations in words], [An LLM alone], [Report `graph-reading`, part 3],
     [Chat and MCP tools], [Published results of TalkToModel], [Report `conversation`],
     [The model behind the tool], [XGBoost, random forest, linear model], [Report `accuracy`],

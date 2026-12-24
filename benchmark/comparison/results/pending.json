@@ -1,0 +1,14 @@
+{
+ "advice": {
+  "measured": true,
+  "reason": "The prompt asks for the target value of each change. These scores come from the prompt without that request."
+ },
+ "conversation": {
+  "measured": true,
+  "reason": "The description of the tool tells the LLM what a missing sufficient reason means. These scores come from the description without that part."
+ },
+ "descriptions": {
+  "measured": false,
+  "reason": "The daily limit of the free models ended the run, so no score exists for the descriptions of the graphs."
+ }
+}
