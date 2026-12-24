@@ -12,7 +12,7 @@ from collections.abc import Mapping, Sequence
 
 import attrs
 
-from benchmark.comparison.chat_client import READER, WRITER, ask, cached_text
+from benchmark.comparison.chat_client import READER, WRITER, OutOfTokensError, ask, cached_text
 from benchmark.comparison.datasets import load
 from benchmark.comparison.jobs import Estimate, estimate, run_threads, write_results
 from benchmark.comparison.models import fitted
@@ -59,6 +59,8 @@ class Advice:
         The smallest number of changes that flips the decision, which EBaMl computes.
     unreadable: bool
         Whether a change names no feature of the model or a value that the feature cannot have.
+    out_of_tokens: bool
+        Whether the LLM reached the token limit before it finished its reply.
 
     """
 
@@ -70,6 +72,7 @@ class Advice:
     changes: int
     fewest: int
     unreadable: bool
+    out_of_tokens: bool
 
 
 def _values(names: Sequence[str], person: Row) -> str:
@@ -147,12 +150,15 @@ def _advise(job: tuple[str, int, str]) -> Advice:
     data = split(load(dataset))
     model, names = fitted(dataset, data), data.training.names
     person, fewest = _find_person(dataset, number, data, model)
-    reply = (
-        _alone(model, names, person)
-        if method == "llm-alone"
-        else _computed(f"{dataset}-{number}", model, names, person)
-    )
-    found = read_json(reply)
+    try:
+        reply = (
+            _alone(model, names, person)
+            if method == "llm-alone"
+            else _computed(f"{dataset}-{number}", model, names, person)
+        )
+    except OutOfTokensError:
+        reply = None
+    found = {} if reply is None else read_json(reply)
     changes = found.get("changes")
     # a parsed reply is untyped, so narrow it once here
     named = changes if isinstance(changes, Mapping) else {}
@@ -165,7 +171,8 @@ def _advise(job: tuple[str, int, str]) -> Advice:
         flips=row is not None and bool(model.predict(row.reshape(1, -1))[0] == 1),
         changes=len(named),
         fewest=fewest,
-        unreadable=row is None or not named,
+        unreadable=reply is not None and (row is None or not named),
+        out_of_tokens=reply is None,
     )
 
 
@@ -191,6 +198,8 @@ class Summary:
         The number of changes of the plans that flip.
     unreadable: int
         The replies with no usable change.
+    out_of_tokens: int
+        The replies that the LLM did not finish.
 
     """
 
@@ -202,6 +211,7 @@ class Summary:
     smallest: Estimate | None
     changes: Estimate | None
     unreadable: int
+    out_of_tokens: int
 
 
 def summarize(dataset: str, method: str, advice: Sequence[Advice]) -> Summary:
@@ -232,6 +242,7 @@ def summarize(dataset: str, method: str, advice: Sequence[Advice]) -> Summary:
         smallest=estimate([item.flips and item.changes == item.fewest for item in own]),
         changes=estimate([item.changes for item in own if item.flips]),
         unreadable=sum(item.unreadable for item in own),
+        out_of_tokens=sum(item.out_of_tokens for item in own),
     )
 
 
