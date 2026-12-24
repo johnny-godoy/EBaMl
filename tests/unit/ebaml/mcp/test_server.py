@@ -429,6 +429,20 @@ async def test_tool_schemas_match_the_snapshot(
     assert current == expected
 
 
+async def test_the_explanation_tool_says_what_a_missing_sufficient_reason_means(
+    continuous_ebm: FittedClassifier,
+    tmp_path: Path,
+) -> None:
+    # an agent read "no set at 95 % confidence" as "no set", and a sampled share of 1.0 as a guarantee
+    ebm, _ = continuous_ebm
+    async with Client(create_server(ModelStore(ebm=ebm, output_directory=tmp_path))) as session:
+        tools = (await session.list_tools()).tools
+    (description,) = [tool.description for tool in tools if tool.name == "explain_prediction"]
+    words = " ".join((description or "").split())
+    assert "null means that no set fixes the prediction at confidence_level" in words
+    assert "even a share of 1 is no guarantee" in words
+
+
 def test_main_loads_the_model_and_runs_the_server(
     continuous_ebm: FittedClassifier,
     tmp_path: Path,
