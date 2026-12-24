@@ -63,3 +63,9 @@ def test_an_invalid_plan_neither_solves_a_person_nor_sets_the_shortest_distance(
 def test_two_plans_tie_if_they_differ_only_by_the_value_inside_a_bin() -> None:
     first, second = _run("first", [_plan(1.0)]), _run("second", [_plan(1.005)])
     assert summarize(second, [first, second]).shortest == 1
+
+
+def test_a_plan_that_no_refitted_model_checks_has_no_refit_share(model: ExplainableBoostingClassifier) -> None:
+    run = MethodRun("d", "s", "m", [Judge(model, [], RULER, []).judge(0, REJECTED, lambda _person: [ACCEPTED])])
+    assert run.answers[0].plans[0].refit_share is None
+    assert summarize(run, [run]).refit_share is None

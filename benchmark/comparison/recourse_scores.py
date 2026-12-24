@@ -33,12 +33,15 @@ class Predictor(Protocol):
 
 @attrs.frozen
 class Plan:
-    """One plan of a method for one person, scored against the model."""
+    """One plan of a method for one person, scored against the model.
+
+    ``refit_share`` is ``None`` if no refitted model checks the plan.
+    """
 
     valid: bool
     distance: float
     changed: int
-    refit_share: float
+    refit_share: float | None
     breaks_limits: bool
 
 
@@ -160,7 +163,7 @@ class Judge:
             valid=bool(self.model.predict(row)[0] == 1),
             distance=float(sum(parts)),
             changed=len(moved),
-            refit_share=float(np.mean([refit.predict(row)[0] == 1 for refit in self.refits])) if self.refits else 0.0,
+            refit_share=float(np.mean([refit.predict(row)[0] == 1 for refit in self.refits])) if self.refits else None,
             breaks_limits=any(name in self.immutable for name in moved),
         )
 
@@ -287,7 +290,7 @@ def summarize(run: MethodRun, rivals: Sequence[MethodRun]) -> Summary:
         solved=len(best),
         distance=estimate([plan.distance for plan in best.values()]),
         changed=estimate([plan.changed for plan in best.values()]),
-        refit_share=estimate([plan.refit_share for plan in best.values()]),
+        refit_share=estimate([plan.refit_share for plan in best.values() if plan.refit_share is not None]),
         excess=estimate([plan.distance / shortest[person] - 1 for person, plan in best.items()]),
         shortest=sum(plan.distance <= shortest[person] * (1 + TIE_SHARE) for person, plan in best.items()),
         plans=float(np.mean([len(_good_plans(answer)) for answer in run.answers])),

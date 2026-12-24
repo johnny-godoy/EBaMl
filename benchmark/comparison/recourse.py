@@ -44,7 +44,7 @@ class Scenario:
         The datasets.
     limit_seconds: float
         The time limit of one person. The genetic method of DiCE draws candidates until enough of them are valid, and
-        it has no limit of its own.
+        it has no limit of its own. The solver of EBaMl gets the same limit, in place of its default of 10 seconds.
 
     """
 
@@ -98,7 +98,7 @@ def run_job(job: tuple[str, str, str]) -> MethodRun:
     rejected = data.test.rows[model.predict(data.test.rows) == 0][: setting.people]
     immutable = data.training.immutable if setting.limits else []
     judge = Judge(model, refits, Ruler(data.training.names, scales), immutable, setting.limit_seconds)
-    method = METHODS[key](Task(model, data.training, scales, setting.plans, immutable))
+    method = METHODS[key](Task(model, data.training, scales, setting.plans, immutable, setting.limit_seconds))
     return MethodRun(
         name,
         scenario,
