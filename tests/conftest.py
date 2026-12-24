@@ -266,12 +266,14 @@ FAKE_KEY = "fake-key-of-the-tests"
 PROVIDER_KEYS = ("OPENROUTER_API_KEY", "OPENAI_API_KEY", "ANTHROPIC_API_KEY", "AZURE_OPENAI_API_KEY")
 
 
-def pytest_configure() -> None:
-    """Remove each setting of the shell, so that a test reads the defaults unless it sets a variable.
+# These variables configure the test suites and not the package: the first one tells the API tests to write their
+# snapshot, and the second one names the browser of the site tests.
+SUITE_VARIABLES = frozenset({"EBAML_UPDATE_SNAPSHOTS", "EBAML_CHROMIUM"})
 
-    ``EBAML_UPDATE_SNAPSHOTS`` is not a setting of the package. It tells the API tests to write their snapshot.
-    """
-    for name in [name for name in os.environ if name.startswith("EBAML_") and name != "EBAML_UPDATE_SNAPSHOTS"]:
+
+def pytest_configure() -> None:
+    """Remove each setting of the shell, so that a test reads the defaults unless it sets a variable."""
+    for name in [name for name in os.environ if name.startswith("EBAML_") and name not in SUITE_VARIABLES]:
         del os.environ[name]
 
 
