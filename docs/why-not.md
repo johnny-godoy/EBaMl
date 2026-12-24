@@ -1,6 +1,6 @@
 ---
 title: Why not another tool?
-description: "How EBaMl differs from InterpretML, TalkToEBM, TalkToModel, GAM Changer and GAM Coach: what each tool does, what EBaMl adds, and when to use the other tool."
+description: "EBaMl next to InterpretML, TalkToEBM, TalkToModel, GAM Changer, GAM Coach and SHAP: what each tool does, measured results, and what is not measured yet."
 ---
 
 # Why not another tool?
@@ -8,6 +8,10 @@ description: "How EBaMl differs from InterpretML, TalkToEBM, TalkToModel, GAM Ch
 Other projects explain, edit or coach with the same kind of model. EBaMl builds on their ideas, and each of them is the
 better choice for some jobs. This page says what each project does, what EBaMl adds to it, and when to use the other
 project. [Credits and references](credits.md) credits each project.
+
+Each section also has measured results on real datasets. The tables come from the committed results of the
+[comparison benchmark](benchmark-comparison.md), and each section links to its report. A report has the method, the
+intervals and the limits. Some results are work in progress, and the page [says which ones](#what-is-not-measured-yet).
 
 We know of no other tool that does all of the following in one package:
 
@@ -25,6 +29,31 @@ We know of no other tool that does all of the following in one package:
 | [TalkToModel](#talktomodel) | A conversation about any tabular model. | Exact facts from an additive model, in place of estimates of a black box. | Your model is not an EBM. |
 | [GAM Changer](#gam-changer) | Edit the graphs of a GAM by hand in a visual tool. | Edits in code that an agent can make, with business constraints and a report. | You want to edit by direct manipulation. |
 | [GAM Coach](#gam-coach) | A visual tool for the recourse of a person. | Recourse plans and other explanations in words, from Python or an agent. | You want a visual tool for the end user. |
+| [SHAP, LIME and Anchors](#shap-lime-and-anchors) | Name the features behind one prediction of any model. | A set of features that is sure to fix the class. | Your model is not an EBM, or a short summary is enough. |
+
+## The measured results in short
+
+**EBaMl is ahead** in these cases:
+
+- It writes the graph text of pair terms and multiclass models, for which TalkToEBM raises an exception.
+- Its sufficient reason fixes the class for each person. The top features of a ranking seldom do.
+- Its recourse plans are much shorter than those of DiCE, and it plans for multiclass models, which GAM Coach does not.
+- Its repair of a broken domain rule leaves the codes of missing records almost in place.
+
+**EBaMl is level** in these cases:
+
+- Its plans are as short as those of GAM Coach on almost every person.
+- Its edits give the same scores as the same edits in GAM Changer.
+- Its graph text is about as exact as that of TalkToEBM at the same token budget.
+
+**EBaMl is behind** in these cases:
+
+- An LLM alone, with every graph in its prompt, gave a valid plan to more people than the words of EBaMl. The facts of
+  EBaMl were right each time, and its words left out some target values (work in progress).
+- GAM Coach is faster, and on one dataset its plans survive a new fit of the model more often.
+- Its sufficient reasons are long. Anchors names fewer features, with no guarantee.
+- Its chat cannot count rows, which TalkToModel can do.
+- It has no study with people. TalkToModel, GAM Changer and GAM Coach each have one.
 
 ## InterpretML
 
@@ -37,6 +66,9 @@ features has many pictures. EBaMl writes each graph as text, asks an LLM for a d
 model. It explains one prediction with a counterfactual and a sufficient reason, which the contribution of each
 feature does not give.
 
+[SHAP, LIME and Anchors](#shap-lime-and-anchors) has the measured difference between a ranking of the contributions and
+a sufficient reason. [GAM Changer](#gam-changer) has the measured difference between two repairs of a graph.
+
 ## TalkToEBM
 
 [TalkToEBM](https://github.com/interpretml/TalkToEBM) (Lengerich et al., 2023) showed that an LLM can read the graph
@@ -48,6 +80,22 @@ the clients and the retries are in [BAML](https://docs.boundaryml.com), so the p
 client, and `model=` chooses any provider from Python. An MCP server gives the tools to an agent. EBaMl also runs the
 accuracy tasks of the TalkToEBM paper: see [Benchmark](benchmark.md).
 
+**The text of a graph.** Both tools write the same graphs with a budget of 3000 tokens. The default options of EBaMl let
+a text pass that budget when a stronger simplification would cost detail, and the strict option does not.
+
+--8<-- "docs/generated/comparison-graph-texts.md"
+
+**The descriptions.** A second LLM answers questions about a graph from the description alone.
+
+--8<-- "docs/generated/comparison-descriptions.md"
+
+**Recourse in words.** TalkToEBM leaves the reasoning to the LLM, and EBaMl computes the facts. This table tests that
+difference with one free LLM. An "LLM alone" is not TalkToEBM: it reads the graph texts of EBaMl.
+
+--8<-- "docs/generated/comparison-advice.md"
+
+Read the [report on graphs in words (PDF)](reports/graph-reading.pdf).
+
 ## TalkToModel
 
 [TalkToModel](https://github.com/dylan-slack/TalkToModel) (Slack et al., 2023) is a conversation about a machine
@@ -57,6 +105,13 @@ any tabular model.
 A black-box model has no exact contributions, so each explanation of such a model is an estimate. An EBM is a sum of
 one score for each term, so Python can compute the facts exactly, and the result states what each guarantee means.
 `ebaml-chat` gives a conversation about an EBM in the terminal. Use TalkToModel when your model is not an EBM.
+
+**The answers of the chat.** The questions follow the operations of TalkToModel, and each one has one right answer. The
+benchmark does not run TalkToModel, so the table shows EBaMl only, with one free LLM.
+
+--8<-- "docs/generated/comparison-conversation.md"
+
+Read the [report on the conversation (PDF)](reports/conversation.pdf). It has the published results of TalkToModel.
 
 ## GAM Changer
 
@@ -68,6 +123,14 @@ GAM Changer needs a person at the screen, and it shows the main effects only. EB
 code (`EditSession`), and an agent or a script can make it. The report names the pair terms that can break a rule such
 as monotonicity, and the model can have business constraints. Use GAM Changer to explore and to edit by hand. See
 [Editing a model](editing.md).
+
+**The same edits, and the repair of a rule.** The benchmark makes each edit with the mouse in GAM Changer, and then in
+code with EBaMl. GAM Changer and EBaMl align a selection to different neighbors, so the benchmark moves the selection of
+an alignment by one bin. It also repairs graphs that break a domain rule, such as a risk that must not fall.
+
+--8<-- "docs/generated/comparison-editing.md"
+
+On the three other datasets, the two repairs give the same model. Read the [report on editing (PDF)](reports/editing.pdf).
 
 ## GAM Coach
 
@@ -81,10 +144,56 @@ It adds the sufficient reason of a decision and the completions, and it puts eac
 data scientist. The result states whether the plan is the cheapest, and it says when only a solver, and not a proof,
 shows it. Use GAM Coach when you want a visual tool for the end user. See [Local explanations](local-explanations.md).
 
+**The plans.** The benchmark also runs [DiCE](https://github.com/interpretml/DiCE) (Mothilal et al., 2020), the
+baseline of the GAM Coach paper. DiCE works for any classifier, so it cannot use the graphs of an EBM.
+
+--8<-- "docs/generated/comparison-recourse.md"
+
+The plans of DiCE survive a new fit more often on some datasets, and they are much longer. The time of EBaMl covers
+each local fact, and the time of the other tools covers the plan only. Read the [report on recourse (PDF)](reports/recourse.pdf).
+
+## SHAP, LIME and Anchors
+
+[SHAP](https://github.com/shap/shap) (Lundberg and Lee, 2017) and [LIME](https://github.com/marcotcr/lime) (Ribeiro et
+al., 2016) rank the features of one prediction for any model. [Anchors](https://github.com/marcotcr/anchor) (Ribeiro et
+al., 2018) gives a short rule that keeps the prediction with a high estimated probability. Use them when your model is
+not an EBM, or when a short summary is enough.
+
+A sufficient reason of EBaMl answers a stricter question: which features fix the class for every value of the other
+features? The table asks that question of each tool. It is the aim of EBaMl and not of the other tools.
+
+--8<-- "docs/generated/comparison-reasons.md"
+
+The top features of a ranking are a good summary for a typical person, and only the guarantee fails. By default,
+EBaMl also asks for 95 % confidence, and then many people get no sufficient reason. Read the [report on
+reasons (PDF)](reports/reasons.pdf).
+
 ## Why not XGBoost?
 
 A model of boosted trees is a black box. Tools such as SHAP estimate why it made a prediction, and a person cannot edit
 the pattern that it learned. An EBM is as accurate as many black-box models, and each of its terms is a graph that
 a person can read and edit. [What is an EBM?](what-is-an-ebm.md) has the details and the sources.
+
+**The accuracy.** The table has 20 tabular tasks with numeric features. No model is tuned, and tuning helps XGBoost more
+than an EBM. So the table shows what a user gets without work, and not that an EBM beats a tuned XGBoost.
+
+--8<-- "docs/generated/comparison-accuracy.md"
+
+Read the [report on accuracy (PDF)](reports/accuracy.pdf).
+
+## What is not measured yet
+
+These suites of the benchmark are work in progress:
+
+--8<-- "docs/generated/comparison-pending.md"
+
+No suite covers these points:
+
+- **People.** No study shows that an explanation of EBaMl helps a person.
+- **A strong LLM.** Each result with an LLM uses free models.
+- **TalkToModel itself.** The benchmark asks the questions of its paper, but only EBaMl answers them.
+- **Completions, audiences, languages and the description of a whole model.** They have tests and no comparison.
+
+The [report of the capabilities (PDF)](reports/capabilities.pdf) lists each capability with its measurement.
 
 [Credits and references](credits.md) names the authors of each project and gives its paper.

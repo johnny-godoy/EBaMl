@@ -12,7 +12,7 @@ documentation, with one line on what it answers.
 - [Home](https://johnny-godoy.github.io/EBaMl/): EBaMl explains and edits an Explainable Boosting Machine in plain words with any LLM, from facts that Python computes.
 - [What is an EBM?](https://johnny-godoy.github.io/EBaMl/what-is-an-ebm/): The terms of an Explainable Boosting Machine that the EBaMl documentation uses: graphs, bins, scores and terms.
 - [Why EBaMl?](https://johnny-godoy.github.io/EBaMl/why-ebaml/): Why an EBM needs words: EBaMl puts the graphs and the facts of a prediction in plain text for each reader.
-- [Why not another tool?](https://johnny-godoy.github.io/EBaMl/why-not/): How EBaMl differs from InterpretML, TalkToEBM, TalkToModel, GAM Changer and GAM Coach: what each tool does, what EBaMl adds, and when to use the other tool.
+- [Why not another tool?](https://johnny-godoy.github.io/EBaMl/why-not/): EBaMl next to InterpretML, TalkToEBM, TalkToModel, GAM Changer, GAM Coach and SHAP: what each tool does, measured results, and what is not measured yet.
 
 ## Getting started
 

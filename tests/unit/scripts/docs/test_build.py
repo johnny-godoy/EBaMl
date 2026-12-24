@@ -6,6 +6,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 import pytest
+from benchmark.comparison.build_reports import report_names
 from scripts.docs import build
 from scripts.fixed_command import CommandFailedError, CommandResult
 
@@ -15,6 +16,10 @@ def touch(path: Path, mtime: int) -> Path:
     path.write_text("x", encoding="utf-8")
     os.utime(path, (mtime, mtime))
     return path
+
+
+def skip_reports(output: Path) -> None:
+    """Stand in for the compilation of the reports, which test_build_reports.py covers."""
 
 
 @pytest.fixture
@@ -29,6 +34,8 @@ def sources(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[Path, ...]
     monkeypatch.setattr(build, "SITE_DIR", tmp_path / "site")
     # the figures fit a real EBM, which test_figures.py covers
     monkeypatch.setattr(build, "write_figures", list)
+    monkeypatch.setattr(build, "build_reports", skip_reports)
+    monkeypatch.setattr(build, "write_tables", list)
     return (*notebooks, *package)
 
 
@@ -277,6 +284,32 @@ def test_build_and_serve_write_the_figures_before_the_site(
     monkeypatch.setattr(build, "write_figures", lambda: events.append(["figures"]))
     build.COMMANDS[command]()
     assert [event[0] if event == ["figures"] else event[2] for event in events[-2:]] == ["figures", "zensical"]
+
+
+@pytest.mark.parametrize("command", ["build", "serve"])
+def test_build_and_serve_publish_the_comparison_before_the_site(
+    command: str,
+    sources: tuple[Path, ...],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    del sources
+    events = record_runs(monkeypatch)
+
+    def publish(output: Path) -> None:
+        events.append(["reports", output.name])
+
+    monkeypatch.setattr(build, "build_reports", publish)
+    monkeypatch.setattr(build, "write_tables", lambda: events.append(["tables"]))
+    build.COMMANDS[command]()
+    assert events[-3:-1] == [["reports", "reports"], ["tables"]]
+    assert events[-1][2] == "zensical"
+
+
+@pytest.mark.parametrize("name", report_names())
+def test_the_comparison_page_links_each_report(name: str) -> None:
+    """The site had the commands of the reports and no report."""
+    page = (build.ROOT / "docs" / "benchmark-comparison.md").read_text(encoding="utf-8")
+    assert f"](reports/{name}.pdf)" in page
 
 
 def page(site: Path, path: str, body: str) -> None:
