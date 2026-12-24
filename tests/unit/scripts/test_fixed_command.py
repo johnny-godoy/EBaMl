@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from scripts.fixed_command import CommandFailedError, CommandResult, run_fixed
+from scripts.fixed_command import TIMEOUT_CODE, CommandFailedError, CommandResult, run_fixed, run_with_input
 
 PRINT_AND_FAIL = "import sys; print('out'); print('err', file=sys.stderr); sys.exit(3)"
 
@@ -34,3 +34,13 @@ def test_runs_in_the_given_directory_with_the_given_environment(tmp_path: Path) 
     code = "import os; print(os.getcwd()); print(os.environ['FIXED_COMMAND_TEST'])"
     result = run_fixed([sys.executable, "-c", code], cwd=tmp_path, env={"FIXED_COMMAND_TEST": "set"})
     assert result.stdout.split() == [str(tmp_path.resolve()), "set"]
+
+
+def test_the_command_reads_the_input_text() -> None:
+    assert run_with_input([sys.executable, "-c", "print(input())"], "hello\n", timeout_seconds=60).stdout == "hello\n"
+
+
+def test_a_command_that_reaches_the_time_limit_has_the_exit_code_of_a_timeout() -> None:
+    result = run_with_input([sys.executable, "-c", "import time; time.sleep(60)"], "", timeout_seconds=0.2)
+    assert result.returncode == TIMEOUT_CODE
+    assert "0.2 seconds" in result.stderr

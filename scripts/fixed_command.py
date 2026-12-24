@@ -11,6 +11,9 @@ from collections.abc import Mapping, Sequence
 
 import attrs
 
+# the exit code of the command ``timeout`` of coreutils for a command that it stopped
+TIMEOUT_CODE = 124
+
 
 @attrs.frozen
 class CommandResult:
@@ -98,3 +101,40 @@ def run_fixed(
     if check and result.returncode:
         raise CommandFailedError(argv, result)
     return result
+
+
+def run_with_input(
+    argv: Sequence[str | os.PathLike[str]],
+    input_text: str,
+    *,
+    timeout_seconds: float,
+) -> CommandResult:
+    """Run a command from a fixed argument list that reads a text from its standard input.
+
+    Parameters
+    ----------
+    argv : Sequence[str | os.PathLike[str]]
+        The program and its arguments, as in ``run_fixed``.
+    input_text : str
+        The text of the standard input.
+    timeout_seconds : float
+        The time limit. A command that reaches it is stopped, and its exit code is ``TIMEOUT_CODE``.
+
+    Returns
+    -------
+    CommandResult
+        The exit code and the output of the command.
+
+    """
+    try:
+        completed = subprocess.run(  # ruff: ignore[subprocess-without-shell-equals-true] -- fixed argument list, run without a shell
+            argv,
+            input=input_text,
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=timeout_seconds,
+        )
+    except subprocess.TimeoutExpired:
+        return CommandResult(TIMEOUT_CODE, "", f"the command reached the time limit of {timeout_seconds} seconds")
+    return CommandResult(completed.returncode, completed.stdout, completed.stderr)
