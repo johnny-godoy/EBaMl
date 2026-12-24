@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 from benchmark.comparison import chat_client
-from benchmark.comparison.chat_client import TOKEN_LIMITS, OutOfTokensError, ask
+from benchmark.comparison.chat_client import TOKEN_LIMITS, OutOfTokensError, ask, cached_text
 
 MESSAGES = [{"role": "user", "content": "Which class?"}]
 
@@ -66,3 +66,20 @@ def test_a_second_equal_request_reads_the_cache(serve: Callable[[list[tuple[str,
     limits = serve([("stop", "class 1")])
     assert [ask("a-model", MESSAGES), ask("a-model", MESSAGES)] == ["class 1", "class 1"]
     assert len(limits) == 1
+
+
+def test_a_changed_source_makes_the_text_again(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    # a rerun after a change of a prompt scored the words of the old prompt
+    monkeypatch.setattr(chat_client, "CACHE_DIR", tmp_path / "replies")
+    monkeypatch.setattr(chat_client, "SECONDS_BETWEEN_REQUESTS", 0)
+    prompt = tmp_path / "package" / "prompt.baml"
+    prompt.parent.mkdir()
+    texts = iter(["old words", "new words"])
+
+    def words() -> str:
+        return cached_text("advice", lambda: next(texts), sources=[prompt.parent])
+
+    prompt.write_text("old prompt")
+    assert [words(), words()] == ["old words", "old words"]
+    prompt.write_text("new prompt")
+    assert words() == "new words"

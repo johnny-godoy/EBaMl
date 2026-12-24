@@ -28,7 +28,8 @@ uv run --group comparison python benchmark/run.py comparison descriptions advice
 ```
 
 The suites with real requests use free models with fixed names (`chat_client.py`). They keep each reply on disk, so a
-second run asks only for the missing replies. `editing` needs the Chromium of Playwright. Run
+second run asks only for the missing replies. A change of the prompts or the code behind a text of EBaMl makes that text
+again. `editing` needs the Chromium of Playwright. Run
 `uv run --group comparison playwright install chromium` once, or set `CHROMIUM_PATH` to another browser.
 
 The first run downloads each dataset, checks its SHA-256 and fits the models. On four cores, the fits take about 40
