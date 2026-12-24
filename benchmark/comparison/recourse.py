@@ -42,6 +42,9 @@ class Scenario:
         The most people of each dataset.
     datasets: tuple[str, ...]
         The datasets.
+    limit_seconds: float
+        The time limit of one person. The genetic method of DiCE draws candidates until enough of them are valid, and
+        it has no limit of its own.
 
     """
 
@@ -51,6 +54,7 @@ class Scenario:
     refits: int = REFITS
     people: int = 100
     datasets: tuple[str, ...] = DATASETS
+    limit_seconds: float = 10
 
 
 SCENARIOS: Mapping[str, Scenario] = {
@@ -60,7 +64,13 @@ SCENARIOS: Mapping[str, Scenario] = {
     # the interface of GAM Coach shows five plans
     "five-plans": Scenario(plans=5),
     # a pair term makes the program a thousand times slower, so this scenario asks fewer people
-    "pair-terms": Scenario(pairs=PAIR_TERMS, refits=0, people=20, datasets=("german", "diabetes", "compas")),
+    "pair-terms": Scenario(
+        pairs=PAIR_TERMS,
+        refits=0,
+        people=20,
+        datasets=("german", "diabetes", "compas"),
+        limit_seconds=120,
+    ),
 }
 
 
@@ -87,7 +97,7 @@ def run_job(job: tuple[str, str, str]) -> MethodRun:
     scales = deviations(data.training)
     rejected = data.test.rows[model.predict(data.test.rows) == 0][: setting.people]
     immutable = data.training.immutable if setting.limits else []
-    judge = Judge(model, refits, Ruler(data.training.names, scales), immutable)
+    judge = Judge(model, refits, Ruler(data.training.names, scales), immutable, setting.limit_seconds)
     method = METHODS[key](Task(model, data.training, scales, setting.plans, immutable))
     return MethodRun(
         name,

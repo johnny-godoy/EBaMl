@@ -4,9 +4,11 @@ import contextlib
 import io
 import multiprocessing
 import os
+import signal
 import sys
 import time
-from collections.abc import Callable, Sequence
+import types
+from collections.abc import Callable, Generator, Sequence
 from concurrent.futures import Future, ProcessPoolExecutor, ThreadPoolExecutor, as_completed
 from pathlib import Path
 
@@ -81,13 +83,41 @@ class Attempt[Result]:
     seconds: float
 
 
-def attempt[Result](function: Callable[[], Result]) -> Attempt[Result]:
+class TimeLimitError(Exception):
+    """A compared method reached the time limit of a call."""
+
+
+@contextlib.contextmanager
+def _time_limit(seconds: float | None) -> Generator[None]:
+    """Stop the body with a ``TimeLimitError`` after some seconds.
+
+    The signal needs the main thread, and each job has a process of its own.
+    """
+    if seconds is None:
+        yield
+        return
+
+    def stop(_signal: int, _frame: types.FrameType | None) -> None:
+        raise TimeLimitError
+
+    earlier = signal.signal(signal.SIGALRM, stop)
+    signal.setitimer(signal.ITIMER_REAL, seconds)
+    try:
+        yield
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        signal.signal(signal.SIGALRM, earlier)
+
+
+def attempt[Result](function: Callable[[], Result], *, limit_seconds: float | None = None) -> Attempt[Result]:
     """Call a compared method, and keep its failure as a result.
 
     Parameters
     ----------
     function: Callable[[], Result]
         The call. Its output to the console is dropped, because the methods and their solvers write there.
+    limit_seconds: float, optional
+        The time limit. A call that reaches it is a failure with the name ``TimeLimitError``. The default has no limit.
 
     Returns
     -------
@@ -97,9 +127,13 @@ def attempt[Result](function: Callable[[], Result]) -> Attempt[Result]:
     """
     start = time.perf_counter()
     try:
-        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+        with (
+            contextlib.redirect_stdout(io.StringIO()),
+            contextlib.redirect_stderr(io.StringIO()),
+            _time_limit(limit_seconds),
+        ):
             result = function()
-    except Exception as failure:  # ruff: ignore[catch-exception-or-base-exception] -- any error of a compared method is a result that the report counts
+    except Exception as failure:  # ruff: ignore[catch-exception-or-base-exception] -- any error of a compared method is a result to count
         return Attempt(None, type(failure).__name__, str(failure), time.perf_counter() - start)
     return Attempt(result, "", "", time.perf_counter() - start)
 

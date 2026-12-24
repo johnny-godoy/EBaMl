@@ -13,6 +13,7 @@ import cyclopts
 
 type Suite = Literal[
     "recourse",
+    "model_kinds",
     "reasons",
     "editing",
     "graph_texts",
