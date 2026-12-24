@@ -1,0 +1,78 @@
+interpretml:
+  type: web
+  title: "InterpretML: A Unified Framework for Machine Learning Interpretability"
+  author: ["Nori, Harsha", "Jenkins, Samuel", "Koch, Paul", "Caruana, Rich"]
+  date: 2019
+  url: https://arxiv.org/abs/1909.09223
+
+talktoebm:
+  type: web
+  title: "LLMs Understand Glass-Box Models, Discover Surprises, and Suggest Repairs"
+  author: ["Lengerich, Benjamin J.", "Bordt, Sebastian", "Nori, Harsha", "Nunnally, Mark E.", "Aphinyanaphongs, Yin", "Kellis, Manolis", "Caruana, Rich"]
+  date: 2023
+  url: https://arxiv.org/abs/2308.01157
+
+talktomodel:
+  type: web
+  title: "Explaining Machine Learning Models with Interactive Natural Language Conversations Using TalkToModel"
+  author: ["Slack, Dylan", "Krishna, Satyapriya", "Lakkaraju, Himabindu", "Singh, Sameer"]
+  date: 2023
+  url: https://arxiv.org/abs/2207.04154
+
+gamchanger:
+  type: web
+  title: "Interpretability, Then What? Editing Machine Learning Models to Reflect Human Knowledge and Values"
+  author: ["Wang, Zijie J.", "Kale, Alex", "Nori, Harsha", "Stella, Peter", "Nunnally, Mark E.", "Chau, Duen Horng", "Vorvoreanu, Mihaela", "Wortman Vaughan, Jennifer", "Caruana, Rich"]
+  date: 2022
+  url: https://arxiv.org/abs/2206.15465
+
+gamcoach:
+  type: web
+  title: "GAM Coach: Towards Interactive and User-centered Algorithmic Recourse"
+  author: ["Wang, Zijie J.", "Wortman Vaughan, Jennifer", "Caruana, Rich", "Chau, Duen Horng"]
+  date: 2023
+  url: https://arxiv.org/abs/2302.14165
+
+dice:
+  type: web
+  title: "Explaining Machine Learning Classifiers through Diverse Counterfactual Explanations"
+  author: ["Mothilal, Ramaravind K.", "Sharma, Amit", "Tan, Chenhao"]
+  date: 2019
+  url: https://arxiv.org/abs/1905.07697
+
+barcelo:
+  type: web
+  title: "Model Interpretability through the Lens of Computational Complexity"
+  author: ["Barceló, Pablo", "Monet, Mikaël", "Pérez, Jorge", "Subercaseaux, Bernardo"]
+  date: 2020
+  url: https://arxiv.org/abs/2010.12265
+
+grinsztajn:
+  type: web
+  title: "Why do tree-based models still outperform deep learning on tabular data?"
+  author: ["Grinsztajn, Léo", "Oyallon, Edouard", "Varoquaux, Gaël"]
+  date: 2022
+  url: https://arxiv.org/abs/2207.08815
+
+lime:
+  type: web
+  title: "“Why Should I Trust You?”: Explaining the Predictions of Any Classifier"
+  author: ["Ribeiro, Marco Tulio", "Singh, Sameer", "Guestrin, Carlos"]
+  date: 2016
+  url: https://arxiv.org/abs/1602.04938
+
+shap:
+  type: web
+  title: "A Unified Approach to Interpreting Model Predictions"
+  author: ["Lundberg, Scott M.", "Lee, Su-In"]
+  date: 2017
+  url: https://arxiv.org/abs/1705.07874
+
+anchors:
+  type: article
+  title: "Anchors: High-Precision Model-Agnostic Explanations"
+  author: ["Ribeiro, Marco Tulio", "Singh, Sameer", "Guestrin, Carlos"]
+  date: 2018
+  parent:
+    type: proceedings
+    title: "Proceedings of the AAAI Conference on Artificial Intelligence"

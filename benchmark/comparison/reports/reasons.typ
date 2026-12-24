@@ -1,0 +1,129 @@
+#import "report.typ": *
+
+#let rows = results("reasons")
+#let datasets = (
+  ("german", "German Credit"), ("adult", "Adult"), ("lending-club", "LendingClub"), ("taiwan", "Taiwan default"),
+  ("heloc", "HELOC"), ("compas", "COMPAS"), ("diabetes", "Diabetes"),
+)
+#let rankings = (("interpretml", "InterpretML"), ("shap", "SHAP"), ("lime", "LIME"))
+
+#show: report.with(
+  title: "Reasons: EBaMl, InterpretML, SHAP, LIME and Anchors",
+  question: [Which features explain a prediction, and does the prediction hold when only those features are fixed?],
+)
+
+= Summary
+
+FINDINGS
+
+= What the tools answer
+
+The tools answer two different questions, and a comparison must keep them apart.
+
+- *A ranking* gives each feature a contribution. `interpret` @interpretml reads it from the model, because an EBM is a
+  sum. SHAP @shap and LIME @lime estimate it from samples. TalkToModel @talktomodel chooses among such estimates.
+- *A set* names features that are enough. The sufficient reason of EBaMl fixes the class for _every_ value of the other
+  features, as Barceló et al. define it @barcelo. Anchors @anchors gives a rule that keeps the class with a high
+  _estimated probability_. The authors ask for a precision of 95 % by default.
+
+A reader of a ranking often takes the top features as "the reason". This report tests that reading.
+
+= The protocol
+
+*Data and models.* Seven datasets: the three of TalkToModel (German Credit, COMPAS, Diabetes), the two others of
+GAM Coach, Taiwan credit default and HELOC. One EBM without pair terms for each. Each method explains the first
+#only(rows, dataset: "adult", method: "ebaml").people test rows of a dataset, or every test row if there are fewer.
+
+*Methods.* Each method explains the same EBM. SHAP is the model-agnostic KernelSHAP. An exact method for additive models
+exists, and it would give the ranking of `interpret`. LIME has its default settings. Anchors has its default threshold
+of 95 %. EBaMl gives the sufficient reason of the model as it is, with no confidence margin.
+
+*Scores.*
+
+- _Guaranteed_: the share of people for whom the features fix the class. The judge adds the worst score of each other
+  feature over all its bins, which is the exact worst case of an additive model. A unit test compares the judge with
+  a full enumeration on a small model.
+- _Precision_: the share of 1000 training rows that keep the class after they take the values of the set. This is what
+  Anchors aims at, measured on a common sample.
+- _Stable_: the share of people for whom a second run with another random seed gives the same set.
+- _Faithfulness_: the measure of TalkToModel (its equation 3). It adds noise to the top features and sums the change of
+  the probability over the sizes up to half of the features. Larger is better.
+
+For a ranking, the _same-size set_ is the top of the ranking with as many features as the sufficient reason of EBaMl.
+
+= Sets of features
+
+#figure(
+  caption: [The sets of EBaMl and of Anchors. The interval is a 95 % bootstrap interval over the people.],
+  table(
+    columns: 8, align: (left, left, right, right, right, right, right, right),
+    table.hline(), table.header([Dataset], [Method], [Features], [In the set], [Guaranteed], [Precision], [Stable], [Time]), table.hline(),
+    ..datasets.map(((key, name)) => (
+      ..(("ebaml", "EBaMl"), ("anchors", "Anchors")).enumerate().map(((position, (method, label))) => {
+        let row = only(rows, dataset: key, method: method)
+        (
+          if position == 0 [#name (#row.people)] else [], label, if position == 0 { str(row.features) } else [], interval(row.size, digits: 1),
+          share(row.guaranteed), share(row.precision, digits: 1), share(row.stable), duration(row.median_seconds),
+        )
+      }).flatten(),
+      table.hline(stroke: 0.4pt + context-mark),
+    )).flatten(),
+  ),
+) <sets>
+
+DISCUSSION1
+
+= Is the top of a ranking enough?
+
+#let chart(field, title) = datasets.map(((key, name)) => panel(
+  name,
+  (("ebaml", "EBaMl"), ..rankings).map(((method, label)) => {
+    let row = only(rows, dataset: key, method: method)
+    (label, if method == "ebaml" { row.guaranteed } else { row.same_size_guaranteed }, method == "ebaml")
+  }),
+  low: 0, high: 1, ticks: (0, 0.5, 1), show-value: value => percent(value), label-width: 1.8cm,
+))
+#figure(
+  caption: [The share of people whose class is fixed by the sufficient reason (EBaMl), and by the same number of top features of each ranking.],
+  grid(columns: (1fr, 1fr), column-gutter: 14pt, row-gutter: 10pt, ..chart("same_size_guaranteed", "")),
+) <same-size>
+
+DISCUSSION2
+
+#figure(
+  caption: [The rankings. _Needed_ is the size of the shortest top part of the ranking that fixes the class, to compare with the size of the set of EBaMl.],
+  table(
+    columns: 8, align: (left, left, right, right, right, right, right, right),
+    table.hline(), table.header([Dataset], [Method], [Needed], [EBaMl], [Precision, same size], [Faithfulness], [Stable], [Time]), table.hline(),
+    ..datasets.map(((key, name)) => (
+      ..rankings.enumerate().map(((position, (method, label))) => {
+        let row = only(rows, dataset: key, method: method)
+        (
+          if position == 0 { name } else [], label, mean(row.size, digits: 1),
+          if position == 0 { mean(only(rows, dataset: key, method: "ebaml").size, digits: 1) } else [],
+          share(row.same_size_precision, digits: 1), mean(row.faithfulness, digits: 3), share(row.stable), duration(row.median_seconds),
+        )
+      }).flatten(),
+      table.hline(stroke: 0.4pt + context-mark),
+    )).flatten(),
+  ),
+) <rankings-table>
+
+DISCUSSION3
+
+= Limits
+
+- The guarantee of a sufficient reason is strict: it covers values that no person has together. A set with this
+  guarantee is larger than an anchor, and a reader can prefer the short rule with a probability.
+- _Guaranteed_ is the target of EBaMl and not of the other tools. The table gives the precision for this reason.
+- The faithfulness of this report uses 1000 draws for each person, and the paper of TalkToModel uses 10,000. The paper
+  also chooses the best of several explainers for each person, which this report does not do.
+- The models have no pair terms. A pair term makes the worst case harder to compute.
+- No reader judged an explanation.
+
+= How to run it again
+
+```bash
+uv sync --group comparison
+uv run --group comparison python benchmark/run.py comparison reasons
+```
