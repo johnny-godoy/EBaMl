@@ -1,0 +1,44 @@
+"""Tests of the estimates and of the result files."""
+
+import sys
+from pathlib import Path
+
+import msgspec
+import pytest
+from benchmark.comparison import jobs
+
+
+def test_an_estimate_of_no_values_is_none() -> None:
+    assert jobs.estimate([]) is None
+
+
+def test_the_interval_of_an_estimate_holds_its_mean() -> None:
+    found = jobs.estimate([0, 1, 1, 0, 1])
+    assert found is not None
+    assert found.mean == pytest.approx(0.6)
+    assert found.low < 0.6 < found.high
+    assert found.count == 5
+
+
+def test_equal_values_have_an_interval_of_no_width() -> None:
+    assert jobs.estimate([2.0, 2.0]) == jobs.Estimate(2.0, 2.0, 2.0, 2)
+
+
+def test_the_results_file_holds_the_fields_of_each_result(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(jobs, "RESULTS_DIR", tmp_path)
+    path = jobs.write_results("suite", [jobs.Estimate(0.5, 0.25, 0.75, 4)])
+    assert msgspec.json.decode(path.read_bytes()) == [{"mean": 0.5, "low": 0.25, "high": 0.75, "count": 4}]
+
+
+def test_the_results_of_threads_keep_the_order_of_the_jobs() -> None:
+    assert jobs.run_threads(lambda number: number * 2, [3, 1, 2], threads=3, progress=False) == [6, 2, 4]
+
+
+def test_an_attempt_keeps_the_exception_of_a_method_as_its_result() -> None:
+    found = jobs.attempt(lambda: divmod(1, 0))
+    assert (found.result, found.error) == (None, "ZeroDivisionError")
+
+
+def test_an_attempt_drops_the_console_output_of_a_method(capsys: pytest.CaptureFixture[str]) -> None:
+    assert jobs.attempt(lambda: sys.stdout.write("noise")).result == 5
+    assert not capsys.readouterr().out
