@@ -22,10 +22,12 @@ WRITER = "nvidia/nemotron-3.5-super-vl:free"
 # another model reads the texts, so that no model grades its own words
 READER = "nvidia/nemotron-3.5-lightning:free"
 BASE_URL = "https://openrouter.ai/api/v1"
-MAX_TOKENS = 8000
+# A model that reasons can spend a small limit before it writes a word, and that is no failure of its answer. So a
+# reply that ends at the first limit gets a second request with the larger one.
+TOKEN_LIMITS = (8000, 32000)
 ATTEMPTS = 6
 FIRST_WAIT_SECONDS = 8
-TIMEOUT_SECONDS = 240
+TIMEOUT_SECONDS = 900
 # the free models of OpenRouter share one limit for each minute, so the requests start one after another
 SECONDS_BETWEEN_REQUESTS = 3.2
 CACHE_DIR = RAW_DIR / "replies"
@@ -37,6 +39,10 @@ _gate = threading.Lock()
 
 class NoReplyError(RuntimeError):
     """The provider gave no text after every attempt."""
+
+
+class OutOfTokensError(RuntimeError):
+    """The model reached the largest token limit before it finished its reply."""
 
 
 def _wait_for_turn() -> None:
@@ -67,6 +73,8 @@ def ask(model: str, messages: Sequence[Message], *, temperature: float = 0.0, re
     ------
     NoReplyError
         If each attempt fails or gives an empty text.
+    OutOfTokensError
+        If the reply does not fit in the largest of ``TOKEN_LIMITS``.
 
     """
     key = hashlib.sha256(msgspec.json.encode([model, list(messages), temperature, repeat])).hexdigest()
@@ -74,6 +82,7 @@ def ask(model: str, messages: Sequence[Message], *, temperature: float = 0.0, re
     if path.exists():
         return path.read_text()
     client = openai.OpenAI(base_url=BASE_URL, api_key=os.environ["OPENROUTER_API_KEY"], max_retries=0)
+    limits = list(TOKEN_LIMITS)
     for attempt in range(ATTEMPTS):
         _wait_for_turn()
         try:
@@ -81,11 +90,16 @@ def ask(model: str, messages: Sequence[Message], *, temperature: float = 0.0, re
                 model=model,
                 messages=[dict(message) for message in messages],
                 temperature=temperature,
-                max_tokens=MAX_TOKENS,
+                max_tokens=limits[0],
                 timeout=TIMEOUT_SECONDS,
             )
         except openai.OpenAIError:
             time.sleep(FIRST_WAIT_SECONDS * 2**attempt)
+            continue
+        if reply.choices and reply.choices[0].finish_reason == "length":
+            limits.pop(0)
+            if not limits:
+                raise OutOfTokensError(model)
             continue
         text = reply.choices[0].message.content if reply.choices else None
         if text:
