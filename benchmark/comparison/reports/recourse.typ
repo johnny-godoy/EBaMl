@@ -11,6 +11,12 @@
 #let variants = (("ebaml-fewest", "EBaMl, fewest changes"), ("ebaml-robust", "EBaMl, robust"))
 #let is-ours(key) = key.starts-with("ebaml")
 
+#let row-of(dataset, method, scenario: "one-plan") = only(rows, dataset: dataset, scenario: scenario, method: method)
+#let total(method, field, scenario: "one-plan") = where(rows, method: method, scenario: scenario).map(row => row.at(field)).sum()
+#let ratios(method) = datasets.map(((key, _)) => row-of(key, method).distance.mean / row-of(key, "ebaml").distance.mean)
+#let late(row) = row.errors.at("TimeLimitError", default: 0)
+#let refit(dataset, method, scenario: "one-plan") = percent(row-of(dataset, method, scenario: scenario).refit_share.mean)
+
 #show: report.with(
   title: "Recourse: EBaMl, GAM Coach and DiCE",
   question: [A model rejects a person. Which tool finds a valid change of the person that is close, small and reliable?],
@@ -18,7 +24,15 @@
 
 = Summary
 
-FINDINGS
+- *EBaMl and GAM Coach find equally short plans.* Each one solves all #total("ebaml", "people") people of the main scenario. EBaMl is never more than 1 % longer than
+  another method, and GAM Coach is longer for #(total("gam-coach", "people") - total("gam-coach", "shortest")) people. A paper cannot claim shorter plans than GAM Coach on additive models.
+- *Both are far ahead of DiCE.* The mean distance of its genetic method is #fixed(calc.min(..ratios("dice-genetic")), 0) to #fixed(calc.max(..ratios("dice-genetic")), 0) times that of EBaMl. This repeats the result of the
+  paper of GAM Coach on three more datasets.
+- *GAM Coach is faster on additive models.* One plan takes it at most #duration(calc.max(..where(rows, scenario: "one-plan", method: "gam-coach").map(row => row.median_seconds))), and EBaMl at most #duration(calc.max(..where(rows, scenario: "one-plan", method: "ebaml").map(row => row.median_seconds))) (medians), but EBaMl computes more facts in that time.
+- *A shortest plan is fragile, for both tools.* Between #percent(1 - calc.max(..datasets.map(((key, _)) => row-of(key, "ebaml").refit_share.mean))) and #percent(1 - calc.min(..datasets.map(((key, _)) => row-of(key, "ebaml").refit_share.mean))) of the refitted models reject the plan of EBaMl. On LendingClub, the plans
+  of GAM Coach hold more often (#refit("lending-club", "gam-coach") against #refit("lending-club", "ebaml")). The robust setting of EBaMl helps on five datasets and not on HELOC.
+- *EBaMl covers more models.* It gives a valid plan for every row of three regressors and of a multiclass classifier. GAM Coach has no
+  multiclass models, and DiCE returns invalid plans.
 
 = The original method
 
@@ -67,6 +81,10 @@ model for the class of that row. The report adds three measures to the paper:
 - _Refit_: the share of 10 models, each fitted on a bootstrap sample of the training rows, that accept the plan too.
   A plan that only one model accepts is fragile, because a lender fits its model again.
 
+*Time limit.* Each call gets 10 seconds, and 120 seconds for a model with pair terms. The genetic method of DiCE has no
+limit of its own, and it does not end for some people. A call that reaches the limit counts as a failure, and the tables
+name these failures. The solver of EBaMl gets the same limit in place of its default.
+
 Each interval is a 95 % bootstrap interval over the people.
 
 = One plan for each person
@@ -82,7 +100,7 @@ Each interval is a 95 % bootstrap interval over the people.
 ) <distance>
 
 #figure(
-  caption: [One plan for each person. _Changed_ is the mean number of changed features. _Time_ is the median for one person.],
+  caption: [One plan for each person. _Changed_ is the mean number of changed features. _Time_ is the median for one person. The distance, the changes and the refits are means over the solved people.],
   table(
     columns: 8, align: (left, left, right, right, right, right, right, right),
     table.hline(), table.header([Dataset], [Method], [Valid], [Distance], [Changed], [Shortest], [Refit], [Time]), table.hline(),
@@ -99,24 +117,40 @@ Each interval is a 95 % bootstrap interval over the people.
   ),
 ) <one-plan>
 
-DISCUSSION1
+*EBaMl and GAM Coach.* Both solve an exact program on the same scores, so equal distances are the expected result. The gap on Taiwan
+comes from #(row-of("taiwan", "gam-coach").people - row-of("taiwan", "gam-coach").shortest) people for whom GAM Coach gives a longer plan. The report does not look for the cause.
+
+*DiCE.* Its two methods change #fixed(row-of("compas", "dice-genetic").changed.mean, 0) to #fixed(row-of("heloc", "dice-kdtree").changed.mean, 0) features for a person, where EBaMl changes #fixed(row-of("german", "ebaml").changed.mean, 0) to #fixed(row-of("taiwan", "ebaml").changed.mean, 0). The KD-tree method
+solves few people on LendingClub and Taiwan, but #late(row-of("lending-club", "dice-kdtree")) and #late(row-of("taiwan", "dice-kdtree")) of these failures are calls that reach the time limit
+of this report. *They are an artefact of the limit and not a failure of the method.* Compare its distances on the other four datasets only.
+
+*Fewest changes.* This setting changes #fixed(row-of("german", "ebaml-fewest").changed.mean, 1) features on German Credit and #fixed(row-of("heloc", "ebaml-fewest").changed.mean, 1) on HELOC, and it ignores the distance. On Adult it
+picks a large capital gain. Most people have no capital gain, so the median absolute deviation is 0, the distance uses 1 in its place, and the
+number becomes huge. GAM Coach and DiCE use the same rule. A distance on Adult therefore depends on this choice.
+
+*Fragile plans.* A shortest plan stops just past the decision boundary, so a small change of the model undoes it. On LendingClub, the plans of
+EBaMl hold less often than those of GAM Coach at the same distance. The difference is 8 points, with a 95 % interval from 5 to 11 over the same people. The
+report does not test the cause. One candidate is a tie: two plans can cost the same, and EBaMl does not ask which one has the larger margin. The robust setting
+raises the share on Adult to #refit("adult", "ebaml-robust") and on COMPAS to #refit("compas", "ebaml-robust"), for a longer distance. On HELOC it does not: #refit("heloc", "ebaml-robust") against #refit("heloc", "ebaml"). The confidence
+bands of a graph describe each score alone, and a refit moves all of them together.
 
 = Features that a person cannot change
 
 GAM Coach lets a person lock a feature. In this scenario every method must leave the immutable features alone, such as
-the age. A plan that changes one counts as invalid.
+the age. A plan that changes one counts as invalid. Taiwan has
+no names for its columns, so nothing is locked there, and its rows repeat the scenario above.
 
 #figure(
-  caption: [One plan, with the immutable features locked. _Errors_ counts the people for whom the method raised an exception.],
+  caption: [One plan, with the immutable features locked. _Errors_ counts the people for whom the method raised an exception, and _Late_ those of them who reached the time limit.],
   table(
-    columns: 7, align: (left, left, right, right, right, right, right),
-    table.hline(), table.header([Dataset], [Method], [Valid], [Distance], [Shortest], [Refit], [Errors]), table.hline(),
+    columns: 8, align: (left, left, right, right, right, right, right, right),
+    table.hline(), table.header([Dataset], [Method], [Valid], [Distance], [Shortest], [Refit], [Errors], [Late]), table.hline(),
     ..datasets.map(((key, name)) => (
       ..methods.enumerate().map(((position, (method, label))) => {
         let row = only(rows, dataset: key, scenario: "limits", method: method)
         (
           if position == 0 { name } else [], label, percent(row.solved / row.people), mean(row.distance),
-          percent(row.shortest / row.people), share(row.refit_share), str(row.errors.values().sum(default: 0)),
+          percent(row.shortest / row.people), share(row.refit_share), str(row.errors.values().sum(default: 0)), str(late(row)),
         )
       }).flatten(),
       table.hline(stroke: 0.4pt + context-mark),
@@ -124,7 +158,10 @@ the age. A plan that changes one counts as invalid.
   ),
 ) <limits>
 
-DISCUSSION2
+EBaMl and GAM Coach stay equal. On COMPAS both leave out the same number of people, #(row-of("compas", "ebaml", scenario: "limits").people - row-of("compas", "ebaml", scenario: "limits").solved) of #row-of("compas", "ebaml", scenario: "limits").people, and no other method finds a
+valid plan for any of those people. The KD-tree method looks for training rows that agree with the person on each locked
+feature, so it often finds none: it raises an exception for #(row-of("german", "dice-kdtree", scenario: "limits").errors.values().sum()) of #row-of("german", "dice-kdtree", scenario: "limits").people people on German Credit. The genetic
+method fails for #(row-of("compas", "dice-genetic", scenario: "limits").people - row-of("compas", "dice-genetic", scenario: "limits").solved) people on COMPAS, and #late(row-of("compas", "dice-genetic", scenario: "limits")) of them reached the time limit.
 
 = Five plans for each person
 
@@ -133,16 +170,16 @@ DiCE: the mean distance between two plans of one person. A larger diversity is n
 plans can both be out of reach.
 
 #figure(
-  caption: [Five plans for each person. _Plans_ is the mean number of valid plans. _Distance_ is that of the shortest one.],
+  caption: [Five plans for each person. _Plans_ is the mean number of valid plans. _Distance_ is that of the shortest one, over the solved people. _Late_ counts the calls that reached the time limit.],
   table(
     columns: 7, align: (left, left, right, right, right, right, right),
-    table.hline(), table.header([Dataset], [Method], [Plans], [Invalid], [Distance], [Diversity], [Time]), table.hline(),
+    table.hline(), table.header([Dataset], [Method], [Plans], [Distance], [Diversity], [Late], [Time]), table.hline(),
     ..datasets.map(((key, name)) => (
       ..methods.enumerate().map(((position, (method, label))) => {
         let row = only(rows, dataset: key, scenario: "five-plans", method: method)
         (
-          if position == 0 { name } else [], label, fixed(row.plans, 1), str(row.invalid), mean(row.distance),
-          mean(row.diversity), duration(row.median_seconds),
+          if position == 0 { name } else [], label, fixed(row.plans, 1), mean(row.distance),
+          mean(row.diversity), str(late(row)), duration(row.median_seconds),
         )
       }).flatten(),
       table.hline(stroke: 0.4pt + context-mark),
@@ -150,7 +187,10 @@ plans can both be out of reach.
   ),
 ) <five-plans>
 
-DISCUSSION3
+No method returns an invalid plan in this scenario. EBaMl and GAM Coach give five plans to everybody, with one exception: on Taiwan, EBaMl reaches the limit of
+10 seconds for #late(row-of("taiwan", "ebaml", scenario: "five-plans")) people, and GAM Coach never does. Their diversity is about equal. EBaMl takes up to #fixed(calc.max(..datasets.map(((key, _)) => row-of(key, "ebaml", scenario: "five-plans").median_seconds / row-of(key, "gam-coach", scenario: "five-plans").median_seconds)), 0) times as long, so
+speed on many continuous features is its weak point here. The plans of DiCE are more diverse on most datasets, and also much farther from the
+person.
 
 = Models with pair terms
 
@@ -175,7 +215,13 @@ scenario on models with five pair terms, with #only(rows, dataset: "german", sce
   ),
 ) <pair-terms>
 
-DISCUSSION4
+EBaMl finds the shortest plan for every person. GAM Coach misses it for #(where(rows, scenario: "pair-terms", method: "gam-coach").map(row => row.people - row.shortest).sum()) of 60 people, and #late(row-of("diabetes", "gam-coach", scenario: "pair-terms")) of them reached the limit of 120 seconds, so its mean
+distance on Diabetes leaves out that hard case. GAM Coach is faster on German Credit and on COMPAS, and EBaMl is faster on Diabetes.
+
+*The default limit matters.* The solver of EBaMl stops after 10 seconds by default. With that default, two of the 20 people on Diabetes got a plan that is three
+and seven times as long as the shortest one. The result marked both plans as `unproved`. With 120 seconds, the solver needed less than 30 seconds
+in all, found the shortest plans and proved them. A user of pair terms should read that mark, or raise the limit with
+`MipCover(time_limit=...)`.
 
 = Regressors and multiclass classifiers
 
@@ -200,12 +246,14 @@ paper of GAM Coach describes an extension to multiclass models, but its package 
   ),
 ) <kinds>
 
-DISCUSSION5
+The two exact methods agree on the regressors too. The genetic method of DiCE gives #where(kinds, dataset: "reg_num/abalone", method: "dice-genetic").first().invalid of 50 people of Abalone a row whose prediction is not in the asked
+range. The two exact methods return no such row. On the wines, only EBaMl and DiCE apply.
 
 = Limits
 
 - The rows of LendingClub are a balanced sample of a public copy of the data. A model of the unbalanced rows rejects
   almost nobody: 8 of 5455 test rows.
+- The refits are bootstrap samples of the same data. A lender that fits on new data can move its model more.
 - The time of EBaMl covers every local fact, with the sufficient reason. The time of the other tools covers the plan only.
 - The robust setting optimizes for the confidence bands, and the refits measure something close to it. The other methods
   do not aim at this score.
