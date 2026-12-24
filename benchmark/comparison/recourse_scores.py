@@ -135,6 +135,7 @@ class Judge:
     refits: Sequence[Predictor]
     ruler: Ruler
     immutable: Sequence[str]
+    limit_seconds: float | None = None
 
     def score(self, person: Row, plan: Row) -> Plan:
         """Score one plan of a person.
@@ -181,7 +182,7 @@ class Judge:
             The scored answer. An exception of the method is a failure with its name.
 
         """
-        found = attempt(lambda: method(person.copy()))
+        found = attempt(lambda: method(person.copy()), limit_seconds=self.limit_seconds)
         plans = found.result or []
         distances = list(itertools.starmap(self.ruler.distance, itertools.combinations(plans, 2)))
         return Answer(

@@ -1,6 +1,7 @@
 """Tests of the estimates and of the result files."""
 
 import sys
+import time
 from pathlib import Path
 
 import msgspec
@@ -42,3 +43,9 @@ def test_an_attempt_keeps_the_exception_of_a_method_as_its_result() -> None:
 def test_an_attempt_drops_the_console_output_of_a_method(capsys: pytest.CaptureFixture[str]) -> None:
     assert jobs.attempt(lambda: sys.stdout.write("noise")).result == 5
     assert not capsys.readouterr().out
+
+
+def test_a_method_that_never_ends_is_a_failure_at_the_time_limit() -> None:
+    found = jobs.attempt(lambda: time.sleep(60), limit_seconds=0.05)
+    assert (found.result, found.error) == (None, "TimeLimitError")
+    assert found.seconds < 10

@@ -27,6 +27,7 @@ from ebaml.core.ebm_classes import ExplainableBoostingClassifier, ExplainableBoo
 
 FIT_ROWS = 4000
 PEOPLE = 50
+LIMIT_SECONDS = 10
 # the quarter of the training targets that a person wants to reach
 GOAL_SHARE = 0.75
 MULTICLASS_TASK = "reg_num/wine_quality"
@@ -193,7 +194,7 @@ def run_job(job: tuple[str, str]) -> MethodRun:
     warnings.filterwarnings("ignore")
     task, key = job
     problem, people = make_problem(task)
-    judge = Judge(problem, [], Ruler(problem.training.names, problem.deviations), [])
+    judge = Judge(problem, [], Ruler(problem.training.names, problem.deviations), [], LIMIT_SECONDS)
     method = METHODS[key](problem)
     kind = "multiclass" if problem.goal is None else "regression"
     answers = [judge.judge(position, person, method) for position, person in enumerate(people)]
