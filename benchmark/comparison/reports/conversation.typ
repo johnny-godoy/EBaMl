@@ -2,6 +2,9 @@
 
 #let data = results("conversation")
 
+#let kind-of(name) = only(data.summaries, kind: name)
+#let right-of(name) = [#kind-of(name).right of #kind-of(name).asked]
+
 #show: report.with(
   title: "Conversation: EBaMl and TalkToModel",
   question: [Which questions of TalkToModel does the chat of EBaMl answer, and are the answers right?],
@@ -9,7 +12,11 @@
 
 = Summary
 
-FINDINGS
+- The chat of EBaMl gives the right answer to #percent(data.right.mean) of all questions, and to #percent(data.right_supported.mean) of the questions that its
+  tools support.
+- *Its weak point is the sufficient reason: #right-of("sufficient reason").* The facts are right, but the LLM turns "no set with 95 % confidence" into "no set".
+- *It cannot count.* No tool of EBaMl counts rows or predictions, and TalkToModel can do both. The chat mostly says that it cannot tell, and does not invent a number.
+- This is one free model and #data.answers.len() questions. It is no evidence that one system is better than the other.
 
 = The original method
 
@@ -59,7 +66,16 @@ the accuracy, where the chat has no labels.
   ),
 ) <answers>
 
-DISCUSSION1
+*Sufficient reasons.* The default options ask for 95 % confidence, and for three rows no set of features meets that. The chat then says that no set fixes the class.
+That is false for the model as it is: a set of four or five features exists for each of the three rows. For the fourth row, the chat reads a sampled share of 1.0
+as a guarantee, and names a set that does not fix the class. The facts name the confidence and the sample, and the tool takes another
+confidence as an argument, but the LLM uses neither. A stronger LLM may do better. The answer of the tool can also help: a second search
+without the confidence bands would tell "no set at 95 %" from "no set".
+
+*The two other errors.* For one row, the chat gives the probability of the predicted class 0 as that of class 1. For another row, it names the right
+changes, but it gives a range of values where the question asks for one number. The rule of the score was fixed before the run, so this answer counts as wrong.
+
+*Counting.* One of the questions about a count ended with no answer, because the LLM reached its token limit. The chat answered "cannot tell" to the others.
 
 = What each system covers
 
@@ -84,7 +100,8 @@ DISCUSSION1
   ),
 ) <coverage>
 
-DISCUSSION2
+Neither system covers the other. TalkToModel starts from the data: it filters, counts and compares groups, for any classifier. EBaMl starts from the model:
+it computes exact facts about one prediction, and it changes the graphs. A tool that selects and counts rows would close the largest gap of EBaMl.
 
 = Limits
 
