@@ -59,6 +59,7 @@ documentation, with one line on what it answers.
 - [Overview](https://johnny-godoy.github.io/EBaMl/benchmark/): The benchmarks of EBaMl: the accuracy of the LLM answers and the performance of the code, behind one command.
 - [Accuracy](https://johnny-godoy.github.io/EBaMl/benchmark-accuracy/): The accuracy benchmark of EBaMl: the tasks of TalkToEBM, how to run them and how to read the accuracy.
 - [Performance](https://johnny-godoy.github.io/EBaMl/benchmark-performance/): The performance benchmark of EBaMl: the workloads, the profiles, the hotspots and how to compare two runs.
+- [Comparison](https://johnny-godoy.github.io/EBaMl/benchmark-comparison/): The comparison benchmark of EBaMl with GAM Coach, DiCE, GAM Changer, TalkToEBM, TalkToModel and InterpretML.
 
 ## Proofs
 

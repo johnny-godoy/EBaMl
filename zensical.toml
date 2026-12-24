@@ -63,6 +63,7 @@ nav = [
     { Overview = "benchmark.md" },
     { Accuracy = "benchmark-accuracy.md" },
     { Performance = "benchmark-performance.md" },
+    { Comparison = "benchmark-comparison.md" },
   ] },
   { Proofs = [
     { "Graph simplification" = "graph-simplification-proof.md" },

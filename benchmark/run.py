@@ -4,6 +4,7 @@ Usage: ``uv run python benchmark/run.py KIND [FLAGS]``. Each kind is one subcomm
 
 - ``accuracy`` measures how well an LLM reads the graphs of an EBM. It sends real requests.
 - ``performance`` measures the time of the work of EBaMl around the LLM requests. It sends no real request.
+- ``comparison`` compares EBaMl with GAM Coach, DiCE, GAM Changer, TalkToEBM, TalkToModel and InterpretML on real data.
 
 ``uv run python benchmark/run.py KIND --help`` lists the flags of a kind. ``benchmark/README.md`` has the steps to add a
 kind.
@@ -26,6 +27,7 @@ if str(ROOT) not in sys.path:
 KINDS: Mapping[str, str] = {
     "accuracy": "benchmark.accuracy.command:app",
     "performance": "benchmark.performance.command:app",
+    "comparison": "benchmark.comparison.command:app",
 }
 
 app: cyclopts.App = cyclopts.App(name="run.py", help=__doc__.splitlines()[0], result_action="return_value")
