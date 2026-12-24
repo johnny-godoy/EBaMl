@@ -183,6 +183,27 @@ def _selected(description: str, places: Sequence[float], changed: npt.NDArray[np
     return Bins(first, first + count - 1)
 
 
+def _changed(edit: SavedEdit, saved: Sequence[SavedEdit], original: npt.NDArray[np.float64]) -> npt.NDArray[np.int_]:
+    """Find the bins that any edit of the same selection changed.
+
+    The mouse makes the same selection for almost every tool, so each edit helps to find its bins. A selection that is
+    one bin off names another range in its text, and it must not help.
+
+    Returns
+    -------
+    npt.NDArray[np.int_]
+        The positions of the bins.
+
+    """
+    named = _BIN_COUNT.search(edit.description)
+    alike = [
+        np.abs(np.asarray(other.scores) - original) > ROUNDING
+        for other in saved
+        if named is not None and (found := _BIN_COUNT.search(other.description)) and found[0] == named[0]
+    ]
+    return np.flatnonzero(np.any(alike, axis=0)) if alike else np.array([], dtype=int)
+
+
 @attrs.frozen
 class _Bench:
     """The model of one dataset, open in both tools."""
@@ -210,16 +231,12 @@ class _Bench:
         position = self.data.training.names.index(feature)
         original = np.asarray(self.model.term_scores_[position][1:-1], dtype=float)
         made = {tool: attempt(functools.partial(self._in_page, position, tool)) for tool in TOOLS}
-        saved = [found.result for found in made.values() if found.result is not None]
-        # The mouse makes the same selection for each tool, so every edit helps to find its bins.
-        changed = np.flatnonzero(
-            np.any([np.abs(np.asarray(edit.scores) - original) > ROUNDING for edit in saved], axis=0),
-        )
         results = []
         for tool, found in made.items():
             if found.result is None:
                 results.append(PageEdit(self.name, feature, tool, error=f"{found.error}: {found.detail}"[:300]))
                 continue
+            changed = _changed(found.result, [other.result for other in made.values() if other.result], original)
             selection = _selected(found.result.description, found.result.places, changed)
             compared = attempt(functools.partial(self._compare, feature, tool, found.result, selection))
             failed = PageEdit(self.name, feature, tool, error=f"{compared.error}: {compared.detail}"[:300])

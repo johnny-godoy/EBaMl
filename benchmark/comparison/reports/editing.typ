@@ -21,7 +21,7 @@
 = Summary
 
 - *The edits agree.* EBaMl makes the same edit as each of the #tools.len() tools of GAM Changer, on #feature-count graphs of #dataset-count datasets. The largest
-  difference of a score is #small(most-of(done, "difference")).
+  difference of a score is #most-of(done, "difference"), and the file of GAM Changer rounds to 0.0001.
 - *An alignment to one side needs care.* GAM Changer aligns to the first or the last selected bin, and EBaMl aligns to the
   neighbor outside the selection. With the same bins, the results differ by up to #fixed(most-of(done, "same_selection_difference"), 2).
 - *A repair by EBaMl keeps the missing records of HELOC in place.* It moves the class of #percent(heloc("ebaml").flipped, digits: 1) of the people, and
