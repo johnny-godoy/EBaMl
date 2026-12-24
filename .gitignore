@@ -58,6 +58,11 @@ node_modules/
 
 # The fitted models of the performance benchmark (benchmark/performance/models.py fits them on the first run)
 benchmark/performance/.models/
+
+# The downloads, the fitted models and the raw answers of the comparison (benchmark/comparison)
+benchmark/comparison/.data/
+benchmark/comparison/.models/
+benchmark/comparison/.raw/
 # Rust (rust/)
 /target/
 # The compiled kernels that maturin develop writes into the source tree

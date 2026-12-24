@@ -89,6 +89,13 @@ cache-keys = [
     { file = "rust/**/Cargo.toml" },
 ]
 
+[[tool.uv.dependency-metadata]]
+# reason: t2ebm 0.1.2 declares numpy<2, but its graph code, which benchmark/comparison runs, works with numpy 2. The
+# entry repeats the dependencies of the package without the bound.
+name = "t2ebm"
+version = "0.1.2"
+requires-dist = ["interpret", "matplotlib", "numpy", "openai>=1.8.0", "scipy", "tenacity", "tiktoken"]
+
 [build-system]
 # maturin builds the extension ebaml.core._kernels from the Rust crate rust/binding, which calls the kernels of
 # rust/kernels.
@@ -219,6 +226,20 @@ select = ["ALL"]
 
 
 [dependency-groups]
+# The methods that benchmark/comparison compares ebaml with. Only that directory imports these packages.
+comparison = [
+    "anchor-exp>=0.0.2.0",
+    "dice-ml>=0.12",
+    "gamchanger>=0.1.13",
+    "httpx2>=2.16",
+    "gamcoach>=0.1.4",
+    "lime>=0.2.0.1",
+    # gamcoach 0.1.4 passes arguments that pulp 4 renamed
+    "pulp>=2.9,<3",
+    "shap>=0.48",
+    "t2ebm>=0.1.2",
+    "xgboost>=3.0",
+]
 dev = [
     "cosmic-ray>=8.7.0",
     "cyclopts>=5.7.5",
