@@ -3,6 +3,10 @@ title: Comparison benchmark
 description: "The comparison benchmark of EBaMl with GAM Coach, DiCE, GAM Changer, TalkToEBM, TalkToModel and InterpretML."
 ---
 
+# Comparison benchmark
+
+--8<-- "benchmark/comparison/README.md:intro"
+
 ## Read the reports
 
 Each report has the method, the datasets, the results with their intervals, and the limits.
@@ -19,4 +23,4 @@ Each report has the method, the datasets, the results with their intervals, and 
 
 [Why not another tool?](why-not.md) shows the main numbers next to a description of each tool.
 
---8<-- "benchmark/comparison/README.md"
+--8<-- "benchmark/comparison/README.md:details"

@@ -143,7 +143,7 @@ def _range(values: Sequence[float], show: Callable[[float], str]) -> str:
 
     """
     low, high = show(min(values)), show(max(values))
-    return low if low == high else f"{low} to {high}"
+    return low if low == high else f"{low.removesuffix(' %')} to {high}"
 
 
 def _percent(value: float) -> str:
