@@ -78,6 +78,7 @@ BENCHMARK_FLAGS: dict[str, set[str]] = {
     "accuracy": {"--task", "--limit", "--model", "--mode", "--output", "--progress"},
     "performance": {"--output", "--workload", "--models-dir", "--progress"},
     "performance compare": {"--threshold", "--floor-seconds", "--markdown", "--gate"},
+    "comparison": {"--workers", "--progress"},
 }
 
 

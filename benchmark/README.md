@@ -7,9 +7,10 @@
 | --- | --- | --- | --- |
 | Accuracy | `uv run python benchmark/run.py accuracy` | How well an LLM reads the graphs of an EBM, with the tasks of TalkToEBM. | Yes |
 | Performance | `uv run python benchmark/run.py performance` | The time of the work of EBaMl around the LLM requests. | No |
+| Comparison | `uv run --group comparison python benchmark/run.py comparison` | EBaMl next to GAM Coach, DiCE, GAM Changer, TalkToEBM, TalkToModel and InterpretML, on real datasets. | Some suites |
 
 Run `uv run python benchmark/run.py KIND --help` to see the flags of a kind. The page of each kind gives the details:
-`benchmark/accuracy/README.md` and `benchmark/performance/README.md`.
+`benchmark/accuracy/README.md`, `benchmark/performance/README.md` and `benchmark/comparison/README.md`.
 
 ## Add a kind
 

@@ -1,0 +1,78 @@
+# Comparison benchmark
+
+The comparison benchmark runs EBaMl next to the projects of the page
+[Why not another tool?](https://johnny-godoy.github.io/EBaMl/why-not/), on real datasets. Each suite follows the method
+of the paper of the other project where the paper has one, and it adds the scores that the paper lacks.
+
+## Suites
+
+| Suite | Compared with | It measures | Real requests |
+| --- | --- | --- | --- |
+| `recourse` | GAM Coach, DiCE | The validity, distance and robustness of a recourse plan. | No |
+| `model_kinds` | GAM Coach, DiCE | The same for regressors and a multiclass classifier. | No |
+| `reasons` | Anchors, InterpretML, SHAP, LIME | Whether the named features fix the prediction. | No |
+| `editing` | GAM Changer, InterpretML | Whether an edit changes the model as the visual tool does, and what a repair costs. | No |
+| `graph_texts` | TalkToEBM | The tokens and the error of the text of a graph. | No |
+| `fit_quality` | XGBoost, random forest, linear model | The accuracy of an EBM. | No |
+| `descriptions` | TalkToEBM | What a reader learns from a description of a graph. | Yes |
+| `advice` | An LLM alone | Whether recourse in words is right. | Yes |
+| `conversation` | The published results of TalkToModel | The answers of `ebaml-chat` to questions with one right answer. | Yes |
+
+## Run
+
+```bash
+uv sync --group comparison                                    # the packages of the other projects
+uv run --group comparison python benchmark/run.py comparison  # every suite that sends no real request
+uv run --group comparison python benchmark/run.py comparison recourse reasons --workers 2
+uv run --group comparison python benchmark/run.py comparison descriptions advice conversation   # needs OPENROUTER_API_KEY
+```
+
+The suites with real requests use free models with fixed names (`chat_client.py`). They keep each reply on disk, so a
+second run asks only for the missing replies. `editing` needs the Chromium of Playwright. Run
+`uv run --group comparison playwright install chromium` once, or set `CHROMIUM_PATH` to another browser.
+
+The first run downloads each dataset, checks its SHA-256 and fits the models. On four cores, the fits take about 40
+minutes and every suite without real requests takes about an hour. The files `.data/`, `.models/` and `.raw/` hold the datasets, the models and
+the answer of each method for each person. They stay out of git.
+
+## Datasets
+
+| Dataset | Source | Used by the paper of |
+| --- | --- | --- |
+| German Credit, Adult | UCI Machine Learning Repository | GAM Coach, TalkToModel (German) |
+| LendingClub | A public copy on Hugging Face | GAM Coach |
+| COMPAS | ProPublica | TalkToModel |
+| Diabetes | The repository of TalkToModel | TalkToModel |
+| Taiwan credit default, HELOC, and twenty numeric tasks | The benchmark of Grinsztajn et al. and its sources | Grinsztajn et al. |
+
+Check the license of a dataset before you publish its rows. The results hold scores only, with no row of a dataset.
+
+## Results and reports
+
+Each suite writes `benchmark/comparison/results/<suite>.json`. The reports in `benchmark/comparison/reports/` are Typst
+files that read these results, so a new run changes the numbers. The text around the numbers is written by hand: read it
+again after a new run.
+
+| Report | Question |
+| --- | --- |
+| `capabilities.typ` | Which capability has a rival, which report measures it, and what is missing for a paper? |
+| `recourse.typ` | Which tool finds a valid, close and reliable change? |
+| `reasons.typ` | Do the named features fix the prediction? |
+| `editing.typ` | Is an edit in code the same as the edit in the visual tool? |
+| `graph-reading.typ` | What does an LLM get, and what does its description hold? |
+| `conversation.typ` | Which questions does the chat answer? |
+| `accuracy.typ` | What does an EBM cost in accuracy? |
+
+Compile one report, or every report:
+
+```bash
+uv run python -m benchmark.comparison.build_reports            # writes reports/*.pdf, which stay out of git
+typst compile --root . benchmark/comparison/reports/recourse.typ
+```
+
+## Add a method or a dataset
+
+- A method is a row of the table of its suite (`METHODS` of `recourse_methods.py`, `SET_METHODS` and `RANKING_METHODS` of
+  `reason_methods.py`). It returns whole rows or positions of features, and the suite scores them against the model.
+- A dataset is a row of `DATASETS` in `datasets.py`, with its address, its SHA-256 and its parser.
+- Add the package of a method to the group `comparison` in `pyproject.toml`.

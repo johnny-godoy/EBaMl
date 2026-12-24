@@ -63,6 +63,8 @@ benchmark/performance/.models/
 benchmark/comparison/.data/
 benchmark/comparison/.models/
 benchmark/comparison/.raw/
+# The compiled reports (benchmark/comparison/build_reports.py)
+benchmark/comparison/reports/*.pdf
 # Rust (rust/)
 /target/
 # The compiled kernels that maturin develop writes into the source tree
