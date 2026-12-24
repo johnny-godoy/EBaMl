@@ -1,9 +1,12 @@
 # Comparison benchmark
 
+<!-- --8<-- [start:intro] -->
 The comparison benchmark runs EBaMl next to the projects of the page
 [Why not another tool?](https://johnny-godoy.github.io/EBaMl/why-not/), on real datasets. Each suite follows the method
 of the paper of the other project where the paper has one, and it adds the scores that the paper lacks.
+<!-- --8<-- [end:intro] -->
 
+<!-- --8<-- [start:details] -->
 ## Suites
 
 | Suite | Compared with | It measures | Real requests |
@@ -82,3 +85,4 @@ typst compile --root . benchmark/comparison/reports/recourse.typ
   `reason_methods.py`). It returns whole rows or positions of features, and the suite scores them against the model.
 - A dataset is a row of `DATASETS` in `datasets.py`, with its address, its SHA-256 and its parser.
 - Add the package of a method to the group `comparison` in `pyproject.toml`.
+<!-- --8<-- [end:details] -->

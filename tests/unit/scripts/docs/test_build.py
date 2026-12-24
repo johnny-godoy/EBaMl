@@ -368,3 +368,10 @@ def test_build_fails_when_the_site_has_a_broken_link(
     page(site, "notebook/index.html", '<iframe src="../../notebooks/titanic.html"></iframe>')
     record_runs(monkeypatch)
     assert build.build() == 1
+
+
+def test_the_comparison_page_starts_with_its_title() -> None:
+    """The reports came before the included README, so the title of the page was below its first section."""
+    page = (build.ROOT / "docs" / "benchmark-comparison.md").read_text(encoding="utf-8")
+    headings = [line for line in page.splitlines() if line.startswith("#")]
+    assert headings == ["# Comparison benchmark", "## Read the reports"]
