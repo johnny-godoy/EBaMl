@@ -1,0 +1,290 @@
+"""The methods that make a recourse plan: EBaMl, GAM Coach and the two model-agnostic methods of DiCE.
+
+Each method gets the same EBM, the same person and the same distance, and gives whole rows back. ``recourse.py``
+scores the rows against the model, so no score rests on what a method says about its own plan.
+"""
+
+import types
+import typing
+from collections.abc import Callable, Mapping, Sequence
+
+import attrs
+import dice_ml
+import numpy as np
+import numpy.typing as npt
+import polars as pl
+from gamcoach.gamcoach import GAMCoach
+
+from benchmark.comparison.recourse_scores import Method, Row
+from benchmark.comparison.tables import SEED, Rows, Table
+from ebaml import CostStrategy, EBMGraph, LocalOptions, RecourseOptions, UnitCost, compute_local_facts
+from ebaml.core.ebm_classes import ExplainableBoostingClassifier
+from ebaml.local.fact_features import Feature
+
+# a bin of the instance can touch the value of the instance, and a cost must be above zero
+SMALLEST_COST = 1e-9
+
+
+@attrs.frozen
+class Task:
+    """What every method gets.
+
+    Attributes
+    ----------
+    model: ExplainableBoostingClassifier
+        The model to explain.
+    training: Table
+        The training rows.
+    deviations: Mapping[str, float]
+        The scale of each continuous feature in the distance.
+    plans: int
+        How many plans to ask for.
+    immutable: Sequence[str]
+        The features that a plan must not change.
+
+    """
+
+    model: ExplainableBoostingClassifier
+    training: Table
+    deviations: Mapping[str, float]
+    plans: int = 1
+    immutable: Sequence[str] = ()
+
+
+def deviations(training: Table) -> dict[str, float]:
+    """Compute the median absolute deviation of each continuous feature.
+
+    Parameters
+    ----------
+    training: Table
+        The training rows.
+
+    Returns
+    -------
+    dict[str, float]
+        The deviation, or 1 if it is 0, as in GAM Coach and in DiCE.
+
+    """
+    result: dict[str, float] = {}
+    for name in training.continuous:
+        values = training.rows[:, training.names.index(name)].astype(float)
+        result[name] = float(np.median(np.abs(values - np.median(values)))) or 1.0
+    return result
+
+
+def nearest_value(value: float, low: float, high: float) -> float:
+    """Find the value of a bin ``[low, high)`` that is the nearest to a value.
+
+    Parameters
+    ----------
+    value: float
+        The value.
+    low: float
+        The lower end, which belongs to the bin.
+    high: float
+        The upper end, which belongs to the next bin.
+
+    Returns
+    -------
+    float
+        The nearest value of the bin.
+
+    """
+    if value < low:
+        return low
+    return value if value < high else float(np.nextafter(high, -np.inf))
+
+
+@attrs.frozen
+class NearestValueCost:
+    """The distance of GAM Coach (appendix A.3) with the naive distance for categories (appendix A.9).
+
+    A change of a continuous feature costs the distance to the nearest value of the new bin, divided by the median
+    absolute deviation. A change of a category costs 1.
+    """
+
+    deviations: Mapping[str, float]
+
+    def costs(self, features: Sequence[Feature]) -> list[list[float]]:
+        """Give each bin its distance from the instance.
+
+        Parameters
+        ----------
+        features: Sequence[Feature]
+            The features of the instance.
+
+        Returns
+        -------
+        list[list[float]]
+            The cost of each bin of each feature.
+
+        """
+        return [self._feature_costs(feature) for feature in features]
+
+    def _feature_costs(self, feature: Feature) -> list[float]:
+        if feature.name not in self.deviations:
+            return [1.0] * len(feature.graph.x_vals)
+        bins = typing.cast("Sequence[tuple[float, float]]", feature.graph.x_vals)
+        value, deviation = float(feature.value), self.deviations[feature.name]
+        distances = [abs(nearest_value(value, low, high) - value) / deviation for low, high in bins]
+        return [max(distance, SMALLEST_COST) for distance in distances]
+
+    @staticmethod
+    def describe() -> str:
+        """Put the strategy in words.
+
+        Returns
+        -------
+        str
+            The words.
+
+        """
+        return "each change costs the distance to the nearest value of the new bin"
+
+
+def _ebaml(task: Task, costs: CostStrategy, *, confidence_level: float, min_support: float) -> Method:
+    names = task.training.names
+    graphs = [EBMGraph.from_ebm(task.model, index) for index, _ in enumerate(names)]
+    options = LocalOptions(
+        confidence_level=confidence_level,
+        min_support=min_support,
+        # the comparison times the plan, and the completions are another explanation
+        max_steps=1,
+        n_samples=1,
+        recourse=RecourseOptions(immutable=task.immutable, costs=costs, plans=task.plans),
+    )
+
+    def make(person: Row) -> list[Row]:
+        facts = compute_local_facts(task.model, dict(zip(names, person, strict=True)), options)
+        plans = []
+        for plan in facts.counterfactuals:
+            row = person.copy()
+            for change in plan.changes:
+                position = names.index(change.feature)
+                target = graphs[position].x_vals[change.to_bin]
+                row[position] = target if isinstance(target, str) else nearest_value(float(person[position]), *target)
+            plans.append(row)
+        return plans
+
+    return make
+
+
+def _ebaml_exact(task: Task) -> Method:
+    return _ebaml(task, NearestValueCost(task.deviations), confidence_level=0.0, min_support=0.0)
+
+
+def _ebaml_robust(task: Task) -> Method:
+    return _ebaml(task, NearestValueCost(task.deviations), confidence_level=0.95, min_support=0.01)
+
+
+def _ebaml_fewest(task: Task) -> Method:
+    return _ebaml(task, UnitCost(), confidence_level=0.0, min_support=0.0)
+
+
+def _gam_coach(task: Task) -> Method:
+    training = task.training
+    coach = GAMCoach(task.model, training.rows, cont_mads=dict(task.deviations), adjust_cat_distance=False)
+    features = [name for name in training.names if name not in task.immutable]
+
+    def make(person: Row) -> list[Row]:
+        # the weight 1 turns off the scaling of the categories, as in the comparison of the paper
+        found = coach.generate_cfs(
+            person,
+            total_cfs=task.plans,
+            features_to_vary=features,
+            categorical_weight=1.0,
+            verbose=0,
+        )
+        frame = found.to_df() if found.solutions else None
+        return [] if frame is None else [np.array(row, dtype=object) for row in frame[training.names].to_numpy()]
+
+    return make
+
+
+class _Frame(typing.Protocol):
+    """The two methods of the pandas frame that DiCE passes."""
+
+    def __getitem__(self, names: list[str], /) -> "_Frame": ...
+
+    def to_numpy(self, *, dtype: type) -> Rows: ...
+
+
+class _FramePredictor:
+    """The EBM behind the interface of scikit-learn that DiCE calls, with a data frame as its input."""
+
+    def __init__(self, model: ExplainableBoostingClassifier, names: Sequence[str]) -> None:
+        self.model = model
+        self.names = list(names)
+
+    def predict(self, frame: _Frame) -> npt.NDArray[np.int_]:
+        """Predict the class of each row.
+
+        Returns
+        -------
+        npt.NDArray[np.int_]
+            The classes.
+
+        """
+        return typing.cast("npt.NDArray[np.int_]", self.model.predict(frame[self.names].to_numpy(dtype=object)))
+
+    def predict_proba(self, frame: _Frame) -> npt.NDArray[np.float64]:
+        """Predict the probability of each class.
+
+        Returns
+        -------
+        npt.NDArray[np.float64]
+            One row for each person and one column for each class.
+
+        """
+        rows = frame[self.names].to_numpy(dtype=object)
+        return typing.cast("npt.NDArray[np.float64]", self.model.predict_proba(rows))
+
+
+def _frame(names: Sequence[str], rows: Rows, nominal: Sequence[str]) -> pl.DataFrame:
+    return pl.DataFrame({
+        name: rows[:, index].astype(str if name in nominal else float) for index, name in enumerate(names)
+    })
+
+
+def _dice(task: Task, algorithm: str) -> Method:
+    training = task.training
+    frame = _frame(training.names, training.rows, training.nominal).with_columns(label=pl.Series(training.labels))
+    data = dice_ml.Data(dataframe=frame.to_pandas(), continuous_features=training.continuous, outcome_name="label")
+    model = dice_ml.Model(model=_FramePredictor(task.model, training.names), backend="sklearn")
+    explainer = dice_ml.Dice(data, model, method=algorithm)
+    features = [name for name in training.names if name not in task.immutable]
+
+    def make(person: Row) -> list[Row]:
+        query = _frame(training.names, person.reshape(1, -1), training.nominal).to_pandas()
+        # the genetic algorithm of DiCE draws from the global generator of numpy
+        np.random.seed(SEED)  # ruff: ignore[numpy-legacy-random] -- DiCE reads the global generator only
+        found = explainer.generate_counterfactuals(
+            query,
+            total_CFs=task.plans,
+            desired_class="opposite",
+            features_to_vary=features,
+            verbose=False,
+        )
+        plans = found.cf_examples_list[0].final_cfs_df
+        return [] if plans is None else [np.array(row, dtype=object) for row in plans[training.names].to_numpy()]
+
+    return make
+
+
+def _dice_genetic(task: Task) -> Method:
+    return _dice(task, "genetic")
+
+
+def _dice_tree(task: Task) -> Method:
+    return _dice(task, "kdtree")
+
+
+# each method by its key in the results; a new method is a new function and a new row
+METHODS: Mapping[str, Callable[[Task], Method]] = types.MappingProxyType({
+    "ebaml": _ebaml_exact,
+    "ebaml-robust": _ebaml_robust,
+    "ebaml-fewest": _ebaml_fewest,
+    "gam-coach": _gam_coach,
+    "dice-genetic": _dice_genetic,
+    "dice-kdtree": _dice_tree,
+})
