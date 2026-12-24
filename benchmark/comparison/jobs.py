@@ -21,6 +21,8 @@ import progressbar
 from benchmark.comparison.tables import SEED
 
 RESULTS_DIR = Path(__file__).resolve().parent / "results"
+# the suites whose result is missing or old
+PENDING_FILE = "pending.json"
 RAW_DIR = Path(__file__).resolve().parent / ".raw"
 RESAMPLES = 2000
 CONFIDENCE = 0.95
@@ -222,8 +224,55 @@ def _collect[Result](futures: Sequence[Future[Result]], *, progress: bool) -> li
 
 
 # nosemgrep: ebaml-no-object-type -- each suite writes its own attrs class
+@attrs.frozen
+class Pending:
+    """Why the results of a suite are work in progress.
+
+    Attributes
+    ----------
+    measured: bool
+        Whether a results file exists. It is false for a suite with no result, and true for results that a change of
+        EBaMl made old.
+    reason: str
+        What is missing, in full sentences. The reports and the documentation show it.
+
+    """
+
+    measured: bool
+    reason: str
+
+
+def read_pending(directory: Path | None = None) -> dict[str, Pending]:
+    """Read which suites are work in progress.
+
+    Parameters
+    ----------
+    directory: Path | None
+        The directory of the results. The default is the one of this benchmark.
+
+    Returns
+    -------
+    dict[str, Pending]
+        The reason for each such suite.
+
+    """
+    return msgspec.json.decode(((directory or RESULTS_DIR) / PENDING_FILE).read_bytes(), type=dict[str, Pending])
+
+
+def _finish(suite: str) -> None:
+    """Remove a suite from the work in progress, because it has a new result."""
+    if not (RESULTS_DIR / PENDING_FILE).exists():
+        return
+    pending = {name: entry for name, entry in read_pending().items() if name != suite}
+    text = msgspec.json.format(msgspec.json.encode(pending), indent=1)
+    (RESULTS_DIR / PENDING_FILE).write_bytes(text + b"\n")
+
+
 def write_results(suite: str, results: object, *, raw: object | None = None) -> Path:
     """Write the summary of a suite, which git tracks, and its raw answers, which git ignores.
+
+    A suite with a new result is no longer work in progress, so its entry leaves ``pending.json``. The reports and the
+    documentation then drop their note.
 
     Parameters
     ----------
@@ -246,6 +295,7 @@ def write_results(suite: str, results: object, *, raw: object | None = None) -> 
     if raw is not None:
         RAW_DIR.mkdir(exist_ok=True)
         (RAW_DIR / f"{suite}.json").write_bytes(msgspec.json.encode(raw))
+    _finish(suite)
     return path
 
 

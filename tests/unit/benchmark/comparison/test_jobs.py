@@ -7,6 +7,7 @@ from pathlib import Path
 import msgspec
 import pytest
 from benchmark.comparison import jobs
+from benchmark.comparison.command import MODULES
 
 
 def test_an_estimate_of_no_values_is_none() -> None:
@@ -49,3 +50,20 @@ def test_a_method_that_never_ends_is_a_failure_at_the_time_limit() -> None:
     found = jobs.attempt(lambda: time.sleep(60), limit_seconds=0.05)
     assert (found.result, found.error) == (None, "TimeLimitError")
     assert found.seconds < 10
+
+
+def test_a_new_result_ends_the_work_in_progress_of_its_suite_only(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(jobs, "RESULTS_DIR", tmp_path)
+    waiting = jobs.Pending(measured=False, reason="It did not run.")
+    (tmp_path / jobs.PENDING_FILE).write_bytes(msgspec.json.encode({"advice": waiting, "descriptions": waiting}))
+    jobs.write_results("advice", [])
+    assert jobs.read_pending(tmp_path) == {"descriptions": waiting}
+
+
+def test_a_suite_is_unmeasured_exactly_when_it_has_no_results_file() -> None:
+    """A wrong flag makes a report read a file that is missing, or hide a result that exists."""
+    unmeasured = {suite for suite, entry in jobs.read_pending().items() if not entry.measured}
+    assert unmeasured == {suite for suite in MODULES if not (jobs.RESULTS_DIR / f"{suite}.json").exists()}

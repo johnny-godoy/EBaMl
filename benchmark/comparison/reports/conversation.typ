@@ -70,8 +70,9 @@ the accuracy, where the chat has no labels.
 That is false for the model as it is: a set of four or five features exists for each of the three rows. For the fourth row, the chat reads a sampled share of 1.0
 as a guarantee, and names a set that does not fix the class. The facts name the confidence and the sample, and the tool takes another
 confidence as an argument, but the LLM uses neither. A stronger LLM may do better. The answer of the tool can also help: a second search
-without the confidence bands would tell "no set at 95 %" from "no set". The description of the tool now tells the agent this difference, and
-_the answers of this report come from the description without it_.
+without the confidence bands would tell "no set at 95 %" from "no set".
+
+#pending-note("conversation")
 
 *The two other errors.* For one row, the chat gives the probability of the predicted class 0 as that of class 1. For another row, it names the right
 changes, but it gives a range of values where the question asks for one number. The rule of the score was fixed before the run, so this answer counts as wrong.

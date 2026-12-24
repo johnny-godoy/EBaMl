@@ -19,7 +19,7 @@
 - *The LLM alone gives correct recourse more often than the words of EBaMl:* #people("llm-alone", "flips") against #people("ebaml", "flips") of #everybody people. The facts that EBaMl
   computes are right for all #people("ebaml-facts", "flips"), and its text then leaves out the target value.
 - *Do not claim yet that an LLM needs computed facts.* On these additive models of 8 to 22 features, a free model that reasons did not need them.
-- *The quality of the descriptions is not measured yet* (part 2).
+#if not is-measured("descriptions") [- *The quality of the descriptions is not measured yet* (part 2).]
 
 = The original method
 
@@ -67,10 +67,36 @@ score, and whether a value raises or lowers the prediction. The model gives the 
 "cannot tell". Two controls bound the score: _no description_ gives the reader only the name of the feature, and _graph
 text_ gives it the JSON text itself.
 
-*This part has no result yet.* The daily limit of the free models ended the run. In a first version, the reader got all questions
-about a text in one request. It then answered "cannot tell" to whole texts that held the answers, so that version measured the
-reader and not the descriptions, and this report leaves its scores out. Each question is now a request of its own. Make
-no claim about the quality of the descriptions before this part has run.
+Each question is a request of its own. A reader that gets all questions about a text in one request answers "cannot tell" to whole
+texts that hold the answers, so such a score measures the reader and not the descriptions.
+
+#pending-note("descriptions")
+
+#let sources = (("ebaml", "EBaMl"), ("talktoebm", "TalkToEBM"), ("graph text", "Graph text"), ("nothing", "No description"))
+#if is-measured("descriptions") {
+  let summaries = results("descriptions").summaries
+  let chart(title, field) = panel(
+    title,
+    sources.map(((key, name)) => (name, only(summaries, source: key).at(field), key == "ebaml")),
+    ticks: (0, 0.5, 1), show-value: value => percent(value), label-width: 2.4cm,
+  )
+  figure(
+    caption: [The answers of the reader. The interval is a 95 % bootstrap interval over the descriptions.],
+    grid(columns: (1fr, 1fr), column-gutter: 14pt, chart("Right answers", "correct"), chart("Wrong answers", "wrong")),
+  )
+  figure(
+    caption: [The same answers as numbers. An answer that is neither right nor wrong is "cannot tell".],
+    table(
+      columns: 5, align: (left, right, right, right, right),
+      table.hline(), table.header([Source], [Texts], [Right], [Wrong], [Words in a text]), table.hline(),
+      ..sources.map(((key, name)) => {
+        let row = only(summaries, source: key)
+        (name, str(row.texts), share-interval(row.correct), share-interval(row.wrong), fixed(row.words, 0))
+      }).flatten(),
+      table.hline(),
+    ),
+  )
+}
 
 = Part 3: recourse in words
 
@@ -108,8 +134,9 @@ term. The LLM also reads the graphs in the text format of EBaMl.
 *The facts of EBaMl are right, and the words lose them.* The computed changes flip the class with the fewest changes for #people("ebaml-facts", "smallest") of #everybody people. In
 all #(people("ebaml-facts", "flips") - people("ebaml", "flips")) lost cases, the text names the right features and leaves out the target value. One text says that "Glucose would have to be
 lowered from 138", and the computed target is a glucose of 59 to 61.5. The reader then takes 137, and the class does not change. The remedy is in the
-prompt or in a check of the text: each change must name its target value. The prompt now asks for that value, and
-_the scores of this part are those of the prompt without that request_. Repeat this part before a paper uses it.
+prompt or in a check of the text: each change must name its target value.
+
+#pending-note("advice")
 
 *The class.* The reader gets the class wrong for #(everybody - people("ebaml", "decision_right")) people of EBaMl. In the texts that we read, the sentence "from class 0 to class 1" gives
 the class, and the reader takes the new class for the present one. This is an error of the reader.
