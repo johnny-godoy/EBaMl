@@ -1,0 +1,602 @@
+[
+ {
+  "aucs": {
+   "ebm": 0.92611,
+   "ebm-main-effects": 0.90243,
+   "xgboost": 0.92275,
+   "random-forest": 0.92569,
+   "linear": 0.84257
+  },
+  "features": 10,
+  "rows": 13376,
+  "scores": {
+   "ebm": 0.85173,
+   "ebm-main-effects": 0.8268,
+   "xgboost": 0.8482,
+   "random-forest": 0.85307,
+   "linear": 0.7708
+  },
+  "seconds": {
+   "ebm": 125.22434,
+   "ebm-main-effects": 11.12502,
+   "xgboost": 0.14981,
+   "random-forest": 1.19015,
+   "linear": 0.01074
+  },
+  "spreads": {
+   "ebm": 0.00481,
+   "ebm-main-effects": 0.0002,
+   "xgboost": 0.00333,
+   "random-forest": 0.00566,
+   "linear": 0.00398
+  },
+  "task": "clf_num/MagicTelescope"
+ },
+ {
+  "aucs": {
+   "ebm": 0.88222,
+   "ebm-main-effects": 0.87956,
+   "xgboost": 0.87149,
+   "random-forest": 0.87183,
+   "linear": 0.83226
+  },
+  "features": 7,
+  "rows": 10578,
+  "scores": {
+   "ebm": 0.80267,
+   "ebm-main-effects": 0.80147,
+   "xgboost": 0.7908,
+   "random-forest": 0.79707,
+   "linear": 0.746
+  },
+  "seconds": {
+   "ebm": 34.02868,
+   "ebm-main-effects": 5.8981,
+   "xgboost": 0.11815,
+   "random-forest": 0.5726,
+   "linear": 0.00524
+  },
+  "spreads": {
+   "ebm": 0.0007,
+   "ebm-main-effects": 0.0025,
+   "xgboost": 0.00433,
+   "random-forest": 0.00456,
+   "linear": 0.0073
+  },
+  "task": "clf_num/bank-marketing"
+ },
+ {
+  "aucs": {
+   "ebm": 0.95924,
+   "ebm-main-effects": 0.95127,
+   "xgboost": 0.95951,
+   "random-forest": 0.95237,
+   "linear": 0.91252
+  },
+  "features": 8,
+  "rows": 20634,
+  "scores": {
+   "ebm": 0.89807,
+   "ebm-main-effects": 0.88307,
+   "xgboost": 0.89367,
+   "random-forest": 0.88273,
+   "linear": 0.8318
+  },
+  "seconds": {
+   "ebm": 124.31199,
+   "ebm-main-effects": 29.41079,
+   "xgboost": 0.19251,
+   "random-forest": 0.97254,
+   "linear": 0.00977
+  },
+  "spreads": {
+   "ebm": 0.00393,
+   "ebm-main-effects": 0.00303,
+   "xgboost": 0.003,
+   "random-forest": 0.00273,
+   "linear": 0.0128
+  },
+  "task": "clf_num/california"
+ },
+ {
+  "aucs": {
+   "ebm": 0.85116,
+   "ebm-main-effects": 0.85015,
+   "xgboost": 0.82266,
+   "random-forest": 0.8366,
+   "linear": 0.789
+  },
+  "features": 10,
+  "rows": 16714,
+  "scores": {
+   "ebm": 0.76793,
+   "ebm-main-effects": 0.76753,
+   "xgboost": 0.74747,
+   "random-forest": 0.7642,
+   "linear": 0.7176
+  },
+  "seconds": {
+   "ebm": 41.20622,
+   "ebm-main-effects": 3.44496,
+   "xgboost": 0.13598,
+   "random-forest": 0.75872,
+   "linear": 0.0136
+  },
+  "spreads": {
+   "ebm": 0.00076,
+   "ebm-main-effects": 0.00155,
+   "xgboost": 0.00314,
+   "random-forest": 0.0026,
+   "linear": 0.00927
+  },
+  "task": "clf_num/credit"
+ },
+ {
+  "aucs": {
+   "ebm": 0.77722,
+   "ebm-main-effects": 0.77435,
+   "xgboost": 0.74592,
+   "random-forest": 0.75857,
+   "linear": 0.7219
+  },
+  "features": 20,
+  "rows": 13272,
+  "scores": {
+   "ebm": 0.71147,
+   "ebm-main-effects": 0.7102,
+   "xgboost": 0.6836,
+   "random-forest": 0.69687,
+   "linear": 0.66033
+  },
+  "seconds": {
+   "ebm": 66.1205,
+   "ebm-main-effects": 5.48243,
+   "xgboost": 0.20894,
+   "random-forest": 1.02649,
+   "linear": 0.01773
+  },
+  "spreads": {
+   "ebm": 0.00216,
+   "ebm-main-effects": 0.00521,
+   "xgboost": 0.0044,
+   "random-forest": 0.00446,
+   "linear": 0.00805
+  },
+  "task": "clf_num/default-of-credit-card-clients"
+ },
+ {
+  "aucs": {
+   "ebm": 0.91242,
+   "ebm-main-effects": 0.9041,
+   "xgboost": 0.91925,
+   "random-forest": 0.90992,
+   "linear": 0.81759
+  },
+  "features": 7,
+  "rows": 38474,
+  "scores": {
+   "ebm": 0.83093,
+   "ebm-main-effects": 0.82287,
+   "xgboost": 0.83813,
+   "random-forest": 0.82693,
+   "linear": 0.7364
+  },
+  "seconds": {
+   "ebm": 236.43349,
+   "ebm-main-effects": 104.15808,
+   "xgboost": 0.16085,
+   "random-forest": 0.81288,
+   "linear": 0.01158
+  },
+  "spreads": {
+   "ebm": 0.00618,
+   "ebm-main-effects": 0.00408,
+   "xgboost": 0.00443,
+   "random-forest": 0.01274,
+   "linear": 0.00457
+  },
+  "task": "clf_num/electricity"
+ },
+ {
+  "aucs": {
+   "ebm": 0.67295,
+   "ebm-main-effects": 0.63921,
+   "xgboost": 0.67873,
+   "random-forest": 0.67869,
+   "linear": 0.58788
+  },
+  "features": 20,
+  "rows": 7608,
+  "scores": {
+   "ebm": 0.61835,
+   "ebm-main-effects": 0.59663,
+   "xgboost": 0.62014,
+   "random-forest": 0.62065,
+   "linear": 0.55828
+  },
+  "seconds": {
+   "ebm": 205.81067,
+   "ebm-main-effects": 23.55104,
+   "xgboost": 0.3445,
+   "random-forest": 1.86554,
+   "linear": 0.01192
+  },
+  "spreads": {
+   "ebm": 0.00326,
+   "ebm-main-effects": 0.00567,
+   "xgboost": 0.00946,
+   "random-forest": 0.00985,
+   "linear": 0.00101
+  },
+  "task": "clf_num/eye_movements"
+ },
+ {
+  "aucs": {
+   "ebm": 0.80339,
+   "ebm-main-effects": 0.80282,
+   "xgboost": 0.77179,
+   "random-forest": 0.79104,
+   "linear": 0.78392
+  },
+  "features": 22,
+  "rows": 10000,
+  "scores": {
+   "ebm": 0.72587,
+   "ebm-main-effects": 0.73087,
+   "xgboost": 0.7042,
+   "random-forest": 0.71813,
+   "linear": 0.71433
+  },
+  "seconds": {
+   "ebm": 91.28659,
+   "ebm-main-effects": 7.36437,
+   "xgboost": 0.21594,
+   "random-forest": 1.10751,
+   "linear": 0.02211
+  },
+  "spreads": {
+   "ebm": 0.0037,
+   "ebm-main-effects": 0.00605,
+   "xgboost": 0.00203,
+   "random-forest": 0.00372,
+   "linear": 0.005
+  },
+  "task": "clf_num/heloc"
+ },
+ {
+  "aucs": {
+   "ebm": 0.94982,
+   "ebm-main-effects": 0.94437,
+   "xgboost": 0.94639,
+   "random-forest": 0.94556,
+   "linear": 0.89474
+  },
+  "features": 16,
+  "rows": 13488,
+  "scores": {
+   "ebm": 0.8792,
+   "ebm-main-effects": 0.8726,
+   "xgboost": 0.87287,
+   "random-forest": 0.8718,
+   "linear": 0.82347
+  },
+  "seconds": {
+   "ebm": 131.81424,
+   "ebm-main-effects": 11.27279,
+   "xgboost": 0.38422,
+   "random-forest": 1.59873,
+   "linear": 0.02133
+  },
+  "spreads": {
+   "ebm": 0.00242,
+   "ebm-main-effects": 0.0022,
+   "xgboost": 0.00127,
+   "random-forest": 0.00211,
+   "linear": 0.00147
+  },
+  "task": "clf_num/house_16H"
+ },
+ {
+  "aucs": {
+   "ebm": 0.99822,
+   "ebm-main-effects": 0.99096,
+   "xgboost": 0.99845,
+   "random-forest": 0.99812,
+   "linear": 0.93812
+  },
+  "features": 26,
+  "rows": 10082,
+  "scores": {
+   "ebm": 0.98307,
+   "ebm-main-effects": 0.94827,
+   "xgboost": 0.9824,
+   "random-forest": 0.97933,
+   "linear": 0.85407
+  },
+  "seconds": {
+   "ebm": 163.64938,
+   "ebm-main-effects": 12.56364,
+   "xgboost": 0.09081,
+   "random-forest": 0.46125,
+   "linear": 0.01135
+  },
+  "spreads": {
+   "ebm": 0.00201,
+   "ebm-main-effects": 0.0023,
+   "xgboost": 0.00087,
+   "random-forest": 0.00151,
+   "linear": 0.00488
+  },
+  "task": "clf_num/pol"
+ },
+ {
+  "aucs": {},
+  "features": 6,
+  "rows": 17379,
+  "scores": {
+   "ebm": 0.6822,
+   "ebm-main-effects": 0.62604,
+   "xgboost": 0.65476,
+   "random-forest": 0.65757,
+   "linear": 0.33315
+  },
+  "seconds": {
+   "ebm": 29.79759,
+   "ebm-main-effects": 6.73945,
+   "xgboost": 0.05525,
+   "random-forest": 1.16967,
+   "linear": 0.00425
+  },
+  "spreads": {
+   "ebm": 0.00295,
+   "ebm-main-effects": 0.00187,
+   "xgboost": 0.00345,
+   "random-forest": 0.00822,
+   "linear": 0.00521
+  },
+  "task": "reg_num/Bike_Sharing_Demand"
+ },
+ {
+  "aucs": {},
+  "features": 8,
+  "rows": 10692,
+  "scores": {
+   "ebm": 0.994,
+   "ebm-main-effects": 0.98312,
+   "xgboost": 0.99157,
+   "random-forest": 0.99019,
+   "linear": 0.73661
+  },
+  "seconds": {
+   "ebm": 108.73685,
+   "ebm-main-effects": 24.99122,
+   "xgboost": 0.16459,
+   "random-forest": 2.022,
+   "linear": 0.00605
+  },
+  "spreads": {
+   "ebm": 0.00216,
+   "ebm-main-effects": 0.00525,
+   "xgboost": 0.00388,
+   "random-forest": 0.00611,
+   "linear": 0.08282
+  },
+  "task": "reg_num/Brazilian_houses"
+ },
+ {
+  "aucs": {},
+  "features": 13,
+  "rows": 13932,
+  "scores": {
+   "ebm": 0.9207,
+   "ebm-main-effects": 0.89339,
+   "xgboost": 0.90761,
+   "random-forest": 0.90209,
+   "linear": 0.71421
+  },
+  "seconds": {
+   "ebm": 286.93112,
+   "ebm-main-effects": 50.03188,
+   "xgboost": 0.24512,
+   "random-forest": 3.29846,
+   "linear": 0.00784
+  },
+  "spreads": {
+   "ebm": 0.00539,
+   "ebm-main-effects": 0.00362,
+   "xgboost": 0.00549,
+   "random-forest": 0.0072,
+   "linear": 0.00843
+  },
+  "task": "reg_num/MiamiHousing2016"
+ },
+ {
+  "aucs": {},
+  "features": 7,
+  "rows": 4177,
+  "scores": {
+   "ebm": 0.5521,
+   "ebm-main-effects": 0.53998,
+   "xgboost": 0.48738,
+   "random-forest": 0.53905,
+   "linear": 0.52483
+  },
+  "seconds": {
+   "ebm": 31.11485,
+   "ebm-main-effects": 9.86845,
+   "xgboost": 0.08352,
+   "random-forest": 0.89323,
+   "linear": 0.00491
+  },
+  "spreads": {
+   "ebm": 0.00839,
+   "ebm-main-effects": 0.00871,
+   "xgboost": 0.02179,
+   "random-forest": 0.01625,
+   "linear": 0.00623
+  },
+  "task": "reg_num/abalone"
+ },
+ {
+  "aucs": {},
+  "features": 21,
+  "rows": 8192,
+  "scores": {
+   "ebm": 0.98195,
+   "ebm-main-effects": 0.97966,
+   "xgboost": 0.97519,
+   "random-forest": 0.97914,
+   "linear": 0.71163
+  },
+  "seconds": {
+   "ebm": 242.91943,
+   "ebm-main-effects": 39.47078,
+   "xgboost": 0.52604,
+   "random-forest": 4.6268,
+   "linear": 0.00674
+  },
+  "spreads": {
+   "ebm": 0.00036,
+   "ebm-main-effects": 0.0004,
+   "xgboost": 0.00376,
+   "random-forest": 0.0008,
+   "linear": 0.01124
+  },
+  "task": "reg_num/cpu_act"
+ },
+ {
+  "aucs": {},
+  "features": 16,
+  "rows": 16599,
+  "scores": {
+   "ebm": 0.88771,
+   "ebm-main-effects": 0.87089,
+   "xgboost": 0.84917,
+   "random-forest": 0.79537,
+   "linear": 0.81768
+  },
+  "seconds": {
+   "ebm": 131.76836,
+   "ebm-main-effects": 13.75678,
+   "xgboost": 0.16503,
+   "random-forest": 2.62344,
+   "linear": 0.00593
+  },
+  "spreads": {
+   "ebm": 0.00068,
+   "ebm-main-effects": 0.00049,
+   "xgboost": 0.00299,
+   "random-forest": 0.00729,
+   "linear": 0.00285
+  },
+  "task": "reg_num/elevators"
+ },
+ {
+  "aucs": {},
+  "features": 15,
+  "rows": 21613,
+  "scores": {
+   "ebm": 0.87588,
+   "ebm-main-effects": 0.84397,
+   "xgboost": 0.86424,
+   "random-forest": 0.85809,
+   "linear": 0.74814
+  },
+  "seconds": {
+   "ebm": 117.75171,
+   "ebm-main-effects": 10.01887,
+   "xgboost": 0.1889,
+   "random-forest": 2.99025,
+   "linear": 0.00614
+  },
+  "spreads": {
+   "ebm": 0.00264,
+   "ebm-main-effects": 0.00214,
+   "xgboost": 0.00346,
+   "random-forest": 0.00437,
+   "linear": 0.00296
+  },
+  "task": "reg_num/house_sales"
+ },
+ {
+  "aucs": {},
+  "features": 11,
+  "rows": 6497,
+  "scores": {
+   "ebm": 0.42311,
+   "ebm-main-effects": 0.35288,
+   "xgboost": 0.45641,
+   "random-forest": 0.50488,
+   "linear": 0.29219
+  },
+  "seconds": {
+   "ebm": 118.35835,
+   "ebm-main-effects": 5.16186,
+   "xgboost": 0.13656,
+   "random-forest": 1.96456,
+   "linear": 0.00616
+  },
+  "spreads": {
+   "ebm": 0.02677,
+   "ebm-main-effects": 0.02667,
+   "xgboost": 0.01275,
+   "random-forest": 0.02001,
+   "linear": 0.01943
+  },
+  "task": "reg_num/wine_quality"
+ },
+ {
+  "aucs": {},
+  "features": 6,
+  "rows": 10081,
+  "scores": {
+   "ebm": 0.77965,
+   "ebm-main-effects": 0.73913,
+   "xgboost": 0.7726,
+   "random-forest": 0.78647,
+   "linear": 0.36251
+  },
+  "seconds": {
+   "ebm": 141.82922,
+   "ebm-main-effects": 3.94853,
+   "xgboost": 0.12199,
+   "random-forest": 1.96312,
+   "linear": 0.00388
+  },
+  "spreads": {
+   "ebm": 0.03763,
+   "ebm-main-effects": 0.04286,
+   "xgboost": 0.03786,
+   "random-forest": 0.05239,
+   "linear": 0.01022
+  },
+  "task": "reg_num/sulfur"
+ },
+ {
+  "aucs": {},
+  "features": 6,
+  "rows": 53940,
+  "scores": {
+   "ebm": 0.94284,
+   "ebm-main-effects": 0.94195,
+   "xgboost": 0.93638,
+   "random-forest": 0.9369,
+   "linear": 0.85481
+  },
+  "seconds": {
+   "ebm": 28.08407,
+   "ebm-main-effects": 9.59425,
+   "xgboost": 0.08918,
+   "random-forest": 1.34931,
+   "linear": 0.00421
+  },
+  "spreads": {
+   "ebm": 0.00126,
+   "ebm-main-effects": 0.00109,
+   "xgboost": 0.00093,
+   "random-forest": 0.00142,
+   "linear": 0.11585
+  },
+  "task": "reg_num/diamonds"
+ }
+]

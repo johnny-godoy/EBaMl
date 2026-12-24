@@ -4,7 +4,18 @@
 #let models = (("ebm", "EBM"), ("ebm-main-effects", "EBM, main effects"), ("xgboost", "XGBoost"), ("random-forest", "Random forest"), ("linear", "Linear model"))
 #let classification = tasks.filter(task => task.task.starts-with("clf"))
 #let regression = tasks.filter(task => task.task.starts-with("reg"))
-#let name-of(task) = task.task.split("/").last().replace("_", " ")
+#let name-of(task) = {
+  let name = task.task.split("/").last()
+  ("default-of-credit-card-clients": "credit card default", "MiamiHousing2016": "Miami housing").at(name, default: name.replace("_", " ").replace("-", " "))
+}
+
+#let best(task) = calc.max(..task.scores.values())
+#let differences(group, first, second) = group.map(task => task.scores.at(first) - task.scores.at(second))
+#let wins(group, first, second) = differences(group, first, second).filter(value => value > 0).len()
+#let gap(group, first, second) = { let values = differences(group, first, second); values.sum() / values.len() }
+#let bests(model) = tasks.filter(task => task.scores.at(model) == best(task)).len()
+#let task-of(name) = tasks.find(task => task.task.ends-with("/" + name))
+#let fit-ratio = tasks.map(task => task.seconds.ebm).sum() / tasks.map(task => task.seconds.xgboost).sum()
 
 #show: report.with(
   title: "Accuracy: the EBM and other models",
@@ -13,7 +24,14 @@
 
 = Summary
 
-FINDINGS
+- *Without tuning, the EBM gives up no accuracy on average.* It beats XGBoost on #wins(tasks, "ebm", "xgboost") of #tasks.len() tasks and the
+  random forest on #wins(tasks, "ebm", "random-forest"). It is the best model of #bests("ebm") tasks.
+- *The gaps are small.* The mean advantage over XGBoost is #fixed(100 * gap(classification, "ebm", "xgboost"), 1) points of accuracy and #fixed(gap(regression, "ebm", "xgboost"), 3) of $R^2$.
+- *The pair terms carry that result.* An EBM with main effects only beats XGBoost on #wins(tasks, "ebm-main-effects", "xgboost") of #tasks.len() tasks. Several tools of
+  the other reports work best on such a model, so this choice has a price.
+- *The price of the EBM is time.* Its fits take about #(calc.round(fit-ratio / 10) * 10) times as long as those of XGBoost on one thread.
+- *This is no proof that an EBM beats a tuned XGBoost.* No model is tuned here, and the literature finds that tuned
+  tree ensembles do well on these tasks @grinsztajn.
 
 = The protocol
 
@@ -37,12 +55,11 @@ compare tasks, the _normalized score_ gives the best model of a task 1 and the w
   (task.scores.at(model) - low) / calc.max(high - low, 1e-9)
 }
 #let average(values) = values.sum() / values.len()
-#let best(task) = calc.max(..task.scores.values())
 
 #let table-of(group, label) = figure(
   caption: [#label Each number is the mean of three splits. The best model of a task is bold.],
   table(
-    columns: 1 + models.len() + 2, align: (left, ..models.map(_ => right), right, right),
+    columns: (2.8cm, ..models.map(_ => auto), auto, auto), align: (left, ..models.map(_ => right), right, right),
     table.hline(), table.header([Task], ..models.map(((_, name)) => name), [Features], [Rows]), table.hline(),
     ..group.map(task => (
       name-of(task),
@@ -61,7 +78,20 @@ compare tasks, the _normalized score_ gives the best model of a task 1 and the w
 
 #table-of(regression, [Regression: $R^2$.]) <regression>
 
-DISCUSSION1
+*Where the EBM loses.* The largest loss is on wine quality, a regression of a grade: the $R^2$ is #fixed(task-of("wine_quality").scores.ebm, 3) for the EBM and
+#fixed(task-of("wine_quality").scores.random-forest, 3) for the random forest. XGBoost is ahead on electricity and on eye movements too. A dataset with
+interactions of three or more features is out of reach for an EBM, because its terms hold two features at most. This
+report does not test whether that is the cause here.
+
+*Main effects or pairs.* The pair terms raise the mean accuracy by #fixed(100 * gap(classification, "ebm", "ebm-main-effects"), 1) points and the mean $R^2$ by #fixed(gap(regression, "ebm", "ebm-main-effects"), 3). On the
+four financial tasks (credit, bank marketing, credit card default and HELOC) the picture differs: the main effects
+alone come within one point of the full EBM, or pass it. Those are the kinds of data that the reports on
+recourse and on reasons use, so a model without pair terms is a fair choice there. On eye movements and pol the pair
+terms add more than two points.
+
+*What the numbers do not say.* The three splits of a task share rows. The standard deviation of the EBM between them is
+#fixed(100 * calc.max(..classification.map(task => task.spreads.ebm)), 1) points of accuracy or less, and up to #fixed(calc.max(..regression.map(task => task.spreads.ebm)), 3) of $R^2$. So a gap of less than one point on one task is no evidence. The count over #tasks.len() tasks is stronger, but
+the tasks come from one benchmark.
 
 = Limits
 
