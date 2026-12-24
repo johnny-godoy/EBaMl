@@ -83,16 +83,16 @@ accuracy tasks of the TalkToEBM paper: see [Benchmark](benchmark.md).
 **The text of a graph.** Both tools write the same graphs with a budget of 3000 tokens. The default options of EBaMl let
 a text pass that budget when a stronger simplification would cost detail, and the strict option does not.
 
---8<-- "docs/generated/comparison-graph-texts.md"
+--8<-- "docs/generated/comparison-graph-texts.txt"
 
 **The descriptions.** A second LLM answers questions about a graph from the description alone.
 
---8<-- "docs/generated/comparison-descriptions.md"
+--8<-- "docs/generated/comparison-descriptions.txt"
 
 **Recourse in words.** TalkToEBM leaves the reasoning to the LLM, and EBaMl computes the facts. This table tests that
 difference with one free LLM. An "LLM alone" is not TalkToEBM: it reads the graph texts of EBaMl.
 
---8<-- "docs/generated/comparison-advice.md"
+--8<-- "docs/generated/comparison-advice.txt"
 
 Read the [report on graphs in words (PDF)](reports/graph-reading.pdf).
 
@@ -109,7 +109,7 @@ one score for each term, so Python can compute the facts exactly, and the result
 **The answers of the chat.** The questions follow the operations of TalkToModel, and each one has one right answer. The
 benchmark does not run TalkToModel, so the table shows EBaMl only, with one free LLM.
 
---8<-- "docs/generated/comparison-conversation.md"
+--8<-- "docs/generated/comparison-conversation.txt"
 
 Read the [report on the conversation (PDF)](reports/conversation.pdf). It has the published results of TalkToModel.
 
@@ -128,7 +128,7 @@ as monotonicity, and the model can have business constraints. Use GAM Changer to
 code with EBaMl. GAM Changer and EBaMl align a selection to different neighbors, so the benchmark moves the selection of
 an alignment by one bin. It also repairs graphs that break a domain rule, such as a risk that must not fall.
 
---8<-- "docs/generated/comparison-editing.md"
+--8<-- "docs/generated/comparison-editing.txt"
 
 On the three other datasets, the two repairs give the same model. Read the [report on editing (PDF)](reports/editing.pdf).
 
@@ -147,7 +147,7 @@ shows it. Use GAM Coach when you want a visual tool for the end user. See [Local
 **The plans.** The benchmark also runs [DiCE](https://github.com/interpretml/DiCE) (Mothilal et al., 2020), the
 baseline of the GAM Coach paper. DiCE works for any classifier, so it cannot use the graphs of an EBM.
 
---8<-- "docs/generated/comparison-recourse.md"
+--8<-- "docs/generated/comparison-recourse.txt"
 
 The plans of DiCE survive a new fit more often on some datasets, and they are much longer. The time of EBaMl covers
 each local fact, and the time of the other tools covers the plan only. Read the [report on recourse (PDF)](reports/recourse.pdf).
@@ -162,7 +162,7 @@ not an EBM, or when a short summary is enough.
 A sufficient reason of EBaMl answers a stricter question: which features fix the class for every value of the other
 features? The table asks that question of each tool. It is the aim of EBaMl and not of the other tools.
 
---8<-- "docs/generated/comparison-reasons.md"
+--8<-- "docs/generated/comparison-reasons.txt"
 
 The top features of a ranking are a good summary for a typical person, and only the guarantee fails. By default,
 EBaMl also asks for 95 % confidence, and then many people get no sufficient reason. Read the [report on
@@ -177,7 +177,7 @@ a person can read and edit. [What is an EBM?](what-is-an-ebm.md) has the details
 **The accuracy.** The table has 20 tabular tasks with numeric features. No model is tuned, and tuning helps XGBoost more
 than an EBM. So the table shows what a user gets without work, and not that an EBM beats a tuned XGBoost.
 
---8<-- "docs/generated/comparison-accuracy.md"
+--8<-- "docs/generated/comparison-accuracy.txt"
 
 Read the [report on accuracy (PDF)](reports/accuracy.pdf).
 
@@ -185,7 +185,7 @@ Read the [report on accuracy (PDF)](reports/accuracy.pdf).
 
 These suites of the benchmark are work in progress:
 
---8<-- "docs/generated/comparison-pending.md"
+--8<-- "docs/generated/comparison-pending.txt"
 
 No suite covers these points:
 
