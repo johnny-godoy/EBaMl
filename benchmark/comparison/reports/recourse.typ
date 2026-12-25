@@ -31,7 +31,7 @@
 - *One plan takes about as long with both tools:* at most #duration(calc.max(..where(rows, scenario: "one-plan", method: "ebaml").map(row => row.median_seconds))) with EBaMl and #duration(calc.max(..where(rows, scenario: "one-plan", method: "gam-coach").map(row => row.median_seconds))) with GAM Coach (medians), and EBaMl computes more facts in that time. For five
   plans, GAM Coach is faster on the datasets with many bins.
 - *A shortest plan is fragile, for both tools.* Between #percent(1 - calc.max(..datasets.map(((key, _)) => row-of(key, "ebaml").refit_share.mean))) and #percent(1 - calc.min(..datasets.map(((key, _)) => row-of(key, "ebaml").refit_share.mean))) of the refitted models reject the plan of EBaMl. The plans of GAM Coach hold
-  about as often. The robust setting of EBaMl helps on five datasets and not on HELOC.
+  about as often. The robust setting of EBaMl raises this share on every dataset, for a longer plan.
 - *A plan can move a feature to a code of a missing record.* On HELOC, #row-of("heloc", "ebaml").to_missing of 100 people get such a plan from EBaMl, and #row-of("heloc", "gam-coach").to_missing from GAM Coach. Each tool has an option that prevents it.
 - *EBaMl covers more models.* It gives a valid plan for every row of three regressors and of a multiclass classifier. GAM Coach has no
   multiclass models, and DiCE returns invalid plans.
@@ -70,8 +70,8 @@ method explains the same model.
 
 - _EBaMl_ minimizes the distance of GAM Coach on the model as it is. This is the like-for-like comparison.
 - _EBaMl, fewest changes_ minimizes the number of changed features.
-- _EBaMl, robust_ minimizes the distance, but the plan must hold for the 95 % confidence bands of the graphs, and it
-  uses only bins with at least 1 % of the training rows.
+- _EBaMl, robust_ minimizes the distance, but each of the 14 outer bags of the EBM must accept the plan too
+  (`accepted_by_bags`), and it uses only bins with at least 1 % of the training rows.
 
 *Distance.* The distance of the paper for this comparison: the change of a continuous feature divided by its median
 absolute deviation, and 1 for each changed category.
@@ -135,8 +135,11 @@ number becomes huge. GAM Coach and DiCE use the same rule. A distance on Adult t
 *Fragile plans.* A shortest plan stops just past the decision boundary, so a small change of the model undoes it. Two plans can cost the same, and one of them passes
 the boundary by more. Among equally short plans, EBaMl takes the one with the most room for a change of the scores. On LendingClub, #refit("lending-club", "ebaml") of the refitted models accept its
 plans, and #refit("lending-club", "gam-coach") accept those of GAM Coach. The robust setting
-raises the share on Adult to #refit("adult", "ebaml-robust") and on COMPAS to #refit("compas", "ebaml-robust"), for a longer distance. On HELOC it does not: #refit("heloc", "ebaml-robust") against #refit("heloc", "ebaml"). The confidence
-bands of a graph describe each score alone, and a refit moves all of them together.
+raises the share on Adult to #refit("adult", "ebaml-robust") and on COMPAS to #refit("compas", "ebaml-robust"), for a longer distance. On HELOC the gain is small: #refit("heloc", "ebaml-robust") against #refit("heloc", "ebaml"). An outer bag is a whole model, so
+it moves all scores together, as a refit does. The confidence bands of the graphs describe each score alone. A plan that holds for the 95 % bands
+of HELOC survives fewer refits than the plain plan (70 %, measured on the same people), although it is longer.
+The robust setting costs time and some plans. With the immutable features of COMPAS locked, it gives a plan to #row-of("compas", "ebaml-robust", scenario: "limits").solved of #row-of("compas", "ebaml-robust", scenario: "limits").people people, and the plain setting to
+#row-of("compas", "ebaml", scenario: "limits").solved. On Taiwan, one robust plan takes #duration(row-of("taiwan", "ebaml-robust").median_seconds), and #row-of("taiwan", "ebaml-robust", scenario: "five-plans").solved of 100 people get five robust plans inside the time limit.
 
 = Features that a person cannot change
 
@@ -220,7 +223,7 @@ plans can both be out of reach.
 ) <five-plans>
 
 No method returns an invalid plan in this scenario. EBaMl and GAM Coach give five plans to everybody. Their diversity is about equal. EBaMl takes up to #fixed(calc.max(..datasets.map(((key, _)) => row-of(key, "ebaml", scenario: "five-plans").median_seconds / row-of(key, "gam-coach", scenario: "five-plans").median_seconds)), 1) times as long, on
-Taiwan, because this dataset has many continuous features with many bins. On Adult and HELOC, EBaMl is the faster one. The plans of DiCE are more diverse on most datasets, and also much farther from the
+Taiwan, because this dataset has many continuous features with many bins. The plans of DiCE are more diverse on most datasets, and also much farther from the
 person.
 
 = Models with pair terms
@@ -247,7 +250,7 @@ scenario on models with five pair terms, with #only(rows, dataset: "german", sce
 ) <pair-terms>
 
 EBaMl finds the shortest plan for every person. GAM Coach misses it for #(where(rows, scenario: "pair-terms", method: "gam-coach").map(row => row.people - row.shortest).sum()) of 60 people, and #late(row-of("diabetes", "gam-coach", scenario: "pair-terms")) of them reached the limit of 120 seconds, so its mean
-distance on Diabetes leaves out that hard case. GAM Coach is faster on German Credit and on COMPAS, and EBaMl is faster on Diabetes.
+distance on Diabetes leaves out that hard case. EBaMl is faster on all three datasets.
 
 *The default limit matters.* The solver of EBaMl stops after 10 seconds by default. With that default, two of the 20 people on Diabetes got a plan that is three
 and seven times as long as the shortest one. The result marked both plans as `unproved`. With 120 seconds, the solver needed less than 30 seconds
@@ -286,7 +289,8 @@ range. The two exact methods return no such row. On the wines, only EBaMl and Di
   almost nobody: 8 of 5455 test rows.
 - The refits are bootstrap samples of the same data. A lender that fits on new data can move its model more.
 - The time of EBaMl covers every local fact, with the sufficient reason. The time of the other tools covers the plan only.
-- The robust setting optimizes for the confidence bands, and the refits measure something close to it. The other methods
+- The robust setting asks the outer bags, which are samples of the training rows. The refits are bootstrap samples of the same rows, so they
+  measure something close to it. The other methods
   do not aim at this score.
 - DiCE is model-agnostic. It works for any classifier, and an additive model gives EBaMl and GAM Coach an advantage that
   DiCE cannot use. Its genetic method draws at random, and each person gets one run.

@@ -11,7 +11,7 @@
  },
  "recourse": {
   "measured": true,
-  "reason": "The robust setting of EBaMl asks each outer bag of the model to accept the plan, and the search is faster for models with pair terms. These scores do not include the two changes yet.",
+  "reason": "A plan with one margin now comes from an exact search and not from the MIP solver. The times of EBaMl do not include that search yet.",
   "title": "Recourse"
  }
 }
