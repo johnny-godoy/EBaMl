@@ -46,6 +46,10 @@ any number of margins.
 - Floating point and the tolerances of the MIP solver. A proved optimum rests on the certificate of the solver. With
   costs other than 1, the bound of the cost can be one rounding above the exact product, so it is not a guaranteed
   floor of the cost in floating point.
+- The search for one margin. With one margin and no cap on the number of changes, `margin_knapsack` finds the cheapest
+  plan with no solver. It drops a partial plan when another one is as good, or when the bound of a price rules it out.
+  Lean covers the bound for whole plans, and not the search. Tests compare the search with an exhaustive search and with
+  the solver.
 - The prices of several margins. With many bins and several margins, `margin_prices` gives each margin a price and adds
   the margins up. The Lean lemma on the bound of a price then holds for the sum. The paper has the step from the margins
   to their sum, and no Lean proof covers it. Tests compare the bound with an exhaustive search.
