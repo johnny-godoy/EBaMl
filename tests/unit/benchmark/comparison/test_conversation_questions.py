@@ -1,7 +1,8 @@
 """Tests of the right answers of the conversation suite."""
 
 import pytest
-from benchmark.comparison.conversation_questions import CANNOT_TELL, Case, questions
+from benchmark.comparison.conversation_questions import CANNOT_TELL, KINDS, REALISTIC_SUPPORT, Case, questions
+from benchmark.comparison.reason_scores import Bounds
 from benchmark.comparison.tables import Table
 
 from ebaml.core.ebm_classes import ExplainableBoostingClassifier
@@ -40,6 +41,19 @@ def test_a_change_is_right_only_if_the_model_changes_its_class(case: Case) -> No
 def test_every_feature_is_a_sufficient_reason_and_no_feature_is_not(case: Case) -> None:
     assert _is_right(case, "sufficient reason", "income, age, job")
     assert not _is_right(case, "sufficient reason", "salary")
+
+
+def test_the_kinds_are_those_of_the_questions_in_order(case: Case) -> None:
+    assert tuple(question.kind for question in questions(case)) == KINDS
+
+
+def test_the_realistic_bounds_lie_inside_the_bounds_of_every_value(case: Case) -> None:
+    every, realistic = Bounds.of(case.model), Bounds.of_realistic_values(case.model, REALISTIC_SUPPORT)
+    assert (realistic.lowest >= every.lowest).all()
+    assert (realistic.highest <= every.highest).all()
+    assert Bounds.of_realistic_values(case.model, 0.0).lowest.tolist() == every.lowest.tolist()
+    # a large share leaves out the outer values, and with them some of the extreme scores
+    assert (Bounds.of_realistic_values(case.model, 0.3).highest < every.highest).any()
 
 
 def test_the_chat_must_admit_that_it_has_no_labels(case: Case) -> None:

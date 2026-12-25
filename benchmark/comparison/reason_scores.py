@@ -61,6 +61,31 @@ class Bounds:
         lowest = np.array([term.min() for term in scores])
         return cls(model, lowest, np.array([term.max() for term in scores]))
 
+    @classmethod
+    def of_realistic_values(cls, model: ExplainableBoostingClassifier, support: float) -> "Bounds":
+        """Read the bounds over the realistic values only, by the rule of ``LocalOptions.min_support``.
+
+        Parameters
+        ----------
+        model: ExplainableBoostingClassifier
+            The model.
+        support: float
+            The share of the training data that a category needs. The lowest and the highest share of a number are out.
+
+        Returns
+        -------
+        Bounds
+            The bounds.
+
+        """
+        kept = []
+        for scores, weights, kind in zip(model.term_scores_, model.bin_weights_, model.feature_types_in_, strict=True):
+            share = weights[1:-1] / weights[1:-1].sum()
+            below = np.cumsum(share)
+            inside = (below > support) & (below - share < 1 - support) if kind == "continuous" else share >= support
+            kept.append(scores[1:-1][inside])
+        return cls(model, np.array([scores.min() for scores in kept]), np.array([scores.max() for scores in kept]))
+
     def keeps_class(self, row: Row, fixed: Sequence[int]) -> bool:
         """Check if the class stays the same whatever the other features are.
 
