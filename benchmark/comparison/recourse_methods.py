@@ -23,6 +23,8 @@ from ebaml.local.fact_features import Feature
 
 # a bin of the instance can touch the value of the instance, and a cost must be above zero
 SMALLEST_COST = 1e-9
+# the shortcut accepts a plan that costs at most this share more than the cheapest one
+SHORTCUT_EXTRA_COST = 0.05
 
 type Model = ExplainableBoostingClassifier | ExplainableBoostingRegressor
 
@@ -223,7 +225,14 @@ def planner(
     return make
 
 
-def _ebaml(task: Task, costs: CostStrategy, *, min_support: float = 0.0, accepted_by_bags: bool = False) -> Method:
+def _ebaml(
+    task: Task,
+    costs: CostStrategy,
+    *,
+    min_support: float = 0.0,
+    accepted_by_bags: bool = False,
+    extra_cost: float = 0.0,
+) -> Method:
     # the limit is for one person, and the search runs once for each plan; the bags leave half of it to the other work
     seconds = task.solver_seconds / task.plans / (2 if accepted_by_bags else 1)
     options = LocalOptions(
@@ -232,7 +241,7 @@ def _ebaml(task: Task, costs: CostStrategy, *, min_support: float = 0.0, accepte
         # the comparison times the plan, and the completions are another explanation
         max_steps=1,
         n_samples=1,
-        search=MipCover(time_limit=seconds),
+        search=MipCover(time_limit=seconds, extra_cost=extra_cost),
         recourse=RecourseOptions(
             immutable=task.immutable,
             missing_codes=task.missing_codes,
@@ -249,8 +258,13 @@ def _ebaml_exact(task: Task) -> Method:
     return _ebaml(task, NearestValueCost(task.deviations))
 
 
-def _ebaml_robust(task: Task) -> Method:
-    return _ebaml(task, NearestValueCost(task.deviations), min_support=0.01, accepted_by_bags=True)
+def _ebaml_robust(task: Task, *, extra_cost: float = 0.0) -> Method:
+    costs = NearestValueCost(task.deviations)
+    return _ebaml(task, costs, min_support=0.01, accepted_by_bags=True, extra_cost=extra_cost)
+
+
+def _ebaml_robust_shortcut(task: Task) -> Method:
+    return _ebaml_robust(task, extra_cost=SHORTCUT_EXTRA_COST)
 
 
 def _ebaml_fewest(task: Task) -> Method:
@@ -388,6 +402,7 @@ def _dice_tree(task: Task) -> Method:
 METHODS: Mapping[str, Callable[[Task], Method]] = types.MappingProxyType({
     "ebaml": _ebaml_exact,
     "ebaml-robust": _ebaml_robust,
+    "ebaml-robust-shortcut": _ebaml_robust_shortcut,
     "ebaml-fewest": _ebaml_fewest,
     "gam-coach": _gam_coach,
     "dice-genetic": _dice_genetic,

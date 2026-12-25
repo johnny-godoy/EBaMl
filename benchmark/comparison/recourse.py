@@ -48,7 +48,7 @@ class Scenario:
         The time limit of one person. The genetic method of DiCE draws candidates until enough of them are valid, and
         it has no limit of its own. The solver of EBaMl gets the same limit, in place of its default of 10 seconds.
     left_out: tuple[str, ...]
-        The keys of the methods that do not cover the model.
+        The keys of the methods that do not cover the model, or that answer a question of the other scenarios only.
 
     """
 
@@ -66,9 +66,9 @@ class Scenario:
 SCENARIOS: Mapping[str, Scenario] = {
     # one plan, any feature: the setting of the paper
     "one-plan": Scenario(),
-    "limits": Scenario(limits=True),
+    "limits": Scenario(limits=True, left_out=("ebaml-robust-shortcut",)),
     # HELOC is the one dataset with codes of missing records
-    "missing-codes": Scenario(codes=True, refits=0, datasets=("heloc",)),
+    "missing-codes": Scenario(codes=True, refits=0, datasets=("heloc",), left_out=("ebaml-robust-shortcut",)),
     # the interface of GAM Coach shows five plans
     "five-plans": Scenario(plans=5),
     # a pair term makes the program a thousand times slower, so this scenario asks fewer people
@@ -79,7 +79,7 @@ SCENARIOS: Mapping[str, Scenario] = {
         datasets=("german", "diabetes", "compas"),
         limit_seconds=120,
         # EBaMl can ask the bags for a model with no pair term only
-        left_out=("ebaml-robust",),
+        left_out=("ebaml-robust", "ebaml-robust-shortcut"),
     ),
 }
 
