@@ -286,6 +286,11 @@ class RecourseOptions:
         How many diverse plans to return, cheapest first. As in GAM Coach, each plan after the first uses no pair of a
         feature and a bin that an earlier plan uses, so it may move a feature of an earlier plan to another bin. The
         list is shorter when the search proves that no further plan exists.
+    accepted_by_bags: bool
+        Whether each outer bag of the EBM must accept the plan too, after its distance from the model is widened to
+        that of a new fit (``ebaml.local.refit_bags``). Such a plan costs more, and a new fit accepts it more often.
+        This is an estimate from the bags, not a guarantee. The model needs at least two outer bags and no pair term.
+        ``LocalOptions.confidence_level`` applies to the model itself.
 
     Examples
     --------
@@ -304,6 +309,7 @@ class RecourseOptions:
     costs: CostStrategy = attrs.field(factory=UnitCost)
     max_changes: int | None = attrs.field(default=None, validator=attrs.validators.optional(attrs.validators.ge(1)))
     plans: int = attrs.field(default=1, validator=attrs.validators.ge(1))
+    accepted_by_bags: bool = attrs.field(default=False, kw_only=True)
 
     def restrict(self, features: Sequence[Feature]) -> list[Feature]:
         """Limit the bins that each feature can end in.

@@ -19,9 +19,10 @@ import numpy.typing as npt
 from ebaml.local.covering_problem import Choice, Cover, CoveringProblem
 
 # An EBM stores the standard deviation of its scores over the outer bags, and each bag leaves out 15 % of the rows. The
-# jackknife with groups left out scales such a deviation by sqrt(85 / 15) to that of a new sample. 1.96 of these
-# deviations cover 95 % of the new fits.
-REFIT_DEVIATIONS = 1.96 * math.sqrt(85 / 15)
+# jackknife with groups left out scales such a deviation by sqrt(85 / 15) to that of a new sample.
+REFIT_SPREAD: float = math.sqrt(85 / 15)
+# 1.96 of these deviations cover 95 % of the new fits.
+REFIT_DEVIATIONS = 1.96 * REFIT_SPREAD
 
 
 @attrs.frozen

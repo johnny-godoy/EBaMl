@@ -13,6 +13,7 @@ import pytest
 
 from ebaml.core.custom_types import FeatureValue
 from ebaml.core.ebm_classes import ExplainableBoostingClassifier
+from ebaml.core.exceptions import UnsupportedModelError
 from ebaml.local import facts as facts_module
 from ebaml.local.costs import UserCost
 from ebaml.local.fact_types import LocalFacts, LocalOptions, SufficientReason
@@ -391,3 +392,10 @@ def test_a_person_with_no_reason_at_the_confidence_gets_the_reason_of_the_fitted
     assert certain.sufficient_reason is None
     assert certain.fitted_sufficient_reason is not None
     assert certain.fitted_sufficient_reason == _facts(ebm, frame, 0).sufficient_reason
+
+
+def test_a_plan_that_the_bags_accept_is_rejected_for_pair_terms(pair_ebm: ExplainableBoostingClassifier) -> None:
+    # the answer would leave out the bags of the pair terms, so the call fails before any search
+    options = LocalOptions(recourse=RecourseOptions(accepted_by_bags=True))
+    with pytest.raises(UnsupportedModelError, match="interactions=0"):
+        facts_module.compute_local_facts(pair_ebm, dict.fromkeys(pair_ebm.feature_names_in_, 0.0), options)

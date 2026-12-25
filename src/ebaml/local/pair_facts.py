@@ -13,6 +13,7 @@ from collections.abc import Mapping
 import attrs
 
 from ebaml.core.custom_types import ExplainableBoostingModel, FeatureValue
+from ebaml.core.exceptions import UnsupportedModelError
 from ebaml.graphs.model_structure import Pairwise
 from ebaml.local.counterfactuals import Totals
 from ebaml.local.fact_features import read_main_effects
@@ -86,7 +87,15 @@ def compute_pair_facts(
     LocalFacts
         The prediction, the contributions and the three explanations.
 
+    Raises
+    ------
+    UnsupportedModelError
+        If the options ask for a plan that the outer bags accept.
+
     """
+    if options.recourse.accepted_by_bags:
+        msg = "accepted_by_bags needs a model with no pair term. Fit the EBM with interactions=0, or omit the option."
+        raise UnsupportedModelError(msg)
     deviation_weight = statistics.NormalDist().inv_cdf((1 + options.confidence_level) / 2)
     features = options.recourse.restrict(read_main_effects(ebm, instance, options.min_support))
     model = read_pairwise(ebm, structure, features)

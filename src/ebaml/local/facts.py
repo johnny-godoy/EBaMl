@@ -50,6 +50,7 @@ from ebaml.local.fact_features import read_features
 from ebaml.local.fact_types import Contribution, LocalFacts, LocalOptions, Prediction
 from ebaml.local.local_kinds import LocalKind, local_kind
 from ebaml.local.pair_facts import compute_pair_facts
+from ebaml.local.refit_bags import read_refit_bags
 from ebaml.local.sufficient_reasons import Bound, find_reason, search_reasons
 
 
@@ -183,7 +184,12 @@ def _facts_of(
     counterfactuals = choose_counterfactuals(
         features,
         frame,
-        Totals(scores, intercepts, deviation_weight),
+        Totals(
+            scores,
+            intercepts,
+            deviation_weight,
+            bags=read_refit_bags(ebm, features) if options.recourse.accepted_by_bags else (),
+        ),
         kind=kind,
         options=options,
     )
