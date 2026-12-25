@@ -4,6 +4,7 @@ import EBaMlProofs.Recourse.Target
 import EBaMlProofs.Recourse.TargetHardness
 import EBaMlProofs.Recourse.Reduction
 import EBaMlProofs.Recourse.Bounds
+import EBaMlProofs.Recourse.CostReduction
 
 /-!
 # Axiom check
@@ -51,3 +52,8 @@ The expected output for each is only `propext`, `Classical.choice` and `Quot.sou
 #print axioms EBaMlProofs.Recourse.Multiclass.target_changed_eq_cover
 #print axioms EBaMlProofs.Recourse.Multiclass.target_isOptimum_iff
 #print axioms EBaMlProofs.Recourse.Multiclass.target_isApprox_iff
+#print axioms EBaMlProofs.Recourse.Problem.exists_kept_cost
+#print axioms EBaMlProofs.Recourse.Problem.exists_kept_cheaper
+#print axioms EBaMlProofs.Recourse.Problem.price_bound
+#print axioms EBaMlProofs.Recourse.Problem.exists_cheapest_offered
+#print axioms EBaMlProofs.Recourse.Problem.offered_cheapest
