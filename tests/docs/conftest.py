@@ -70,6 +70,7 @@ _REPLIES = {
     "describe_graph_cot": _counted,
     "summarize_ebm": _counted,
     "explain_local": _local_text,
+    "revise_local": _counted,
     "propose_difficulty": _difficulties,
 }
 LLM_FAKES = {**{f"{name}_sync": reply for name, reply in _REPLIES.items()}, **_REPLIES}

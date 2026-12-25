@@ -35,6 +35,8 @@ CALLED = frozenset({
     "explain_local_sync",
     "propose_difficulty",
     "propose_difficulty_sync",
+    "revise_local",
+    "revise_local_sync",
     "sample_graph_tokens",
     "sample_graph_tokens_sync",
     "summarize_ebm",

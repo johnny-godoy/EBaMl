@@ -220,3 +220,80 @@ function explain_local(
         usage: add_usage(add_usage(done[0].usage, done[1].usage), done[2].usage),
     }
 }
+
+// Python checks each explanation against its facts (ebaml.local.text_checks). A text that leaves out the target of a
+// change, or that shows a key of the facts, comes back here once with the corrections that it needs.
+function revision_user_msg(
+    facts: string,
+    text: string,
+    corrections: string[],
+    audience_guidance: string,
+    num_sentences: int,
+    language: string = "English",
+) -> string {
+    `
+        <facts>
+        ${facts}
+        </facts>
+
+        <audience>
+        ${audience_guidance}
+        </audience>
+
+        <draft>
+        ${text}
+        </draft>
+
+        <corrections>
+        ${corrections.join("\n")}
+        </corrections>
+
+        <instructions>
+        The draft explains the facts, and a check found that it needs the corrections above. Rewrite the draft so that it follows every correction. Give each number exactly as the correction gives it, because the person acts on these numbers. Keep the other statements of the draft as they are, because they agree with the facts. Write at most ${num_sentences} sentences, and let the corrections use the space of less important statements. Write the whole answer in ${language}. Reply with the new text alone, because the person reads your reply in place of the draft.
+        </instructions>
+    `
+}
+
+function LocalRevision(
+    facts: string,
+    text: string,
+    corrections: string[],
+    audience_guidance: string,
+    num_sentences: int,
+    opts: GraphPromptOptions,
+    language: string = "English",
+) -> string {
+    client: Router
+    prompt: `
+        ${role("system")}
+        ${local_system_msg(opts.expert_description)}
+        ${role("user")}
+        ${revision_user_msg(facts, text, corrections, audience_guidance, num_sentences, language = language)}
+    `
+}
+
+// Entry point called from Python: one more turn for one explanation.
+function revise_local(
+    facts: string,
+    text: string,
+    corrections: string[],
+    audience_guidance: string,
+    num_sentences: int,
+    opts: GraphPromptOptions,
+    language: string = "English",
+    client: ai.Client? = null,
+    model: ModelSpec? = null,
+) -> Counted {
+    run_counted(
+        LocalRevision@spec(
+            facts,
+            text,
+            corrections,
+            audience_guidance,
+            num_sentences,
+            opts,
+            language = language,
+        ),
+        client = select_client(client, model, short_defaults()),
+    )
+}

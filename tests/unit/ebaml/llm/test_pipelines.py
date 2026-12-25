@@ -1,11 +1,11 @@
 """Tests for the pipelines of the LLM calls, driven step by step with plain replies and no fake of ``baml_sdk``."""
 
 import functools
-from collections.abc import Callable, Generator
 from typing import Any
 
 import pytest
 from baml_bridge.errors import BamlError
+from structlog.testing import capture_logs
 
 import baml_sdk
 from ebaml.core.custom_types import RenderTiming
@@ -26,13 +26,17 @@ from ebaml.llm.sdk_steps import (
     LocalWork,
     ModelIdentity,
     Outcome,
-    PipelineRun,
     SDKCall,
     SDKTypes,
     SDKValue,
     Step,
 )
+from ebaml.local.fact_text import facts_to_texts
+from ebaml.local.fact_types import LocalOptions
+from ebaml.local.facts import compute_local_facts
+from ebaml.local.recourse import RecourseOptions
 from tests.unit.ebaml.conftest import FittedClassifier, instance_of
+from tests.unit.ebaml.llm.conftest import Answer, drive
 
 TYPES: SDKTypes = SDKTypes(model_spec=baml_sdk.ModelSpec, local_fact_texts=baml_sdk.LocalFactTexts)
 OPTIONS: baml_sdk.GraphPromptOptions = baml_sdk.GraphPromptOptions(
@@ -43,28 +47,18 @@ OPTIONS: baml_sdk.GraphPromptOptions = baml_sdk.GraphPromptOptions(
 )
 USAGE: baml_sdk.TokenUsage = baml_sdk.TokenUsage(input_tokens=3, output_tokens=5, samples=[])
 
-type Answer = Callable[[Step], Any]
-
-
-def drive[R](pipeline: Generator[Step, Any, R], answer: Answer, steps: list[Step]) -> R:
-    """Run a pipeline, and answer each step with ``answer``. An answer that is an exception is thrown into the pipeline.
-
-    Returns
-    -------
-    R
-        The value that the pipeline returns.
-
-    """
-    run = PipelineRun(pipeline)
-    while (step := run.step) is not None:
-        steps.append(step)
-        reply = answer(step)
-        run.advance(Outcome(error=reply) if isinstance(reply, Exception) else Outcome(reply=reply))
-    return run.result()
-
 
 def counted(text: str) -> baml_sdk.Counted:
     return baml_sdk.Counted(text=text, usage=USAGE)
+
+
+def local_reply(counterfactual: str, sufficient_reason: str, completions: str) -> baml_sdk.LocalExplanationText:
+    return baml_sdk.LocalExplanationText(
+        counterfactual=counterfactual,
+        sufficient_reason=sufficient_reason,
+        completions=completions,
+        usage=USAGE,
+    )
 
 
 def answer_by_name(replies: dict[str, Any]) -> Answer:
@@ -294,13 +288,59 @@ def test_explain_instance_asks_for_the_three_explanations(
     continuous_ebm: FittedClassifier,
 ) -> None:
     ebm, data = continuous_ebm
-    reply = baml_sdk.LocalExplanationText(counterfactual="c", sufficient_reason="s", completions="k", usage=USAGE)
     steps: list[Step] = []
+    request = ExplainInstanceRequest(
+        ebm,
+        instance_of(data, 0),
+        "global",
+        local=LocalOptions(recourse=RecourseOptions(plans=2)),
+    )
+    facts = compute_local_facts(ebm, request.instance, request.local)
+    # the text states the target of every change, so it needs no revision
+    targets = " and ".join(change.to_value for plan in facts.counterfactuals for change in plan.changes)
+    reply = local_reply(targets, "s", "k")
     replies = {"default_graph_options": OPTIONS, "explain_local": reply}
-    request = ExplainInstanceRequest(ebm, instance_of(data, 0), "global")
     explanation = drive(pipelines.explain_instance_pipeline(request, TYPES), answer_by_name(replies), steps)
-    assert (explanation.counterfactual, explanation.sufficient_reason, explanation.completions) == ("c", "s", "k")
+    assert (explanation.counterfactual, explanation.sufficient_reason, explanation.completions) == (targets, "s", "k")
+    assert explanation.added_changes == ()
     assert names(steps) == ["compute_local_facts", "default_graph_options", "explain_local"]
+
+
+@pytest.mark.parametrize(("language", "translated"), [("english", False), ("German", True)])
+def test_explain_instance_asks_again_for_each_text_with_a_problem(
+    continuous_ebm: FittedClassifier,
+    language: str,
+    *,
+    translated: bool,
+) -> None:
+    """Bug: a text said that an input had to be lowered, and it did not say how far."""
+    ebm, data = continuous_ebm
+    steps: list[Step] = []
+    replies = {
+        "default_graph_options": OPTIONS,
+        "explain_local": local_reply("Lower it.", "is_optimal is true", "each share is in share_with_same_prediction"),
+        "revise_local": [counted("Lower it a lot."), counted("exact"), counted("shares")],
+    }
+    request = ExplainInstanceRequest(ebm, instance_of(data, 0), "global", language=language, num_sentences=4)
+    with capture_logs() as logs:
+        explanation = drive(pipelines.explain_instance_pipeline(request, TYPES), answer_by_name(replies), steps)
+    revisions = [step for step in steps if isinstance(step, SDKCall) and step.name == "revise_local"]
+    texts = facts_to_texts(explanation.facts)
+    assert [step.arguments["facts"] for step in revisions] == [
+        texts.counterfactual,
+        texts.sufficient_reason,
+        texts.completions,
+    ]
+    assert {step.arguments["language"] for step in revisions} == {language}
+    assert {step.arguments["num_sentences"] for step in revisions} == {4}
+    (plan,) = explanation.facts.counterfactuals
+    assert explanation.added_changes == tuple(plan.changes)
+    assert explanation.counterfactual.startswith("Lower it a lot.\n\n")
+    assert ("\u2192" in explanation.counterfactual) is translated
+    assert (explanation.sufficient_reason, explanation.completions) == ("exact", "shares")
+    # one request for the three texts, and one for each revision
+    (usage,) = [log for log in logs if log["event"] == "usage"]
+    assert (usage["input_tokens"], usage["output_tokens"]) == (4 * USAGE.input_tokens, 4 * USAGE.output_tokens)
 
 
 def test_propose_difficulties_reads_the_ratings_of_the_reply(
