@@ -36,6 +36,8 @@
 - *EBaMl covers more models.* It gives a valid plan for every row of three regressors and of a multiclass classifier. GAM Coach has no
   multiclass models, and DiCE returns invalid plans.
 
+#pending-note("recourse")
+
 = The original method
 
 GAM Coach @gamcoach finds recourse for a generalized additive model with an integer program. Its authors compare it with
