@@ -4,6 +4,7 @@ import inspect
 import warnings
 from collections.abc import Callable
 
+import attrs
 import pytest
 
 from ebaml.core.exceptions import EBMGraphSimplificationError, EBMGraphTokenLimitError
@@ -55,7 +56,7 @@ def test_the_loop_writes_the_first_level_when_there_is_no_check() -> None:
 
 def test_the_loop_returns_the_first_level_that_fits() -> None:
     fitted = fit_to_budget(_levels, lambda level: level, str, _request("over", "over", "ok"))
-    assert fitted == FittedText("2", 2)
+    assert fitted == FittedText("2", 2, level=2)
 
 
 def test_the_loop_writes_a_level_with_the_bins_of_the_level_before_it_once() -> None:
@@ -75,7 +76,7 @@ def test_the_warning_points_at_the_caller() -> None:
     with warnings.catch_warnings(record=True) as record:
         warnings.simplefilter("always")
         fitted = fit_to_budget(_levels, lambda level: level, str, _request("warn"))
-    assert fitted.text == "0"
+    assert fitted == FittedText("0", 0)
     assert (
         str(record[0].message) == "The graph is estimated at 10 tokens, above the budget of 100. The LLM may reject it."
     )
@@ -97,6 +98,20 @@ def test_a_graph_too_large_at_every_level_fails_with_the_fix_steps() -> None:
         "The graph of a term is estimated at 10 tokens even at a simplification level of 10%. This graph is too"
         " complex to be passed to the LLM within the token budget of 100 tokens. Fix it."
     )
+
+
+def test_the_request_sets_the_highest_level() -> None:
+    texts: list[int] = []
+    request = attrs.evolve(_request("over"), max_steps=250)
+    with pytest.raises(EBMGraphSimplificationError, match="at a simplification level of 25%"):
+        fit_to_budget(_levels, lambda level: level, _writer(texts), request)
+    assert texts == list(range(251))
+
+
+def test_the_warning_keeps_the_level() -> None:
+    with pytest.warns(UserWarning, match="above the budget"):
+        fitted = fit_to_budget(_levels, lambda level: level, str, _request("over", "warn"))
+    assert fitted == FittedText("1", 1, level=1)
 
 
 def test_the_module_check_and_the_estimator_satisfy_the_budget_check_protocol() -> None:

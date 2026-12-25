@@ -96,6 +96,8 @@ class BudgetRequest:
         Whether a higher level can make the graph smaller.
     fix_steps: str
         The steps that make a text fit, added to the end of each error. Empty for no steps.
+    max_steps: int
+        The highest level of simplification.
 
     """
 
@@ -106,6 +108,7 @@ class BudgetRequest:
     check_budget: BudgetCheck | None
     simplifiable: bool
     fix_steps: str = ""
+    max_steps: int = MAX_SIMPLIFICATION_STEPS
 
 
 @attrs.frozen
@@ -118,11 +121,14 @@ class FittedText[G]:
         The text.
     graph: G
         The graph after the simplification.
+    level: int
+        The level of the simplification, ``0`` for the full graph.
 
     """
 
     text: str
     graph: G
+    level: int = 0
 
 
 def _error_message(request: BudgetRequest, middle: str) -> str:
@@ -146,7 +152,7 @@ def fit_to_budget[G, B](
     """Simplify a graph step by step until its text fits the token budget.
 
     Level ``k`` merges the bins whose scores differ by less than ``k * SIMPLIFICATION_STEP`` of the range of the
-    scores, for ``k`` from 0 up to ``MAX_SIMPLIFICATION_STEPS``. A level with the same bins as the level before it
+    scores, for ``k`` from 0 up to ``request.max_steps``. A level with the same bins as the level before it
     gives the same text, so the loop skips it. The last level is always checked, so that its verdict raises the error.
 
     Parameters
@@ -179,7 +185,7 @@ def fit_to_budget[G, B](
     while True:
         graph = simplified(step * SIMPLIFICATION_STEP)
         bins = bins_of(graph)
-        if bins == previous_bins and step < MAX_SIMPLIFICATION_STEPS:
+        if bins == previous_bins and step < request.max_steps:
             step += 1
             continue
         previous_bins = bins
@@ -194,7 +200,7 @@ def fit_to_budget[G, B](
         )
         match budget.status:
             case BudgetLevel.OK:
-                return FittedText(text, graph)
+                return FittedText(text, graph, step)
             case BudgetLevel.WARN:
                 warnings.warn(
                     f"{request.subject} is estimated at {budget.estimated_tokens} tokens,"
@@ -202,7 +208,7 @@ def fit_to_budget[G, B](
                     stacklevel=2,  # pragma: no mutate -- skip_file_prefixes sets the stack level itself
                     skip_file_prefixes=_SKIPPED_FRAMES,
                 )
-                return FittedText(text, graph)
+                return FittedText(text, graph, step)
             case _:
                 # the status is "over": obviously over budget
                 if not request.simplifiable:
@@ -212,12 +218,12 @@ def fit_to_budget[G, B](
                         f" {request.max_tokens}.",
                     )
                     raise EBMGraphTokenLimitError(msg)
-                if step >= MAX_SIMPLIFICATION_STEPS:
+                if step >= request.max_steps:
                     msg = _error_message(
                         request,
-                        f"is estimated at {budget.estimated_tokens} tokens even at a simplification level of 10%. This"
-                        f" graph is too complex to be passed to the LLM within the token budget of"
-                        f" {request.max_tokens} tokens.",
+                        f"is estimated at {budget.estimated_tokens} tokens even at a simplification level of"
+                        f" {request.max_steps * SIMPLIFICATION_STEP:.0%}. This graph is too complex to be passed to the"
+                        f" LLM within the token budget of {request.max_tokens} tokens.",
                     )
                     raise EBMGraphSimplificationError(msg)
         step += 1
