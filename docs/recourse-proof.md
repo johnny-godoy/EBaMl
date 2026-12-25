@@ -21,6 +21,8 @@ any number of margins.
   one bin for each feature, the margin constraints, a cap on the number of changes and the excluded bins. Its feasible
   points are exactly the valid plans, and its objective is the cost of the plan. So its optimum is a cheapest plan.
 - **Unit costs.** When every change costs 1, the sorting search returns a cheapest plan. This is the fewest changes.
+- **The smaller program.** The solver sees only the bins that a cheapest plan can need. A cheapest plan of this smaller
+  program is a cheapest plan of the full one.
 - **Other costs.** With other costs, the bin with the largest drop is not always part of a cheapest plan, so sorting
   does not apply. The problem with one margin is NP-hard: every instance of the knapsack problem is the counterfactual
   of a binary EBM.

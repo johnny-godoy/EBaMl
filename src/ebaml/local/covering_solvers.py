@@ -446,7 +446,7 @@ class MipCover:
         """Find a cheapest set within the cap, with the integer program of the recourse paper.
 
         The reduction of ``reduce_problem`` keeps the smallest size, not the smallest cost, so ``reduce_weighted``
-        chooses the alternatives of the model. The smaller model has the same smallest cost (Theorems 1 and 4 of
+        chooses the alternatives of the model. The smaller model has the same smallest cost (Theorems 1 and 10 of
         ``proofs/papers/recourse/paper.typ``).
 
         Returns

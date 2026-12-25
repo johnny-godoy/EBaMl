@@ -13,6 +13,7 @@ from ebaml.local.fact_features import Feature, bin_label
 from ebaml.local.fact_types import Change, Counterfactual, LocalOptions
 from ebaml.local.local_kinds import LocalKind, Outcome, PredictionFrame
 from ebaml.local.minimality import MinimalityStatus
+from ebaml.local.plan_ties import REFIT_DEVIATIONS, settle_ties
 
 
 def _change_search(
@@ -281,20 +282,24 @@ def _target_counterfactual(
 
     """
     target, _ = margins[0].columns or (0, 0)
-    tables = [
-        _margin_alternatives(
-            [feature.against(margin.columns) for feature in features],
-            margin,
-            totals,
-            towards_outcome=True,
-        )
-        for margin in margins
-    ]
-    alternatives = _alternatives(features, [table.gains for table in tables])
-    problem = search.problem([table.worst for table in tables], alternatives)
-    cover = search.options.search.solve(problem, seed=search.options.seed)
-    if cover is None:
+
+    def table_problem(totals: Totals) -> _TableProblem:
+        tables = [
+            _margin_alternatives(
+                [feature.against(margin.columns) for feature in features],
+                margin,
+                totals,
+                towards_outcome=True,
+            )
+            for margin in margins
+        ]
+        alternatives = _alternatives(features, [table.gains for table in tables])
+        return _TableProblem(alternatives, search.problem([table.worst for table in tables], alternatives))
+
+    solved = _solve(table_problem, totals, search)
+    if solved is None:
         return None
+    problem, alternatives, cover = solved.table.problem, solved.table.alternatives, solved.cover
     changed = [
         (features[choice.group], alternatives[choice.group].bins[choice.alternative]) for choice in cover.choices
     ]
@@ -361,6 +366,39 @@ class _Search:
         )
 
 
+@attrs.frozen
+class _TableProblem:
+    """The covering problem of the margins at one ``deviation_weight``, and the bin of each of its alternatives."""
+
+    alternatives: list[_Alternatives]
+    problem: CoveringProblem
+
+
+@attrs.frozen
+class _Solved:
+    """A covering problem and its answer."""
+
+    table: _TableProblem
+    cover: Cover
+
+
+def _solve(table_problem: Callable[[Totals], _TableProblem], totals: Totals, search: _Search) -> _Solved | None:
+    """Solve the covering problem of a plan, and choose among equally cheap plans the one that a new fit supports best.
+
+    Returns
+    -------
+    _Solved | None
+        The problem and the plan, or None if the search proves that no plan exists.
+
+    """
+    table = table_problem(totals)
+    cover = search.options.search.solve(table.problem, seed=search.options.seed)
+    if cover is None:
+        return None
+    steady = table_problem(attrs.evolve(totals, deviation_weight=REFIT_DEVIATIONS)).problem
+    return _Solved(table, settle_ties(table.problem, steady, cover))
+
+
 def _alternative_costs(alternatives: Sequence[_Alternatives], costs: Sequence[Sequence[float]]) -> list[list[float]]:
     return [
         [costs[index][bin_index] for bin_index in feature_alternatives.bins]
@@ -387,12 +425,20 @@ def _cheapest_flip(
     found = []
     for margin in frame.side.margins:
         views = [feature.against(margin.columns) for feature in features]
-        table = _margin_alternatives(views, margin, totals, towards_outcome=False)
-        alternatives = _alternatives(views, [table.gains])
-        problem = search.problem([table.worst], alternatives)
-        cover = search.options.search.solve(problem, seed=search.options.seed)
-        if cover is None:
+
+        def table_problem(
+            totals: Totals,
+            views: Sequence[Feature] = views,
+            margin: Margin = margin,
+        ) -> _TableProblem:
+            table = _margin_alternatives(views, margin, totals, towards_outcome=False)
+            alternatives = _alternatives(views, [table.gains])
+            return _TableProblem(alternatives, search.problem([table.worst], alternatives))
+
+        solved = _solve(table_problem, totals, search)
+        if solved is None:
             continue
+        problem, alternatives, cover = solved.table.problem, solved.table.alternatives, solved.cover
         changed = [
             (views[choice.group], alternatives[choice.group].bins[choice.alternative]) for choice in cover.choices
         ]
