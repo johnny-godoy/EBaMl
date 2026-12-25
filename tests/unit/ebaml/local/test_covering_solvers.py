@@ -371,6 +371,7 @@ def test_the_local_search_removes_at_least_one_pick_per_step() -> None:
     ("make", "message"),
     [
         (lambda: MipCover(time_limit=0.0), "time_limit"),
+        (lambda: MipCover(extra_cost=-0.1), "extra_cost"),
         (lambda: LocalSearchCover(iterations=-1), "iterations"),
         (lambda: LocalSearchCover(destroy_share=0.0), "destroy_share"),
         (lambda: LocalSearchCover(destroy_share=1.5), "destroy_share"),
@@ -590,6 +591,75 @@ def test_the_second_program_decides_what_is_proved(
     assert second_settings.time_limit is not None
     # the two searches share the time limit
     assert 4.0 < second_settings.time_limit < 5.0
+
+
+@pytest.mark.parametrize("cap", [None, 2])
+@pytest.mark.parametrize("solver", list(OrToolsSolver))
+def test_a_plan_costs_at_most_the_extra_cost_more_than_the_cheapest(
+    solver: OrToolsSolver,
+    cap: int | None,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(solvers_module, "_CORE_ROWS", 4)
+    dearer = 0
+    for seed in range(25):
+        problem = _weighted_problem(seed, cap)
+        cover = MipCover(OrToolsBackend(solver), extra_cost=0.5).solve(problem, seed=0)
+        expected = _cheapest(problem)
+        if cover is None:
+            assert expected is None, seed
+            continue
+        assert expected is not None
+        assert problem.cost(cover.choices) <= 1.5 * expected + 1e-6, seed
+        assert cover.minimality is MinimalityStatus.WITHIN_EXTRA_COST
+        dearer += problem.cost(cover.choices) > expected + 1e-6
+    # the option has an effect: some plans are not the cheapest
+    assert dearer
+
+
+@pytest.mark.parametrize(
+    ("second", "picks", "minimality"),
+    [
+        # a proved set of the second program, cheaper than the first one
+        (ModelResult(ModelStatus.WITHIN_EXTRA_COST, _SINGLE, 2.9), _SINGLE, MinimalityStatus.WITHIN_EXTRA_COST),
+        # nothing is cheaper than the first set divided by 1.01, so the first set keeps its claim
+        (ModelResult(ModelStatus.INFEASIBLE), _PAIR, MinimalityStatus.WITHIN_EXTRA_COST),
+        (
+            ModelResult(ModelStatus.OPTIMAL, [Choice(1, 0), Choice(2, 0)], 4.9),
+            _PAIR,
+            MinimalityStatus.WITHIN_EXTRA_COST,
+        ),
+        # the time limit ends the second search, so nothing is proved
+        (ModelResult(ModelStatus.FEASIBLE, _SINGLE, 2.9), _SINGLE, MinimalityStatus.UNPROVED),
+        (ModelResult(ModelStatus.NO_SOLUTION), _PAIR, MinimalityStatus.UNPROVED),
+    ],
+)
+def test_the_second_program_decides_the_claim_of_an_extra_cost(
+    second: ModelResult,
+    picks: list[Choice],
+    minimality: MinimalityStatus,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    backend = _scripted(monkeypatch, ModelResult(ModelStatus.WITHIN_EXTRA_COST, _PAIR, 3.0), second)
+    cover = MipCover(backend, extra_cost=0.01).solve(_TWO_MARGINS, seed=0)
+    assert cover is not None
+    assert (cover.choices, cover.minimality) == (picks, minimality)
+    assert [settings.extra_cost for _, settings in backend.calls] == [0.01, 0.01]
+
+
+def test_an_extra_cost_spares_the_second_program_that_an_exact_search_needs(monkeypatch: pytest.MonkeyPatch) -> None:
+    backend = _scripted(monkeypatch, ModelResult(ModelStatus.OPTIMAL, _PAIR, 3.0))
+    # no set costs less than 3 / 1.9, so the first set is good enough
+    cover = MipCover(backend, extra_cost=0.9).solve(_TWO_MARGINS, seed=0)
+    assert cover is not None
+    assert (cover.choices, cover.minimality) == (_PAIR, MinimalityStatus.WITHIN_EXTRA_COST)
+    assert len(backend.calls) == 1
+
+
+def test_an_extra_cost_does_not_weaken_a_search_that_is_exact() -> None:
+    cover = MipCover(extra_cost=0.5).solve(_WEIGHTED, seed=0)
+    assert cover is not None
+    assert cover.minimality is MinimalityStatus.SOLVER_PROOF
 
 
 def test_a_dearer_set_of_the_second_program_does_not_replace_the_first(monkeypatch: pytest.MonkeyPatch) -> None:

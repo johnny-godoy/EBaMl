@@ -11,6 +11,7 @@ from ebaml.local.minimality import MinimalityStatus
         (MinimalityStatus.SORTING_PROOF, True),
         (MinimalityStatus.SOLVER_PROOF, True),
         (MinimalityStatus.AT_LOWER_BOUND, True),
+        (MinimalityStatus.WITHIN_EXTRA_COST, False),
         (MinimalityStatus.UNPROVED, False),
         (MinimalityStatus.FLOAT_NEAR_TIE, False),
         (MinimalityStatus.INPUT_OUTSIDE_PROVED_RANGE, False),
@@ -23,7 +24,7 @@ def test_only_an_unproved_set_is_not_called_the_smallest(status: MinimalityStatu
 def test_the_values_of_the_statuses_are_their_names_in_lower_case() -> None:
     # the values reach the JSON of the MCP tool, so they are part of the interface
     assert {status.name.lower() == status.value for status in MinimalityStatus} == {True}
-    assert len(MinimalityStatus) == 6
+    assert len(MinimalityStatus) == 7
 
 
 @pytest.mark.parametrize(

@@ -407,7 +407,10 @@ sum of the margins times their prices positive, or zero when every price is $0$.
 $sum_k lambda_k W_k$ and the gains $sum_k lambda_k g_(i,a,k)$, so Lemma 7 with the price $1$ gives a bound for each alternative. If every price is
 $0$, the bound is a sum of costs. The solver first gets the `_CORE_ROWS` alternatives with the least bounds. The cost of
 its plan is $U$. `_cheapest_picks` then offers each alternative whose bound is at most $U$, and Theorem 10 (b) applies. No Lean
-proof covers the sum of the margins. Two tests compare the bound and the cost with an exhaustive search
+proof covers the sum of the margins. With `extra_cost` $e > 0$, the solver returns a plan that costs at most $1 + e$ times
+the least cost of its program. Let $U$ be the cost of the first plan. `_cheapest_picks` then offers the alternatives whose bound is
+at most $U \/ (1 + e)$. A valid plan that picks another alternative costs more than $U \/ (1 + e)$. So the cheaper one of the two plans
+costs at most $1 + e$ times the least cost, and `minimality` is `WITHIN_EXTRA_COST`. Two tests compare the bound and the cost with an exhaustive search
 (`test_each_set_costs_at_least_the_bound_of_each_alternative_that_it_picks` and
 `test_a_small_first_program_leaves_the_cheapest_set`).
 

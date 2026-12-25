@@ -86,11 +86,12 @@ multiclass classifier, the answer "inside" of an interval) and the counterfactua
 | `SORTING_PROOF` | Sorting finds the smallest set, and the [proof](local-explanations-proof.md) covers it. This holds for one margin, and for the counterfactual of several margins with equal costs: sorting finds the fewest changes of each margin, and the margin with the fewest changes is the answer. |
 | `SOLVER_PROOF` | The MIP solver proved that no smaller set is sufficient. The proof rests on the certificate of the solver. |
 | `AT_LOWER_BOUND` | The set has as many members as the lower bound, so no smaller set exists. The bound rests on the LP solver. |
+| `WITHIN_EXTRA_COST` | The solver proved that the plan costs at most `MipCover.extra_cost` more than a cheapest plan. A cheaper plan can exist. |
 | `UNPROVED` | The search found a set, but it did not prove that the set is the smallest. A smaller set can exist. |
 | `FLOAT_NEAR_TIE` | A sum that the sort tested, for one margin or for one of several margins, is too close to the threshold for the floating-point arithmetic to decide its side. For a covering problem, a margin of the returned set is too close to zero. The set is the answer of the code, but no proof shows that it is the smallest. |
 | `INPUT_OUTSIDE_PROVED_RANGE` | A number of the search is larger than 2^900 in size, which is outside the range that the proofs cover. Only `EBAML_UNPROVEN_INPUTS=warn` allows such a search ([Environment variables](environment-variables.md)). The set is the answer of the code, but no proof shows that it is sufficient or the smallest. |
 
-`MinimalityStatus.is_optimal` is false for `UNPROVED`, `FLOAT_NEAR_TIE` and `INPUT_OUTSIDE_PROVED_RANGE`. It means the smallest set, or the cheapest plan when the changes have costs. The prompts read this boolean as `is_optimal`.
+`MinimalityStatus.is_optimal` is false for `WITHIN_EXTRA_COST`, `UNPROVED`, `FLOAT_NEAR_TIE` and `INPUT_OUTSIDE_PROVED_RANGE`. It means the smallest set, or the cheapest plan when the changes have costs. The prompts read this boolean as `is_optimal`.
 
 ### Counterfactual
 
@@ -169,7 +170,7 @@ no score, so no claim covers the uncertainty of the model.
 | `plan.new_decision`, `new_output` | The class after the changes, and its probability. | The opposite answer, and the predicted value after the changes. |
 | `sufficient_reason.features` | The features that fix the prediction. | The features that fix the answer. |
 | `sufficient_reason.guaranteed_margin` | The worst case of the log-odds of the predicted class with these features fixed. | The worst case of the distance from the threshold, with these features fixed. |
-| `plan.minimality`, `sufficient_reason.minimality` | A `MinimalityStatus`: `SORTING_PROOF`, `SOLVER_PROOF`, `AT_LOWER_BOUND`, `UNPROVED`, `FLOAT_NEAR_TIE` or `INPUT_OUTSIDE_PROVED_RANGE`. It is `SORTING_PROOF` for one margin, `FLOAT_NEAR_TIE` at a near tie, or `INPUT_OUTSIDE_PROVED_RANGE` for a number outside the proved range. | The same. It can be `UNPROVED` for the answer "inside" of an interval. |
+| `plan.minimality`, `sufficient_reason.minimality` | A `MinimalityStatus`: `SORTING_PROOF`, `SOLVER_PROOF`, `AT_LOWER_BOUND`, `WITHIN_EXTRA_COST`, `UNPROVED`, `FLOAT_NEAR_TIE` or `INPUT_OUTSIDE_PROVED_RANGE`. It is `SORTING_PROOF` for one margin, `FLOAT_NEAR_TIE` at a near tie, or `INPUT_OUTSIDE_PROVED_RANGE` for a number outside the proved range. | The same. It can be `UNPROVED` for the answer "inside" of an interval. |
 | `plan.cost`, `plan.cost_lower_bound` | The cost of the plan, and a cost that no plan beats. With the default costs, the cost is the number of changes. | The same. |
 | `sufficient_reason.lower_bound` | No set has fewer members than this number. | The same. |
 | `completions` | One `CompletionStep(fixed, share)` for each step. | The same. |
@@ -211,7 +212,7 @@ class is one algorithm:
 
 | Solver | Algorithm | `minimality` is a proof when |
 | --- | --- | --- |
-| `MipCover(backend=OrToolsBackend(), stop=Stop.OPTIMAL, time_limit=10.0)` (default) | Branch and bound over all sets in a MIP solver. `OrToolsBackend(OrToolsSolver.SCIP)` or `OrToolsSolver.CP_SAT` choose another solver than HiGHS. `stop=Stop.FIRST` ends at the first set smaller than the greedy set. | The solver proves the optimum, or the size equals the lower bound. |
+| `MipCover(backend=OrToolsBackend(), stop=Stop.OPTIMAL, time_limit=10.0, extra_cost=0.0)` (default) | Branch and bound over all sets in a MIP solver. `OrToolsBackend(OrToolsSolver.SCIP)` or `OrToolsSolver.CP_SAT` choose another solver than HiGHS. `stop=Stop.FIRST` ends at the first set smaller than the greedy set. | The solver proves the optimum, or the size equals the lower bound. |
 | `LocalSearchCover(iterations=100, destroy_share=0.1, seed=None)` | Starts from the greedy set, removes a random part of it, builds it again with the greedy, and keeps the smallest set. `None` uses `LocalOptions.seed`. It needs no MIP solver. | The size equals the lower bound. |
 | `GreedyCover()` | The greedy algorithm of set cover, then the removal of each input that the set does not need. It needs no MIP solver and no time limit. | The size equals the lower bound. |
 
@@ -417,6 +418,19 @@ then the cheapest plan: the plan whose changes have the smallest sum of costs.
 cheap features. Each cost must be finite and above zero. With equal costs, sorting finds the plan exactly. With other
 costs, `LocalOptions.search` finds it: `MipCover` proves the cheapest plan unless its time limit ends first, and
 `GreedyCover` and `LocalSearchCover` return a valid plan with no proof. `Counterfactual.cost` holds the cost of the plan.
+
+The search is exact by default. A plan that must also satisfy other margins, such as the outer bags below, can take
+seconds. If you accept a plan that costs a little more, give the most extra cost as a share. The solver then stops as
+soon as it proves that the plan is within that share of the cheapest one, and `minimality` says `WITHIN_EXTRA_COST`:
+
+```python
+from ebaml import MipCover
+
+shortcut = MipCover(extra_cost=0.05)  # at most 5 % above the cheapest plan
+```
+
+A search that is exact without the solver stays exact, and `minimality` then says so. A search with no costs and a
+model with pair terms ignore `extra_cost`. The texts for the LLM do not call such a plan the cheapest.
 
 ```python
 from ebaml import UserCost

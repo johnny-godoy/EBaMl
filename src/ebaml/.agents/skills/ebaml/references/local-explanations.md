@@ -71,6 +71,8 @@ for plan in facts.counterfactuals:
 - With any cost other than the default `UnitCost()`, the first plan is the cheapest, not the one with the fewest changes.
 - If the model will be fitted again before the person acts, pass `accepted_by_bags=True`. Each outer bag of the EBM must then
   accept the plan. Call this an estimate, never a guarantee. It needs a model with no pair term.
+- The search is exact by default. If such a plan takes too long, pass `search=MipCover(extra_cost=0.05)` to `LocalOptions`: the
+  plan then costs at most 5 % more than the cheapest one, and `minimality` is `WITHIN_EXTRA_COST`. Do not call it the cheapest.
 - `propose_difficulties` asks an LLM to rate how hard each change is. Show the ratings to the user before you use them.
 - Ask the user which features a person cannot change. Do not guess it from the names alone.
 

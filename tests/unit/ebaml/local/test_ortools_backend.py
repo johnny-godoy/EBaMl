@@ -147,6 +147,41 @@ def test_the_first_solution_asks_for_one_solution_and_the_heuristics(
     assert params.time_limit is None
 
 
+# the cheapest solution costs 0.02: with a gap that CP-SAT divides by at least 1, every solution seems good enough
+_SMALL_COSTS = attrs.evolve(MODEL, costs=[0.01, 0.01, 0.04])
+
+
+@pytest.mark.parametrize("solver", list(OrToolsSolver))
+def test_an_extra_cost_claims_no_more_than_it_shows(solver: OrToolsSolver) -> None:
+    fake = RecordingSolve()
+    result = OrToolsBackend(solver, solve_function=fake).solve(_SMALL_COSTS, SolveSettings(seed=0, extra_cost=0.25))
+    [(_, params)] = fake.calls
+    assert params.relative_gap_tolerance == pytest.approx(0.2)
+    assert params.absolute_gap_tolerance == pytest.approx(0.0, abs=0.0)
+    assert result.objective is not None
+    assert result.status is ModelStatus.FEASIBLE or result.objective <= 0.025 + 1e-9
+
+
+@pytest.mark.parametrize(
+    ("dual_bound", "status"),
+    [(1.0, ModelStatus.WITHIN_EXTRA_COST), (0.8, ModelStatus.WITHIN_EXTRA_COST), (0.79, ModelStatus.FEASIBLE)],
+)
+def test_the_bound_decides_the_claim_of_an_extra_cost(dual_bound: float, status: ModelStatus) -> None:
+    def with_bound(
+        opt_model: mathopt.Model,
+        solver_type: mathopt.SolverType,
+        *,
+        params: mathopt.SolveParameters | None = None,
+    ) -> mathopt.SolveResult:
+        solved = mathopt.solve(opt_model, solver_type, params=params)
+        solved.termination.objective_bounds = mathopt.ObjectiveBounds(primal_bound=1.0, dual_bound=dual_bound)
+        return solved
+
+    # the solution costs 1, so a bound of 0.8 shows that it is within 25 % of the least cost
+    result = OrToolsBackend(solve_function=with_bound).solve(MODEL, SolveSettings(seed=0, extra_cost=0.25))
+    assert result == ModelResult(status, [Choice(2, 0)], 1.0)
+
+
 def test_highs_never_enters_the_presolve_step_that_ignores_the_time_limit() -> None:
     """Bug: HiGHS looped for hours in ``strengthenInequalities`` on a plan with 15 margins and a limit of 5 s."""
     fake = RecordingSolve()

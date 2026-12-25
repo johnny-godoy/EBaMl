@@ -393,6 +393,10 @@ class MipCover:
         When the solver may stop. The default is ``Stop.OPTIMAL``.
     time_limit: float
         The most seconds that each call of the solver runs. The default is 10.
+    extra_cost: float
+        A shortcut for a plan with costs. The solver may stop at a plan that costs at most this share more than a
+        cheapest one, for example ``0.05`` for 5 %. ``minimality`` is then ``WITHIN_EXTRA_COST``. The default ``0``
+        searches for a cheapest plan. A search with no costs, and a model with pair terms, ignore it and stay exact.
 
     Examples
     --------
@@ -405,6 +409,7 @@ class MipCover:
     backend: MipBackend = attrs.field(factory=_default_backend)
     stop: Stop = Stop.OPTIMAL
     time_limit: float = attrs.field(default=10.0, validator=attrs.validators.gt(0.0))
+    extra_cost: float = attrs.field(default=0.0, validator=[attrs.validators.ge(0.0), attrs.validators.lt(math.inf)])
 
     def solve(self, problem: CoveringProblem, *, seed: int) -> Cover | None:
         """Find a set with the MIP solver (``CoveringSolver.solve``).
@@ -460,8 +465,8 @@ class MipCover:
         Returns
         -------
         Cover | None
-            The cheapest set, ``SOLVER_PROOF`` when the solver proves the optimum, or None if the solver proves that no
-            set within the cap exists.
+            The cheapest set, ``SOLVER_PROOF`` when the solver proves the optimum, a set ``WITHIN_EXTRA_COST``, or None
+            if the solver proves that no set within the cap exists.
 
         Raises
         ------
@@ -479,7 +484,12 @@ class MipCover:
             if result.status is ModelStatus.NO_SOLUTION:
                 break
             if problem.sufficient(result.picks):
-                return make_weighted_cover(problem, result.picks, proved=result.status is ModelStatus.OPTIMAL)
+                return make_weighted_cover(
+                    problem,
+                    result.picks,
+                    proved=result.status is ModelStatus.OPTIMAL,
+                    within_extra_cost=result.status is ModelStatus.WITHIN_EXTRA_COST,
+                )
             epsilon *= _EPSILON_STEP
         raise SearchLimitError(self._limit_message())
 
@@ -500,12 +510,13 @@ class MipCover:
         cap, ``reduce_weighted`` finds the alternatives (Theorems 1 and 10 of ``proofs/papers/recourse/paper.typ``).
         With several margins, the solver first gets the few alternatives that raise the bound of ``margin_prices`` the
         least. The cost of its set then rules out most of the others. If one stays, the solver runs again with all
-        that stay.
+        that stay. With an extra cost, a set matters only if it is cheaper than the first set divided by
+        ``1 + extra_cost``, so more alternatives go.
 
         Returns
         -------
         ModelResult
-            The answer. It is ``OPTIMAL`` or ``INFEASIBLE`` only if that holds for all the alternatives.
+            The answer. A status that claims a proof holds for all the alternatives.
 
         """
         started = time.monotonic()
@@ -513,7 +524,7 @@ class MipCover:
             found = cheapest_of_one_margin(problem, epsilon=epsilon)
             if found is not None:
                 return found
-        settings = SolveSettings(seed=seed, time_limit=self.time_limit, stop=self.stop)
+        settings = SolveSettings(seed, self.time_limit, self.stop, self.extra_cost)
         if len(problem.worst) == 1 or len(problem.gain_rows) <= _CORE_ROWS:
             return self._solve_offered(problem, reduce_weighted(problem, epsilon=epsilon), epsilon, settings)
         prices = margin_prices(problem, epsilon=epsilon)
@@ -521,16 +532,21 @@ class MipCover:
         first = self._solve_offered(problem, problem.positions_of(core), epsilon, settings)
         if not first.picks:
             return self._solve_offered(problem, reduce_weighted(problem, epsilon=epsilon), epsilon, settings)
-        left = prices.within(problem.cost(first.picks))
-        if first.status is not ModelStatus.OPTIMAL or np.isin(left, core).all():
+        proof = ModelStatus.WITHIN_EXTRA_COST if self.extra_cost else ModelStatus.OPTIMAL
+        proofs = {ModelStatus.OPTIMAL, proof}
+        if first.status not in proofs:
             return first
+        left = prices.within(problem.cost(first.picks) / (1 + self.extra_cost))
+        if np.isin(left, core).all():
+            return attrs.evolve(first, status=proof)
         # the two searches share the time limit
         rest = attrs.evolve(settings, time_limit=max(self.time_limit - (time.monotonic() - started), _LEAST_SECONDS))
         second = self._solve_offered(problem, problem.positions_of(left), epsilon, rest)
+        ended_early = second.status not in {*proofs, ModelStatus.INFEASIBLE}
+        best = first
         if second.picks and problem.cost(second.picks) <= problem.cost(first.picks):
-            return second
-        # the time limit ended the second search first, so the first set is the best one, with no proof
-        return attrs.evolve(first, status=ModelStatus.FEASIBLE)
+            best = second
+        return attrs.evolve(best, status=ModelStatus.FEASIBLE if ended_early else proof)
 
     @staticmethod
     def _infeasible(problem: CoveringProblem, opening: _Opening) -> Cover | None:
