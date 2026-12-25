@@ -392,6 +392,10 @@ The theorem holds for every price, so the search for a good price needs no proof
 alternatives. `_bounds` halves an interval 40 times, and takes $U$ from the plans that it meets. With several margins,
 the code uses Lemma 6 only. An excluded alternative is not in the problem that the code builds.
 
+With one margin, `frontier` first sorts each group by the cost, and drops each alternative that a cheaper or equally
+cheap one beats. This changes only the time: "beats" is transitive, so an alternative that a dropped one beats is also
+beaten by one that stays, and Lemma 6 then applies to the rest. No Lean proof covers the sort. A test compares its result with the kernel.
+
 #block(breakable: false, table(
   columns: (auto, 1fr, 1fr),
   stroke: 0.4pt + luma(160),

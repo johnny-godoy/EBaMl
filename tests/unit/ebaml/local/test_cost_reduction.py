@@ -5,8 +5,8 @@ import itertools
 import numpy as np
 import pytest
 
-from ebaml.local.cost_reduction import reduce_weighted
-from ebaml.local.covering_problem import MARGIN_EPSILON, Choice, CoveringProblem
+from ebaml.local.cost_reduction import frontier, reduce_weighted
+from ebaml.local.covering_problem import MARGIN_EPSILON, Choice, CoveringProblem, reduce_problem
 from ebaml.local.covering_solvers import MipCover
 
 
@@ -125,3 +125,38 @@ def test_the_solver_finds_the_cheapest_set_of_the_full_problem() -> None:
         cover = MipCover().solve(problem, seed=0)
         cost = None if cover is None else problem.cost(cover.choices)
         assert cost == pytest.approx(_cheapest_cost(problem, _every(problem))), seed
+
+
+@pytest.mark.parametrize(
+    ("gains", "costs", "kept"),
+    [
+        ([1.0, 2.0, 3.0], [1.0, 2.0, 3.0], [0, 1, 2]),
+        # the order of the positions does not follow the order of the costs
+        ([3.0, 1.0, 2.0], [3.0, 1.0, 2.0], [0, 1, 2]),
+        # the first one costs no more and gains more
+        ([3.0, 2.0], [1.0, 1.0], [0]),
+        ([2.0, 3.0], [1.0, 1.0], [1]),
+        # of two equal alternatives, the first one stays
+        ([2.0, 2.0], [1.0, 1.0], [0]),
+        # a small gain is a gain, and no gain is none
+        ([0.5, 0.0, -1.0], [2.0, 1.0, 0.5], [0]),
+        ([], [], []),
+    ],
+)
+def test_the_frontier_keeps_each_alternative_that_no_other_one_beats(
+    gains: list[float],
+    costs: list[float],
+    kept: list[int],
+) -> None:
+    assert frontier(np.array(gains), np.array(costs)).tolist() == kept
+
+
+def test_the_frontier_keeps_the_alternatives_that_the_kernel_keeps() -> None:
+    random_generator = np.random.default_rng(0)
+    for _ in range(50):
+        # few values, so that many alternatives tie
+        gains, costs = random_generator.integers(-2, 6, (2, 12)).astype(float)
+        rows = [[gain, -cost] for gain, cost in zip(gains.tolist(), costs.tolist(), strict=True)]
+        ((*kept,),) = reduce_problem(CoveringProblem([-1.0, 0.0], [rows]))
+        positive = [position for position in kept if gains[position] > 0]
+        assert frontier(gains, costs).tolist() == positive
