@@ -434,6 +434,28 @@ Two plans can cost the same. With costs, or with a target class, EBaMl then pref
 room for a new fit of the model. It reads the standard deviations that the EBM stores. This raises the chance that the
 advice still holds after the model is fitted again, and it promises nothing.
 
+### Plans that outlive a new fit
+
+A bank fits its model again, and the new model can reject a plan that the model of today accepts. A confidence level
+does not measure this well, because it moves each score on its own, and a new fit moves the scores together. The outer
+bags of the EBM keep these joint moves, because each bag is a whole model.
+
+`RecourseOptions(accepted_by_bags=True)` returns a plan that the model and each of its outer bags accept. EBaMl first
+widens the distance of each bag from the model to that of a new sample of rows, because the bags share most of their rows.
+
+```python
+steady = RecourseOptions(accepted_by_bags=True)
+for plan in compute_local_facts(ebm, instance, LocalOptions(recourse=steady)).counterfactuals:
+    print([change.feature for change in plan.changes])
+```
+
+- This is an estimate, not a guarantee. No number of bags shows what a new model does.
+- The plan is the cheapest one that the bags accept, so it costs more than a plan for the model alone.
+- The search takes longer, because each bag is one more condition. `LocalOptions.search` finds the plan with equal costs too.
+  `Counterfactual.minimality` says `UNPROVED` when the time limit ends first.
+- `confidence_level` applies to the model itself. Pass `confidence_level=0` to use the bags alone.
+- The model needs at least two outer bags and no pair term. Another model raises `UnsupportedModelError`.
+
 ### Difficulties that an LLM proposes
 
 You may not know how hard each change is. `propose_difficulties` asks the LLM to rate each input on the scale of

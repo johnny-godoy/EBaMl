@@ -15,6 +15,7 @@ from ebaml.local.audience import Audience, Layperson
 from ebaml.local.costs import UnitCost
 from ebaml.local.fact_types import Counterfactual, LocalFacts, SufficientReason
 from ebaml.local.local_kinds import OutputKind
+from ebaml.local.recourse import RecourseOptions
 
 
 def _dump(data: JSONMapping) -> str:
@@ -112,6 +113,30 @@ def _sufficient(
     return sufficient | audience.guarantee(facts.confidence_level) | audience.support(facts.min_support)
 
 
+def _limits(
+    recourse: RecourseOptions,
+) -> JSONObject:  # nosemgrep: ebaml-return-attrs-not-container -- a fragment of a JSON object
+    """Render the limits that the search for a plan kept to, with a key for each limit that the options set.
+
+    Returns
+    -------
+    JSONObject
+        The keys of the limits.
+
+    """
+    # the limits are conditions of the search too, so the prompt names them when the keys exist
+    limits: JSONObject = {}
+    if recourse.immutable:
+        limits["features_kept_unchanged"] = list(recourse.immutable)
+    if recourse.allowed:
+        limits["allowed_values"] = recourse.describe()
+    if recourse.missing_codes:
+        limits["missing_value_codes"] = {name: list(codes) for name, codes in sorted(recourse.missing_codes.items())}
+    if recourse.accepted_by_bags:
+        limits["accepted_by_bags"] = True
+    return limits
+
+
 def facts_to_texts(facts: LocalFacts, audience: Audience = _DEFAULT_AUDIENCE) -> FactTexts:
     """Render the facts as one JSON text per explanation, for the prompts.
 
@@ -160,15 +185,7 @@ def facts_to_texts(facts: LocalFacts, audience: Audience = _DEFAULT_AUDIENCE) ->
     # its key says so
     counterfactual |= audience.flip(facts.confidence_level)
     counterfactual |= audience.support(facts.min_support)
-    # the limits of the person are conditions of the search too, so the prompt names them when the keys exist
-    if facts.recourse.immutable:
-        counterfactual["features_kept_unchanged"] = list(facts.recourse.immutable)
-    if facts.recourse.allowed:
-        counterfactual["allowed_values"] = facts.recourse.describe()
-    if facts.recourse.missing_codes:
-        counterfactual["missing_value_codes"] = {
-            name: list(codes) for name, codes in sorted(facts.recourse.missing_codes.items())
-        }
+    counterfactual |= _limits(facts.recourse)
     # with other costs than the default, the plan is the cheapest one and not the smallest, so the facts say so
     if not unit_costs:
         counterfactual["costs_of_the_changes"] = facts.recourse.costs.describe()

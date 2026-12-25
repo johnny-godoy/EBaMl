@@ -69,6 +69,8 @@ for plan in facts.counterfactuals:
   it, a plan can tell a person to move to "no record".
 - `Levels([...])` is the form of `ValueRange` for a nominal or ordinal feature.
 - With any cost other than the default `UnitCost()`, the first plan is the cheapest, not the one with the fewest changes.
+- If the model will be fitted again before the person acts, pass `accepted_by_bags=True`. Each outer bag of the EBM must then
+  accept the plan. Call this an estimate, never a guarantee. It needs a model with no pair term.
 - `propose_difficulties` asks an LLM to rate how hard each change is. Show the ratings to the user before you use them.
 - Ask the user which features a person cannot change. Do not guess it from the names alone.
 

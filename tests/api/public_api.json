@@ -1646,10 +1646,11 @@
       "missing_codes: collections.abc.Mapping[str, collections.abc.Collection[float | str]]",
       "costs: <class 'ebaml.local.costs.CostStrategy'>",
       "max_changes: int | None",
-      "plans: <class 'int'>"
+      "plans: <class 'int'>",
+      "accepted_by_bags: <class 'bool'>"
     ],
     "kind": "class",
-    "signature": "(immutable: collections.abc.Collection[str] = NOTHING, allowed=NOTHING, missing_codes: collections.abc.Mapping[str, collections.abc.Collection[float | str]] = NOTHING, costs: ebaml.local.costs.CostStrategy = NOTHING, max_changes: int | None = None, plans: int = 1) -> None"
+    "signature": "(immutable: collections.abc.Collection[str] = NOTHING, allowed=NOTHING, missing_codes: collections.abc.Mapping[str, collections.abc.Collection[float | str]] = NOTHING, costs: ebaml.local.costs.CostStrategy = NOTHING, max_changes: int | None = None, plans: int = 1, *, accepted_by_bags: bool = False) -> None"
   },
   "Regressor": {
     "bases": [

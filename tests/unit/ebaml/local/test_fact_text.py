@@ -418,12 +418,14 @@ def test_the_counterfactual_names_the_limits_of_the_person(audience: Audience) -
         immutable=["b", "a"],
         allowed={"x": ValueRange(high=3), "f": Levels(["p"])},
         missing_codes={"x": [-9, -8], "f": ["unknown"]},
+        accepted_by_bags=True,
     )
     facts = attrs.evolve(_text_facts_with_everything(0.5), recourse=recourse)
     counterfactual = msgspec.json.decode(local_text.facts_to_texts(facts, audience).counterfactual)
     assert counterfactual["features_kept_unchanged"] == ["a", "b"]
     assert counterfactual["allowed_values"] == {"f": "one of p", "x": "from -inf to 3, bins that overlap the range"}
     assert counterfactual["missing_value_codes"] == {"f": ["unknown"], "x": [-9, -8]}
+    assert counterfactual["accepted_by_bags"] is True
 
 
 def test_the_counterfactual_names_no_limit_without_recourse_options() -> None:
@@ -431,6 +433,7 @@ def test_the_counterfactual_names_no_limit_without_recourse_options() -> None:
     assert "features_kept_unchanged" not in counterfactual
     assert "allowed_values" not in counterfactual
     assert "missing_value_codes" not in counterfactual
+    assert "accepted_by_bags" not in counterfactual
 
 
 @pytest.mark.parametrize("audience", [Layperson(), DataScientist()], ids=repr)

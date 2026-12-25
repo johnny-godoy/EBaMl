@@ -1,5 +1,6 @@
 """The counterfactual of a prediction: the fewest changes that flip the decision, or reach a target class."""
 
+import itertools
 from collections.abc import Callable, Sequence
 
 import attrs
@@ -14,6 +15,7 @@ from ebaml.local.fact_types import Change, Counterfactual, LocalOptions
 from ebaml.local.local_kinds import LocalKind, Outcome, PredictionFrame
 from ebaml.local.minimality import MinimalityStatus
 from ebaml.local.plan_ties import REFIT_DEVIATIONS, settle_ties
+from ebaml.local.refit_bags import RefitBag
 
 
 def _change_search(
@@ -208,6 +210,35 @@ def _margin_alternatives(
     )
 
 
+def _margin_tables(
+    features: Sequence[Feature],
+    margins: Sequence[Margin],
+    totals: "Totals",
+    *,
+    towards_outcome: bool,
+) -> list[kernels.MarginAlternatives]:
+    """Make the table of each margin for the model, and one more for each bag that must accept the plan too.
+
+    Returns
+    -------
+    list[kernels.MarginAlternatives]
+        The tables of the model, then those of the bags. All of them list the same bins.
+
+    """
+    models = [(None, totals), *((bag, attrs.evolve(totals, intercepts=bag.intercepts)) for bag in totals.bags)]
+    return [
+        _margin_alternatives(
+            [feature.against(margin.columns) for feature in features]
+            if bag is None
+            else bag.views(features, margin.columns),
+            margin,
+            model_totals,
+            towards_outcome=towards_outcome,
+        )
+        for (bag, model_totals), margin in itertools.product(models, margins)
+    ]
+
+
 def _alternatives(features: Sequence[Feature], gains: Sequence[Sequence[float]]) -> list[_Alternatives]:
     """List the bins that each feature can reach, other than the bin of the instance, with their gains for each margin.
 
@@ -245,12 +276,15 @@ def _alternatives(features: Sequence[Feature], gains: Sequence[Sequence[float]])
 class Totals:
     """The score and the intercept of each output of the model for the instance, and the ``deviation_weight``.
 
-    ``deviation_weight`` is the number of standard deviations that the confidence level gives.
+    ``deviation_weight`` is the number of standard deviations that the confidence level gives. ``bags`` holds the bags
+    that must accept each plan too (``RecourseOptions.accepted_by_bags``). Each one adds a margin to the covering
+    problem, so ``LocalOptions.search`` then finds the plan with equal costs too.
     """
 
     scores: list[float]
     intercepts: list[float]
     deviation_weight: float
+    bags: Sequence[RefitBag] = ()
 
 
 def _target_counterfactual(
@@ -288,15 +322,7 @@ def _target_counterfactual(
     target, _ = margins[0].columns or (0, 0)
 
     def table_problem(totals: Totals) -> _TableProblem:
-        tables = [
-            _margin_alternatives(
-                [feature.against(margin.columns) for feature in features],
-                margin,
-                totals,
-                towards_outcome=True,
-            )
-            for margin in margins
-        ]
+        tables = _margin_tables(features, margins, totals, towards_outcome=True)
         alternatives = _alternatives(features, [table.gains for table in tables])
         return _TableProblem(alternatives, search.problem([table.worst for table in tables], alternatives))
 
@@ -435,9 +461,9 @@ def _cheapest_flip(
             views: Sequence[Feature] = views,
             margin: Margin = margin,
         ) -> _TableProblem:
-            table = _margin_alternatives(views, margin, totals, towards_outcome=False)
-            alternatives = _alternatives(views, [table.gains])
-            return _TableProblem(alternatives, search.problem([table.worst], alternatives))
+            tables = _margin_tables(views, [margin], totals, towards_outcome=False)
+            alternatives = _alternatives(views, [table.gains for table in tables])
+            return _TableProblem(alternatives, search.problem([table.worst for table in tables], alternatives))
 
         solved = _solve(table_problem, totals, search)
         if solved is None:
@@ -549,7 +575,7 @@ def _one_plan(
     if options.target_class is not None:
         margins = kind.target_margins(options.target_class, frame)
         found = _target_counterfactual(features, frame, margins, totals, search)
-    elif limits.costs is None:
+    elif limits.costs is None and not totals.bags:
         found = _smallest_counterfactual(features, frame, totals.scores, totals.intercepts, totals.deviation_weight)
         # every plan has at least the changes that sorting finds (Theorem 4 of the recourse paper), so a cap below
         # them proves that no plan exists

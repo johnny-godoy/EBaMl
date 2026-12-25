@@ -220,6 +220,15 @@ test "the counterfactual reads a code of a missing value as no record" {
     ))
 }
 
+test "the counterfactual calls the acceptance of the bags an estimate" {
+    // The bags of the EBM are samples of a new fit, so they promise nothing about it.
+    let question = counterfactual_question(3);
+    assert.is_true(question.includes("If \"accepted_by_bags\" is true"));
+    assert.is_true(question.includes("an estimate and no guarantee"));
+    // a plan that the bags accept is not the smallest one for the model alone
+    assert.is_true(question.includes("to plans that these versions accept"))
+}
+
 test "the counterfactual calls a plan the cheapest only under the costs of its key" {
     // With costs, the plan is the cheapest and may have more changes than the smallest set.
     let counterfactual = counterfactual_question(3);

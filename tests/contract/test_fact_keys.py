@@ -39,6 +39,7 @@ RECOURSE_OPTIONS: tuple[RecourseOptions, ...] = (
         costs=UserCost(per_feature={"f0": 2.0}),
         max_changes=2,
         plans=2,
+        accepted_by_bags=True,
     ),
 )
 PROMPTS = Path(__file__).parents[2] / "baml_src" / "local_explanations.baml"
