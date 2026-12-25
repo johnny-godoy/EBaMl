@@ -60,7 +60,7 @@ ebaml-mcp --model model.skops --data train.parquet
 | Option | Meaning |
 | --- | --- |
 | `--model PATH` | The EBM in a skops file, or in a pickled or joblib file. This option is required. |
-| `--data PATH` | A Parquet or CSV file with the rows for the `row` argument of `explain_prediction`. |
+| `--data PATH` | A Parquet or CSV file with the rows for the `row` argument of `explain_prediction` and for `get_row_counts`. |
 | `--llm PROVIDER/MODEL` | Turn on the LLM tools. See [Choosing the model](providers.md). Without it, the server has no LLM tools. |
 | `--output-dir DIR` | The directory where `save_model` writes the edited model and its history. The server creates it if it does not exist. Without this option, the server has no `save_model` tool. |
 | `--labels COLUMN` | The column of `--data` that holds the true outcome of each row. The effect tools compute the metrics from it. |
@@ -119,6 +119,7 @@ reaches the port can read the model and the rows of the data file.
 | `get_graph` | `term`, optional `revision`, `normalization`, `x_axis_precision`, `y_axis_precision`, `max_tokens` | The graph text of `EBMGraph.to_text` for a feature, or the table of `PairGraph.to_text` for a pair term. By default, `max_tokens` is 3000 for a feature and 16000 for a pair term. |
 | `get_graph_image` | `term`, optional `revision`, `normalization` | A note with the revision and the pair terms of a feature that its image leaves out, then the PNG image of the graph, or the heat map of a pair term, as MCP image content. It needs the extra `vision`. |
 | `explain_prediction` | `instance` or `row`, optional `revision`, `confidence_level`, and the recourse arguments below | The `LocalFacts` and their texts, as JSON. The plans are the list `counterfactuals`, cheapest first. |
+| `get_row_counts` | optional `conditions`, `revision` | How many rows of the data meet every condition, the count and the mean probability of each predicted class (or the mean value of a regressor), and the first row numbers. With `--labels`, also the metrics on these rows and the first wrong rows. It needs `--data`. |
 | `list_bins` | `term`, optional `revision` | The bins of a feature with the number, the edges, the training weight and the score of each bin, and the missing and the unseen bin. For a pair term: the bins of its rows and of its columns, with the training weight of each bin. |
 | `get_edit_effect` | optional `subgroup_feature`, `subgroup_value`, `revision` | The counts of the rows that the edits change, and with `--labels` the metrics of the original model, the model before the last edit and the current model, in three scopes. It needs `--data`. |
 | `get_affected_profile` | optional `revision` | For each other feature, the mix of its bins among the rows that the last edit changes and among all rows, with the l1 distance. It needs `--data`. |
@@ -136,6 +137,18 @@ reaches the port can read the model and the rows of the data file.
 A tool that reads one graph takes `term`: the name of a feature, or the name of a pair term as `interpret` writes it,
 for example `"age & income"`. The graph of a feature shows its main effect only, so its first line names the pair terms
 of the feature. The server also serves each graph as the resource `ebm://graphs/{term}`.
+
+A condition of `get_row_counts` has a `feature` (a column of the data), an `operator` and a `value`. The operators are
+`equals`, `not_equals`, `less_than`, `at_most`, `greater_than` and `at_least`. A column of texts takes the first two
+only. A row with a missing value in the column meets no condition on it. For example, this call counts the people over
+40 in Rome:
+
+```json
+{"name": "get_row_counts", "arguments": {"conditions": [
+  {"feature": "age", "operator": "greater_than", "value": 40},
+  {"feature": "city", "operator": "equals", "value": "Rome"}
+]}}
+```
 
 The recourse arguments of `explain_prediction` make the counterfactual a plan that the person can carry out
 ([Recourse limits](local-explanations.md#recourse-limits)):

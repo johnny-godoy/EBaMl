@@ -632,6 +632,7 @@ async def test_the_real_command_serves_the_tools_over_stdio(saved_files: tuple[P
         "get_graph",
         "get_graph_image",
         "explain_prediction",
+        "get_row_counts",
         *EDIT_TOOL_NAMES,
     }
     assert not any(result.is_error for result in (summary, features, graph, explanation))

@@ -114,7 +114,7 @@
           "type": "string"
         },
         "tolerance": {
-          "default": 1e-9,
+          "default": 1e-09,
           "title": "Tolerance",
           "type": "number"
         }
@@ -559,6 +559,73 @@
         }
       },
       "title": "get_model_summaryArguments",
+      "type": "object"
+    },
+    "get_row_counts": {
+      "$defs": {
+        "RowConditionArgument": {
+          "description": "One condition on a row, as a tool takes it.\n\n``operator`` compares the value of the row in the column ``feature`` with ``value``. A column of texts takes\n``equals`` and ``not_equals`` only.",
+          "properties": {
+            "feature": {
+              "title": "Feature",
+              "type": "string"
+            },
+            "operator": {
+              "$ref": "#/$defs/RowOperator"
+            },
+            "value": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "title": "Value"
+            }
+          },
+          "required": [
+            "feature",
+            "operator",
+            "value"
+          ],
+          "title": "RowConditionArgument",
+          "type": "object"
+        },
+        "RowOperator": {
+          "description": "How a condition compares the value of a row with its own value.\n\nA column of numbers accepts every operator. A column of texts or of ``true`` and ``false`` accepts ``EQUALS`` and\n``NOT_EQUALS``.",
+          "enum": [
+            "equals",
+            "not_equals",
+            "less_than",
+            "at_most",
+            "greater_than",
+            "at_least"
+          ],
+          "title": "RowOperator",
+          "type": "string"
+        }
+      },
+      "properties": {
+        "conditions": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/RowConditionArgument"
+          },
+          "title": "Conditions",
+          "type": "array"
+        },
+        "revision": {
+          "default": "current",
+          "title": "Revision",
+          "type": "string"
+        }
+      },
+      "title": "get_row_countsArguments",
       "type": "object"
     },
     "list_bins": {

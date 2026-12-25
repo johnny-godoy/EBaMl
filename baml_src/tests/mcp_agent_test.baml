@@ -130,6 +130,12 @@ test "the report and the chat follow the tool policy for edits and constraints" 
     )
 }
 
+test "the agent counts rows with a tool and does not guess" {
+    assert.is_true(
+        mcp_tool_policy().includes("call get_row_counts with the conditions of the group"),
+    )
+}
+
 test "the agent applies an edit only when the colleague asks for it" {
     assert.is_true(
         mcp_tool_policy().includes(

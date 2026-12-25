@@ -27,6 +27,7 @@ READ_TOOLS: Mapping[str, dict[str, object]] = {
     "get_graph": {"term": "age"},
     "get_graph_image": {"term": "age"},
     "explain_prediction": {"row": 0},
+    "get_row_counts": {"conditions": [{"feature": "age", "operator": "at_least", "value": 40}]},
     "list_bins": {"term": "age"},
     "preview_edit": {"edit": SHIFT},
     "list_edits": {},

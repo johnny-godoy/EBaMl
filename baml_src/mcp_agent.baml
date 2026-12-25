@@ -19,6 +19,7 @@ function mcp_tool_policy() -> string {
     `
         <tool_policy>
         - For a plan that changes one prediction, pass the inputs that the colleague cannot change as immutable, the values that they can reach as allowed, and the hard changes as difficulty to explain_prediction, because a plan that moves a fixed input is useless to them.
+        - For a question about a group of rows, such as "how many people over 40 does the model reject" or "how often is the model right for them", call get_row_counts with the conditions of the group. To compare two groups, call it once for each group.
         - For a business requirement, such as "the approval must not fall when the income grows", call check_constraints. Each violation comes with a repair edit. Call preview_edit with the repair and read its report and its effect on the rows before you recommend it, because a repair that looks small can change many predictions.
         - Call apply_edit only for a change that the colleague asked for, with their requirement as the reason. After it, call get_edit_effect and get_affected_profile, and say if the edit reaches one subgroup more than the others, because such an edit can add bias. Call check_constraints again after a repair, because a repair of one requirement can break another.
         - Call save_model only when the colleague asks you to save the model.

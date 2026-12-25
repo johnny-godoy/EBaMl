@@ -30,6 +30,7 @@ from ebaml.mcp import (
     explain_tools,
     llm_tools,
     read_tools,
+    row_tools,
     save_tools,
 )
 from ebaml.mcp.model_store import ModelStore, load_data, load_model
@@ -87,6 +88,7 @@ def create_server(
     _register_read_tools(server, store)
     _register_image_tool(server, store)
     _register_explain_tools(server, store)
+    _register_row_tool(server, store)
     _register_bin_tools(server, store)
     _register_constraint_tool(server, store)
     _register_effect_tools(server, store)
@@ -305,6 +307,27 @@ def _register_explain_tools(server: MCPServer, store: ModelStore) -> None:
             )
             explanation = explain_tools.explain_prediction(store, request)
             return _json(attrs.asdict(explanation))
+
+
+def _register_row_tool(server: MCPServer, store: ModelStore) -> None:
+    @server.tool()
+    def get_row_counts(conditions: Sequence[row_tools.RowConditionArgument] = (), revision: str = "current") -> str:
+        """Count the rows of the data that meet every condition, with the predictions of the model for them.
+
+        Use it for a question about a group of rows, such as "how many people over 40 does the model reject?". Each
+        condition is {"feature", "operator", "value"}, for example {"feature": "age", "operator": "greater_than",
+        "value": 40}. With no condition, the result covers every row. To compare two groups, call the tool twice.
+
+        Returns
+        -------
+        str
+            JSON with the session, the group and a note. The group has the number of rows, the first row numbers (for
+            explain_prediction), the count and the mean probability of each predicted class, or the mean value of a
+            regressor. With --labels, it also has the metrics on the group and the first wrong rows.
+
+        """
+        with _tool_errors():
+            return _json(attrs.asdict(row_tools.get_row_counts(store, conditions, revision)))
 
 
 def _register_bin_tools(server: MCPServer, store: ModelStore) -> None:
