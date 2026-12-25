@@ -149,7 +149,7 @@ async def explain_instance_async(request: ExplainInstanceRequest) -> LocalExplan
     >>> from ebaml import ExplainInstanceRequest, explain_instance_async
     >>> ebm = ExplainableBoostingClassifier(interactions=0, outer_bags=1).fit(X, y)
     >>> request = ExplainInstanceRequest(ebm, X.iloc[0].to_dict(), "The model predicts survival.")
-    >>> print(asyncio.run(explain_instance_async(request)).counterfactual)
+    >>> print(asyncio.run(explain_instance_async(request)).sufficient_reason)
     A fake reply, which stands in for the text of the LLM.
 
     """
