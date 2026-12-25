@@ -22,7 +22,7 @@
    "mean": 0.0
   },
   "invalid": 0,
-  "median_seconds": 0.03425,
+  "median_seconds": 0.02145,
   "method": "ebaml",
   "people": 36,
   "plans": 1.0,
@@ -60,7 +60,7 @@
    "mean": 0.0
   },
   "invalid": 0,
-  "median_seconds": 0.03035,
+  "median_seconds": 0.01415,
   "method": "ebaml",
   "people": 100,
   "plans": 1.0,
@@ -98,7 +98,7 @@
    "mean": 0.0
   },
   "invalid": 0,
-  "median_seconds": 0.07987,
+  "median_seconds": 0.03695,
   "method": "ebaml",
   "people": 100,
   "plans": 1.0,
@@ -116,9 +116,9 @@
  {
   "changed": {
    "count": 100,
-   "high": 5.82,
-   "low": 4.38,
-   "mean": 5.1
+   "high": 5.8,
+   "low": 4.37,
+   "mean": 5.08
   },
   "dataset": "taiwan",
   "distance": {
@@ -136,15 +136,15 @@
    "mean": 0.0
   },
   "invalid": 0,
-  "median_seconds": 0.13459,
+  "median_seconds": 0.07068,
   "method": "ebaml",
   "people": 100,
   "plans": 1.0,
   "refit_share": {
    "count": 100,
-   "high": 0.688,
-   "low": 0.582,
-   "mean": 0.636
+   "high": 0.693,
+   "low": 0.591,
+   "mean": 0.643
   },
   "scenario": "one-plan",
   "shortest": 100,
@@ -174,7 +174,7 @@
    "mean": 0.0
   },
   "invalid": 0,
-  "median_seconds": 0.05098,
+  "median_seconds": 0.02941,
   "method": "ebaml",
   "people": 100,
   "plans": 1.0,
@@ -212,7 +212,7 @@
    "mean": 0.0
   },
   "invalid": 0,
-  "median_seconds": 0.02852,
+  "median_seconds": 0.0097,
   "method": "ebaml",
   "people": 100,
   "plans": 1.0,
@@ -250,7 +250,7 @@
    "mean": 4.46815
   },
   "invalid": 0,
-  "median_seconds": 0.14247,
+  "median_seconds": 0.13775,
   "method": "ebaml-robust",
   "people": 36,
   "plans": 1.0,
@@ -288,7 +288,7 @@
    "mean": 0.82536
   },
   "invalid": 0,
-  "median_seconds": 0.13492,
+  "median_seconds": 0.15162,
   "method": "ebaml-robust",
   "people": 100,
   "plans": 1.0,
@@ -306,27 +306,27 @@
  {
   "changed": {
    "count": 100,
-   "high": 3.79,
-   "low": 2.88,
-   "mean": 3.34
+   "high": 3.68,
+   "low": 2.82975,
+   "mean": 3.26
   },
   "dataset": "lending-club",
   "distance": {
    "count": 100,
-   "high": 1.96872,
-   "low": 1.62458,
-   "mean": 1.79213
+   "high": 1.975,
+   "low": 1.62923,
+   "mean": 1.79717
   },
   "diversity": null,
   "errors": {},
   "excess": {
    "count": 100,
-   "high": 2.02333,
-   "low": 0.67184,
-   "mean": 1.1736
+   "high": 2.02609,
+   "low": 0.6748,
+   "mean": 1.17745
   },
   "invalid": 0,
-  "median_seconds": 0.44852,
+  "median_seconds": 0.52299,
   "method": "ebaml-robust",
   "people": 100,
   "plans": 1.0,
@@ -344,35 +344,35 @@
  {
   "changed": {
    "count": 100,
-   "high": 8.25025,
-   "low": 6.64,
-   "mean": 7.44
+   "high": 8.23,
+   "low": 6.58,
+   "mean": 7.39
   },
   "dataset": "taiwan",
   "distance": {
    "count": 100,
-   "high": 4.30202,
-   "low": 2.48805,
-   "mean": 3.30404
+   "high": 4.30718,
+   "low": 2.4927,
+   "mean": 3.30795
   },
   "diversity": null,
   "errors": {},
   "excess": {
    "count": 100,
-   "high": 226.28022,
-   "low": 37.91225,
-   "mean": 117.62785
+   "high": 253.7442,
+   "low": 37.92286,
+   "mean": 126.97308
   },
   "invalid": 0,
-  "median_seconds": 3.43986,
+  "median_seconds": 4.82744,
   "method": "ebaml-robust",
   "people": 100,
   "plans": 1.0,
   "refit_share": {
    "count": 100,
-   "high": 0.772,
-   "low": 0.67297,
-   "mean": 0.722
+   "high": 0.76,
+   "low": 0.658,
+   "mean": 0.708
   },
   "scenario": "one-plan",
   "shortest": 3,
@@ -402,7 +402,7 @@
    "mean": 1.75309
   },
   "invalid": 0,
-  "median_seconds": 0.57289,
+  "median_seconds": 0.64169,
   "method": "ebaml-robust",
   "people": 100,
   "plans": 1.0,
@@ -440,7 +440,7 @@
    "mean": 2.78597
   },
   "invalid": 0,
-  "median_seconds": 0.07469,
+  "median_seconds": 0.06407,
   "method": "ebaml-robust",
   "people": 100,
   "plans": 1.0,
@@ -449,6 +449,234 @@
    "high": 0.991,
    "low": 0.971,
    "mean": 0.982
+  },
+  "scenario": "one-plan",
+  "shortest": 3,
+  "solved": 100,
+  "to_missing": 0
+ },
+ {
+  "changed": {
+   "count": 36,
+   "high": 2.33333,
+   "low": 1.80556,
+   "mean": 2.05556
+  },
+  "dataset": "german",
+  "distance": {
+   "count": 36,
+   "high": 1.73863,
+   "low": 1.34879,
+   "mean": 1.5415
+  },
+  "diversity": null,
+  "errors": {},
+  "excess": {
+   "count": 36,
+   "high": 9.9383,
+   "low": 1.21642,
+   "mean": 4.46914
+  },
+  "invalid": 0,
+  "median_seconds": 0.15717,
+  "method": "ebaml-robust-shortcut",
+  "people": 36,
+  "plans": 1.0,
+  "refit_share": {
+   "count": 36,
+   "high": 0.92222,
+   "low": 0.81944,
+   "mean": 0.875
+  },
+  "scenario": "one-plan",
+  "shortest": 2,
+  "solved": 36,
+  "to_missing": 0
+ },
+ {
+  "changed": {
+   "count": 100,
+   "high": 3.27,
+   "low": 2.73,
+   "mean": 2.99
+  },
+  "dataset": "adult",
+  "distance": {
+   "count": 100,
+   "high": 2.98336,
+   "low": 2.47298,
+   "mean": 2.71483
+  },
+  "diversity": null,
+  "errors": {},
+  "excess": {
+   "count": 100,
+   "high": 1.2682,
+   "low": 0.55741,
+   "mean": 0.82899
+  },
+  "invalid": 0,
+  "median_seconds": 0.1139,
+  "method": "ebaml-robust-shortcut",
+  "people": 100,
+  "plans": 1.0,
+  "refit_share": {
+   "count": 100,
+   "high": 0.984,
+   "low": 0.953,
+   "mean": 0.969
+  },
+  "scenario": "one-plan",
+  "shortest": 13,
+  "solved": 100,
+  "to_missing": 0
+ },
+ {
+  "changed": {
+   "count": 100,
+   "high": 3.74025,
+   "low": 2.85,
+   "mean": 3.3
+  },
+  "dataset": "lending-club",
+  "distance": {
+   "count": 100,
+   "high": 1.97475,
+   "low": 1.63011,
+   "mean": 1.79731
+  },
+  "diversity": null,
+  "errors": {},
+  "excess": {
+   "count": 100,
+   "high": 2.028,
+   "low": 0.67798,
+   "mean": 1.17903
+  },
+  "invalid": 0,
+  "median_seconds": 0.61951,
+  "method": "ebaml-robust-shortcut",
+  "people": 100,
+  "plans": 1.0,
+  "refit_share": {
+   "count": 100,
+   "high": 0.985,
+   "low": 0.955,
+   "mean": 0.972
+  },
+  "scenario": "one-plan",
+  "shortest": 16,
+  "solved": 100,
+  "to_missing": 0
+ },
+ {
+  "changed": {
+   "count": 100,
+   "high": 7.90025,
+   "low": 6.27,
+   "mean": 7.1
+  },
+  "dataset": "taiwan",
+  "distance": {
+   "count": 100,
+   "high": 4.36415,
+   "low": 2.53277,
+   "mean": 3.35175
+  },
+  "diversity": null,
+  "errors": {},
+  "excess": {
+   "count": 100,
+   "high": 253.88204,
+   "low": 38.03065,
+   "mean": 127.16228
+  },
+  "invalid": 0,
+  "median_seconds": 1.41773,
+  "method": "ebaml-robust-shortcut",
+  "people": 100,
+  "plans": 1.0,
+  "refit_share": {
+   "count": 100,
+   "high": 0.798,
+   "low": 0.7,
+   "mean": 0.749
+  },
+  "scenario": "one-plan",
+  "shortest": 3,
+  "solved": 100,
+  "to_missing": 0
+ },
+ {
+  "changed": {
+   "count": 100,
+   "high": 5.99,
+   "low": 4.97,
+   "mean": 5.46
+  },
+  "dataset": "heloc",
+  "distance": {
+   "count": 100,
+   "high": 3.94676,
+   "low": 2.87469,
+   "mean": 3.40405
+  },
+  "diversity": null,
+  "errors": {},
+  "excess": {
+   "count": 100,
+   "high": 2.7573,
+   "low": 1.10945,
+   "mean": 1.77419
+  },
+  "invalid": 0,
+  "median_seconds": 0.50161,
+  "method": "ebaml-robust-shortcut",
+  "people": 100,
+  "plans": 1.0,
+  "refit_share": {
+   "count": 100,
+   "high": 0.806,
+   "low": 0.728,
+   "mean": 0.769
+  },
+  "scenario": "one-plan",
+  "shortest": 6,
+  "solved": 100,
+  "to_missing": 22
+ },
+ {
+  "changed": {
+   "count": 100,
+   "high": 3.4,
+   "low": 2.76975,
+   "mean": 3.09
+  },
+  "dataset": "compas",
+  "distance": {
+   "count": 100,
+   "high": 5.00936,
+   "low": 3.21639,
+   "mean": 4.07214
+  },
+  "diversity": null,
+  "errors": {},
+  "excess": {
+   "count": 100,
+   "high": 3.32455,
+   "low": 2.33461,
+   "mean": 2.79729
+  },
+  "invalid": 0,
+  "median_seconds": 0.07047,
+  "method": "ebaml-robust-shortcut",
+  "people": 100,
+  "plans": 1.0,
+  "refit_share": {
+   "count": 100,
+   "high": 0.994,
+   "low": 0.978,
+   "mean": 0.987
   },
   "scenario": "one-plan",
   "shortest": 3,
@@ -478,7 +706,7 @@
    "mean": 7.13492
   },
   "invalid": 0,
-  "median_seconds": 0.00595,
+  "median_seconds": 0.01048,
   "method": "ebaml-fewest",
   "people": 36,
   "plans": 1.0,
@@ -516,7 +744,7 @@
    "mean": 16430.06931
   },
   "invalid": 0,
-  "median_seconds": 0.00441,
+  "median_seconds": 0.00692,
   "method": "ebaml-fewest",
   "people": 100,
   "plans": 1.0,
@@ -554,7 +782,7 @@
    "mean": 0.81845
   },
   "invalid": 0,
-  "median_seconds": 0.01848,
+  "median_seconds": 0.0161,
   "method": "ebaml-fewest",
   "people": 100,
   "plans": 1.0,
@@ -592,7 +820,7 @@
    "mean": 2512.65656
   },
   "invalid": 0,
-  "median_seconds": 0.01711,
+  "median_seconds": 0.02428,
   "method": "ebaml-fewest",
   "people": 100,
   "plans": 1.0,
@@ -630,7 +858,7 @@
    "mean": 13.0364
   },
   "invalid": 0,
-  "median_seconds": 0.01602,
+  "median_seconds": 0.00767,
   "method": "ebaml-fewest",
   "people": 100,
   "plans": 1.0,
@@ -668,7 +896,7 @@
    "mean": 18.43607
   },
   "invalid": 0,
-  "median_seconds": 0.00353,
+  "median_seconds": 0.0037,
   "method": "ebaml-fewest",
   "people": 100,
   "plans": 1.0,
@@ -706,7 +934,7 @@
    "mean": 0.00002
   },
   "invalid": 0,
-  "median_seconds": 0.02932,
+  "median_seconds": 0.02387,
   "method": "gam-coach",
   "people": 36,
   "plans": 1.0,
@@ -744,7 +972,7 @@
    "mean": 0.0
   },
   "invalid": 0,
-  "median_seconds": 0.03011,
+  "median_seconds": 0.03051,
   "method": "gam-coach",
   "people": 100,
   "plans": 1.0,
@@ -782,7 +1010,7 @@
    "mean": 0.00049
   },
   "invalid": 0,
-  "median_seconds": 0.13704,
+  "median_seconds": 0.12361,
   "method": "gam-coach",
   "people": 100,
   "plans": 1.0,
@@ -820,7 +1048,7 @@
    "mean": 0.04199
   },
   "invalid": 0,
-  "median_seconds": 0.19492,
+  "median_seconds": 0.1787,
   "method": "gam-coach",
   "people": 100,
   "plans": 1.0,
@@ -858,7 +1086,7 @@
    "mean": 0.00027
   },
   "invalid": 0,
-  "median_seconds": 0.06269,
+  "median_seconds": 0.06489,
   "method": "gam-coach",
   "people": 100,
   "plans": 1.0,
@@ -896,7 +1124,7 @@
    "mean": 0.00067
   },
   "invalid": 0,
-  "median_seconds": 0.01444,
+  "median_seconds": 0.01951,
   "method": "gam-coach",
   "people": 100,
   "plans": 1.0,
@@ -914,35 +1142,35 @@
  {
   "changed": {
    "count": 36,
-   "high": 10.19444,
-   "low": 8.94444,
-   "mean": 9.55556
+   "high": 9.55556,
+   "low": 8.55556,
+   "mean": 9.08333
   },
   "dataset": "german",
   "distance": {
    "count": 36,
-   "high": 13.3429,
-   "low": 10.25823,
-   "mean": 11.73981
+   "high": 13.11966,
+   "low": 10.15597,
+   "mean": 11.5137
   },
   "diversity": null,
   "errors": {},
   "excess": {
    "count": 36,
-   "high": 68.69161,
-   "low": 16.3971,
-   "mean": 39.38858
+   "high": 63.6929,
+   "low": 16.89846,
+   "mean": 38.366
   },
   "invalid": 0,
-  "median_seconds": 0.40044,
+  "median_seconds": 0.40017,
   "method": "dice-genetic",
   "people": 36,
   "plans": 1.0,
   "refit_share": {
    "count": 36,
-   "high": 0.95833,
-   "low": 0.88056,
-   "mean": 0.91944
+   "high": 0.96111,
+   "low": 0.875,
+   "mean": 0.92222
   },
   "scenario": "one-plan",
   "shortest": 0,
@@ -951,74 +1179,76 @@
  },
  {
   "changed": {
-   "count": 100,
-   "high": 4.45025,
-   "low": 3.89975,
-   "mean": 4.17
+   "count": 99,
+   "high": 4.44444,
+   "low": 3.83838,
+   "mean": 4.13131
   },
   "dataset": "adult",
   "distance": {
-   "count": 100,
-   "high": 37.94088,
-   "low": 10.887,
-   "mean": 22.98467
+   "count": 99,
+   "high": 38.94586,
+   "low": 10.36555,
+   "mean": 23.08687
   },
   "diversity": null,
-  "errors": {},
+  "errors": {
+   "TimeLimitError": 1
+  },
   "excess": {
-   "count": 100,
-   "high": 18.94645,
-   "low": 5.08568,
-   "mean": 11.07264
+   "count": 99,
+   "high": 19.10367,
+   "low": 4.90045,
+   "mean": 11.12114
   },
   "invalid": 0,
-  "median_seconds": 0.25483,
+  "median_seconds": 0.3242,
   "method": "dice-genetic",
   "people": 100,
-  "plans": 1.0,
+  "plans": 0.99,
   "refit_share": {
-   "count": 100,
-   "high": 0.837,
-   "low": 0.748,
-   "mean": 0.793
+   "count": 99,
+   "high": 0.82528,
+   "low": 0.73836,
+   "mean": 0.78182
   },
   "scenario": "one-plan",
   "shortest": 3,
-  "solved": 100,
+  "solved": 99,
   "to_missing": 0
  },
  {
   "changed": {
    "count": 100,
-   "high": 11.68,
-   "low": 11.26,
-   "mean": 11.48
+   "high": 11.73,
+   "low": 11.3,
+   "mean": 11.52
   },
   "dataset": "lending-club",
   "distance": {
    "count": 100,
-   "high": 14.98539,
-   "low": 12.87563,
-   "mean": 13.8939
+   "high": 15.00396,
+   "low": 12.76596,
+   "mean": 13.86676
   },
   "diversity": null,
   "errors": {},
   "excess": {
    "count": 100,
-   "high": 23.90318,
-   "low": 12.52823,
-   "mean": 16.78969
+   "high": 24.38627,
+   "low": 12.52656,
+   "mean": 17.04467
   },
   "invalid": 0,
-  "median_seconds": 0.28361,
+  "median_seconds": 0.34193,
   "method": "dice-genetic",
   "people": 100,
   "plans": 1.0,
   "refit_share": {
    "count": 100,
-   "high": 0.811,
-   "low": 0.702,
-   "mean": 0.758
+   "high": 0.80702,
+   "low": 0.7,
+   "mean": 0.755
   },
   "scenario": "one-plan",
   "shortest": 0,
@@ -1028,35 +1258,35 @@
  {
   "changed": {
    "count": 100,
-   "high": 13.95,
-   "low": 12.32,
-   "mean": 13.17
+   "high": 14.03,
+   "low": 12.35,
+   "mean": 13.23
   },
   "dataset": "taiwan",
   "distance": {
    "count": 100,
-   "high": 20.00607,
-   "low": 14.21067,
-   "mean": 17.10392
+   "high": 19.7944,
+   "low": 13.77461,
+   "mean": 16.65013
   },
   "diversity": null,
   "errors": {},
   "excess": {
    "count": 100,
-   "high": 4299.09438,
-   "low": 494.98323,
-   "mean": 1965.26424
+   "high": 2715.69832,
+   "low": 490.8049,
+   "mean": 1449.16571
   },
   "invalid": 0,
-  "median_seconds": 0.16855,
+  "median_seconds": 0.17225,
   "method": "dice-genetic",
   "people": 100,
   "plans": 1.0,
   "refit_share": {
    "count": 100,
-   "high": 0.722,
-   "low": 0.609,
-   "mean": 0.667
+   "high": 0.73502,
+   "low": 0.62397,
+   "mean": 0.681
   },
   "scenario": "one-plan",
   "shortest": 0,
@@ -1066,79 +1296,77 @@
  {
   "changed": {
    "count": 100,
-   "high": 15.38,
-   "low": 14.59975,
-   "mean": 14.97
+   "high": 15.4,
+   "low": 14.6,
+   "mean": 14.99
   },
   "dataset": "heloc",
   "distance": {
    "count": 100,
-   "high": 29.61689,
-   "low": 25.37507,
-   "mean": 27.42279
+   "high": 30.22077,
+   "low": 25.90321,
+   "mean": 28.00776
   },
   "diversity": null,
   "errors": {},
   "excess": {
    "count": 100,
-   "high": 57.69317,
-   "low": 29.28156,
-   "mean": 42.01637
+   "high": 68.39382,
+   "low": 30.20509,
+   "mean": 47.22042
   },
   "invalid": 0,
-  "median_seconds": 0.13738,
+  "median_seconds": 0.16416,
   "method": "dice-genetic",
   "people": 100,
   "plans": 1.0,
   "refit_share": {
    "count": 100,
-   "high": 0.87,
-   "low": 0.78297,
-   "mean": 0.828
+   "high": 0.87802,
+   "low": 0.794,
+   "mean": 0.837
   },
   "scenario": "one-plan",
   "shortest": 0,
   "solved": 100,
-  "to_missing": 41
+  "to_missing": 46
  },
  {
   "changed": {
-   "count": 96,
-   "high": 2.63542,
-   "low": 2.21875,
-   "mean": 2.42708
+   "count": 100,
+   "high": 2.55,
+   "low": 2.15,
+   "mean": 2.35
   },
   "dataset": "compas",
   "distance": {
-   "count": 96,
-   "high": 6.51053,
-   "low": 4.41656,
-   "mean": 5.44048
+   "count": 100,
+   "high": 6.87657,
+   "low": 4.61638,
+   "mean": 5.705
   },
   "diversity": null,
-  "errors": {
-   "UserConfigValidationException": 4
-  },
+  "errors": {},
   "excess": {
-   "count": 96,
-   "high": 6.68157,
-   "low": 4.3935,
-   "mean": 5.50441
+   "count": 100,
+   "high": 6.63988,
+   "low": 4.45711,
+   "mean": 5.48449
   },
   "invalid": 0,
-  "median_seconds": 0.2523,
+  "median_seconds": 0.35394,
   "method": "dice-genetic",
   "people": 100,
-  "plans": 0.96,
+  "plans": 1.0,
   "refit_share": {
-   "count": 96,
-   "high": 0.80729,
-   "low": 0.72813,
-   "mean": 0.76979
+   "count": 100,
+   "high": 0.813,
+   "low": 0.735,
+   "mean": 0.775
   },
   "scenario": "one-plan",
   "shortest": 1,
-  "solved": 96,
+  "solved": 100,
   "to_missing": 0
  },
  {
@@ -1164,7 +1392,7 @@
    "mean": 43.33733
   },
   "invalid": 0,
-  "median_seconds": 0.38108,
+  "median_seconds": 0.74808,
   "method": "dice-kdtree",
   "people": 36,
   "plans": 1.0,
@@ -1202,7 +1430,7 @@
    "mean": 10.93975
   },
   "invalid": 0,
-  "median_seconds": 0.15927,
+  "median_seconds": 0.20902,
   "method": "dice-kdtree",
   "people": 100,
   "plans": 1.0,
@@ -1221,15 +1449,15 @@
   "changed": {
    "count": 13,
    "high": 12.46154,
-   "low": 11.07692,
-   "mean": 11.76923
+   "low": 11.15385,
+   "mean": 11.84615
   },
   "dataset": "lending-club",
   "distance": {
    "count": 13,
-   "high": 15.02112,
-   "low": 11.40993,
-   "mean": 13.09476
+   "high": 15.30529,
+   "low": 11.90771,
+   "mean": 13.69843
   },
   "diversity": null,
   "errors": {
@@ -1237,20 +1465,20 @@
   },
   "excess": {
    "count": 13,
-   "high": 90.27747,
-   "low": 13.75676,
-   "mean": 40.38669
+   "high": 90.01833,
+   "low": 14.23597,
+   "mean": 40.85378
   },
   "invalid": 0,
-  "median_seconds": 10.00029,
+  "median_seconds": 10.00031,
   "method": "dice-kdtree",
   "people": 100,
   "plans": 0.13,
   "refit_share": {
    "count": 13,
-   "high": 0.91538,
-   "low": 0.71538,
-   "mean": 0.82308
+   "high": 0.9,
+   "low": 0.69231,
+   "mean": 0.8
   },
   "scenario": "one-plan",
   "shortest": 0,
@@ -1259,42 +1487,42 @@
  },
  {
   "changed": {
-   "count": 7,
-   "high": 15.42857,
-   "low": 4.28571,
-   "mean": 10.0
+   "count": 8,
+   "high": 14.125,
+   "low": 4.24688,
+   "mean": 9.25
   },
   "dataset": "taiwan",
   "distance": {
-   "count": 7,
-   "high": 35.5194,
-   "low": 6.89291,
-   "mean": 20.02037
+   "count": 8,
+   "high": 31.46463,
+   "low": 5.51241,
+   "mean": 17.84331
   },
   "diversity": null,
   "errors": {
-   "TimeLimitError": 93
+   "TimeLimitError": 92
   },
   "excess": {
-   "count": 7,
-   "high": 8220.78301,
-   "low": 24.62682,
-   "mean": 2786.52178
+   "count": 8,
+   "high": 7249.39068,
+   "low": 48.42854,
+   "mean": 2494.00638
   },
   "invalid": 0,
-  "median_seconds": 10.0003,
+  "median_seconds": 10.00033,
   "method": "dice-kdtree",
   "people": 100,
-  "plans": 0.07,
+  "plans": 0.08,
   "refit_share": {
-   "count": 7,
-   "high": 0.92857,
-   "low": 0.64286,
-   "mean": 0.78571
+   "count": 8,
+   "high": 0.8875,
+   "low": 0.6125,
+   "mean": 0.75
   },
   "scenario": "one-plan",
   "shortest": 0,
-  "solved": 7,
+  "solved": 8,
   "to_missing": 0
  },
  {
@@ -1320,7 +1548,7 @@
    "mean": 49.49341
   },
   "invalid": 0,
-  "median_seconds": 0.54503,
+  "median_seconds": 0.48349,
   "method": "dice-kdtree",
   "people": 100,
   "plans": 1.0,
@@ -1358,7 +1586,7 @@
    "mean": 3.39922
   },
   "invalid": 0,
-  "median_seconds": 0.10027,
+  "median_seconds": 0.08972,
   "method": "dice-kdtree",
   "people": 100,
   "plans": 1.0,
@@ -1396,7 +1624,7 @@
    "mean": 0.0
   },
   "invalid": 0,
-  "median_seconds": 0.0301,
+  "median_seconds": 0.02016,
   "method": "ebaml",
   "people": 36,
   "plans": 1.0,
@@ -1434,15 +1662,15 @@
    "mean": 0.0
   },
   "invalid": 0,
-  "median_seconds": 0.03,
+  "median_seconds": 0.01287,
   "method": "ebaml",
   "people": 100,
   "plans": 1.0,
   "refit_share": {
    "count": 100,
-   "high": 0.814,
-   "low": 0.717,
-   "mean": 0.768
+   "high": 0.817,
+   "low": 0.72098,
+   "mean": 0.772
   },
   "scenario": "limits",
   "shortest": 100,
@@ -1472,7 +1700,7 @@
    "mean": 0.0
   },
   "invalid": 0,
-  "median_seconds": 0.07658,
+  "median_seconds": 0.06471,
   "method": "ebaml",
   "people": 100,
   "plans": 1.0,
@@ -1490,9 +1718,9 @@
  {
   "changed": {
    "count": 100,
-   "high": 5.82,
-   "low": 4.38,
-   "mean": 5.1
+   "high": 5.8,
+   "low": 4.37,
+   "mean": 5.08
   },
   "dataset": "taiwan",
   "distance": {
@@ -1510,15 +1738,15 @@
    "mean": 0.0
   },
   "invalid": 0,
-  "median_seconds": 0.15564,
+  "median_seconds": 0.06394,
   "method": "ebaml",
   "people": 100,
   "plans": 1.0,
   "refit_share": {
    "count": 100,
-   "high": 0.688,
-   "low": 0.582,
-   "mean": 0.636
+   "high": 0.693,
+   "low": 0.591,
+   "mean": 0.643
   },
   "scenario": "limits",
   "shortest": 100,
@@ -1528,9 +1756,9 @@
  {
   "changed": {
    "count": 100,
-   "high": 3.82,
-   "low": 3.04,
-   "mean": 3.42
+   "high": 3.81,
+   "low": 3.03,
+   "mean": 3.41
   },
   "dataset": "heloc",
   "distance": {
@@ -1548,7 +1776,7 @@
    "mean": 0.0
   },
   "invalid": 0,
-  "median_seconds": 0.04668,
+  "median_seconds": 0.03017,
   "method": "ebaml",
   "people": 100,
   "plans": 1.0,
@@ -1566,9 +1794,9 @@
  {
   "changed": {
    "count": 93,
-   "high": 1.63441,
-   "low": 1.37634,
-   "mean": 1.50538
+   "high": 1.53763,
+   "low": 1.29032,
+   "mean": 1.4086
   },
   "dataset": "compas",
   "distance": {
@@ -1586,15 +1814,15 @@
    "mean": 0.0
   },
   "invalid": 0,
-  "median_seconds": 0.02389,
+  "median_seconds": 0.01368,
   "method": "ebaml",
   "people": 100,
   "plans": 0.93,
   "refit_share": {
    "count": 93,
-   "high": 0.78387,
-   "low": 0.69785,
-   "mean": 0.74086
+   "high": 0.81723,
+   "low": 0.73118,
+   "mean": 0.77527
   },
   "scenario": "limits",
   "shortest": 93,
@@ -1624,7 +1852,7 @@
    "mean": 4.41144
   },
   "invalid": 0,
-  "median_seconds": 0.11367,
+  "median_seconds": 0.15682,
   "method": "ebaml-robust",
   "people": 36,
   "plans": 1.0,
@@ -1662,7 +1890,7 @@
    "mean": 127.12627
   },
   "invalid": 0,
-  "median_seconds": 0.05894,
+  "median_seconds": 0.0565,
   "method": "ebaml-robust",
   "people": 100,
   "plans": 1.0,
@@ -1680,35 +1908,35 @@
  {
   "changed": {
    "count": 100,
-   "high": 3.68,
-   "low": 2.84,
-   "mean": 3.27
+   "high": 3.61,
+   "low": 2.79,
+   "mean": 3.22
   },
   "dataset": "lending-club",
   "distance": {
    "count": 100,
-   "high": 1.97134,
-   "low": 1.62638,
-   "mean": 1.79431
+   "high": 1.97293,
+   "low": 1.62884,
+   "mean": 1.79878
   },
   "diversity": null,
   "errors": {},
   "excess": {
    "count": 100,
-   "high": 2.01741,
-   "low": 0.66638,
-   "mean": 1.16577
+   "high": 2.01983,
+   "low": 0.67158,
+   "mean": 1.17024
   },
   "invalid": 0,
-  "median_seconds": 0.49899,
+  "median_seconds": 0.53644,
   "method": "ebaml-robust",
   "people": 100,
   "plans": 1.0,
   "refit_share": {
    "count": 100,
-   "high": 0.984,
-   "low": 0.95,
-   "mean": 0.969
+   "high": 0.983,
+   "low": 0.943,
+   "mean": 0.965
   },
   "scenario": "limits",
   "shortest": 16,
@@ -1718,35 +1946,35 @@
  {
   "changed": {
    "count": 100,
-   "high": 8.26,
-   "low": 6.61,
-   "mean": 7.42
+   "high": 8.19025,
+   "low": 6.58,
+   "mean": 7.37
   },
   "dataset": "taiwan",
   "distance": {
    "count": 100,
-   "high": 4.30146,
-   "low": 2.48803,
-   "mean": 3.30463
+   "high": 4.30862,
+   "low": 2.49544,
+   "mean": 3.31023
   },
   "diversity": null,
   "errors": {},
   "excess": {
    "count": 100,
-   "high": 226.50347,
-   "low": 37.92258,
-   "mean": 117.71364
+   "high": 253.75453,
+   "low": 37.95248,
+   "mean": 127.00119
   },
   "invalid": 0,
-  "median_seconds": 3.63934,
+  "median_seconds": 4.96895,
   "method": "ebaml-robust",
   "people": 100,
   "plans": 1.0,
   "refit_share": {
    "count": 100,
-   "high": 0.771,
-   "low": 0.67,
-   "mean": 0.72
+   "high": 0.762,
+   "low": 0.66,
+   "mean": 0.71
   },
   "scenario": "limits",
   "shortest": 3,
@@ -1776,7 +2004,7 @@
    "mean": 1.77598
   },
   "invalid": 0,
-  "median_seconds": 0.48595,
+  "median_seconds": 0.68038,
   "method": "ebaml-robust",
   "people": 100,
   "plans": 1.0,
@@ -1814,7 +2042,7 @@
    "mean": 0.52988
   },
   "invalid": 0,
-  "median_seconds": 0.03029,
+  "median_seconds": 0.04755,
   "method": "ebaml-robust",
   "people": 100,
   "plans": 0.81,
@@ -1852,7 +2080,7 @@
    "mean": 6.56998
   },
   "invalid": 0,
-  "median_seconds": 0.00614,
+  "median_seconds": 0.01164,
   "method": "ebaml-fewest",
   "people": 36,
   "plans": 1.0,
@@ -1890,7 +2118,7 @@
    "mean": 11537.92032
   },
   "invalid": 0,
-  "median_seconds": 0.00444,
+  "median_seconds": 0.00798,
   "method": "ebaml-fewest",
   "people": 100,
   "plans": 1.0,
@@ -1928,7 +2156,7 @@
    "mean": 0.80546
   },
   "invalid": 0,
-  "median_seconds": 0.00977,
+  "median_seconds": 0.01898,
   "method": "ebaml-fewest",
   "people": 100,
   "plans": 1.0,
@@ -1966,7 +2194,7 @@
    "mean": 2512.65656
   },
   "invalid": 0,
-  "median_seconds": 0.01751,
+  "median_seconds": 0.02835,
   "method": "ebaml-fewest",
   "people": 100,
   "plans": 1.0,
@@ -2004,7 +2232,7 @@
    "mean": 12.77972
   },
   "invalid": 0,
-  "median_seconds": 0.00772,
+  "median_seconds": 0.02565,
   "method": "ebaml-fewest",
   "people": 100,
   "plans": 1.0,
@@ -2042,7 +2270,7 @@
    "mean": 0.98608
   },
   "invalid": 0,
-  "median_seconds": 0.00365,
+  "median_seconds": 0.00367,
   "method": "ebaml-fewest",
   "people": 100,
   "plans": 0.93,
@@ -2080,7 +2308,7 @@
    "mean": 0.00002
   },
   "invalid": 0,
-  "median_seconds": 0.0211,
+  "median_seconds": 0.02915,
   "method": "gam-coach",
   "people": 36,
   "plans": 1.0,
@@ -2118,7 +2346,7 @@
    "mean": 0.0
   },
   "invalid": 0,
-  "median_seconds": 0.02615,
+  "median_seconds": 0.03334,
   "method": "gam-coach",
   "people": 100,
   "plans": 1.0,
@@ -2156,7 +2384,7 @@
    "mean": 0.00056
   },
   "invalid": 0,
-  "median_seconds": 0.13653,
+  "median_seconds": 0.19297,
   "method": "gam-coach",
   "people": 100,
   "plans": 1.0,
@@ -2194,7 +2422,7 @@
    "mean": 0.04199
   },
   "invalid": 0,
-  "median_seconds": 0.17033,
+  "median_seconds": 0.17435,
   "method": "gam-coach",
   "people": 100,
   "plans": 1.0,
@@ -2232,7 +2460,7 @@
    "mean": 0.00007
   },
   "invalid": 0,
-  "median_seconds": 0.05403,
+  "median_seconds": 0.10831,
   "method": "gam-coach",
   "people": 100,
   "plans": 1.0,
@@ -2270,7 +2498,7 @@
    "mean": 0.00005
   },
   "invalid": 0,
-  "median_seconds": 0.01045,
+  "median_seconds": 0.02002,
   "method": "gam-coach",
   "people": 100,
   "plans": 0.93,
@@ -2288,35 +2516,35 @@
  {
   "changed": {
    "count": 36,
-   "high": 7.55556,
-   "low": 6.61111,
-   "mean": 7.08333
+   "high": 7.91667,
+   "low": 6.97222,
+   "mean": 7.44444
   },
   "dataset": "german",
   "distance": {
    "count": 36,
-   "high": 11.49043,
-   "low": 8.26512,
-   "mean": 9.81098
+   "high": 10.39984,
+   "low": 7.97112,
+   "mean": 9.13695
   },
   "diversity": null,
   "errors": {},
   "excess": {
    "count": 36,
-   "high": 46.24924,
-   "low": 12.81059,
-   "mean": 27.84261
+   "high": 49.8358,
+   "low": 11.59915,
+   "mean": 29.28631
   },
   "invalid": 0,
-  "median_seconds": 0.35069,
+  "median_seconds": 0.4925,
   "method": "dice-genetic",
   "people": 36,
   "plans": 1.0,
   "refit_share": {
    "count": 36,
-   "high": 0.97222,
-   "low": 0.90278,
-   "mean": 0.94167
+   "high": 0.95556,
+   "low": 0.81944,
+   "mean": 0.89722
   },
   "scenario": "limits",
   "shortest": 0,
@@ -2325,203 +2553,205 @@
  },
  {
   "changed": {
-   "count": 91,
-   "high": 3.98901,
-   "low": 3.32967,
-   "mean": 3.65934
+   "count": 93,
+   "high": 3.88172,
+   "low": 3.29032,
+   "mean": 3.56989
   },
   "dataset": "adult",
   "distance": {
-   "count": 91,
-   "high": 11109.99038,
-   "low": 2936.7928,
-   "mean": 6527.26557
+   "count": 93,
+   "high": 8507.30242,
+   "low": 1270.79776,
+   "mean": 4515.89749
   },
   "diversity": null,
   "errors": {
    "TimeLimitError": 3,
-   "UserConfigValidationException": 6
+   "UserConfigValidationException": 4
   },
   "excess": {
-   "count": 91,
-   "high": 3341.07949,
-   "low": 724.24066,
-   "mean": 1896.15406
+   "count": 93,
+   "high": 1926.79564,
+   "low": 227.84912,
+   "mean": 971.83985
   },
   "invalid": 0,
-  "median_seconds": 0.25823,
+  "median_seconds": 0.43947,
   "method": "dice-genetic",
   "people": 100,
-  "plans": 0.91,
+  "plans": 0.93,
   "refit_share": {
-   "count": 91,
-   "high": 0.86926,
-   "low": 0.78901,
-   "mean": 0.83077
+   "count": 93,
+   "high": 0.86452,
+   "low": 0.77957,
+   "mean": 0.82366
   },
   "scenario": "limits",
-  "shortest": 5,
-  "solved": 91,
+  "shortest": 7,
+  "solved": 93,
   "to_missing": 0
  },
  {
   "changed": {
-   "count": 98,
-   "high": 9.7551,
-   "low": 9.3773,
-   "mean": 9.56122
+   "count": 99,
+   "high": 9.70707,
+   "low": 9.35354,
+   "mean": 9.53535
   },
   "dataset": "lending-club",
   "distance": {
-   "count": 98,
-   "high": 12.37946,
-   "low": 10.79597,
-   "mean": 11.58117
+   "count": 99,
+   "high": 13.13361,
+   "low": 11.11945,
+   "mean": 12.04909
   },
   "diversity": null,
   "errors": {
-   "UserConfigValidationException": 2
+   "TimeLimitError": 1
   },
   "excess": {
-   "count": 98,
-   "high": 18.44857,
-   "low": 10.29079,
-   "mean": 13.41749
+   "count": 99,
+   "high": 19.08683,
+   "low": 10.56012,
+   "mean": 13.90744
   },
   "invalid": 0,
-  "median_seconds": 0.24674,
+  "median_seconds": 0.29425,
   "method": "dice-genetic",
   "people": 100,
-  "plans": 0.98,
+  "plans": 0.99,
   "refit_share": {
-   "count": 98,
-   "high": 0.82755,
-   "low": 0.73469,
-   "mean": 0.78265
+   "count": 99,
+   "high": 0.84747,
+   "low": 0.74646,
+   "mean": 0.79899
   },
   "scenario": "limits",
   "shortest": 0,
-  "solved": 98,
+  "solved": 99,
   "to_missing": 0
  },
  {
   "changed": {
-   "count": 100,
-   "high": 13.99,
-   "low": 12.35,
-   "mean": 13.21
+   "count": 99,
+   "high": 13.89924,
+   "low": 12.28283,
+   "mean": 13.10101
   },
   "dataset": "taiwan",
   "distance": {
-   "count": 100,
-   "high": 19.22819,
-   "low": 13.6556,
-   "mean": 16.38439
+   "count": 99,
+   "high": 21.09469,
+   "low": 14.64076,
+   "mean": 17.67178
   },
   "diversity": null,
-  "errors": {},
+  "errors": {
+   "UserConfigValidationException": 1
+  },
   "excess": {
-   "count": 100,
-   "high": 3816.76976,
-   "low": 543.99859,
-   "mean": 1905.64423
+   "count": 99,
+   "high": 5289.64189,
+   "low": 516.85492,
+   "mean": 2349.70375
   },
   "invalid": 0,
-  "median_seconds": 0.1296,
+  "median_seconds": 0.24254,
   "method": "dice-genetic",
   "people": 100,
-  "plans": 1.0,
+  "plans": 0.99,
   "refit_share": {
-   "count": 100,
-   "high": 0.731,
-   "low": 0.619,
-   "mean": 0.677
+   "count": 99,
+   "high": 0.71215,
+   "low": 0.60202,
+   "mean": 0.65859
   },
   "scenario": "limits",
   "shortest": 0,
-  "solved": 100,
+  "solved": 99,
   "to_missing": 0
  },
  {
   "changed": {
-   "count": 98,
-   "high": 14.5,
-   "low": 13.71429,
-   "mean": 14.10204
+   "count": 99,
+   "high": 14.51515,
+   "low": 13.72727,
+   "mean": 14.12121
   },
   "dataset": "heloc",
   "distance": {
-   "count": 98,
-   "high": 30.58374,
-   "low": 26.01579,
-   "mean": 28.20385
+   "count": 99,
+   "high": 29.46651,
+   "low": 25.4746,
+   "mean": 27.30167
   },
   "diversity": null,
   "errors": {
-   "UserConfigValidationException": 2
+   "UserConfigValidationException": 1
   },
   "excess": {
-   "count": 98,
-   "high": 61.15101,
-   "low": 31.15927,
-   "mean": 45.40816
+   "count": 99,
+   "high": 58.29728,
+   "low": 29.12938,
+   "mean": 42.30708
   },
   "invalid": 0,
-  "median_seconds": 0.12566,
+  "median_seconds": 0.24702,
   "method": "dice-genetic",
   "people": 100,
-  "plans": 0.98,
+  "plans": 0.99,
   "refit_share": {
-   "count": 98,
-   "high": 0.87758,
-   "low": 0.79796,
-   "mean": 0.8398
+   "count": 99,
+   "high": 0.87679,
+   "low": 0.80402,
+   "mean": 0.8404
   },
   "scenario": "limits",
   "shortest": 0,
-  "solved": 98,
+  "solved": 99,
   "to_missing": 43
  },
  {
   "changed": {
-   "count": 39,
-   "high": 1.64103,
-   "low": 1.20513,
-   "mean": 1.41026
+   "count": 37,
+   "high": 1.67568,
+   "low": 1.21554,
+   "mean": 1.43243
   },
   "dataset": "compas",
   "distance": {
-   "count": 39,
-   "high": 10.98237,
-   "low": 6.74103,
-   "mean": 8.84103
+   "count": 37,
+   "high": 11.2627,
+   "low": 7.13784,
+   "mean": 9.10541
   },
   "diversity": null,
   "errors": {
-   "TimeLimitError": 34,
+   "TimeLimitError": 35,
    "ValueError": 22,
-   "UserConfigValidationException": 5
+   "UserConfigValidationException": 6
   },
   "excess": {
-   "count": 39,
-   "high": 0.73591,
-   "low": 0.39267,
-   "mean": 0.54598
+   "count": 37,
+   "high": 0.70371,
+   "low": 0.3435,
+   "mean": 0.4976
   },
   "invalid": 0,
-  "median_seconds": 5.37424,
+  "median_seconds": 5.4236,
   "method": "dice-genetic",
   "people": 100,
-  "plans": 0.39,
+  "plans": 0.37,
   "refit_share": {
-   "count": 39,
-   "high": 0.92051,
-   "low": 0.77949,
-   "mean": 0.85128
+   "count": 37,
+   "high": 0.91351,
+   "low": 0.76757,
+   "mean": 0.84054
   },
   "scenario": "limits",
   "shortest": 0,
-  "solved": 39,
+  "solved": 37,
   "to_missing": 0
  },
  {
@@ -2549,7 +2779,7 @@
    "mean": 293.92857
   },
   "invalid": 0,
-  "median_seconds": 0.09126,
+  "median_seconds": 0.17312,
   "method": "dice-kdtree",
   "people": 36,
   "plans": 0.02778,
@@ -2589,7 +2819,7 @@
    "mean": 8.16186
   },
   "invalid": 0,
-  "median_seconds": 0.12681,
+  "median_seconds": 0.2214,
   "method": "dice-kdtree",
   "people": 100,
   "plans": 0.4,
@@ -2615,7 +2845,7 @@
   },
   "excess": null,
   "invalid": 0,
-  "median_seconds": 0.13691,
+  "median_seconds": 0.24069,
   "method": "dice-kdtree",
   "people": 100,
   "plans": 0.0,
@@ -2650,7 +2880,7 @@
    "mean": 2786.52178
   },
   "invalid": 0,
-  "median_seconds": 10.00029,
+  "median_seconds": 10.00031,
   "method": "dice-kdtree",
   "people": 100,
   "plans": 0.07,
@@ -2690,7 +2920,7 @@
    "mean": 109.18555
   },
   "invalid": 0,
-  "median_seconds": 0.1678,
+  "median_seconds": 0.08334,
   "method": "dice-kdtree",
   "people": 100,
   "plans": 0.16,
@@ -2730,7 +2960,7 @@
    "mean": 0.65998
   },
   "invalid": 0,
-  "median_seconds": 0.07749,
+  "median_seconds": 0.06463,
   "method": "dice-kdtree",
   "people": 100,
   "plans": 0.36,
@@ -2768,7 +2998,7 @@
    "mean": 0.0
   },
   "invalid": 0,
-  "median_seconds": 0.04863,
+  "median_seconds": 0.05782,
   "method": "ebaml",
   "people": 100,
   "plans": 1.0,
@@ -2801,7 +3031,7 @@
    "mean": 1.755
   },
   "invalid": 0,
-  "median_seconds": 0.60053,
+  "median_seconds": 0.86896,
   "method": "ebaml-robust",
   "people": 100,
   "plans": 1.0,
@@ -2834,7 +3064,7 @@
    "mean": 21.47398
   },
   "invalid": 0,
-  "median_seconds": 0.00787,
+  "median_seconds": 0.01294,
   "method": "ebaml-fewest",
   "people": 100,
   "plans": 1.0,
@@ -2867,7 +3097,7 @@
    "mean": 0.0005
   },
   "invalid": 0,
-  "median_seconds": 0.07348,
+  "median_seconds": 0.07574,
   "method": "gam-coach",
   "people": 100,
   "plans": 1.0,
@@ -2880,16 +3110,16 @@
  {
   "changed": {
    "count": 97,
-   "high": 15.69072,
-   "low": 15.0,
-   "mean": 15.34021
+   "high": 15.5567,
+   "low": 14.87629,
+   "mean": 15.20619
   },
   "dataset": "heloc",
   "distance": {
    "count": 97,
-   "high": 33.19393,
-   "low": 28.78086,
-   "mean": 30.95518
+   "high": 34.27201,
+   "low": 29.34917,
+   "mean": 31.71628
   },
   "diversity": null,
   "errors": {
@@ -2897,12 +3127,12 @@
   },
   "excess": {
    "count": 97,
-   "high": 66.64262,
-   "low": 28.22283,
-   "mean": 45.87004
+   "high": 70.54026,
+   "low": 29.04876,
+   "mean": 48.0288
   },
   "invalid": 0,
-  "median_seconds": 0.15619,
+  "median_seconds": 0.16437,
   "method": "dice-genetic",
   "people": 100,
   "plans": 0.97,
@@ -2937,7 +3167,7 @@
    "mean": 34.76784
   },
   "invalid": 0,
-  "median_seconds": 0.36148,
+  "median_seconds": 0.56227,
   "method": "dice-kdtree",
   "people": 100,
   "plans": 0.57,
@@ -2975,7 +3205,7 @@
    "mean": 0.0
   },
   "invalid": 0,
-  "median_seconds": 0.13639,
+  "median_seconds": 0.15375,
   "method": "ebaml",
   "people": 36,
   "plans": 5.0,
@@ -3006,9 +3236,9 @@
   },
   "diversity": {
    "count": 100,
-   "high": 101.67598,
-   "low": 34.15899,
-   "mean": 65.096
+   "high": 101.66942,
+   "low": 34.17208,
+   "mean": 65.10893
   },
   "errors": {},
   "excess": {
@@ -3018,7 +3248,7 @@
    "mean": 0.0
   },
   "invalid": 0,
-  "median_seconds": 0.12244,
+  "median_seconds": 0.06548,
   "method": "ebaml",
   "people": 100,
   "plans": 5.0,
@@ -3061,7 +3291,7 @@
    "mean": 0.0
   },
   "invalid": 0,
-  "median_seconds": 0.40561,
+  "median_seconds": 0.1518,
   "method": "ebaml",
   "people": 100,
   "plans": 5.0,
@@ -3079,9 +3309,9 @@
  {
   "changed": {
    "count": 100,
-   "high": 5.81,
+   "high": 5.8,
    "low": 4.37,
-   "mean": 5.09
+   "mean": 5.08
   },
   "dataset": "taiwan",
   "distance": {
@@ -3092,9 +3322,9 @@
   },
   "diversity": {
    "count": 100,
-   "high": 4.8339,
-   "low": 3.39029,
-   "mean": 4.11932
+   "high": 4.83466,
+   "low": 3.38826,
+   "mean": 4.11836
   },
   "errors": {},
   "excess": {
@@ -3104,15 +3334,15 @@
    "mean": 0.0
   },
   "invalid": 0,
-  "median_seconds": 1.38047,
+  "median_seconds": 0.25375,
   "method": "ebaml",
   "people": 100,
   "plans": 5.0,
   "refit_share": {
    "count": 100,
-   "high": 0.689,
-   "low": 0.587,
-   "mean": 0.639
+   "high": 0.693,
+   "low": 0.591,
+   "mean": 0.643
   },
   "scenario": "five-plans",
   "shortest": 100,
@@ -3135,9 +3365,9 @@
   },
   "diversity": {
    "count": 100,
-   "high": 3.33414,
-   "low": 2.37983,
-   "mean": 2.85541
+   "high": 3.34258,
+   "low": 2.38522,
+   "mean": 2.862
   },
   "errors": {},
   "excess": {
@@ -3147,7 +3377,7 @@
    "mean": 0.0
   },
   "invalid": 0,
-  "median_seconds": 0.30722,
+  "median_seconds": 0.11812,
   "method": "ebaml",
   "people": 100,
   "plans": 5.0,
@@ -3178,9 +3408,9 @@
   },
   "diversity": {
    "count": 100,
-   "high": 2.77505,
-   "low": 2.18305,
-   "mean": 2.47157
+   "high": 2.77167,
+   "low": 2.17227,
+   "mean": 2.46829
   },
   "errors": {},
   "excess": {
@@ -3190,7 +3420,7 @@
    "mean": 0.0
   },
   "invalid": 0,
-  "median_seconds": 0.13651,
+  "median_seconds": 0.04274,
   "method": "ebaml",
   "people": 100,
   "plans": 5.0,
@@ -3221,9 +3451,9 @@
   },
   "diversity": {
    "count": 36,
-   "high": 5.23197,
-   "low": 3.73322,
-   "mean": 4.44885
+   "high": 5.23222,
+   "low": 3.73314,
+   "mean": 4.44888
   },
   "errors": {},
   "excess": {
@@ -3233,7 +3463,7 @@
    "mean": 4.46815
   },
   "invalid": 0,
-  "median_seconds": 2.49526,
+  "median_seconds": 2.53319,
   "method": "ebaml-robust",
   "people": 36,
   "plans": 5.0,
@@ -3264,9 +3494,9 @@
   },
   "diversity": {
    "count": 100,
-   "high": 1818.04745,
-   "low": 1195.14108,
-   "mean": 1495.301
+   "high": 1824.88409,
+   "low": 1208.49843,
+   "mean": 1506.5876
   },
   "errors": {},
   "excess": {
@@ -3276,7 +3506,7 @@
    "mean": 0.82536
   },
   "invalid": 0,
-  "median_seconds": 1.44387,
+  "median_seconds": 1.47086,
   "method": "ebaml-robust",
   "people": 100,
   "plans": 5.0,
@@ -3293,135 +3523,137 @@
  },
  {
   "changed": {
-   "count": 100,
-   "high": 3.61,
-   "low": 2.72,
-   "mean": 3.17
+   "count": 98,
+   "high": 3.59184,
+   "low": 2.72449,
+   "mean": 3.14286
   },
   "dataset": "lending-club",
   "distance": {
-   "count": 100,
-   "high": 2.03136,
-   "low": 1.64639,
-   "mean": 1.83356
+   "count": 98,
+   "high": 2.00648,
+   "low": 1.61893,
+   "mean": 1.80641
   },
   "diversity": {
-   "count": 100,
-   "high": 4.34337,
-   "low": 3.15591,
-   "mean": 3.75401
+   "count": 98,
+   "high": 4.1449,
+   "low": 3.11676,
+   "mean": 3.61483
   },
-  "errors": {},
+  "errors": {
+   "TimeLimitError": 2
+  },
   "excess": {
-   "count": 100,
-   "high": 2.05854,
-   "low": 0.69843,
-   "mean": 1.20458
+   "count": 98,
+   "high": 2.0573,
+   "low": 0.6916,
+   "mean": 1.20483
   },
   "invalid": 0,
-  "median_seconds": 5.63117,
+  "median_seconds": 5.87941,
   "method": "ebaml-robust",
   "people": 100,
-  "plans": 5.0,
+  "plans": 4.9,
   "refit_share": {
-   "count": 100,
-   "high": 0.984,
-   "low": 0.951,
-   "mean": 0.969
+   "count": 98,
+   "high": 0.98367,
+   "low": 0.94694,
+   "mean": 0.96735
   },
   "scenario": "five-plans",
   "shortest": 16,
-  "solved": 100,
+  "solved": 98,
   "to_missing": 0
  },
  {
   "changed": {
-   "count": 81,
-   "high": 8.4321,
-   "low": 6.55556,
-   "mean": 7.49383
+   "count": 74,
+   "high": 8.32432,
+   "low": 6.52703,
+   "mean": 7.44595
   },
   "dataset": "taiwan",
   "distance": {
-   "count": 81,
-   "high": 4.74359,
-   "low": 2.6792,
-   "mean": 3.64524
+   "count": 74,
+   "high": 4.46188,
+   "low": 2.64931,
+   "mean": 3.50207
   },
   "diversity": {
-   "count": 81,
-   "high": 17.17426,
-   "low": 11.43425,
-   "mean": 14.15136
+   "count": 74,
+   "high": 17.50616,
+   "low": 11.77412,
+   "mean": 14.47778
   },
   "errors": {
    "SearchLimitError": 3,
-   "TimeLimitError": 16
+   "TimeLimitError": 23
   },
   "excess": {
-   "count": 81,
-   "high": 52.83709,
-   "low": 2.26257,
-   "mean": 24.54668
+   "count": 74,
+   "high": 56.5767,
+   "low": 1.58592,
+   "mean": 26.05205
   },
   "invalid": 0,
-  "median_seconds": 7.71742,
+  "median_seconds": 8.22571,
   "method": "ebaml-robust",
   "people": 100,
-  "plans": 3.91,
+  "plans": 3.56,
   "refit_share": {
-   "count": 81,
-   "high": 0.78519,
-   "low": 0.66543,
-   "mean": 0.72716
+   "count": 74,
+   "high": 0.78919,
+   "low": 0.66486,
+   "mean": 0.72838
   },
   "scenario": "five-plans",
   "shortest": 3,
-  "solved": 81,
+  "solved": 74,
   "to_missing": 0
  },
  {
   "changed": {
    "count": 100,
-   "high": 6.11,
-   "low": 5.14,
-   "mean": 5.62
+   "high": 6.21,
+   "low": 5.21,
+   "mean": 5.7
   },
   "dataset": "heloc",
   "distance": {
    "count": 100,
-   "high": 3.90644,
-   "low": 2.85479,
-   "mean": 3.37449
+   "high": 3.91027,
+   "low": 2.85404,
+   "mean": 3.37517
   },
   "diversity": {
    "count": 100,
-   "high": 3.30269,
-   "low": 2.53075,
-   "mean": 2.89647
+   "high": 3.28514,
+   "low": 2.52879,
+   "mean": 2.88902
   },
   "errors": {},
   "excess": {
    "count": 100,
-   "high": 2.74417,
-   "low": 1.09647,
-   "mean": 1.76057
+   "high": 2.74278,
+   "low": 1.09679,
+   "mean": 1.76119
   },
   "invalid": 0,
-  "median_seconds": 3.4969,
+  "median_seconds": 3.73365,
   "method": "ebaml-robust",
   "people": 100,
   "plans": 5.0,
   "refit_share": {
    "count": 100,
-   "high": 0.791,
-   "low": 0.703,
-   "mean": 0.748
+   "high": 0.788,
+   "low": 0.704,
+   "mean": 0.747
   },
   "scenario": "five-plans",
   "shortest": 6,
   "solved": 100,
-  "to_missing": 26
+  "to_missing": 24
  },
  {
   "changed": {
@@ -3451,7 +3683,7 @@
    "mean": 2.78597
   },
   "invalid": 0,
-  "median_seconds": 0.24633,
+  "median_seconds": 0.29688,
   "method": "ebaml-robust",
   "people": 100,
   "plans": 4.92,
@@ -3460,6 +3692,269 @@
    "high": 0.991,
    "low": 0.971,
    "mean": 0.982
+  },
+  "scenario": "five-plans",
+  "shortest": 3,
+  "solved": 100,
+  "to_missing": 0
+ },
+ {
+  "changed": {
+   "count": 36,
+   "high": 2.27778,
+   "low": 1.77778,
+   "mean": 2.02778
+  },
+  "dataset": "german",
+  "distance": {
+   "count": 36,
+   "high": 1.73407,
+   "low": 1.34874,
+   "mean": 1.53952
+  },
+  "diversity": {
+   "count": 36,
+   "high": 5.27815,
+   "low": 3.76137,
+   "mean": 4.48256
+  },
+  "errors": {},
+  "excess": {
+   "count": 36,
+   "high": 9.93728,
+   "low": 1.21545,
+   "mean": 4.46815
+  },
+  "invalid": 0,
+  "median_seconds": 2.2058,
+  "method": "ebaml-robust-shortcut",
+  "people": 36,
+  "plans": 5.0,
+  "refit_share": {
+   "count": 36,
+   "high": 0.92222,
+   "low": 0.81944,
+   "mean": 0.875
+  },
+  "scenario": "five-plans",
+  "shortest": 2,
+  "solved": 36,
+  "to_missing": 0
+ },
+ {
+  "changed": {
+   "count": 100,
+   "high": 3.27,
+   "low": 2.73,
+   "mean": 2.99
+  },
+  "dataset": "adult",
+  "distance": {
+   "count": 100,
+   "high": 2.98336,
+   "low": 2.47298,
+   "mean": 2.71483
+  },
+  "diversity": {
+   "count": 100,
+   "high": 1677.36218,
+   "low": 1114.50811,
+   "mean": 1394.80018
+  },
+  "errors": {},
+  "excess": {
+   "count": 100,
+   "high": 1.2682,
+   "low": 0.55741,
+   "mean": 0.82899
+  },
+  "invalid": 0,
+  "median_seconds": 1.35586,
+  "method": "ebaml-robust-shortcut",
+  "people": 100,
+  "plans": 4.99,
+  "refit_share": {
+   "count": 100,
+   "high": 0.984,
+   "low": 0.953,
+   "mean": 0.969
+  },
+  "scenario": "five-plans",
+  "shortest": 13,
+  "solved": 100,
+  "to_missing": 0
+ },
+ {
+  "changed": {
+   "count": 98,
+   "high": 3.70408,
+   "low": 2.79592,
+   "mean": 3.23469
+  },
+  "dataset": "lending-club",
+  "distance": {
+   "count": 98,
+   "high": 2.04246,
+   "low": 1.64055,
+   "mean": 1.83659
+  },
+  "diversity": {
+   "count": 98,
+   "high": 4.31339,
+   "low": 3.19471,
+   "mean": 3.73621
+  },
+  "errors": {
+   "TimeLimitError": 2
+  },
+  "excess": {
+   "count": 98,
+   "high": 2.06792,
+   "low": 0.69899,
+   "mean": 1.2134
+  },
+  "invalid": 0,
+  "median_seconds": 4.79935,
+  "method": "ebaml-robust-shortcut",
+  "people": 100,
+  "plans": 4.9,
+  "refit_share": {
+   "count": 98,
+   "high": 0.98367,
+   "low": 0.95204,
+   "mean": 0.96939
+  },
+  "scenario": "five-plans",
+  "shortest": 16,
+  "solved": 98,
+  "to_missing": 0
+ },
+ {
+  "changed": {
+   "count": 81,
+   "high": 8.1358,
+   "low": 6.40741,
+   "mean": 7.2716
+  },
+  "dataset": "taiwan",
+  "distance": {
+   "count": 81,
+   "high": 4.48258,
+   "low": 2.76358,
+   "mean": 3.53556
+  },
+  "diversity": {
+   "count": 81,
+   "high": 19.98858,
+   "low": 13.0951,
+   "mean": 16.39764
+  },
+  "errors": {
+   "TimeLimitError": 18,
+   "SearchLimitError": 1
+  },
+  "excess": {
+   "count": 81,
+   "high": 40.33656,
+   "low": 1.99243,
+   "mean": 17.09102
+  },
+  "invalid": 0,
+  "median_seconds": 7.24913,
+  "method": "ebaml-robust-shortcut",
+  "people": 100,
+  "plans": 3.92,
+  "refit_share": {
+   "count": 81,
+   "high": 0.81975,
+   "low": 0.70988,
+   "mean": 0.76667
+  },
+  "scenario": "five-plans",
+  "shortest": 3,
+  "solved": 81,
+  "to_missing": 0
+ },
+ {
+  "changed": {
+   "count": 100,
+   "high": 6.02025,
+   "low": 5.0,
+   "mean": 5.5
+  },
+  "dataset": "heloc",
+  "distance": {
+   "count": 100,
+   "high": 3.95926,
+   "low": 2.88175,
+   "mean": 3.41041
+  },
+  "diversity": {
+   "count": 100,
+   "high": 3.33976,
+   "low": 2.56786,
+   "mean": 2.93378
+  },
+  "errors": {},
+  "excess": {
+   "count": 100,
+   "high": 2.75762,
+   "low": 1.11019,
+   "mean": 1.77542
+  },
+  "invalid": 0,
+  "median_seconds": 2.19034,
+  "method": "ebaml-robust-shortcut",
+  "people": 100,
+  "plans": 5.0,
+  "refit_share": {
+   "count": 100,
+   "high": 0.80202,
+   "low": 0.724,
+   "mean": 0.765
+  },
+  "scenario": "five-plans",
+  "shortest": 6,
+  "solved": 100,
+  "to_missing": 27
+ },
+ {
+  "changed": {
+   "count": 100,
+   "high": 3.4,
+   "low": 2.76975,
+   "mean": 3.09
+  },
+  "dataset": "compas",
+  "distance": {
+   "count": 100,
+   "high": 5.00936,
+   "low": 3.21639,
+   "mean": 4.07214
+  },
+  "diversity": {
+   "count": 100,
+   "high": 4.91501,
+   "low": 3.78251,
+   "mean": 4.344
+  },
+  "errors": {},
+  "excess": {
+   "count": 100,
+   "high": 3.32455,
+   "low": 2.33461,
+   "mean": 2.79729
+  },
+  "invalid": 0,
+  "median_seconds": 0.224,
+  "method": "ebaml-robust-shortcut",
+  "people": 100,
+  "plans": 4.92,
+  "refit_share": {
+   "count": 100,
+   "high": 0.994,
+   "low": 0.978,
+   "mean": 0.987
   },
   "scenario": "five-plans",
   "shortest": 3,
@@ -3494,7 +3989,7 @@
    "mean": 6.88088
   },
   "invalid": 0,
-  "median_seconds": 0.01225,
+  "median_seconds": 0.01311,
   "method": "ebaml-fewest",
   "people": 36,
   "plans": 5.0,
@@ -3537,7 +4032,7 @@
    "mean": 12907.7277
   },
   "invalid": 0,
-  "median_seconds": 0.00985,
+  "median_seconds": 0.0104,
   "method": "ebaml-fewest",
   "people": 100,
   "plans": 5.0,
@@ -3580,7 +4075,7 @@
    "mean": 0.79239
   },
   "invalid": 0,
-  "median_seconds": 0.01922,
+  "median_seconds": 0.01899,
   "method": "ebaml-fewest",
   "people": 100,
   "plans": 5.0,
@@ -3623,7 +4118,7 @@
    "mean": 2506.15689
   },
   "invalid": 0,
-  "median_seconds": 0.04312,
+  "median_seconds": 0.02849,
   "method": "ebaml-fewest",
   "people": 100,
   "plans": 5.0,
@@ -3666,7 +4161,7 @@
    "mean": 11.97589
   },
   "invalid": 0,
-  "median_seconds": 0.01544,
+  "median_seconds": 0.01505,
   "method": "ebaml-fewest",
   "people": 100,
   "plans": 5.0,
@@ -3709,7 +4204,7 @@
    "mean": 15.08496
   },
   "invalid": 0,
-  "median_seconds": 0.01359,
+  "median_seconds": 0.00847,
   "method": "ebaml-fewest",
   "people": 100,
   "plans": 5.0,
@@ -3752,7 +4247,7 @@
    "mean": 0.00002
   },
   "invalid": 0,
-  "median_seconds": 0.10428,
+  "median_seconds": 0.09287,
   "method": "gam-coach",
   "people": 36,
   "plans": 5.0,
@@ -3795,7 +4290,7 @@
    "mean": 0.0
   },
   "invalid": 0,
-  "median_seconds": 0.12106,
+  "median_seconds": 0.1089,
   "method": "gam-coach",
   "people": 100,
   "plans": 5.0,
@@ -3838,7 +4333,7 @@
    "mean": 0.00049
   },
   "invalid": 0,
-  "median_seconds": 0.37941,
+  "median_seconds": 0.39127,
   "method": "gam-coach",
   "people": 100,
   "plans": 5.0,
@@ -3881,7 +4376,7 @@
    "mean": 0.04199
   },
   "invalid": 0,
-  "median_seconds": 0.46739,
+  "median_seconds": 0.53179,
   "method": "gam-coach",
   "people": 100,
   "plans": 5.0,
@@ -3924,7 +4419,7 @@
    "mean": 0.00027
   },
   "invalid": 0,
-  "median_seconds": 0.30554,
+  "median_seconds": 0.28769,
   "method": "gam-coach",
   "people": 100,
   "plans": 5.0,
@@ -3967,7 +4462,7 @@
    "mean": 0.00067
   },
   "invalid": 0,
-  "median_seconds": 0.07832,
+  "median_seconds": 0.06988,
   "method": "gam-coach",
   "people": 100,
   "plans": 5.0,
@@ -3984,129 +4479,174 @@
  },
  {
   "changed": {
-   "count": 36,
-   "high": 8.63889,
-   "low": 7.52778,
-   "mean": 8.08333
+   "count": 35,
+   "high": 8.74286,
+   "low": 7.57143,
+   "mean": 8.17143
   },
   "dataset": "german",
   "distance": {
-   "count": 36,
-   "high": 9.48916,
-   "low": 7.59746,
-   "mean": 8.53329
+   "count": 35,
+   "high": 9.17196,
+   "low": 7.48613,
+   "mean": 8.31804
   },
   "diversity": {
-   "count": 36,
-   "high": 12.44545,
-   "low": 10.66933,
-   "mean": 11.54724
-  },
-  "errors": {},
-  "excess": {
-   "count": 36,
-   "high": 46.18922,
-   "low": 12.10982,
-   "mean": 27.3485
-  },
-  "invalid": 0,
-  "median_seconds": 0.95156,
-  "method": "dice-genetic",
-  "people": 36,
-  "plans": 5.0,
-  "refit_share": {
-   "count": 36,
-   "high": 0.87785,
-   "low": 0.72222,
-   "mean": 0.80556
-  },
-  "scenario": "five-plans",
-  "shortest": 0,
-  "solved": 36,
-  "to_missing": 0
- },
- {
-  "changed": {
-   "count": 99,
-   "high": 4.19192,
-   "low": 3.63636,
-   "mean": 3.90909
-  },
-  "dataset": "adult",
-  "distance": {
-   "count": 99,
-   "high": 63.00787,
-   "low": 12.1906,
-   "mean": 34.66269
-  },
-  "diversity": {
-   "count": 99,
-   "high": 96.13662,
-   "low": 17.59593,
-   "mean": 52.63888
+   "count": 35,
+   "high": 12.32119,
+   "low": 10.4956,
+   "mean": 11.39083
   },
   "errors": {
    "TimeLimitError": 1
   },
   "excess": {
-   "count": 99,
-   "high": 32.48082,
-   "low": 5.6428,
-   "mean": 17.48245
+   "count": 35,
+   "high": 49.86048,
+   "low": 11.85373,
+   "mean": 28.31079
   },
   "invalid": 0,
-  "median_seconds": 0.61677,
+  "median_seconds": 0.85792,
   "method": "dice-genetic",
-  "people": 100,
-  "plans": 4.95,
+  "people": 36,
+  "plans": 4.86111,
   "refit_share": {
-   "count": 99,
-   "high": 0.85051,
-   "low": 0.76566,
-   "mean": 0.80909
+   "count": 35,
+   "high": 0.91143,
+   "low": 0.79714,
+   "mean": 0.86
   },
   "scenario": "five-plans",
-  "shortest": 3,
-  "solved": 99,
+  "shortest": 0,
+  "solved": 35,
   "to_missing": 0
  },
  {
   "changed": {
    "count": 100,
-   "high": 11.62,
-   "low": 11.2,
-   "mean": 11.41
+   "high": 4.16,
+   "low": 3.64,
+   "mean": 3.9
   },
-  "dataset": "lending-club",
+  "dataset": "adult",
   "distance": {
    "count": 100,
-   "high": 11.40708,
-   "low": 10.20167,
-   "mean": 10.78593
+   "high": 62.88768,
+   "low": 12.99105,
+   "mean": 34.33753
   },
   "diversity": {
    "count": 100,
-   "high": 14.80253,
-   "low": 13.37998,
-   "mean": 14.08574
+   "high": 105.41617,
+   "low": 20.37054,
+   "mean": 58.51972
   },
   "errors": {},
   "excess": {
    "count": 100,
-   "high": 20.06268,
-   "low": 9.68397,
-   "mean": 13.53004
+   "high": 33.42364,
+   "low": 5.66113,
+   "mean": 17.31041
   },
   "invalid": 0,
-  "median_seconds": 0.57476,
+  "median_seconds": 0.61224,
   "method": "dice-genetic",
   "people": 100,
   "plans": 5.0,
   "refit_share": {
    "count": 100,
-   "high": 0.756,
-   "low": 0.64498,
-   "mean": 0.701
+   "high": 0.864,
+   "low": 0.78498,
+   "mean": 0.826
+  },
+  "scenario": "five-plans",
+  "shortest": 3,
+  "solved": 100,
+  "to_missing": 0
+ },
+ {
+  "changed": {
+   "count": 98,
+   "high": 11.62245,
+   "low": 11.19388,
+   "mean": 11.39796
+  },
+  "dataset": "lending-club",
+  "distance": {
+   "count": 98,
+   "high": 11.6222,
+   "low": 10.37623,
+   "mean": 10.97585
+  },
+  "diversity": {
+   "count": 98,
+   "high": 15.18376,
+   "low": 13.60151,
+   "mean": 14.36605
+  },
+  "errors": {
+   "TimeLimitError": 2
+  },
+  "excess": {
+   "count": 98,
+   "high": 20.5029,
+   "low": 10.02598,
+   "mean": 13.8005
+  },
+  "invalid": 0,
+  "median_seconds": 0.5403,
+  "method": "dice-genetic",
+  "people": 100,
+  "plans": 4.9,
+  "refit_share": {
+   "count": 98,
+   "high": 0.76224,
+   "low": 0.65,
+   "mean": 0.7051
+  },
+  "scenario": "five-plans",
+  "shortest": 0,
+  "solved": 98,
+  "to_missing": 0
+ },
+ {
+  "changed": {
+   "count": 100,
+   "high": 13.89025,
+   "low": 12.21,
+   "mean": 13.1
+  },
+  "dataset": "taiwan",
+  "distance": {
+   "count": 100,
+   "high": 15.7874,
+   "low": 11.45162,
+   "mean": 13.56612
+  },
+  "diversity": {
+   "count": 100,
+   "high": 23.87285,
+   "low": 14.88464,
+   "mean": 18.91859
+  },
+  "errors": {},
+  "excess": {
+   "count": 100,
+   "high": 3170.66864,
+   "low": 398.7865,
+   "mean": 1487.64703
+  },
+  "invalid": 0,
+  "median_seconds": 0.16861,
+  "method": "dice-genetic",
+  "people": 100,
+  "plans": 4.93,
+  "refit_share": {
+   "count": 100,
+   "high": 0.735,
+   "low": 0.61997,
+   "mean": 0.677
   },
   "scenario": "five-plans",
   "shortest": 0,
@@ -4116,83 +4656,40 @@
  {
   "changed": {
    "count": 100,
-   "high": 13.91,
-   "low": 12.18,
-   "mean": 13.09
+   "high": 15.22,
+   "low": 14.38,
+   "mean": 14.8
   },
-  "dataset": "taiwan",
+  "dataset": "heloc",
   "distance": {
    "count": 100,
-   "high": 22.86397,
-   "low": 11.57123,
-   "mean": 15.9117
+   "high": 24.82271,
+   "low": 21.31122,
+   "mean": 22.96604
   },
   "diversity": {
    "count": 100,
-   "high": 20.72794,
-   "low": 14.76539,
-   "mean": 17.70512
+   "high": 30.33522,
+   "low": 26.284,
+   "mean": 28.30305
   },
   "errors": {},
   "excess": {
    "count": 100,
-   "high": 3807.99961,
-   "low": 410.94456,
-   "mean": 1706.55278
+   "high": 53.82356,
+   "low": 23.92876,
+   "mean": 37.15839
   },
   "invalid": 0,
-  "median_seconds": 0.16326,
+  "median_seconds": 0.16814,
   "method": "dice-genetic",
   "people": 100,
   "plans": 4.96,
   "refit_share": {
    "count": 100,
-   "high": 0.74,
-   "low": 0.625,
-   "mean": 0.683
-  },
-  "scenario": "five-plans",
-  "shortest": 0,
-  "solved": 100,
-  "to_missing": 0
- },
- {
-  "changed": {
-   "count": 100,
-   "high": 15.13,
-   "low": 14.27,
-   "mean": 14.71
-  },
-  "dataset": "heloc",
-  "distance": {
-   "count": 100,
-   "high": 25.33076,
-   "low": 21.62519,
-   "mean": 23.42844
-  },
-  "diversity": {
-   "count": 100,
-   "high": 31.43732,
-   "low": 27.03642,
-   "mean": 29.15917
-  },
-  "errors": {},
-  "excess": {
-   "count": 100,
-   "high": 56.13189,
-   "low": 24.07,
-   "mean": 38.13054
-  },
-  "invalid": 0,
-  "median_seconds": 0.1605,
-  "method": "dice-genetic",
-  "people": 100,
-  "plans": 4.99,
-  "refit_share": {
-   "count": 100,
-   "high": 0.89203,
-   "low": 0.812,
-   "mean": 0.853
+   "high": 0.879,
+   "low": 0.791,
+   "mean": 0.836
   },
   "scenario": "five-plans",
   "shortest": 0,
@@ -4201,92 +4698,92 @@
  },
  {
   "changed": {
-   "count": 97,
-   "high": 2.18557,
-   "low": 1.82474,
-   "mean": 2.0
+   "count": 98,
+   "high": 2.2551,
+   "low": 1.85714,
+   "mean": 2.04082
   },
   "dataset": "compas",
   "distance": {
-   "count": 97,
-   "high": 6.30203,
-   "low": 4.08137,
-   "mean": 5.15641
+   "count": 98,
+   "high": 6.46288,
+   "low": 4.28723,
+   "mean": 5.32799
   },
   "diversity": {
-   "count": 97,
-   "high": 2.67619,
-   "low": 2.31429,
-   "mean": 2.48415
+   "count": 98,
+   "high": 2.67733,
+   "low": 2.25804,
+   "mean": 2.45712
   },
   "errors": {
-   "TimeLimitError": 3
+   "TimeLimitError": 2
   },
   "excess": {
-   "count": 97,
-   "high": 4.42396,
-   "low": 2.87978,
-   "mean": 3.62985
+   "count": 98,
+   "high": 4.9323,
+   "low": 3.24501,
+   "mean": 4.03416
   },
   "invalid": 0,
-  "median_seconds": 1.71446,
+  "median_seconds": 1.54217,
   "method": "dice-genetic",
   "people": 100,
-  "plans": 4.78,
+  "plans": 4.85,
   "refit_share": {
-   "count": 97,
-   "high": 0.74948,
-   "low": 0.66802,
-   "mean": 0.70928
+   "count": 98,
+   "high": 0.73571,
+   "low": 0.65408,
+   "mean": 0.6949
   },
   "scenario": "five-plans",
   "shortest": 1,
-  "solved": 97,
+  "solved": 98,
   "to_missing": 0
  },
  {
   "changed": {
-   "count": 24,
-   "high": 9.54167,
-   "low": 7.91667,
-   "mean": 8.70833
+   "count": 22,
+   "high": 9.5,
+   "low": 7.81818,
+   "mean": 8.63636
   },
   "dataset": "german",
   "distance": {
-   "count": 24,
-   "high": 9.0909,
-   "low": 7.38747,
-   "mean": 8.24324
+   "count": 22,
+   "high": 8.96955,
+   "low": 7.20904,
+   "mean": 8.08498
   },
   "diversity": {
-   "count": 24,
-   "high": 13.12921,
-   "low": 11.4477,
-   "mean": 12.24279
+   "count": 22,
+   "high": 13.288,
+   "low": 11.48912,
+   "mean": 12.35286
   },
   "errors": {
-   "TimeLimitError": 12
+   "TimeLimitError": 14
   },
   "excess": {
-   "count": 24,
-   "high": 60.60589,
-   "low": 10.81701,
-   "mean": 30.97862
+   "count": 22,
+   "high": 65.79778,
+   "low": 11.69776,
+   "mean": 33.2284
   },
   "invalid": 0,
-  "median_seconds": 7.05132,
+  "median_seconds": 6.34065,
   "method": "dice-kdtree",
   "people": 36,
-  "plans": 3.33333,
+  "plans": 3.05556,
   "refit_share": {
-   "count": 24,
-   "high": 0.93333,
-   "low": 0.8,
-   "mean": 0.87083
+   "count": 22,
+   "high": 0.92727,
+   "low": 0.79091,
+   "mean": 0.86364
   },
   "scenario": "five-plans",
   "shortest": 0,
-  "solved": 24,
+  "solved": 22,
   "to_missing": 0
  },
  {
@@ -4317,7 +4814,7 @@
    "mean": 10.7978
   },
   "invalid": 0,
-  "median_seconds": 0.27547,
+  "median_seconds": 0.27376,
   "method": "dice-kdtree",
   "people": 100,
   "plans": 5.0,
@@ -4334,47 +4831,47 @@
  },
  {
   "changed": {
-   "count": 2,
-   "high": 15.0,
+   "count": 1,
+   "high": 11.0,
    "low": 11.0,
-   "mean": 13.0
+   "mean": 11.0
   },
   "dataset": "lending-club",
   "distance": {
-   "count": 2,
-   "high": 16.21487,
+   "count": 1,
+   "high": 14.52266,
    "low": 14.52266,
-   "mean": 15.36876
+   "mean": 14.52266
   },
   "diversity": {
-   "count": 2,
-   "high": 21.71789,
+   "count": 1,
+   "high": 15.50117,
    "low": 15.50117,
-   "mean": 18.60953
+   "mean": 15.50117
   },
   "errors": {
-   "TimeLimitError": 98
+   "TimeLimitError": 99
   },
   "excess": {
-   "count": 2,
-   "high": 15.21487,
+   "count": 1,
+   "high": 13.52266,
    "low": 13.52266,
-   "mean": 14.36876
+   "mean": 13.52266
   },
   "invalid": 0,
-  "median_seconds": 10.00027,
+  "median_seconds": 10.00029,
   "method": "dice-kdtree",
   "people": 100,
-  "plans": 0.1,
+  "plans": 0.05,
   "refit_share": {
-   "count": 2,
+   "count": 1,
    "high": 1.0,
-   "low": 0.8,
-   "mean": 0.9
+   "low": 1.0,
+   "mean": 1.0
   },
   "scenario": "five-plans",
   "shortest": 0,
-  "solved": 2,
+  "solved": 1,
   "to_missing": 0
  },
  {
@@ -4407,7 +4904,7 @@
    "mean": 11.99586
   },
   "invalid": 0,
-  "median_seconds": 10.00028,
+  "median_seconds": 10.00027,
   "method": "dice-kdtree",
   "people": 100,
   "plans": 0.05,
@@ -4450,7 +4947,7 @@
    "mean": 35.49351
   },
   "invalid": 0,
-  "median_seconds": 2.30907,
+  "median_seconds": 1.88455,
   "method": "dice-kdtree",
   "people": 100,
   "plans": 5.0,
@@ -4493,7 +4990,7 @@
    "mean": 2.83742
   },
   "invalid": 0,
-  "median_seconds": 0.18009,
+  "median_seconds": 0.2243,
   "method": "dice-kdtree",
   "people": 100,
   "plans": 4.97,
@@ -4531,7 +5028,7 @@
    "mean": 0.0
   },
   "invalid": 0,
-  "median_seconds": 0.19472,
+  "median_seconds": 0.19762,
   "method": "ebaml",
   "people": 20,
   "plans": 1.0,
@@ -4564,7 +5061,7 @@
    "mean": 0.0
   },
   "invalid": 0,
-  "median_seconds": 0.09593,
+  "median_seconds": 0.1047,
   "method": "ebaml",
   "people": 20,
   "plans": 1.0,
@@ -4597,7 +5094,7 @@
    "mean": 0.0
   },
   "invalid": 0,
-  "median_seconds": 0.06894,
+  "median_seconds": 0.08367,
   "method": "ebaml",
   "people": 20,
   "plans": 1.0,
@@ -4630,7 +5127,7 @@
    "mean": 6.18371
   },
   "invalid": 0,
-  "median_seconds": 0.17773,
+  "median_seconds": 0.20345,
   "method": "ebaml-fewest",
   "people": 20,
   "plans": 1.0,
@@ -4663,7 +5160,7 @@
    "mean": 8.01343
   },
   "invalid": 0,
-  "median_seconds": 0.08983,
+  "median_seconds": 0.11485,
   "method": "ebaml-fewest",
   "people": 20,
   "plans": 1.0,
@@ -4696,7 +5193,7 @@
    "mean": 4.27216
   },
   "invalid": 0,
-  "median_seconds": 0.07385,
+  "median_seconds": 0.06685,
   "method": "ebaml-fewest",
   "people": 20,
   "plans": 1.0,
@@ -4729,7 +5226,7 @@
    "mean": 0.01201
   },
   "invalid": 0,
-  "median_seconds": 2.654,
+  "median_seconds": 1.83864,
   "method": "gam-coach",
   "people": 20,
   "plans": 1.0,
@@ -4764,7 +5261,7 @@
    "mean": 0.0011
   },
   "invalid": 0,
-  "median_seconds": 12.5804,
+  "median_seconds": 11.90167,
   "method": "gam-coach",
   "people": 20,
   "plans": 0.95,
@@ -4797,7 +5294,7 @@
    "mean": 0.00877
   },
   "invalid": 0,
-  "median_seconds": 0.26424,
+  "median_seconds": 0.13726,
   "method": "gam-coach",
   "people": 20,
   "plans": 1.0,
@@ -4810,27 +5307,27 @@
  {
   "changed": {
    "count": 20,
-   "high": 10.5,
-   "low": 8.95,
-   "mean": 9.7
+   "high": 10.2,
+   "low": 9.05,
+   "mean": 9.6
   },
   "dataset": "german",
   "distance": {
    "count": 20,
-   "high": 14.25978,
-   "low": 9.96067,
-   "mean": 12.00214
+   "high": 14.55475,
+   "low": 10.3789,
+   "mean": 12.35684
   },
   "diversity": null,
   "errors": {},
   "excess": {
    "count": 20,
-   "high": 88.05808,
-   "low": 15.27238,
-   "mean": 45.96676
+   "high": 88.78218,
+   "low": 16.21848,
+   "mean": 47.27607
   },
   "invalid": 0,
-  "median_seconds": 0.26169,
+  "median_seconds": 0.26509,
   "method": "dice-genetic",
   "people": 20,
   "plans": 1.0,
@@ -4843,27 +5340,27 @@
  {
   "changed": {
    "count": 20,
-   "high": 6.70125,
+   "high": 6.7,
    "low": 5.95,
    "mean": 6.35
   },
   "dataset": "diabetes",
   "distance": {
    "count": 20,
-   "high": 16.06981,
-   "low": 8.69305,
-   "mean": 12.04646
+   "high": 13.1588,
+   "low": 7.88057,
+   "mean": 10.29326
   },
   "diversity": null,
   "errors": {},
   "excess": {
    "count": 20,
-   "high": 30.58745,
-   "low": 11.3624,
-   "mean": 19.98168
+   "high": 23.44479,
+   "low": 9.8853,
+   "mean": 16.17378
   },
   "invalid": 0,
-  "median_seconds": 0.05152,
+  "median_seconds": 0.05285,
   "method": "dice-genetic",
   "people": 20,
   "plans": 1.0,
@@ -4876,27 +5373,27 @@
  {
   "changed": {
    "count": 20,
-   "high": 2.6,
-   "low": 1.85,
-   "mean": 2.2
+   "high": 2.65,
+   "low": 1.9,
+   "mean": 2.25
   },
   "dataset": "compas",
   "distance": {
    "count": 20,
-   "high": 7.50732,
-   "low": 3.67125,
-   "mean": 5.45714
+   "high": 8.02875,
+   "low": 3.82839,
+   "mean": 5.77857
   },
   "diversity": null,
   "errors": {},
   "excess": {
    "count": 20,
-   "high": 4.15965,
-   "low": 2.4882,
-   "mean": 3.27358
+   "high": 5.04013,
+   "low": 2.46096,
+   "mean": 3.58722
   },
   "invalid": 0,
-  "median_seconds": 0.16841,
+  "median_seconds": 0.17728,
   "method": "dice-genetic",
   "people": 20,
   "plans": 1.0,
@@ -4929,7 +5426,7 @@
    "mean": 45.2984
   },
   "invalid": 0,
-  "median_seconds": 0.37193,
+  "median_seconds": 0.37207,
   "method": "dice-kdtree",
   "people": 20,
   "plans": 1.0,
@@ -4962,7 +5459,7 @@
    "mean": 18.50346
   },
   "invalid": 0,
-  "median_seconds": 0.0603,
+  "median_seconds": 0.06107,
   "method": "dice-kdtree",
   "people": 20,
   "plans": 1.0,
@@ -4995,7 +5492,7 @@
    "mean": 3.0482
   },
   "invalid": 0,
-  "median_seconds": 0.08145,
+  "median_seconds": 0.0794,
   "method": "dice-kdtree",
   "people": 20,
   "plans": 1.0,
