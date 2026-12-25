@@ -153,6 +153,8 @@ png = pair_graph_png(pair, PairImageOptions(score_axis="log-odds"))
 - `PairGraph.simplify` merges neighbouring rows, then neighbouring columns, of a continuous feature. A category does
   not merge. Each score of the full table differs from the score of its merged cell by at most two thresholds. A
   property test checks this bound, and no proof covers it.
+- The bins of a pair term merge by up to 30 % of the range of the scores, and those of a feature by up to 10 %. Above
+  10 %, the text tells the LLM how far a score can be from the model, so that it describes only the large patterns.
 - If the text cannot fit the budget, `to_text` raises `EBMGraphSimplificationError` with the fix steps: raise
   `max_tokens`, set `confidence_bounds=False`, fit with a lower `max_interaction_bins`, or remove the term with
   `RemoveTerms` in an `EditSession`.

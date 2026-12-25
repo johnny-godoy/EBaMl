@@ -23,7 +23,14 @@ from ebaml.core.exceptions import EBMGraphShapeError, InvalidOptionError, Option
 from ebaml.graphs.bin_groups import group_starts
 from ebaml.graphs.ebm_graph import GraphSeries
 from ebaml.graphs.feature_bins import feature_bins
-from ebaml.graphs.graph_fitting import BudgetCheck, BudgetRequest, auto_y_precision, fit_to_budget
+from ebaml.graphs.graph_fitting import (
+    MAX_SIMPLIFICATION_STEPS,
+    SIMPLIFICATION_STEP,
+    BudgetCheck,
+    BudgetRequest,
+    auto_y_precision,
+    fit_to_budget,
+)
 from ebaml.graphs.graph_outputs import normalized, select_outputs
 from ebaml.graphs.graph_text import JSONKeys, confidence_factor, rounded_x_vals
 from ebaml.graphs.model_kinds import model_kind
@@ -32,6 +39,10 @@ from ebaml.graphs.pair_text import parse_pair_text
 
 # the default token budget of the text of a pair term
 PAIR_MAX_TOKENS = 16000
+
+# a pair term has a cell for each pair of bins, so it may merge further than the graph of a feature: up to 30 %. The
+# text then says how far a score can be from the model (_coarse_note).
+MAX_PAIR_SIMPLIFICATION_STEPS = 300
 
 # the number of features of a pair term
 _PAIR_SIZE = 2
@@ -501,7 +512,9 @@ class PairGraph:
     ) -> str:
         """Convert the graph to the text that the LLM reads.
 
-        A graph with a continuous feature is simplified until its text fits the token budget.
+        A graph with a continuous feature is simplified until its text fits the token budget. If the bins merge by more
+        than 10 % of the range of the scores, the text starts with a note that says so, because a small pattern can
+        then be missing. The note comes with or without the description.
 
         Parameters
         ----------
@@ -546,6 +559,7 @@ class PairGraph:
                 overbudget_percent=options.overbudget_percent,
                 check_budget=check_budget,
                 simplifiable=self.simplifiable,
+                max_steps=MAX_PAIR_SIMPLIFICATION_STEPS,
                 fix_steps=(
                     " To fix it, raise max_tokens, leave out the confidence bounds (confidence_bounds=False), fit the"
                     " model with fewer bins for pairs (max_interaction_bins), or remove the term with"
@@ -555,7 +569,7 @@ class PairGraph:
         )
         if on_render is not None:
             on_render(fitted.graph)
-        return fitted.text
+        return _coarse_note(fitted.level) + fitted.text
 
     @classmethod
     def from_text(cls, text: str) -> Self:
@@ -583,6 +597,26 @@ class PairGraph:
             parsed.stds,
             parsed.classes,
         )
+
+
+def _coarse_note(level: int) -> str:
+    """Say how far a score of the text can be from the model, if the bins merged more than those of a feature may.
+
+    Returns
+    -------
+    str
+        The note, or an empty text up to the highest level of the graph of a feature.
+
+    """
+    if level <= MAX_SIMPLIFICATION_STEPS:
+        return ""
+    # the rows and the columns merge one after the other, so a score can move by two thresholds
+    share = 2 * level * SIMPLIFICATION_STEP
+    return (
+        "To keep this text short, neighbouring bins are merged. A score of the model can differ from the score in this"
+        f" text by up to {share:.0%} of the range of the scores. So small patterns can be missing, and only the large"
+        " patterns are reliable.\n\n"
+    )
 
 
 @attrs.frozen(kw_only=True)

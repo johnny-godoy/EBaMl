@@ -23,7 +23,7 @@ from ebaml.core.exceptions import (
 )
 from ebaml.graphs.pair_graph import PAIR_MAX_TOKENS, PairAxis, PairGraph, PairTextOptions
 from tests.unit.ebaml.conftest import THREE_FEATURE_TERM, PandasFrame, frame_of_columns
-from tests.unit.ebaml.graphs.conftest import checker
+from tests.unit.ebaml.graphs.conftest import Status, checker
 from tests.unit.ebaml.graphs.test_ebm_graph import compile_calls_of_a_second_call
 
 type FittedModel = ExplainableBoostingClassifier | ExplainableBoostingRegressor
@@ -417,6 +417,40 @@ def test_to_text_gives_the_fix_steps_when_the_term_cannot_fit() -> None:
     message = str(raised.value)
     for step in ("max_tokens", "confidence_bounds=False", "max_interaction_bins", "RemoveTerms(['age & color'])"):
         assert step in message
+
+
+def _ramp() -> PairGraph:
+    """Make a term of 100 rows whose scores go up by 1 % of their range at each row.
+
+    Returns
+    -------
+    PairGraph
+        The term. Each higher level of the simplification of 1 % merges more rows.
+
+    """
+    rows = PairAxis("age", "continuous", [(float(row), float(row + 1)) for row in range(101)])
+    scores = np.repeat(np.arange(101.0)[:, None], 2, axis=1)
+    return PairGraph("age & color", rows, COLUMN, scores, np.zeros_like(scores))
+
+
+@pytest.mark.parametrize(("texts_over_budget", "share"), [(10, None), (11, "22%"), (30, "60%")])
+def test_to_text_says_when_the_bins_merge_further_than_those_of_a_feature(
+    texts_over_budget: int,
+    share: str | None,
+) -> None:
+    """Bug: a pair term of 62 by 50 bins got no text at all, because its bins merged by 10 % at most."""
+    graph = _ramp()
+    statuses: list[Status] = [*(["over"] * texts_over_budget), "ok"]
+    text = graph.to_text(PairTextOptions(), check_budget=checker(*statuses))
+    assert text.startswith("To keep this text short") == (share is not None)
+    if share is not None:
+        assert f"by up to {share} of the range of the scores" in text
+        assert "This graph represents a pair term" in text
+    parsed = PairGraph.from_text(text)
+    # the bound that the note gives holds for each row
+    starts = [float(x_val[0]) for x_val in parsed.row.x_vals]
+    shown = np.array(parsed.scores)[np.searchsorted(starts, np.arange(101), side="right") - 1, 0]
+    assert np.abs(shown - np.arange(101)).max() <= 2 * texts_over_budget
 
 
 def test_to_text_warns_about_a_text_above_the_budget() -> None:
