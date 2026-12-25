@@ -6,7 +6,6 @@ calls an LLM. The server turns each class into JSON.
 
 import attrs
 
-from ebaml.core.custom_types import Frame
 from ebaml.core.exceptions import InvalidInstanceError
 from ebaml.edit.edit_effect import AffectedProfile, EditEffect, Subgroup, affected_profile, edit_effect
 from ebaml.edit.edit_session import CURRENT, RevisionInfo
@@ -36,13 +35,6 @@ class ProfileResult:
 
     session: RevisionInfo
     profile: AffectedProfile
-
-
-def _data(store: ModelStore) -> Frame:
-    if store.data is None:
-        msg = "The server has no data. Start it with --data to see the effect of the edits on rows."
-        raise InvalidInstanceError(msg)
-    return store.data
 
 
 def subgroup_of(feature: str | None, value: str | float | None) -> Subgroup | None:
@@ -99,7 +91,7 @@ def get_edit_effect(
     """
     session = store.editing()
     labels = store.labels()
-    effect = edit_effect(session, _data(store), labels, subgroup, revision=revision)
+    effect = edit_effect(session, store.rows(), labels, subgroup, revision=revision)
     return EffectResult(session.revision_info(effect.revision), effect, None if labels is not None else _NO_LABELS)
 
 
@@ -120,5 +112,5 @@ def get_affected_profile(store: ModelStore, revision: str = CURRENT) -> ProfileR
 
     """
     session = store.editing()
-    profile = affected_profile(session, _data(store), revision=revision)
+    profile = affected_profile(session, store.rows(), revision=revision)
     return ProfileResult(session.revision_info(profile.revision), profile)

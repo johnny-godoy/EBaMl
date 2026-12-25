@@ -242,6 +242,25 @@ class ModelStore:
         if head == revision:
             self._described[scope] = _Described(revision, description)
 
+    def rows(self) -> Frame:
+        """Give the data of ``--data``.
+
+        Returns
+        -------
+        Frame
+            The rows.
+
+        Raises
+        ------
+        InvalidInstanceError
+            If the server has no data.
+
+        """
+        if self.data is None:
+            msg = "The server has no data. Start it with --data to use the tools that read rows."
+            raise InvalidInstanceError(msg)
+        return self.data
+
     # nosemgrep: ebaml-return-attrs-not-container -- the keys are the feature names of the model, so they are data
     def row_instance(self, row: int) -> dict[str, FeatureValue]:
         """Read one row of the data as an instance of the model.
