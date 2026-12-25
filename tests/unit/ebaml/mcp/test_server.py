@@ -314,6 +314,7 @@ async def test_explain_prediction_takes_the_recourse_arguments(binary_server: MC
         "row": 0,
         "immutable": ["a"],
         "allowed": {"c": {"levels": ["x", "y"]}},
+        "missing_codes": {"b": [-9]},
         "difficulty": {"b": 3.0},
         "cost_strategy": "data",
         "max_changes": 2,
@@ -323,6 +324,7 @@ async def test_explain_prediction_takes_the_recourse_arguments(binary_server: MC
     assert not is_error
     facts = msgspec.json.decode(text)["facts"]
     assert facts["recourse"]["immutable"] == ["a"]
+    assert facts["recourse"]["missing_codes"] == {"b": [-9]}
     assert all(change["feature"] != "a" for plan in facts["counterfactuals"] for change in plan["changes"])
     assert all(len(plan["changes"]) <= 2 for plan in facts["counterfactuals"])
     counterfactual = msgspec.json.decode(msgspec.json.decode(text)["texts"]["counterfactual"])

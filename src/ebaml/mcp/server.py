@@ -256,6 +256,7 @@ def _register_explain_tools(server: MCPServer, store: ModelStore) -> None:
         revision: str = "current",
         immutable: Sequence[str] = (),
         allowed: Mapping[str, explain_tools.AllowedValuesArgument] | None = None,
+        missing_codes: Mapping[str, Sequence[float | str]] | None = None,
         difficulty: Mapping[str, float] | None = None,
         cost_strategy: explain_tools.CostStrategyName = explain_tools.CostStrategyName.UNIT,
         difficulty_from_model: bool = False,  # ruff: ignore[boolean-annotated-positional-parameter, boolean-positional-parameter-default] -- an MCP tool takes a JSON boolean by name
@@ -271,10 +272,12 @@ def _register_explain_tools(server: MCPServer, store: ModelStore) -> None:
 
         The counterfactual is a plan that the person can carry out. immutable names the features that it must not
         change. allowed gives the values that some features may take: {"levels": [...]} for a category, or {"low",
-        "high", "match": "overlap" | "inside"} for a number. difficulty multiplies the cost of the changes of some
-        features (2 is twice as hard) on top of cost_strategy: "unit" (every change costs 1) or "data" (the distance
-        in the training data). Set difficulty_from_model when propose_difficulties gave the difficulty, so that the
-        texts call it a guess. max_changes caps the changes of a plan, and plans asks for several diverse plans.
+        "high", "match": "overlap" | "inside"} for a number. missing_codes gives the values that mean "no record", such
+        as {"months_since_inquiry": [-9, -8]}, so that no plan moves a feature to them. difficulty multiplies the cost
+        of the changes of some features (2 is twice as hard) on top of cost_strategy: "unit" (every change costs 1) or
+        "data" (the distance in the training data). Set difficulty_from_model when propose_difficulties gave the
+        difficulty, so that the texts call it a guess. max_changes caps the changes of a plan, and plans asks for
+        several diverse plans.
 
         Returns
         -------
@@ -292,6 +295,7 @@ def _register_explain_tools(server: MCPServer, store: ModelStore) -> None:
             arguments = explain_tools.RecourseArguments(
                 immutable=immutable,
                 allowed=allowed or {},
+                missing_codes=missing_codes or {},
                 difficulty=difficulty or {},
                 cost_strategy=cost_strategy,
                 difficulty_from_model=difficulty_from_model,

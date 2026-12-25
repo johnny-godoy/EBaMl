@@ -209,6 +209,17 @@ test "the counterfactual names the limits of the person only through their keys"
     assert.is_true(counterfactual.includes("make no statement about limits"))
 }
 
+test "the counterfactual reads a code of a missing value as no record" {
+    // A plan moved "months since the last inquiry" to [-8, -7.5), where -8 stands for "no record".
+    let question = counterfactual_question(3);
+    assert.is_true(
+        question.includes("If the facts give \"missing_value_codes\""),
+    );
+    assert.is_true(question.includes(
+        "say that the input has no record now, and leave out the code",
+    ))
+}
+
 test "the counterfactual calls a plan the cheapest only under the costs of its key" {
     // With costs, the plan is the cheapest and may have more changes than the smallest set.
     let counterfactual = counterfactual_question(3);

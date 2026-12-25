@@ -65,6 +65,8 @@ for plan in facts.counterfactuals:
     print([(change.feature, change.from_value, change.to_value) for change in plan.changes], plan.cost)
 ```
 
+- If the data has codes for missing records (`-9`, `-999`, `"unknown"`), pass `missing_codes={"income": [-9]}`. Without
+  it, a plan can tell a person to move to "no record".
 - `Levels([...])` is the form of `ValueRange` for a nominal or ordinal feature.
 - With any cost other than the default `UnitCost()`, the first plan is the cheapest, not the one with the fewest changes.
 - `propose_difficulties` asks an LLM to rate how hard each change is. Show the ratings to the user before you use them.

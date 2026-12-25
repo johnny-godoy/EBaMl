@@ -157,6 +157,7 @@ The recourse arguments of `explain_prediction` make the counterfactual a plan th
 | --- | --- |
 | `immutable` | The features that the plan must not change. |
 | `allowed` | For some features, the values that the plan may use: `{"levels": [...]}` for a category, or `{"low": ..., "high": ..., "match": "overlap"}` for a number. `match` is `overlap` or `inside`. |
+| `missing_codes` | For some features, the values that mean "no record", such as `{"months_since_inquiry": [-9, -8]}`. No plan moves a feature to them. |
 | `difficulty` | A cost multiplier for some features: `2` makes a change twice as hard. |
 | `cost_strategy` | The base cost under the multipliers: `unit` (every change costs 1, the default) or `data` (the distance in the training data). |
 | `difficulty_from_model` | `true` when `propose_difficulties` gave the difficulties. The texts then call them guesses to check. |
