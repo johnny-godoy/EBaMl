@@ -430,6 +430,10 @@ The texts for the LLM name the costs, and the explanation calls the plan the che
 never the fewest changes. The [proof of the recourse plans](recourse-proof.md) shows why sorting is exact for equal
 costs only, and why the problem with other costs is NP-hard.
 
+Two plans can cost the same. With costs, or with a target class, EBaMl then prefers the bins whose scores leave the most
+room for a new fit of the model. It reads the standard deviations that the EBM stores. This raises the chance that the
+advice still holds after the model is fitted again, and it promises nothing.
+
 ### Difficulties that an LLM proposes
 
 You may not know how hard each change is. `propose_difficulties` asks the LLM to rate each input on the scale of
