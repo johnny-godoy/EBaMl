@@ -135,6 +135,8 @@ ebaml-mcp --model model.skops --data train.parquet
 ```
 
 `ebaml-chat` takes the same two options and opens a chat about the model in the terminal. It calls an LLM.
+Both commands explain a prediction for the realistic values of the features. Add `--min-support 0` to cover every value
+of the training data, the rare ones too.
 
 ## Full documentation
 

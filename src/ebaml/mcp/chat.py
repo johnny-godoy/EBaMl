@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Annotated
 
 import cyclopts
+from cyclopts.validators import Number
 from cyclopts.validators import Path as PathValidator
 
 from ebaml.llm.descriptors import chat_with_mcp
@@ -20,7 +21,7 @@ from ebaml.llm.options import ModelOptions
 _SERVER_PROGRAM = "from ebaml.mcp.server import main; main()"
 
 
-def server_arguments(model: Path, data: Path | None) -> list[str]:
+def server_arguments(model: Path, data: Path | None, min_support: float = 0.01) -> list[str]:
     """Give the arguments that start the server of a model, to put after the Python command.
 
     Parameters
@@ -29,6 +30,8 @@ def server_arguments(model: Path, data: Path | None) -> list[str]:
         The file of the EBM.
     data: Path, optional
         The Parquet or CSV file with the rows that the chat can explain.
+    min_support: float, default=0.01
+        The share of the training data that a value needs to count as realistic.
 
     Returns
     -------
@@ -36,7 +39,7 @@ def server_arguments(model: Path, data: Path | None) -> list[str]:
         The arguments of the Python command that runs ``ebaml-mcp``.
 
     """
-    arguments = ["-c", _SERVER_PROGRAM, "--model", str(model)]
+    arguments = ["-c", _SERVER_PROGRAM, "--model", str(model), "--min-support", str(min_support)]
     if data is not None:
         arguments += ["--data", str(data)]
     return arguments
@@ -59,6 +62,7 @@ def chat(
     data: Annotated[Path | None, _EXISTING_FILE] = None,
     llm: str | None = None,
     max_steps: int = 12,
+    min_support: Annotated[float, cyclopts.Parameter(validator=Number(gte=0, lt=0.5))] = 0.01,
 ) -> int:
     """Start the chat. An empty line ends it.
 
@@ -72,6 +76,9 @@ def chat(
         PROVIDER/MODEL of the agent. The default is OpenRouter's free model, which needs OPENROUTER_API_KEY.
     max_steps: int
         The most rounds of tool calls for one answer.
+    min_support: float
+        The share of the training data that a value needs to count as realistic. The answers about one prediction cover
+        the realistic values only. At 0, they cover every value, the rare ones too.
 
     Returns
     -------
@@ -81,7 +88,7 @@ def chat(
     """
     return chat_with_mcp(
         sys.executable,
-        server_arguments(model, data),
+        server_arguments(model, data, min_support),
         ModelOptions.parse(llm) if llm else None,
         max_steps=max_steps,
     )

@@ -13,6 +13,7 @@ from typing import Annotated
 import attrs
 import cyclopts
 import structlog
+from cyclopts.validators import Number
 from mcp.server.mcpserver import Context, Elicit, Image, MCPServer, Resolve
 
 from ebaml.core.custom_types import FeatureValue, GraphMode, JSONValue, Normalization, Transport, VisionFallback
@@ -37,6 +38,7 @@ from ebaml.mcp.tool_replies import json_reply, tool_errors
 def create_server(
     store: ModelStore,
     llm: ModelOptions | None = None,
+    min_support: float = 0.01,
 ) -> MCPServer:
     """Create the server and register the tools.
 
@@ -46,6 +48,8 @@ def create_server(
         The session.
     llm: ModelOptions, optional
         The LLM. Without it, the server has no LLM tools.
+    min_support: float, default=0.01
+        The default of the argument ``min_support`` of ``explain_prediction``. See ``LocalOptions.min_support``.
 
     Returns
     -------
@@ -56,7 +60,7 @@ def create_server(
     server = MCPServer("ebaml", instructions=SERVER_INSTRUCTIONS)
     _register_read_tools(server, store)
     _register_image_tool(server, store)
-    register_prediction_tools(server, store)
+    register_prediction_tools(server, store, min_support)
     _register_bin_tools(server, store)
     _register_constraint_tool(server, store)
     _register_effect_tools(server, store)
@@ -608,6 +612,7 @@ def serve(  # ruff: ignore[too-many-parameters] -- one parameter for each option
     output_dir: Path | None = None,
     edits: Path | None = None,
     labels: str | None = None,
+    min_support: Annotated[float, cyclopts.Parameter(validator=Number(gte=0, lt=0.5))] = 0.01,
 ) -> None:
     """Load the EBM and run the MCP server.
 
@@ -633,6 +638,9 @@ def serve(  # ruff: ignore[too-many-parameters] -- one parameter for each option
         server refuses a history that started from another model.
     labels: str, optional
         The column of the data that holds the true outcome of each row. The effect tools compute the metrics from it.
+    min_support: float
+        The share of the training data that a value needs to count as realistic when ``explain_prediction`` gets no
+        share of its own. At 0, an explanation covers every value, the rare ones too.
 
     """
     # structlog prints to stdout by default, and a stdio server speaks JSON-RPC there, so a log line would corrupt it
@@ -648,7 +656,7 @@ def serve(  # ruff: ignore[too-many-parameters] -- one parameter for each option
         output_dir.mkdir(parents=True, exist_ok=True)
     if edits is not None:
         store.session = EditSession.replay(store.original, edits.read_bytes())
-    server = create_server(store, ModelOptions.parse(llm) if llm else None)
+    server = create_server(store, ModelOptions.parse(llm) if llm else None, min_support)
     # The stdio transport takes no address, and the streamable-http transport takes it when it runs.
     if transport is Transport.STREAMABLE_HTTP:
         server.run(transport=transport.value, host=host, port=port)
