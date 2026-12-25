@@ -235,7 +235,7 @@ comparison = [
     "gamcoach>=0.1.4",
     "lime>=0.2.0.1",
     # gamcoach 0.1.4 passes arguments that pulp 4 renamed
-    "pulp>=2.9,<3",
+    "pulp>=2.9,<5",
     "shap>=0.48",
     "t2ebm>=0.1.2",
     "xgboost>=3.0",
