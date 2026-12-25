@@ -22,6 +22,7 @@ To add an algorithm, write a class with the ``solve`` method of ``CoveringSolver
 
 import importlib
 import math
+import time
 from collections.abc import Sequence
 from typing import Protocol, runtime_checkable
 
@@ -30,7 +31,7 @@ import numpy as np
 
 from ebaml.core.exceptions import SearchLimitError
 from ebaml.local.cost_reduction import reduce_weighted
-from ebaml.local.covering_backend import MipBackend, ModelStatus, SolveSettings, Stop, build_model
+from ebaml.local.covering_backend import MipBackend, ModelResult, ModelStatus, SolveSettings, Stop, build_model
 from ebaml.local.covering_greedy import greedy_cover
 from ebaml.local.covering_problem import (
     MARGIN_EPSILON,
@@ -41,10 +42,15 @@ from ebaml.local.covering_problem import (
     make_weighted_cover,
     reduce_problem,
 )
+from ebaml.local.margin_prices import margin_prices
 
 # If the check in Python rejects a set of the solver, the search solves again with an ε this many times larger.
 _EPSILON_STEP = 100.0
 _EPSILON_TRIES = 3
+# The most alternatives of the first program of a problem with costs and several margins.
+_CORE_ROWS = 250
+# The least time limit of the second search, because a solver needs a limit above zero.
+_LEAST_SECONDS = 0.1
 # The LP value is a float: subtract this before the rounding up, so that 2.0000001 gives 2 and not 3.
 _ROUNDING_TOLERANCE = 1e-6
 
@@ -445,9 +451,8 @@ class MipCover:
     def _cheapest(self, problem: CoveringProblem, seed: int) -> Cover | None:
         """Find a cheapest set within the cap, with the integer program of the recourse paper.
 
-        The reduction of ``reduce_problem`` keeps the smallest size, not the smallest cost, so ``reduce_weighted``
-        chooses the alternatives of the model. The smaller model has the same smallest cost (Theorems 1 and 10 of
-        ``proofs/papers/recourse/paper.typ``).
+        The reduction of ``reduce_problem`` keeps the smallest size, not the smallest cost, so ``_cheapest_picks``
+        chooses the alternatives of the model.
 
         Returns
         -------
@@ -465,15 +470,7 @@ class MipCover:
             return make_weighted_cover(problem, [], proved=True)
         epsilon = MARGIN_EPSILON
         for _ in range(_EPSILON_TRIES):
-            result = self.backend.solve(
-                build_model(
-                    problem,
-                    reduce_weighted(problem, epsilon=epsilon),
-                    epsilon=epsilon,
-                    max_picks=problem.max_changes,
-                ),
-                SolveSettings(seed=seed, time_limit=self.time_limit, stop=self.stop),
-            )
+            result = self._cheapest_picks(problem, epsilon, seed)
             if result.status is ModelStatus.INFEASIBLE:
                 return None
             if result.status is ModelStatus.NO_SOLUTION:
@@ -482,6 +479,50 @@ class MipCover:
                 return make_weighted_cover(problem, result.picks, proved=result.status is ModelStatus.OPTIMAL)
             epsilon *= _EPSILON_STEP
         raise SearchLimitError(self._limit_message())
+
+    def _solve_offered(
+        self,
+        problem: CoveringProblem,
+        offered: Sequence[Sequence[int]],
+        epsilon: float,
+        settings: SolveSettings,
+    ) -> ModelResult:
+        model = build_model(problem, offered, epsilon=epsilon, max_picks=problem.max_changes)
+        return self.backend.solve(model, settings)
+
+    def _cheapest_picks(self, problem: CoveringProblem, epsilon: float, seed: int) -> ModelResult:
+        """Solve the integer program on the alternatives that a cheapest set can need.
+
+        With one margin, ``reduce_weighted`` finds them (Theorems 1 and 10 of ``proofs/papers/recourse/paper.typ``).
+        With several margins, the solver first gets the few alternatives that raise the bound of ``margin_prices`` the
+        least. The cost of its set then rules out most of the others. If one stays, the solver runs again with all
+        that stay.
+
+        Returns
+        -------
+        ModelResult
+            The answer. It is ``OPTIMAL`` or ``INFEASIBLE`` only if that holds for all the alternatives.
+
+        """
+        started = time.monotonic()
+        settings = SolveSettings(seed=seed, time_limit=self.time_limit, stop=self.stop)
+        if len(problem.worst) == 1 or len(problem.gain_rows) <= _CORE_ROWS:
+            return self._solve_offered(problem, reduce_weighted(problem, epsilon=epsilon), epsilon, settings)
+        prices = margin_prices(problem, epsilon=epsilon)
+        core = prices.closest(_CORE_ROWS)
+        first = self._solve_offered(problem, problem.positions_of(core), epsilon, settings)
+        if not first.picks:
+            return self._solve_offered(problem, reduce_weighted(problem, epsilon=epsilon), epsilon, settings)
+        left = prices.within(problem.cost(first.picks))
+        if first.status is not ModelStatus.OPTIMAL or np.isin(left, core).all():
+            return first
+        # the two searches share the time limit
+        rest = attrs.evolve(settings, time_limit=max(self.time_limit - (time.monotonic() - started), _LEAST_SECONDS))
+        second = self._solve_offered(problem, problem.positions_of(left), epsilon, rest)
+        if second.picks and problem.cost(second.picks) <= problem.cost(first.picks):
+            return second
+        # the time limit ended the second search first, so the first set is the best one, with no proof
+        return attrs.evolve(first, status=ModelStatus.FEASIBLE)
 
     @staticmethod
     def _infeasible(problem: CoveringProblem, opening: _Opening) -> Cover | None:

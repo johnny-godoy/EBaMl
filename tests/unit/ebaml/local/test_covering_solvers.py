@@ -5,8 +5,10 @@ The solvers rest on third-party MIP solvers that EBaMl does not prove, so these 
 ``MipBackend``, drives each way a solve can end.
 """
 
-from collections.abc import Callable, Sequence
+import itertools
+from collections.abc import Callable, Sequence, Sized
 
+import numpy as np
 import pytest
 from hypothesis import example, given, settings
 from hypothesis import strategies as st
@@ -479,3 +481,111 @@ def test_a_gain_of_rounding_noise_does_not_make_the_problem_infeasible() -> None
     cover = MipCover().solve(problem, seed=0)
     assert cover is not None
     assert cover.choices == [Choice(0, 0), Choice(1, 0)]
+
+
+def _positions(items: Sized) -> range:
+    item_count = len(items)
+    return range(item_count)
+
+
+def _weighted_problem(seed: int, cap: int | None = None) -> CoveringProblem:
+    random_generator = np.random.default_rng(seed)
+    gains = np.round(random_generator.normal(1, 2, (4, 4, 3)), 2).tolist()
+    costs = np.round(random_generator.uniform(0.6, 5, (4, 4)), 2).tolist()
+    # the gains have two decimals, so no set leaves a margin of zero, which rounding noise could push to either side
+    worst = (-0.505 - np.round(random_generator.uniform(0.5, 4, 3), 2)).tolist()
+    return CoveringProblem(worst, gains, costs=costs, max_changes=cap)
+
+
+def _cheapest(problem: CoveringProblem) -> float | None:
+    costs = [
+        problem.cost(choices)
+        for picks in itertools.product(*([None, *_positions(alternatives)] for alternatives in problem.groups))
+        if len(choices := [Choice(group, pick) for group, pick in enumerate(picks) if pick is not None])
+        <= (problem.max_changes or len(picks))
+        and problem.sufficient(choices)
+    ]
+    return min(costs, default=None)
+
+
+@pytest.mark.parametrize("cap", [None, 2])
+@pytest.mark.parametrize("core_rows", [1, 4, 8])
+def test_a_small_first_program_leaves_the_cheapest_set(
+    core_rows: int,
+    cap: int | None,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(solvers_module, "_CORE_ROWS", core_rows)
+    for seed in range(25):
+        problem = _weighted_problem(seed, cap)
+        cover = MipCover().solve(problem, seed=0)
+        expected = _cheapest(problem)
+        assert (None if cover is None else problem.cost(cover.choices)) == (
+            None if expected is None else pytest.approx(expected)
+        ), seed
+        assert cover is None or cover.minimality is MinimalityStatus.SOLVER_PROOF
+
+
+# two margins that need 1. The groups 0 and 1 reach one margin each for a cost of 1 and 2, and group 2 reaches both for
+# a cost of 2.9, which the bound of the prices does not rule out
+_TWO_MARGINS = CoveringProblem(
+    [-1.0, -1.0],
+    [[[1.5, 0.0]], [[0.0, 1.5]], [[1.5, 1.5]]],
+    costs=[[1.0], [2.0], [2.9]],
+)
+
+
+def _scripted(monkeypatch: pytest.MonkeyPatch, *answers: ModelResult) -> ScriptedBackend:
+    monkeypatch.setattr(solvers_module, "_CORE_ROWS", 2)
+    remaining = list(answers)
+    return ScriptedBackend(answer=lambda _model: remaining.pop(0))
+
+
+_PAIR = [Choice(0, 0), Choice(1, 0)]
+_SINGLE = [Choice(2, 0)]
+
+
+@pytest.mark.parametrize(
+    ("second", "picks", "minimality"),
+    [
+        (ModelResult(ModelStatus.OPTIMAL, _SINGLE, 2.9), _SINGLE, MinimalityStatus.SOLVER_PROOF),
+        (ModelResult(ModelStatus.FEASIBLE, _SINGLE, 2.9), _SINGLE, MinimalityStatus.UNPROVED),
+        # the second search ends at the time limit with nothing, so the first set stays, with no proof
+        (ModelResult(ModelStatus.NO_SOLUTION), _PAIR, MinimalityStatus.UNPROVED),
+    ],
+)
+def test_the_second_program_decides_what_is_proved(
+    second: ModelResult,
+    picks: list[Choice],
+    minimality: MinimalityStatus,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    backend = _scripted(monkeypatch, ModelResult(ModelStatus.OPTIMAL, _PAIR, 3.0), second)
+    cover = MipCover(backend, time_limit=5.0).solve(_TWO_MARGINS, seed=3)
+    assert cover is not None
+    assert (cover.choices, cover.minimality) == (picks, minimality)
+    first_settings, second_settings = (settings for _, settings in backend.calls)
+    assert first_settings == SolveSettings(seed=3, time_limit=5.0, stop=Stop.OPTIMAL)
+    assert second_settings.time_limit is not None
+    # the two searches share the time limit
+    assert 4.0 < second_settings.time_limit < 5.0
+
+
+def test_a_dearer_set_of_the_second_program_does_not_replace_the_first(monkeypatch: pytest.MonkeyPatch) -> None:
+    dearer = [Choice(1, 0), Choice(2, 0)]
+    backend = _scripted(
+        monkeypatch,
+        ModelResult(ModelStatus.OPTIMAL, _PAIR, 3.0),
+        ModelResult(ModelStatus.FEASIBLE, dearer, 4.9),
+    )
+    cover = MipCover(backend).solve(_TWO_MARGINS, seed=0)
+    assert cover is not None
+    assert (cover.choices, cover.minimality) == (_PAIR, MinimalityStatus.UNPROVED)
+
+
+def test_a_first_program_that_ends_at_the_time_limit_runs_no_second_one(monkeypatch: pytest.MonkeyPatch) -> None:
+    backend = _scripted(monkeypatch, ModelResult(ModelStatus.FEASIBLE, _PAIR, 3.0))
+    cover = MipCover(backend).solve(_TWO_MARGINS, seed=0)
+    assert cover is not None
+    assert cover.minimality is MinimalityStatus.UNPROVED
+    assert len(backend.calls) == 1

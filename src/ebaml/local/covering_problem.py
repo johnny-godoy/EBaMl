@@ -149,6 +149,28 @@ class CoveringProblem:
         groups: list[int] = self.group_rows[np.asarray(rows, dtype=np.intp)].tolist()
         return [Choice(group, row - self._row_starts[group]) for group, row in zip(groups, rows, strict=True)]
 
+    def positions_of(self, rows: npt.NDArray[np.intp]) -> list[list[int]]:
+        """Sort rows of ``gain_rows`` by their group.
+
+        Parameters
+        ----------
+        rows: npt.NDArray[np.intp]
+            The rows, in order.
+
+        Returns
+        -------
+        list[list[int]]
+            For each group, the positions of its alternatives in ``rows``, in order.
+
+        """
+        bounds = [0, *itertools.accumulate(len(alternatives) for alternatives in self.groups)]
+        # the rows go up, so each group has one slice of them
+        ends = np.searchsorted(rows, bounds).tolist()
+        return [
+            (rows[first:last] - start).tolist()
+            for (first, last), start in zip(itertools.pairwise(ends), bounds[:-1], strict=True)
+        ]
+
     def cost(self, choices: Sequence[Choice]) -> float:
         """Return the cost of the chosen alternatives: the sum of their costs, or their number with no costs.
 
@@ -408,13 +430,7 @@ def reduce_problem(problem: CoveringProblem) -> list[list[int]]:
 
     """
     bounds = [0, *itertools.accumulate(len(alternatives) for alternatives in problem.groups)]
-    rows = np.asarray(reduce_cover(problem.gain_rows, bounds), dtype=np.intp)
-    # the rows go up, so each group has one slice of them
-    ends = np.searchsorted(rows, bounds).tolist()
-    return [
-        (rows[first:last] - start).tolist()
-        for (first, last), start in zip(itertools.pairwise(ends), bounds[:-1], strict=True)
-    ]
+    return problem.positions_of(np.asarray(reduce_cover(problem.gain_rows, bounds), dtype=np.intp))
 
 
 def make_weighted_cover(problem: CoveringProblem, choices: Sequence[Choice], *, proved: bool) -> Cover:
