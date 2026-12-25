@@ -104,6 +104,10 @@ smallest and fix features until the worst case still keeps the prediction. That 
 fixing all the features does not guarantee the prediction (the model is too uncertain), `facts.sufficient_reason` is
 `None`.
 
+In that case, `facts.fitted_sufficient_reason` holds the set that fixes the prediction of the model as it was fitted. It
+is a weaker result: a small error of the model can break it. The explanation in words gives both results, and it says
+which one the uncertainty of the model can change. The field is `None` when `sufficient_reason` has a set.
+
 ### Completions
 
 Reveal the features one at a time, in the same order as the sufficient reason, and for each step estimate the share of
@@ -563,7 +567,7 @@ print(texts.counterfactual)
   "number_of_changes": 1,
   "is_optimal": true,
   "after_the_changes": {"predicted_class": 1, "probability": 0.589},
-  "flip_holds_at_confidence": 0.95,
+  "asked_for_a_flip_at_confidence": 0.95,
   "rare_values_left_out": true,
   "min_support": 0.01
 }
@@ -578,7 +582,7 @@ For a layperson, the same fact has no scores and no confidence level, and the pr
   "number_of_changes": 1,
   "is_optimal": true,
   "after_the_changes": {"predicted_class": 1, "likelihood": "about as likely as not"},
-  "flip_holds_even_if_the_model_is_somewhat_off": true,
+  "asked_for_a_flip_even_if_the_model_is_somewhat_off": true,
   "rare_values_left_out": true
 }
 ```

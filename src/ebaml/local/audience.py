@@ -325,7 +325,7 @@ class Layperson(Audience):
         self,
         confidence_level: float,
     ) -> JSONObject:  # nosemgrep: ebaml-return-attrs-not-container -- a fragment of a JSON object
-        return {"flip_holds_even_if_the_model_is_somewhat_off": confidence_level > 0}
+        return {"asked_for_a_flip_even_if_the_model_is_somewhat_off": confidence_level > 0}
 
     @override
     def class_output(
@@ -348,7 +348,7 @@ class Layperson(Audience):
         self,
         confidence_level: float,
     ) -> JSONObject:  # nosemgrep: ebaml-return-attrs-not-container -- a fragment of a JSON object
-        return {"guarantee_holds_even_if_the_model_is_somewhat_off": confidence_level > 0}
+        return {"asked_for_a_guarantee_even_if_the_model_is_somewhat_off": confidence_level > 0}
 
     @override
     def support(
@@ -422,7 +422,7 @@ class DataScientist(Audience):
         self,
         confidence_level: float,
     ) -> JSONObject:  # nosemgrep: ebaml-return-attrs-not-container -- a fragment of a JSON object
-        return {"flip_holds_at_confidence": confidence_level}
+        return {"asked_for_a_flip_at_confidence": confidence_level}
 
     @override
     def class_output(
@@ -445,7 +445,7 @@ class DataScientist(Audience):
         self,
         confidence_level: float,
     ) -> JSONObject:  # nosemgrep: ebaml-return-attrs-not-container -- a fragment of a JSON object
-        return {"guarantee_holds_at_confidence": confidence_level}
+        return {"asked_for_a_guarantee_at_confidence": confidence_level}
 
     @override
     def support(

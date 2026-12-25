@@ -238,7 +238,7 @@ class LocalFacts:
         ``k + 1`` uses no pair of an input and a bin of an earlier plan. An empty list means that the search proves that
         no plan exists under the options, and a shorter list that no further plan exists.
     sufficient_reason: SufficientReason | None
-        The inputs that fix the decision, or ``None`` if the search found none.
+        The inputs that fix the decision at ``confidence_level``, or ``None`` if the search found none.
     completions: list[CompletionStep]
         The estimated share of completions with the same prediction, for each step.
     confidence_level: float
@@ -254,6 +254,10 @@ class LocalFacts:
     zero_pair_terms: list[str]
         The pair terms of the model whose scores are all zero (``ModelStructure.zero_pair_terms``). They change no
         prediction, so the facts leave them out, and this field names them.
+    fitted_sufficient_reason: SufficientReason | None
+        The inputs that fix the decision of the model as fitted, with no uncertainty of the scores. The facts have it
+        only when ``sufficient_reason`` is ``None`` at a ``confidence_level`` above ``0``. It is a weaker result: the
+        uncertainty of the model can break it. Its ``minimality`` is that of its own search.
 
     """
 
@@ -267,3 +271,4 @@ class LocalFacts:
     n_samples: int
     recourse: RecourseOptions = attrs.field(factory=RecourseOptions)
     zero_pair_terms: list[str] = attrs.field(factory=list)
+    fitted_sufficient_reason: SufficientReason | None = None

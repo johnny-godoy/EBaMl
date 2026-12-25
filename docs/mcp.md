@@ -547,7 +547,8 @@ The agent gives the number of a row of the data file with `row`. It can also giv
       {"fixed": ["income", "age"], "share": 1.0},
       {"fixed": ["income", "age", "city"], "share": 1.0}
     ],
-    "confidence_level": 0.95
+    "confidence_level": 0.95,
+    "fitted_sufficient_reason": null
   },
   "session": {"revision": "original", "head": "original", "edit_count": 0},
   "texts": {

@@ -82,15 +82,15 @@ def test_sample_size_words_start_at_their_threshold(n_samples: int, word: str) -
 def test_a_layperson_is_told_in_a_word_whether_the_scores_moved(confidence_level: float, *, moved: bool) -> None:
     # at confidence_level=0 no score moves, so no key may say that a claim survives the uncertainty of the model
     audience = audiences.Layperson()
-    assert audience.flip(confidence_level) == {"flip_holds_even_if_the_model_is_somewhat_off": moved}
-    assert audience.guarantee(confidence_level) == {"guarantee_holds_even_if_the_model_is_somewhat_off": moved}
+    assert audience.flip(confidence_level) == {"asked_for_a_flip_even_if_the_model_is_somewhat_off": moved}
+    assert audience.guarantee(confidence_level) == {"asked_for_a_guarantee_even_if_the_model_is_somewhat_off": moved}
 
 
 @pytest.mark.parametrize("confidence_level", [0.0, 0.95])
 def test_a_data_scientist_gets_the_confidence_level_of_each_claim(confidence_level: float) -> None:
     audience = audiences.DataScientist()
-    assert audience.flip(confidence_level) == {"flip_holds_at_confidence": confidence_level}
-    assert audience.guarantee(confidence_level) == {"guarantee_holds_at_confidence": confidence_level}
+    assert audience.flip(confidence_level) == {"asked_for_a_flip_at_confidence": confidence_level}
+    assert audience.guarantee(confidence_level) == {"asked_for_a_guarantee_at_confidence": confidence_level}
 
 
 @pytest.mark.parametrize(("min_support", "left_out"), [(0.0, False), (0.001, True), (0.01, True)])

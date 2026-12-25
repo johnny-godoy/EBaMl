@@ -156,17 +156,17 @@ test "the questions state a condition of the facts only through its key" {
     let sufficient = sufficient_reason_question(3);
     let completions = completions_question(3);
     // confidence_level=0 moves no score
-    assert.is_true(
-        counterfactual.includes("\"flip_holds_even_if_the_model_is_somewhat_off\" is true"),
-    );
-    assert.is_true(
-        counterfactual.includes("\"flip_holds_at_confidence\" is above 0"),
-    );
-    assert.is_true(sufficient.includes(
-        "\"guarantee_holds_even_if_the_model_is_somewhat_off\" is true",
+    assert.is_true(counterfactual.includes(
+        "\"asked_for_a_flip_even_if_the_model_is_somewhat_off\" is true",
     ));
     assert.is_true(
-        sufficient.includes("\"guarantee_holds_at_confidence\" is above 0"),
+        counterfactual.includes("\"asked_for_a_flip_at_confidence\" is above 0"),
+    );
+    assert.is_true(sufficient.includes(
+        "\"asked_for_a_guarantee_even_if_the_model_is_somewhat_off\" is true",
+    ));
+    assert.is_true(
+        sufficient.includes("\"asked_for_a_guarantee_at_confidence\" is above 0"),
     );
     for (let question in [counterfactual, sufficient]) {
         assert.is_true(
@@ -252,6 +252,24 @@ test "a missing sufficient reason names the uncertainty that the search asked fo
     let question = sufficient_reason_question(3);
     assert.is_true(question.includes(
         "a set that settles the prediction only with the effects as fitted",
+    ))
+}
+
+test "a reason of the fitted model is not presented as the one that the search asked for" {
+    // Contracts 2 and 7: the weaker result has its own key, and the answer says what can break it.
+    let question = sufficient_reason_question(3);
+    assert.is_true(question.includes(
+        "If \"exists\" is false, say first that the search found no set",
+    ));
+    assert.is_true(
+        question.includes("If the facts then give \"fitted_sufficient_reason\""),
+    );
+    assert.is_true(
+        question.includes("the model's uncertainty can change this result"),
+    );
+    // the claim about the uncertainty needs a reason that exists at the asked confidence
+    assert.is_true(question.includes(
+        "If \"exists\" is true, and \"asked_for_a_guarantee_even_if_the_model_is_somewhat_off\" is true",
     ))
 }
 

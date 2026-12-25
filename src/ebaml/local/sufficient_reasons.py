@@ -1,7 +1,7 @@
 """The sufficient reason of a prediction: the features that fix the decision whatever the other inputs are."""
 
 import operator
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 
 import attrs
 
@@ -242,3 +242,44 @@ def find_reason(
         options.search,
         options.seed,
     )
+
+
+@attrs.frozen
+class SearchedReasons:
+    """The sufficient reason at the asked confidence, and the one of the fitted model when the first does not exist.
+
+    Attributes
+    ----------
+    robust: SufficientReason | None
+        The reason at the asked confidence, or ``None`` if no set holds there.
+    fitted: SufficientReason | None
+        The reason with the fitted scores. It is ``None`` when ``robust`` exists, when the search already asked for
+        the fitted scores, and when no set holds with them.
+
+    """
+
+    robust: SufficientReason | None
+    fitted: SufficientReason | None
+
+
+def search_reasons(find: Callable[[float], SufficientReason | None], deviation_weight: float) -> SearchedReasons:
+    """Search for a sufficient reason, and search again with the fitted scores if no set holds at the confidence.
+
+    The two results stay apart, because the second one is weaker: the uncertainty of the scores can break it.
+
+    Parameters
+    ----------
+    find: Callable[[float], SufficientReason | None]
+        Finds the reason when each score moves by a number of standard deviations.
+    deviation_weight: float
+        The number of standard deviations of the asked confidence.
+
+    Returns
+    -------
+    SearchedReasons
+        The two results.
+
+    """
+    robust = find(deviation_weight)
+    fitted = find(0.0) if robust is None and deviation_weight > 0 else None
+    return SearchedReasons(robust, fitted)

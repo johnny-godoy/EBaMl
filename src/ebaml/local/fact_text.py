@@ -13,7 +13,7 @@ from ebaml.core.custom_types import JSONMapping, JSONObject, JSONValue
 from ebaml.core.json_codec import to_json
 from ebaml.local.audience import Audience, Layperson
 from ebaml.local.costs import UnitCost
-from ebaml.local.fact_types import Counterfactual, LocalFacts
+from ebaml.local.fact_types import Counterfactual, LocalFacts, SufficientReason
 from ebaml.local.local_kinds import OutputKind
 
 
@@ -67,6 +67,49 @@ def _other_plan(
     if not unit_costs:
         other["total_cost"] = round(plan.cost, 4)
     return other
+
+
+def _reason(
+    reason: SufficientReason,
+    facts: LocalFacts,
+    audience: Audience,
+) -> JSONObject:  # nosemgrep: ebaml-return-attrs-not-container -- a fragment of a JSON object
+    """Render a sufficient reason: its features, the other features and what is proved about its size.
+
+    Returns
+    -------
+    JSONObject
+        The keys of the reason.
+
+    """
+    return {
+        "features": reason.features,
+        "is_optimal": reason.minimality.is_optimal,
+        **audience.lower_bound(reason.lower_bound, "features"),
+        "features_not_needed": [c.feature for c in facts.contributions if c.feature not in reason.features],
+        **audience.margin(reason, facts.prediction.output_kind),
+    }
+
+
+def _sufficient(
+    facts: LocalFacts,
+    audience: Audience,
+) -> JSONObject:  # nosemgrep: ebaml-return-attrs-not-container -- a fragment of a JSON object
+    """Render the answer to "which inputs settle the prediction", with the conditions of the search.
+
+    Returns
+    -------
+    JSONObject
+        The keys of the answer.
+
+    """
+    sufficient: JSONObject = {"exists": facts.sufficient_reason is not None}
+    if facts.sufficient_reason is not None:
+        sufficient |= _reason(facts.sufficient_reason, facts, audience)
+    elif facts.fitted_sufficient_reason is not None:
+        # an object of its own, so that the weaker result does not look like the one that the search asked for
+        sufficient["fitted_sufficient_reason"] = _reason(facts.fitted_sufficient_reason, facts, audience)
+    return sufficient | audience.guarantee(facts.confidence_level) | audience.support(facts.min_support)
 
 
 def facts_to_texts(facts: LocalFacts, audience: Audience = _DEFAULT_AUDIENCE) -> FactTexts:
@@ -134,24 +177,12 @@ def facts_to_texts(facts: LocalFacts, audience: Audience = _DEFAULT_AUDIENCE) ->
             _other_plan(plan, audience, unit_costs=unit_costs) for plan in facts.counterfactuals[1:]
         ]
 
-    all_names = [c.feature for c in facts.contributions]
-    sr = facts.sufficient_reason
-    sufficient: JSONObject = {"exists": sr is not None}
-    if sr is not None:
-        sufficient["features"] = sr.features
-        sufficient["is_optimal"] = sr.minimality.is_optimal
-        sufficient |= audience.lower_bound(sr.lower_bound, "features")
-        sufficient["features_not_needed"] = [f for f in all_names if f not in sr.features]
-        sufficient |= audience.margin(sr, p.output_kind)
-    sufficient |= audience.guarantee(facts.confidence_level)
-    sufficient |= audience.support(facts.min_support)
-
     completions = [
         {"known_features": s.fixed, "share_with_same_prediction": audience.share(s.share)} for s in facts.completions
     ]
     return FactTexts(
         prediction=_dump(prediction),
         counterfactual=_dump(counterfactual),
-        sufficient_reason=_dump(sufficient),
+        sufficient_reason=_dump(_sufficient(facts, audience)),
         completions=_dump({"steps": completions} | audience.sample(facts.n_samples)),
     )
