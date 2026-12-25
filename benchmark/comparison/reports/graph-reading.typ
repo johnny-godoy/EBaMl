@@ -16,12 +16,13 @@
 
 - *At an equal budget, the graph text of EBaMl is no better than that of TalkToEBM.* Its default options give a smaller error, because
   they allow longer texts. EBaMl also writes pair terms and multiclass terms, where TalkToEBM fails.
-- *The LLM alone gives correct recourse more often than the words of EBaMl:* #people("llm-alone", "flips") against #people("ebaml", "flips") of #everybody people. The facts that EBaMl
-  computes are right for all #people("ebaml-facts", "flips"), and its text then leaves out the target value.
+- *The words of EBaMl and the LLM alone give correct recourse equally often:* #people("ebaml", "flips") and #people("llm-alone", "flips") of #everybody people. The facts that EBaMl
+  computes are right for all #people("ebaml-facts", "flips").
 - *Do not claim yet that an LLM needs computed facts.* On these additive models of 8 to 22 features, a free model that reasons did not need them.
 #if not is-measured("descriptions") [- *The quality of the descriptions is not measured yet* (part 2).]
 
-#planned[The plan adds a check that the words name each target value, and it spends the tokens of a graph text better.]
+#planned[EBaMl will check that each text names its target values, keep the codes of missing records out of a plan, and spend the tokens of a graph
+  text better.]
 
 = The original method
 
@@ -129,19 +130,19 @@ The model then checks the changes of each way. An answer of the LLM alone can ha
   ),
 ) <advice>
 
-*The LLM alone is better than the words of EBaMl here.* It gives a valid plan to #people("llm-alone", "flips") of #everybody people, and EBaMl to #people("ebaml", "flips"). This is against the
+*The two ways are level.* The words of EBaMl give a valid plan to #people("ebaml", "flips") of #everybody people, and the LLM alone to #people("llm-alone", "flips"). This is against the
 premise that an LLM cannot reason over the graphs of an EBM. The writer is a model that reasons before it answers, and the models have 8 to 22 features and no pair
 term. The LLM also reads the graphs in the text format of EBaMl.
 
-*The facts of EBaMl are right, and the words lose them.* The computed changes flip the class with the fewest changes for #people("ebaml-facts", "smallest") of #everybody people. In
-all #(people("ebaml-facts", "flips") - people("ebaml", "flips")) lost cases, the text names the right features and leaves out the target value. One text says that "Glucose would have to be
-lowered from 138", and the computed target is a glucose of 59 to 61.5. The reader then takes 137, and the class does not change. The remedy is in the
-prompt or in a check of the text: each change must name its target value.
+*The words keep the facts.* The computed changes flip the class with the fewest changes for #people("ebaml-facts", "smallest") of #everybody people, and each text names the target of each
+change. The one lost plan is an error of the reader: the text says "from 92.5 to just below 93.5", and the reader takes 93.5. The one wrong class is also an error of the
+reader: the text gives class 0, and the reader answers 1.
 
-#pending-note("advice")
+*What the prompt decides.* A prompt that does not ask for the target of each change gives a valid plan to 29 of the same 36 people. In the 7 lost cases, the text names the
+right features and leaves out the target value. Both prompts have one run, so the difference holds for this writer and these people only.
 
-*The class.* The reader gets the class wrong for #(everybody - people("ebaml", "decision_right")) people of EBaMl. In the texts that we read, the sentence "from class 0 to class 1" gives
-the class, and the reader takes the new class for the present one. This is an error of the reader.
+*What still reads badly.* Three of the 36 texts of EBaMl hold the name of a field of the facts, such as "because is_optimal is true". Some plans set a feature of HELOC to
+the code of a missing record, which no person can do.
 
 *The price of the LLM alone.* For 8 of the 12 people of HELOC, 8000 tokens were not enough for its reasoning. EBaMl computes the changes in less than a second, with a proof
 of the size for this kind of model.

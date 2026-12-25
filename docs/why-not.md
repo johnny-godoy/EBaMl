@@ -42,6 +42,7 @@ We know of no other tool that does all of the following in one package:
 
 **EBaMl is level** in these cases:
 
+- Its words give a valid plan as often as an LLM alone that reads every graph.
 - Its plans are as short as those of GAM Coach on almost every person.
 - Its edits give the same scores as the same edits in GAM Changer.
 - Its graph text is about as exact as that of TalkToEBM at the same token budget.
@@ -53,7 +54,6 @@ close the gap.
 
 | Point | Result in version 0.19 | Planned improvement |
 | --- | --- | --- |
-| Recourse in words | The computed plans are right each time, and the words leave out some target values. An LLM alone gave a valid plan to more people. | Each text names the value to reach for every change, and EBaMl checks that it does. |
 | Questions that count rows | `ebaml-chat` cannot count rows, and TalkToModel can. | The chat selects rows by their values, counts them and compares groups. |
 | Missing sufficient reasons | With the default 95 % confidence, many people get no sufficient reason. | A second answer that holds for the model as it is fitted, with the difference in plain words. |
 | Long sufficient reasons | Anchors names fewer features, with no guarantee. | An option for a short reason with an estimated probability. |
@@ -101,7 +101,7 @@ difference with one free LLM. An "LLM alone" is not TalkToEBM: it reads the grap
 
 --8<-- "docs/generated/comparison-advice.txt"
 
-A check that the words name each target value is [planned for the next version](#planned-for-the-next-version).
+The next version is also to check that each text names its target values.
 Read the [report on graphs in words (PDF)](reports/graph-reading.pdf).
 
 ## TalkToModel
