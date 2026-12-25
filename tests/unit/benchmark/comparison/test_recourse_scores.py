@@ -1,5 +1,6 @@
 """Tests of the scores of a recourse plan."""
 
+import attrs
 import numpy as np
 import pytest
 from benchmark.comparison.recourse_scores import Answer, Judge, MethodRun, Plan, Row, Ruler, summarize
@@ -69,3 +70,14 @@ def test_a_plan_that_no_refitted_model_checks_has_no_refit_share(model: Explaina
     run = MethodRun("d", "s", "m", [Judge(model, [], RULER, []).judge(0, REJECTED, lambda _person: [ACCEPTED])])
     assert run.answers[0].plans[0].refit_share is None
     assert summarize(run, [run]).refit_share is None
+
+
+def test_the_judge_finds_a_move_to_a_code_of_a_missing_record(model: ExplainableBoostingClassifier) -> None:
+    """A code that the person already has is no move, and a category is never a code."""
+    judge = Judge(model, [], RULER, [], missing_below=20.0)
+    assert judge.score(ACCEPTED, REJECTED).to_missing
+    assert not judge.score(REJECTED, np.array([10.0, 45.0, "pilot"], dtype=object)).to_missing
+    assert not Judge(model, [], RULER, []).score(ACCEPTED, REJECTED).to_missing
+    to_code = attrs.evolve(_plan(1.0), to_missing=True)
+    run = _run("m", [to_code, to_code], [_plan(1.0)])
+    assert summarize(run, [run]).to_missing == 1

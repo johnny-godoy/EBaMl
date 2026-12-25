@@ -22,14 +22,15 @@
    "mean": 0.0
   },
   "invalid": 0,
-  "median_seconds": 0.19031,
+  "median_seconds": 0.05326,
   "method": "ebaml",
   "people": 50,
   "plans": 1.0,
   "refit_share": null,
   "scenario": "regression",
   "shortest": 50,
-  "solved": 50
+  "solved": 50,
+  "to_missing": 0
  },
  {
   "changed": {
@@ -54,53 +55,55 @@
    "mean": 0.01592
   },
   "invalid": 0,
-  "median_seconds": 0.06181,
+  "median_seconds": 0.04437,
   "method": "gam-coach",
   "people": 50,
   "plans": 1.0,
   "refit_share": null,
   "scenario": "regression",
   "shortest": 39,
-  "solved": 50
+  "solved": 50,
+  "to_missing": 0
  },
  {
   "changed": {
-   "count": 36,
-   "high": 6.41667,
-   "low": 5.88889,
-   "mean": 6.16667
+   "count": 39,
+   "high": 6.46154,
+   "low": 5.97436,
+   "mean": 6.23077
   },
   "dataset": "reg_num/abalone",
   "distance": {
-   "count": 36,
-   "high": 3.46118,
-   "low": 1.92749,
-   "mean": 2.63465
+   "count": 39,
+   "high": 4.49606,
+   "low": 2.48056,
+   "mean": 3.4224
   },
   "diversity": null,
   "errors": {},
   "excess": {
-   "count": 36,
-   "high": 20.06764,
-   "low": 4.05717,
-   "mean": 10.73641
+   "count": 39,
+   "high": 20.78861,
+   "low": 4.50144,
+   "mean": 11.19002
   },
-  "invalid": 14,
-  "median_seconds": 0.04353,
+  "invalid": 11,
+  "median_seconds": 0.03365,
   "method": "dice-genetic",
   "people": 50,
-  "plans": 0.72,
+  "plans": 0.78,
   "refit_share": null,
   "scenario": "regression",
   "shortest": 0,
-  "solved": 36
+  "solved": 39,
+  "to_missing": 0
  },
  {
   "changed": {
    "count": 50,
-   "high": 1.98,
+   "high": 1.96,
    "low": 1.38,
-   "mean": 1.66
+   "mean": 1.64
   },
   "dataset": "reg_num/Bike_Sharing_Demand",
   "distance": {
@@ -118,14 +121,15 @@
    "mean": 0.0
   },
   "invalid": 0,
-  "median_seconds": 0.0136,
+  "median_seconds": 0.0059,
   "method": "ebaml",
   "people": 50,
   "plans": 1.0,
   "refit_share": null,
   "scenario": "regression",
   "shortest": 50,
-  "solved": 50
+  "solved": 50,
+  "to_missing": 0
  },
  {
   "changed": {
@@ -150,46 +154,48 @@
    "mean": 0.00062
   },
   "invalid": 0,
-  "median_seconds": 0.0145,
+  "median_seconds": 0.01114,
   "method": "gam-coach",
   "people": 50,
   "plans": 1.0,
   "refit_share": null,
   "scenario": "regression",
   "shortest": 49,
-  "solved": 50
+  "solved": 50,
+  "to_missing": 0
  },
  {
   "changed": {
    "count": 50,
-   "high": 4.68,
-   "low": 4.16,
+   "high": 4.6805,
+   "low": 4.14,
    "mean": 4.42
   },
   "dataset": "reg_num/Bike_Sharing_Demand",
   "distance": {
    "count": 50,
-   "high": 2.9095,
-   "low": 2.07118,
-   "mean": 2.47513
+   "high": 2.84148,
+   "low": 2.02317,
+   "mean": 2.42208
   },
   "diversity": null,
   "errors": {},
   "excess": {
    "count": 50,
-   "high": 9.21279,
-   "low": 4.90685,
-   "mean": 6.92652
+   "high": 9.14457,
+   "low": 4.85635,
+   "mean": 6.88582
   },
   "invalid": 0,
-  "median_seconds": 0.04173,
+  "median_seconds": 0.03178,
   "method": "dice-genetic",
   "people": 50,
   "plans": 1.0,
   "refit_share": null,
   "scenario": "regression",
   "shortest": 0,
-  "solved": 50
+  "solved": 50,
+  "to_missing": 0
  },
  {
   "changed": {
@@ -214,14 +220,15 @@
    "mean": 0.0
   },
   "invalid": 0,
-  "median_seconds": 0.31416,
+  "median_seconds": 0.06711,
   "method": "ebaml",
   "people": 50,
   "plans": 1.0,
   "refit_share": null,
   "scenario": "regression",
   "shortest": 50,
-  "solved": 50
+  "solved": 50,
+  "to_missing": 0
  },
  {
   "changed": {
@@ -246,46 +253,48 @@
    "mean": 0.0043
   },
   "invalid": 0,
-  "median_seconds": 0.14008,
+  "median_seconds": 0.10858,
   "method": "gam-coach",
   "people": 50,
   "plans": 1.0,
   "refit_share": null,
   "scenario": "regression",
   "shortest": 47,
-  "solved": 50
+  "solved": 50,
+  "to_missing": 0
  },
  {
   "changed": {
    "count": 48,
-   "high": 11.75,
-   "low": 11.25,
-   "mean": 11.5
+   "high": 11.79167,
+   "low": 11.29115,
+   "mean": 11.54167
   },
   "dataset": "reg_num/house_sales",
   "distance": {
    "count": 48,
-   "high": 368.7054,
-   "low": 202.87627,
-   "mean": 284.12889
+   "high": 321.2865,
+   "low": 168.98218,
+   "mean": 242.88818
   },
   "diversity": null,
   "errors": {},
   "excess": {
    "count": 48,
-   "high": 13006.45054,
-   "low": 205.80516,
-   "mean": 4526.49523
+   "high": 12881.99371,
+   "low": 156.62135,
+   "mean": 4434.32226
   },
   "invalid": 2,
-  "median_seconds": 0.06722,
+  "median_seconds": 0.08531,
   "method": "dice-genetic",
   "people": 50,
   "plans": 0.96,
   "refit_share": null,
   "scenario": "regression",
   "shortest": 0,
-  "solved": 48
+  "solved": 48,
+  "to_missing": 0
  },
  {
   "changed": {
@@ -310,45 +319,47 @@
    "mean": 0.0
   },
   "invalid": 0,
-  "median_seconds": 0.21134,
+  "median_seconds": 0.1201,
   "method": "ebaml",
   "people": 50,
   "plans": 1.0,
   "refit_share": null,
   "scenario": "multiclass",
   "shortest": 50,
-  "solved": 50
+  "solved": 50,
+  "to_missing": 0
  },
  {
   "changed": {
-   "count": 46,
-   "high": 10.28261,
-   "low": 9.93478,
-   "mean": 10.1087
+   "count": 47,
+   "high": 10.25532,
+   "low": 9.91489,
+   "mean": 10.08511
   },
   "dataset": "reg_num/wine_quality",
   "distance": {
-   "count": 46,
-   "high": 19.08499,
-   "low": 14.55714,
-   "mean": 16.80748
+   "count": 47,
+   "high": 19.50748,
+   "low": 14.98685,
+   "mean": 17.2115
   },
   "diversity": null,
   "errors": {},
   "excess": {
-   "count": 46,
-   "high": 23.09808,
-   "low": 10.98326,
-   "mean": 16.49474
+   "count": 47,
+   "high": 23.69939,
+   "low": 11.57477,
+   "mean": 16.74263
   },
-  "invalid": 4,
-  "median_seconds": 0.1001,
+  "invalid": 3,
+  "median_seconds": 0.07956,
   "method": "dice-genetic",
   "people": 50,
-  "plans": 0.92,
+  "plans": 0.94,
   "refit_share": null,
   "scenario": "multiclass",
   "shortest": 0,
-  "solved": 46
+  "solved": 47,
+  "to_missing": 0
  }
 ]

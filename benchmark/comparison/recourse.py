@@ -12,7 +12,7 @@ from collections.abc import Mapping
 
 import attrs
 
-from benchmark.comparison.datasets import load
+from benchmark.comparison.datasets import LEAST_REAL_VALUE, load
 from benchmark.comparison.jobs import run_jobs, write_results
 from benchmark.comparison.models import fit_job, fit_jobs, fitted
 from benchmark.comparison.recourse_methods import METHODS, Task, deviations
@@ -34,6 +34,8 @@ class Scenario:
         The number of plans for each person.
     limits: bool
         Whether a plan must leave the immutable features alone.
+    codes: bool
+        Whether a plan must not move a feature to a code of a missing record.
     pairs: int
         The number of pair terms of the model.
     refits: int
@@ -50,6 +52,7 @@ class Scenario:
 
     plans: int = 1
     limits: bool = False
+    codes: bool = False
     pairs: int = 0
     refits: int = REFITS
     people: int = 100
@@ -61,6 +64,8 @@ SCENARIOS: Mapping[str, Scenario] = {
     # one plan, any feature: the setting of the paper
     "one-plan": Scenario(),
     "limits": Scenario(limits=True),
+    # HELOC is the one dataset with codes of missing records
+    "missing-codes": Scenario(codes=True, refits=0, datasets=("heloc",)),
     # the interface of GAM Coach shows five plans
     "five-plans": Scenario(plans=5),
     # a pair term makes the program a thousand times slower, so this scenario asks fewer people
@@ -97,8 +102,19 @@ def run_job(job: tuple[str, str, str]) -> MethodRun:
     scales = deviations(data.training)
     rejected = data.test.rows[model.predict(data.test.rows) == 0][: setting.people]
     immutable = data.training.immutable if setting.limits else []
-    judge = Judge(model, refits, Ruler(data.training.names, scales), immutable, setting.limit_seconds)
-    method = METHODS[key](Task(model, data.training, scales, setting.plans, immutable, setting.limit_seconds))
+    least = LEAST_REAL_VALUE.get(name)
+    judge = Judge(model, refits, Ruler(data.training.names, scales), immutable, setting.limit_seconds, least)
+    method = METHODS[key](
+        Task(
+            model,
+            data.training,
+            scales,
+            setting.plans,
+            immutable,
+            setting.limit_seconds,
+            missing_below=least if setting.codes else None,
+        ),
+    )
     return MethodRun(
         name,
         scenario,
