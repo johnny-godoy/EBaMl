@@ -42,6 +42,7 @@ We know of no other tool that does all of the following in one package:
 
 **EBaMl is level** in these cases:
 
+- Its descriptions of graphs answer about as many questions of a reader as those of TalkToEBM.
 - Its words give a valid plan as often as an LLM alone that reads every graph.
 - Its plans are as short as those of GAM Coach on almost every person.
 - Its edits give the same scores as the same edits in GAM Changer.

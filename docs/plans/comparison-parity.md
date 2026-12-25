@@ -38,7 +38,7 @@ Later papers rest on these reports. So a measured tie is a good result, and a cl
 | 12 | Pair term of 62 by 50 bins | no text | no tool writes it | 7 |
 | 13 | Size of a sufficient reason | 4 to 14 features | 2 to 3, Anchors, with no guarantee | 8 |
 | 14 | A plan that sets a feature to a missing-value code | possible | not measured | 9 |
-| 15 | Quality of the graph descriptions | not measured | not measured | 1 |
+| 15 | Quality of the graph descriptions, 12 graphs | 85 % | 82 %, TalkToEBM (level) | – |
 
 EBaMl is at parity or ahead on the rest: the length of one plan, the validity of the plans, the edits, and the graph
 texts of pair terms and multiclass models. Keep those results as they are. Rerun `recourse` and `editing` after a

@@ -1,0 +1,2016 @@
+{
+ "reader": "nvidia/nemotron-3.5-lightning:free",
+ "replies": [
+  {
+   "answers": [
+    "cannot tell",
+    "cannot tell",
+    "cannot tell",
+    "cannot tell",
+    "cannot tell",
+    "cannot tell",
+    "cannot tell",
+    "cannot tell",
+    "cannot tell"
+   ],
+   "dataset": "diabetes",
+   "feature": "Glucose",
+   "keys": [
+    "80",
+    "80",
+    "80",
+    "105",
+    "105",
+    "128",
+    "raises",
+    "raises",
+    "lowers"
+   ],
+   "repeat": 0,
+   "source": "nothing",
+   "words": 7
+  },
+  {
+   "answers": [
+    "80",
+    "80",
+    "80",
+    "105",
+    "105",
+    "128",
+    "cannot tell",
+    "cannot tell",
+    "lowers"
+   ],
+   "dataset": "diabetes",
+   "feature": "Glucose",
+   "keys": [
+    "80",
+    "80",
+    "80",
+    "105",
+    "105",
+    "128",
+    "raises",
+    "raises",
+    "lowers"
+   ],
+   "repeat": 0,
+   "source": "talktoebm",
+   "words": 130
+  },
+  {
+   "answers": [
+    "cannot tell",
+    "80",
+    "80",
+    "105",
+    "105",
+    "128",
+    "cannot tell",
+    "raises",
+    "lowers"
+   ],
+   "dataset": "diabetes",
+   "feature": "Glucose",
+   "keys": [
+    "80",
+    "80",
+    "80",
+    "105",
+    "105",
+    "128",
+    "raises",
+    "raises",
+    "lowers"
+   ],
+   "repeat": 1,
+   "source": "talktoebm",
+   "words": 131
+  },
+  {
+   "answers": [
+    "80",
+    "80",
+    "80",
+    "105",
+    "105",
+    "128",
+    "raises",
+    "raises",
+    "lowers"
+   ],
+   "dataset": "diabetes",
+   "feature": "Glucose",
+   "keys": [
+    "80",
+    "80",
+    "80",
+    "105",
+    "105",
+    "128",
+    "raises",
+    "raises",
+    "lowers"
+   ],
+   "repeat": 0,
+   "source": "ebaml",
+   "words": 157
+  },
+  {
+   "answers": [
+    "80",
+    "80",
+    "80",
+    "105",
+    "105",
+    "128",
+    "cannot tell",
+    "raises",
+    "lowers"
+   ],
+   "dataset": "diabetes",
+   "feature": "Glucose",
+   "keys": [
+    "80",
+    "80",
+    "80",
+    "105",
+    "105",
+    "128",
+    "raises",
+    "raises",
+    "lowers"
+   ],
+   "repeat": 1,
+   "source": "ebaml",
+   "words": 150
+  },
+  {
+   "answers": [
+    "80",
+    "80",
+    "80",
+    "105",
+    "105",
+    "128",
+    "raises",
+    "raises",
+    "lowers"
+   ],
+   "dataset": "diabetes",
+   "feature": "Glucose",
+   "keys": [
+    "80",
+    "80",
+    "80",
+    "105",
+    "105",
+    "128",
+    "raises",
+    "raises",
+    "lowers"
+   ],
+   "repeat": 0,
+   "source": "graph text",
+   "words": 728
+  },
+  {
+   "answers": [
+    "cannot tell",
+    "cannot tell",
+    "cannot tell",
+    "cannot tell",
+    "cannot tell",
+    "cannot tell",
+    "cannot tell",
+    "cannot tell",
+    "cannot tell"
+   ],
+   "dataset": "diabetes",
+   "feature": "BMI",
+   "keys": [
+    "21.7",
+    "21.7",
+    "21.7",
+    "29.2",
+    "29.2",
+    "34.5",
+    "raises",
+    "lowers",
+    "lowers"
+   ],
+   "repeat": 0,
+   "source": "nothing",
+   "words": 7
+  },
+  {
+   "answers": [
+    "21.7",
+    "21.7",
+    "21.7",
+    "29.2",
+    "29.2",
+    "34.5",
+    "raises",
+    "lowers",
+    "lowers"
+   ],
+   "dataset": "diabetes",
+   "feature": "BMI",
+   "keys": [
+    "21.7",
+    "21.7",
+    "21.7",
+    "29.2",
+    "29.2",
+    "34.5",
+    "raises",
+    "lowers",
+    "lowers"
+   ],
+   "repeat": 0,
+   "source": "talktoebm",
+   "words": 132
+  },
+  {
+   "answers": [
+    "21.7",
+    "21.7",
+    "21.7",
+    "29.2",
+    "29.2",
+    "34.5",
+    "raises",
+    "lowers",
+    "lowers"
+   ],
+   "dataset": "diabetes",
+   "feature": "BMI",
+   "keys": [
+    "21.7",
+    "21.7",
+    "21.7",
+    "29.2",
+    "29.2",
+    "34.5",
+    "raises",
+    "lowers",
+    "lowers"
+   ],
+   "repeat": 1,
+   "source": "talktoebm",
+   "words": 140
+  },
+  {
+   "answers": [
+    "21.7",
+    "21.7",
+    "21.7",
+    "29.2",
+    "29.2",
+    "34.5",
+    "raises",
+    "lowers",
+    "lowers"
+   ],
+   "dataset": "diabetes",
+   "feature": "BMI",
+   "keys": [
+    "21.7",
+    "21.7",
+    "21.7",
+    "29.2",
+    "29.2",
+    "34.5",
+    "raises",
+    "lowers",
+    "lowers"
+   ],
+   "repeat": 0,
+   "source": "ebaml",
+   "words": 164
+  },
+  {
+   "answers": [
+    "21.7",
+    "21.7",
+    "21.7",
+    "29.2",
+    "29.2",
+    "34.5",
+    "raises",
+    "lowers",
+    "lowers"
+   ],
+   "dataset": "diabetes",
+   "feature": "BMI",
+   "keys": [
+    "21.7",
+    "21.7",
+    "21.7",
+    "29.2",
+    "29.2",
+    "34.5",
+    "raises",
+    "lowers",
+    "lowers"
+   ],
+   "repeat": 1,
+   "source": "ebaml",
+   "words": 139
+  },
+  {
+   "answers": [
+    "21.7",
+    "21.7",
+    "21.7",
+    "29.2",
+    "29.2",
+    "34.5",
+    "raises",
+    "lowers",
+    "lowers"
+   ],
+   "dataset": "diabetes",
+   "feature": "BMI",
+   "keys": [
+    "21.7",
+    "21.7",
+    "21.7",
+    "29.2",
+    "29.2",
+    "34.5",
+    "raises",
+    "lowers",
+    "lowers"
+   ],
+   "repeat": 0,
+   "source": "graph text",
+   "words": 692
+  },
+  {
+   "answers": [
+    "cannot tell",
+    "cannot tell",
+    "cannot tell",
+    "cannot tell",
+    "cannot tell",
+    "cannot tell",
+    "cannot tell",
+    "cannot tell"
+   ],
+   "dataset": "diabetes",
+   "feature": "Age",
+   "keys": [
+    "21",
+    "21",
+    "21",
+    "26",
+    "26",
+    "57",
+    "raises",
+    "lowers"
+   ],
+   "repeat": 0,
+   "source": "nothing",
+   "words": 7
+  },
+  {
+   "answers": [
+    "21",
+    "21",
+    "cannot tell",
+    "26",
+    "cannot tell",
+    "cannot tell",
+    "raises",
+    "lowers"
+   ],
+   "dataset": "diabetes",
+   "feature": "Age",
+   "keys": [
+    "21",
+    "21",
+    "21",
+    "26",
+    "26",
+    "57",
+    "raises",
+    "lowers"
+   ],
+   "repeat": 0,
+   "source": "talktoebm",
+   "words": 145
+  },
+  {
+   "answers": [
+    "21",
+    "21",
+    "cannot tell",
+    "26",
+    "cannot tell",
+    "57",
+    "raises",
+    "lowers"
+   ],
+   "dataset": "diabetes",
+   "feature": "Age",
+   "keys": [
+    "21",
+    "21",
+    "21",
+    "26",
+    "26",
+    "57",
+    "raises",
+    "lowers"
+   ],
+   "repeat": 1,
+   "source": "talktoebm",
+   "words": 131
+  },
+  {
+   "answers": [
+    "21",
+    "21",
+    "21",
+    "26",
+    "26",
+    "cannot tell",
+    "raises",
+    "cannot tell"
+   ],
+   "dataset": "diabetes",
+   "feature": "Age",
+   "keys": [
+    "21",
+    "21",
+    "21",
+    "26",
+    "26",
+    "57",
+    "raises",
+    "lowers"
+   ],
+   "repeat": 0,
+   "source": "ebaml",
+   "words": 161
+  },
+  {
+   "answers": [
+    "21",
+    "21",
+    "21",
+    "26",
+    "26",
+    "cannot tell",
+    "raises",
+    "raises"
+   ],
+   "dataset": "diabetes",
+   "feature": "Age",
+   "keys": [
+    "21",
+    "21",
+    "21",
+    "26",
+    "26",
+    "57",
+    "raises",
+    "lowers"
+   ],
+   "repeat": 1,
+   "source": "ebaml",
+   "words": 169
+  },
+  {
+   "answers": [
+    "21",
+    "21",
+    "21",
+    "26",
+    "26",
+    "57",
+    "raises",
+    "lowers"
+   ],
+   "dataset": "diabetes",
+   "feature": "Age",
+   "keys": [
+    "21",
+    "21",
+    "21",
+    "26",
+    "26",
+    "57",
+    "raises",
+    "lowers"
+   ],
+   "repeat": 0,
+   "source": "graph text",
+   "words": 485
+  },
+  {
+   "answers": [
+    "cannot tell",
+    "cannot tell",
+    "cannot tell",
+    "cannot tell",
+    "cannot tell",
+    "raises",
+    "cannot tell"
+   ],
+   "dataset": "compas",
+   "feature": "age",
+   "keys": [
+    "27",
+    "36",
+    "57",
+    "36",
+    "57",
+    "lowers",
+    "raises"
+   ],
+   "repeat": 0,
+   "source": "nothing",
+   "words": 7
+  },
+  {
+   "answers": [
+    "27",
+    "36",
+    "57",
+    "36",
+    "57",
+    "lowers",
+    "raises"
+   ],
+   "dataset": "compas",
+   "feature": "age",
+   "keys": [
+    "27",
+    "36",
+    "57",
+    "36",
+    "57",
+    "lowers",
+    "raises"
+   ],
+   "repeat": 0,
+   "source": "talktoebm",
+   "words": 137
+  },
+  {
+   "answers": [
+    "27",
+    "36",
+    "57",
+    "36",
+    "57",
+    "lowers",
+    "raises"
+   ],
+   "dataset": "compas",
+   "feature": "age",
+   "keys": [
+    "27",
+    "36",
+    "57",
+    "36",
+    "57",
+    "lowers",
+    "raises"
+   ],
+   "repeat": 1,
+   "source": "talktoebm",
+   "words": 128
+  },
+  {
+   "answers": [
+    "27",
+    "36",
+    "57",
+    "cannot tell",
+    "57",
+    "cannot tell",
+    "raises"
+   ],
+   "dataset": "compas",
+   "feature": "age",
+   "keys": [
+    "27",
+    "36",
+    "57",
+    "36",
+    "57",
+    "lowers",
+    "raises"
+   ],
+   "repeat": 0,
+   "source": "ebaml",
+   "words": 153
+  },
+  {
+   "answers": [
+    "27",
+    "36",
+    "57",
+    "36",
+    "57",
+    "lowers",
+    "raises"
+   ],
+   "dataset": "compas",
+   "feature": "age",
+   "keys": [
+    "27",
+    "36",
+    "57",
+    "36",
+    "57",
+    "lowers",
+    "raises"
+   ],
+   "repeat": 1,
+   "source": "ebaml",
+   "words": 148
+  },
+  {
+   "answers": [
+    "27",
+    "36",
+    "57",
+    "36",
+    "57",
+    "lowers",
+    "raises"
+   ],
+   "dataset": "compas",
+   "feature": "age",
+   "keys": [
+    "27",
+    "36",
+    "57",
+    "36",
+    "57",
+    "lowers",
+    "raises"
+   ],
+   "repeat": 0,
+   "source": "graph text",
+   "words": 566
+  },
+  {
+   "answers": [
+    "cannot tell",
+    "cannot tell",
+    "cannot tell",
+    "cannot tell",
+    "cannot tell",
+    "cannot tell",
+    "raises"
+   ],
+   "dataset": "compas",
+   "feature": "priors_count",
+   "keys": [
+    "0",
+    "0",
+    "1",
+    "1",
+    "3",
+    "raises",
+    "lowers"
+   ],
+   "repeat": 0,
+   "source": "nothing",
+   "words": 7
+  },
+  {
+   "answers": [
+    "0",
+    "0",
+    "1",
+    "1",
+    "3",
+    "raises",
+    "lowers"
+   ],
+   "dataset": "compas",
+   "feature": "priors_count",
+   "keys": [
+    "0",
+    "0",
+    "1",
+    "1",
+    "3",
+    "raises",
+    "lowers"
+   ],
+   "repeat": 0,
+   "source": "talktoebm",
+   "words": 123
+  },
+  {
+   "answers": [
+    "0",
+    "0",
+    "1",
+    "1",
+    "3",
+    "cannot tell",
+    "lowers"
+   ],
+   "dataset": "compas",
+   "feature": "priors_count",
+   "keys": [
+    "0",
+    "0",
+    "1",
+    "1",
+    "3",
+    "raises",
+    "lowers"
+   ],
+   "repeat": 1,
+   "source": "talktoebm",
+   "words": 133
+  },
+  {
+   "answers": [
+    "0",
+    "0",
+    "cannot tell",
+    "1",
+    "3",
+    "raises",
+    "lowers"
+   ],
+   "dataset": "compas",
+   "feature": "priors_count",
+   "keys": [
+    "0",
+    "0",
+    "1",
+    "1",
+    "3",
+    "raises",
+    "lowers"
+   ],
+   "repeat": 0,
+   "source": "ebaml",
+   "words": 139
+  },
+  {
+   "answers": [
+    "0",
+    "0",
+    "1",
+    "1",
+    "3",
+    "raises",
+    "lowers"
+   ],
+   "dataset": "compas",
+   "feature": "priors_count",
+   "keys": [
+    "0",
+    "0",
+    "1",
+    "1",
+    "3",
+    "raises",
+    "lowers"
+   ],
+   "repeat": 1,
+   "source": "ebaml",
+   "words": 135
+  },
+  {
+   "answers": [
+    "0",
+    "0",
+    "cannot tell",
+    "cannot tell",
+    "cannot tell",
+    "raises",
+    "lowers"
+   ],
+   "dataset": "compas",
+   "feature": "priors_count",
+   "keys": [
+    "0",
+    "0",
+    "1",
+    "1",
+    "3",
+    "raises",
+    "lowers"
+   ],
+   "repeat": 0,
+   "source": "graph text",
+   "words": 350
+  },
+  {
+   "answers": [
+    "cannot tell",
+    "cannot tell",
+    "cannot tell",
+    "cannot tell",
+    "cannot tell",
+    "cannot tell",
+    "raises",
+    "raises",
+    "raises",
+    "raises"
+   ],
+   "dataset": "heloc",
+   "feature": "ExternalRiskEstimate",
+   "keys": [
+    "68",
+    "77",
+    "88",
+    "77",
+    "88",
+    "88",
+    "lowers",
+    "lowers",
+    "raises",
+    "raises"
+   ],
+   "repeat": 0,
+   "source": "nothing",
+   "words": 7
+  },
+  {
+   "answers": [
+    "68",
+    "77",
+    "88",
+    "77",
+    "88",
+    "cannot tell",
+    "cannot tell",
+    "cannot tell",
+    "cannot tell",
+    "cannot tell"
+   ],
+   "dataset": "heloc",
+   "feature": "ExternalRiskEstimate",
+   "keys": [
+    "68",
+    "77",
+    "88",
+    "77",
+    "88",
+    "88",
+    "lowers",
+    "lowers",
+    "raises",
+    "raises"
+   ],
+   "repeat": 0,
+   "source": "talktoebm",
+   "words": 140
+  },
+  {
+   "answers": [
+    "68",
+    "77",
+    "88",
+    "77",
+    "88",
+    "cannot tell",
+    "lowers",
+    "lowers",
+    "raises",
+    "cannot tell"
+   ],
+   "dataset": "heloc",
+   "feature": "ExternalRiskEstimate",
+   "keys": [
+    "68",
+    "77",
+    "88",
+    "77",
+    "88",
+    "88",
+    "lowers",
+    "lowers",
+    "raises",
+    "raises"
+   ],
+   "repeat": 1,
+   "source": "talktoebm",
+   "words": 114
+  },
+  {
+   "answers": [
+    "68",
+    "77",
+    "88",
+    "77",
+    "88",
+    "88",
+    "cannot tell",
+    "cannot tell",
+    "cannot tell",
+    "cannot tell"
+   ],
+   "dataset": "heloc",
+   "feature": "ExternalRiskEstimate",
+   "keys": [
+    "68",
+    "77",
+    "88",
+    "77",
+    "88",
+    "88",
+    "lowers",
+    "lowers",
+    "raises",
+    "raises"
+   ],
+   "repeat": 0,
+   "source": "ebaml",
+   "words": 139
+  },
+  {
+   "answers": [
+    "cannot tell",
+    "77",
+    "88",
+    "77",
+    "88",
+    "cannot tell",
+    "cannot tell",
+    "cannot tell",
+    "cannot tell",
+    "cannot tell"
+   ],
+   "dataset": "heloc",
+   "feature": "ExternalRiskEstimate",
+   "keys": [
+    "68",
+    "77",
+    "88",
+    "77",
+    "88",
+    "88",
+    "lowers",
+    "lowers",
+    "raises",
+    "raises"
+   ],
+   "repeat": 1,
+   "source": "ebaml",
+   "words": 141
+  },
+  {
+   "answers": [
+    "68",
+    "77",
+    "88",
+    "77",
+    "88",
+    "88",
+    "lowers",
+    "cannot tell",
+    "raises",
+    "cannot tell"
+   ],
+   "dataset": "heloc",
+   "feature": "ExternalRiskEstimate",
+   "keys": [
+    "68",
+    "77",
+    "88",
+    "77",
+    "88",
+    "88",
+    "lowers",
+    "lowers",
+    "raises",
+    "raises"
+   ],
+   "repeat": 0,
+   "source": "graph text",
+   "words": 530
+  },
+  {
+   "answers": [
+    "cannot tell",
+    "cannot tell",
+    "cannot tell",
+    "cannot tell",
+    "cannot tell",
+    "raises",
+    "raises",
+    "raises"
+   ],
+   "dataset": "heloc",
+   "feature": "AverageMInFile",
+   "keys": [
+    "65",
+    "88",
+    "140",
+    "88",
+    "140",
+    "lowers",
+    "raises",
+    "raises"
+   ],
+   "repeat": 0,
+   "source": "nothing",
+   "words": 7
+  },
+  {
+   "answers": [
+    "65",
+    "88",
+    "140",
+    "cannot tell",
+    "140",
+    "cannot tell",
+    "raises",
+    "raises"
+   ],
+   "dataset": "heloc",
+   "feature": "AverageMInFile",
+   "keys": [
+    "65",
+    "88",
+    "140",
+    "88",
+    "140",
+    "lowers",
+    "raises",
+    "raises"
+   ],
+   "repeat": 0,
+   "source": "talktoebm",
+   "words": 111
+  },
+  {
+   "answers": [
+    "65",
+    "88",
+    "140",
+    "88",
+    "140",
+    "cannot tell",
+    "raises",
+    "raises"
+   ],
+   "dataset": "heloc",
+   "feature": "AverageMInFile",
+   "keys": [
+    "65",
+    "88",
+    "140",
+    "88",
+    "140",
+    "lowers",
+    "raises",
+    "raises"
+   ],
+   "repeat": 1,
+   "source": "talktoebm",
+   "words": 122
+  },
+  {
+   "answers": [
+    "cannot tell",
+    "88",
+    "140",
+    "88",
+    "140",
+    "cannot tell",
+    "raises",
+    "raises"
+   ],
+   "dataset": "heloc",
+   "feature": "AverageMInFile",
+   "keys": [
+    "65",
+    "88",
+    "140",
+    "88",
+    "140",
+    "lowers",
+    "raises",
+    "raises"
+   ],
+   "repeat": 0,
+   "source": "ebaml",
+   "words": 167
+  },
+  {
+   "answers": [
+    "65",
+    "88",
+    "140",
+    "88",
+    "140",
+    "lowers",
+    "raises",
+    "raises"
+   ],
+   "dataset": "heloc",
+   "feature": "AverageMInFile",
+   "keys": [
+    "65",
+    "88",
+    "140",
+    "88",
+    "140",
+    "lowers",
+    "raises",
+    "raises"
+   ],
+   "repeat": 1,
+   "source": "ebaml",
+   "words": 163
+  },
+  {
+   "answers": [
+    "65",
+    "88",
+    "140",
+    "88",
+    "140",
+    "lowers",
+    "raises",
+    "raises"
+   ],
+   "dataset": "heloc",
+   "feature": "AverageMInFile",
+   "keys": [
+    "65",
+    "88",
+    "140",
+    "88",
+    "140",
+    "lowers",
+    "raises",
+    "raises"
+   ],
+   "repeat": 0,
+   "source": "graph text",
+   "words": 800
+  },
+  {
+   "answers": [
+    "cannot tell",
+    "cannot tell",
+    "cannot tell",
+    "cannot tell",
+    "cannot tell",
+    "cannot tell",
+    "raises",
+    "cannot tell"
+   ],
+   "dataset": "heloc",
+   "feature": "NetFractionRevolvingBurden",
+   "keys": [
+    "0",
+    "0",
+    "14",
+    "14",
+    "43",
+    "raises",
+    "raises",
+    "lowers"
+   ],
+   "repeat": 0,
+   "source": "nothing",
+   "words": 7
+  },
+  {
+   "answers": [
+    "0",
+    "0",
+    "14",
+    "14",
+    "43",
+    "raises",
+    "cannot tell",
+    "lowers"
+   ],
+   "dataset": "heloc",
+   "feature": "NetFractionRevolvingBurden",
+   "keys": [
+    "0",
+    "0",
+    "14",
+    "14",
+    "43",
+    "raises",
+    "raises",
+    "lowers"
+   ],
+   "repeat": 0,
+   "source": "talktoebm",
+   "words": 116
+  },
+  {
+   "answers": [
+    "0",
+    "0",
+    "14",
+    "14",
+    "43",
+    "raises",
+    "cannot tell",
+    "lowers"
+   ],
+   "dataset": "heloc",
+   "feature": "NetFractionRevolvingBurden",
+   "keys": [
+    "0",
+    "0",
+    "14",
+    "14",
+    "43",
+    "raises",
+    "raises",
+    "lowers"
+   ],
+   "repeat": 1,
+   "source": "talktoebm",
+   "words": 108
+  },
+  {
+   "answers": [
+    "0",
+    "cannot tell",
+    "14",
+    "14",
+    "43",
+    "cannot tell",
+    "cannot tell",
+    "lowers"
+   ],
+   "dataset": "heloc",
+   "feature": "NetFractionRevolvingBurden",
+   "keys": [
+    "0",
+    "0",
+    "14",
+    "14",
+    "43",
+    "raises",
+    "raises",
+    "lowers"
+   ],
+   "repeat": 0,
+   "source": "ebaml",
+   "words": 187
+  },
+  {
+   "answers": [
+    "0",
+    "0",
+    "cannot tell",
+    "14",
+    "cannot tell",
+    "cannot tell",
+    "raises",
+    "lowers"
+   ],
+   "dataset": "heloc",
+   "feature": "NetFractionRevolvingBurden",
+   "keys": [
+    "0",
+    "0",
+    "14",
+    "14",
+    "43",
+    "raises",
+    "raises",
+    "lowers"
+   ],
+   "repeat": 1,
+   "source": "ebaml",
+   "words": 143
+  },
+  {
+   "answers": [
+    "0",
+    "cannot tell",
+    "14",
+    "14",
+    "43",
+    "raises",
+    "raises",
+    "lowers"
+   ],
+   "dataset": "heloc",
+   "feature": "NetFractionRevolvingBurden",
+   "keys": [
+    "0",
+    "0",
+    "14",
+    "14",
+    "43",
+    "raises",
+    "raises",
+    "lowers"
+   ],
+   "repeat": 0,
+   "source": "graph text",
+   "words": 737
+  },
+  {
+   "answers": [
+    "cannot tell",
+    "cannot tell",
+    "cannot tell",
+    "cannot tell",
+    "cannot tell",
+    "cannot tell",
+    "cannot tell"
+   ],
+   "dataset": "adult",
+   "feature": "age",
+   "keys": [
+    "31",
+    "43",
+    "64",
+    "43",
+    "43",
+    "lowers",
+    "raises"
+   ],
+   "repeat": 0,
+   "source": "nothing",
+   "words": 7
+  },
+  {
+   "answers": [
+    "31",
+    "43",
+    "64",
+    "43",
+    "cannot tell",
+    "cannot tell",
+    "cannot tell"
+   ],
+   "dataset": "adult",
+   "feature": "age",
+   "keys": [
+    "31",
+    "43",
+    "64",
+    "43",
+    "43",
+    "lowers",
+    "raises"
+   ],
+   "repeat": 0,
+   "source": "talktoebm",
+   "words": 142
+  },
+  {
+   "answers": [
+    "31",
+    "43",
+    "64",
+    "cannot tell",
+    "43",
+    "cannot tell",
+    "cannot tell"
+   ],
+   "dataset": "adult",
+   "feature": "age",
+   "keys": [
+    "31",
+    "43",
+    "64",
+    "43",
+    "43",
+    "lowers",
+    "raises"
+   ],
+   "repeat": 1,
+   "source": "talktoebm",
+   "words": 144
+  },
+  {
+   "answers": [
+    "31",
+    "43",
+    "64",
+    "43",
+    "43",
+    "lowers",
+    "raises"
+   ],
+   "dataset": "adult",
+   "feature": "age",
+   "keys": [
+    "31",
+    "43",
+    "64",
+    "43",
+    "43",
+    "lowers",
+    "raises"
+   ],
+   "repeat": 0,
+   "source": "ebaml",
+   "words": 167
+  },
+  {
+   "answers": [
+    "31",
+    "43",
+    "64",
+    "43",
+    "43",
+    "lowers",
+    "raises"
+   ],
+   "dataset": "adult",
+   "feature": "age",
+   "keys": [
+    "31",
+    "43",
+    "64",
+    "43",
+    "43",
+    "lowers",
+    "raises"
+   ],
+   "repeat": 1,
+   "source": "ebaml",
+   "words": 156
+  },
+  {
+   "answers": [
+    "31",
+    "43",
+    "64",
+    "43",
+    "43",
+    "lowers",
+    "raises"
+   ],
+   "dataset": "adult",
+   "feature": "age",
+   "keys": [
+    "31",
+    "43",
+    "64",
+    "43",
+    "43",
+    "lowers",
+    "raises"
+   ],
+   "repeat": 0,
+   "source": "graph text",
+   "words": 656
+  },
+  {
+   "answers": [
+    "cannot tell",
+    "cannot tell",
+    "cannot tell",
+    "cannot tell"
+   ],
+   "dataset": "adult",
+   "feature": "hours_per_week",
+   "keys": [
+    "40",
+    "60",
+    "60",
+    "lowers"
+   ],
+   "repeat": 0,
+   "source": "nothing",
+   "words": 7
+  },
+  {
+   "answers": [
+    "40",
+    "60",
+    "60",
+    "cannot tell"
+   ],
+   "dataset": "adult",
+   "feature": "hours_per_week",
+   "keys": [
+    "40",
+    "60",
+    "60",
+    "lowers"
+   ],
+   "repeat": 0,
+   "source": "talktoebm",
+   "words": 102
+  },
+  {
+   "answers": [
+    "40",
+    "60",
+    "60",
+    "cannot tell"
+   ],
+   "dataset": "adult",
+   "feature": "hours_per_week",
+   "keys": [
+    "40",
+    "60",
+    "60",
+    "lowers"
+   ],
+   "repeat": 1,
+   "source": "talktoebm",
+   "words": 130
+  },
+  {
+   "answers": [
+    "40",
+    "60",
+    "60",
+    "cannot tell"
+   ],
+   "dataset": "adult",
+   "feature": "hours_per_week",
+   "keys": [
+    "40",
+    "60",
+    "60",
+    "lowers"
+   ],
+   "repeat": 0,
+   "source": "ebaml",
+   "words": 171
+  },
+  {
+   "answers": [
+    "40",
+    "60",
+    "60",
+    "lowers"
+   ],
+   "dataset": "adult",
+   "feature": "hours_per_week",
+   "keys": [
+    "40",
+    "60",
+    "60",
+    "lowers"
+   ],
+   "repeat": 1,
+   "source": "ebaml",
+   "words": 159
+  },
+  {
+   "answers": [
+    "40",
+    "60",
+    "60",
+    "lowers"
+   ],
+   "dataset": "adult",
+   "feature": "hours_per_week",
+   "keys": [
+    "40",
+    "60",
+    "60",
+    "lowers"
+   ],
+   "repeat": 0,
+   "source": "graph text",
+   "words": 737
+  },
+  {
+   "answers": [
+    "cannot tell",
+    "cannot tell",
+    "cannot tell",
+    "cannot tell",
+    "cannot tell",
+    "cannot tell",
+    "cannot tell",
+    "raises"
+   ],
+   "dataset": "lending-club",
+   "feature": "int_rate",
+   "keys": [
+    "7.62",
+    "7.62",
+    "7.62",
+    "12.69",
+    "12.69",
+    "16.29",
+    "raises",
+    "lowers"
+   ],
+   "repeat": 0,
+   "source": "nothing",
+   "words": 7
+  },
+  {
+   "answers": [
+    "7.62",
+    "7.62",
+    "7.62",
+    "12.69",
+    "12.69",
+    "16.29",
+    "lowers",
+    "lowers"
+   ],
+   "dataset": "lending-club",
+   "feature": "int_rate",
+   "keys": [
+    "7.62",
+    "7.62",
+    "7.62",
+    "12.69",
+    "12.69",
+    "16.29",
+    "raises",
+    "lowers"
+   ],
+   "repeat": 0,
+   "source": "talktoebm",
+   "words": 155
+  },
+  {
+   "answers": [
+    "7.62",
+    "7.62",
+    "7.62",
+    "12.69",
+    "12.69",
+    "16.29",
+    "raises",
+    "lowers"
+   ],
+   "dataset": "lending-club",
+   "feature": "int_rate",
+   "keys": [
+    "7.62",
+    "7.62",
+    "7.62",
+    "12.69",
+    "12.69",
+    "16.29",
+    "raises",
+    "lowers"
+   ],
+   "repeat": 1,
+   "source": "talktoebm",
+   "words": 133
+  },
+  {
+   "answers": [
+    "7.62",
+    "7.62",
+    "7.62",
+    "12.69",
+    "12.69",
+    "16.29",
+    "raises",
+    "lowers"
+   ],
+   "dataset": "lending-club",
+   "feature": "int_rate",
+   "keys": [
+    "7.62",
+    "7.62",
+    "7.62",
+    "12.69",
+    "12.69",
+    "16.29",
+    "raises",
+    "lowers"
+   ],
+   "repeat": 0,
+   "source": "ebaml",
+   "words": 144
+  },
+  {
+   "answers": [
+    "7.62",
+    "7.62",
+    "7.62",
+    "12.69",
+    "12.69",
+    "16.29",
+    "raises",
+    "lowers"
+   ],
+   "dataset": "lending-club",
+   "feature": "int_rate",
+   "keys": [
+    "7.62",
+    "7.62",
+    "7.62",
+    "12.69",
+    "12.69",
+    "16.29",
+    "raises",
+    "lowers"
+   ],
+   "repeat": 1,
+   "source": "ebaml",
+   "words": 169
+  },
+  {
+   "answers": [
+    "7.62",
+    "7.62",
+    "7.62",
+    "12.69",
+    "12.69",
+    "16.29",
+    "raises",
+    "lowers"
+   ],
+   "dataset": "lending-club",
+   "feature": "int_rate",
+   "keys": [
+    "7.62",
+    "7.62",
+    "7.62",
+    "12.69",
+    "12.69",
+    "16.29",
+    "raises",
+    "lowers"
+   ],
+   "repeat": 0,
+   "source": "graph text",
+   "words": 665
+  },
+  {
+   "answers": [
+    "cannot tell",
+    "cannot tell",
+    "cannot tell",
+    "cannot tell",
+    "cannot tell",
+    "cannot tell",
+    "raises",
+    "raises",
+    "cannot tell",
+    "raises"
+   ],
+   "dataset": "lending-club",
+   "feature": "dti",
+   "keys": [
+    "5.41",
+    "5.41",
+    "5.41",
+    "14.55",
+    "14.55",
+    "21.5",
+    "raises",
+    "raises",
+    "lowers",
+    "lowers"
+   ],
+   "repeat": 0,
+   "source": "nothing",
+   "words": 7
+  },
+  {
+   "answers": [
+    "5.41",
+    "5.41",
+    "5.41",
+    "14.55",
+    "14.55",
+    "cannot tell",
+    "cannot tell",
+    "cannot tell",
+    "lowers",
+    "lowers"
+   ],
+   "dataset": "lending-club",
+   "feature": "dti",
+   "keys": [
+    "5.41",
+    "5.41",
+    "5.41",
+    "14.55",
+    "14.55",
+    "21.5",
+    "raises",
+    "raises",
+    "lowers",
+    "lowers"
+   ],
+   "repeat": 0,
+   "source": "talktoebm",
+   "words": 133
+  },
+  {
+   "answers": [
+    "5.41",
+    "5.41",
+    "5.41",
+    "14.55",
+    "14.55",
+    "21.5",
+    "raises",
+    "raises",
+    "lowers",
+    "lowers"
+   ],
+   "dataset": "lending-club",
+   "feature": "dti",
+   "keys": [
+    "5.41",
+    "5.41",
+    "5.41",
+    "14.55",
+    "14.55",
+    "21.5",
+    "raises",
+    "raises",
+    "lowers",
+    "lowers"
+   ],
+   "repeat": 1,
+   "source": "talktoebm",
+   "words": 138
+  },
+  {
+   "answers": [
+    "5.41",
+    "cannot tell",
+    "5.41",
+    "14.55",
+    "14.55",
+    "21.5",
+    "raises",
+    "raises",
+    "lowers",
+    "lowers"
+   ],
+   "dataset": "lending-club",
+   "feature": "dti",
+   "keys": [
+    "5.41",
+    "5.41",
+    "5.41",
+    "14.55",
+    "14.55",
+    "21.5",
+    "raises",
+    "raises",
+    "lowers",
+    "lowers"
+   ],
+   "repeat": 0,
+   "source": "ebaml",
+   "words": 158
+  },
+  {
+   "answers": [
+    "5.41",
+    "5.41",
+    "5.41",
+    "14.55",
+    "14.55",
+    "21.5",
+    "raises",
+    "lowers",
+    "lowers",
+    "lowers"
+   ],
+   "dataset": "lending-club",
+   "feature": "dti",
+   "keys": [
+    "5.41",
+    "5.41",
+    "5.41",
+    "14.55",
+    "14.55",
+    "21.5",
+    "raises",
+    "raises",
+    "lowers",
+    "lowers"
+   ],
+   "repeat": 1,
+   "source": "ebaml",
+   "words": 136
+  },
+  {
+   "answers": [
+    "5.41",
+    "5.41",
+    "cannot tell",
+    "14.55",
+    "14.55",
+    "21.5",
+    "raises",
+    "lowers",
+    "lowers",
+    "lowers"
+   ],
+   "dataset": "lending-club",
+   "feature": "dti",
+   "keys": [
+    "5.41",
+    "5.41",
+    "5.41",
+    "14.55",
+    "14.55",
+    "21.5",
+    "raises",
+    "raises",
+    "lowers",
+    "lowers"
+   ],
+   "repeat": 0,
+   "source": "graph text",
+   "words": 683
+  }
+ ],
+ "summaries": [
+  {
+   "correct": {
+    "count": 12,
+    "high": 0.12292,
+    "low": 0.01667,
+    "mean": 0.06458
+   },
+   "questions": 95,
+   "source": "nothing",
+   "texts": 12,
+   "unreadable": 0,
+   "words": 7.0,
+   "wrong": {
+    "count": 12,
+    "high": 0.1122,
+    "low": 0.03065,
+    "mean": 0.06964
+   }
+  },
+  {
+   "correct": {
+    "count": 24,
+    "high": 0.87781,
+    "low": 0.75921,
+    "mean": 0.82002
+   },
+   "questions": 190,
+   "source": "talktoebm",
+   "texts": 24,
+   "unreadable": 0,
+   "words": 129.91667,
+   "wrong": {
+    "count": 24,
+    "high": 0.01562,
+    "low": 0.0,
+    "mean": 0.00521
+   }
+  },
+  {
+   "correct": {
+    "count": 24,
+    "high": 0.91546,
+    "low": 0.7875,
+    "mean": 0.8546
+   },
+   "questions": 190,
+   "source": "ebaml",
+   "texts": 24,
+   "unreadable": 0,
+   "words": 154.79167,
+   "wrong": {
+    "count": 24,
+    "high": 0.02396,
+    "low": 0.0,
+    "mean": 0.00937
+   }
+  },
+  {
+   "correct": {
+    "count": 12,
+    "high": 0.98333,
+    "low": 0.83927,
+    "mean": 0.92054
+   },
+   "questions": 95,
+   "source": "graph text",
+   "texts": 12,
+   "unreadable": 0,
+   "words": 635.75,
+   "wrong": {
+    "count": 12,
+    "high": 0.025,
+    "low": 0.0,
+    "mean": 0.00833
+   }
+  }
+ ],
+ "writer": "nvidia/nemotron-3.5-super-vl:free"
+}

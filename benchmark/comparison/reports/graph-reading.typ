@@ -19,7 +19,10 @@
 - *The words of EBaMl and the LLM alone give correct recourse equally often:* #people("ebaml", "flips") and #people("llm-alone", "flips") of #everybody people. The facts that EBaMl
   computes are right for all #people("ebaml-facts", "flips").
 - *Do not claim yet that an LLM needs computed facts.* On these additive models of 8 to 22 features, a free model that reasons did not need them.
-#if not is-measured("descriptions") [- *The quality of the descriptions is not measured yet* (part 2).]
+#if is-measured("descriptions") [
+- *The descriptions of the two tools are level.* A reader answers #percent(only(results("descriptions").summaries, source: "ebaml").correct.mean) of the questions from the text of EBaMl, and
+  #percent(only(results("descriptions").summaries, source: "talktoebm").correct.mean) from the text of TalkToEBM. Almost no answer is wrong.
+] else [- *The quality of the descriptions is not measured yet* (part 2).]
 
 #planned[EBaMl will check that each text names its target values, keep the codes of missing records out of a plan, and spend the tokens of a graph
   text better.]
@@ -99,6 +102,28 @@ texts that hold the answers, so such a score measures the reader and not the des
       table.hline(),
     ),
   )
+}
+
+#if is-measured("descriptions") {
+  let replies = results("descriptions").replies
+  let score(reply) = reply.answers.zip(reply.keys).filter(((answer, key)) => answer == key).len() / reply.keys.len()
+  let mean(graph, source) = {
+    let scores = replies.filter(reply => (reply.dataset, reply.feature) == graph and reply.source == source).map(score)
+    scores.sum() / scores.len()
+  }
+  let graphs = replies.map(reply => (reply.dataset, reply.feature)).dedup()
+  let differences = graphs.map(graph => mean(graph, "ebaml") - mean(graph, "talktoebm"))
+  [
+    *The two tools are level.* EBaMl has the higher score on #differences.filter(value => value > 0.0001).len() of the #graphs.len() graphs, and TalkToEBM on
+    #differences.filter(value => value < -0.0001).len(). The intervals overlap, so this sample shows no winner. The text of EBaMl is about a fifth longer.
+
+    *The controls hold.* With no description, the reader mostly answers "cannot tell". So it seldom guesses, and a right answer comes from the text. The
+    graph text gives the highest score, because it holds each value.
+
+    *The errors are gaps and not false statements.* Almost every lost answer is "cannot tell". Some texts give a turning point as "the high 30s" and not as a
+    number. In other cases the text holds the answer and the reader misses it: one text says that the effect is negative from the 40s through the 70s, and the
+    reader cannot tell the side of 57. So the scores are too low for both tools, and a stronger reader would raise them.
+  ]
 }
 
 = Part 3: recourse in words

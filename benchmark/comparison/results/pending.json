@@ -3,10 +3,5 @@
   "measured": true,
   "reason": "The chat explains to the LLM what a missing sufficient reason means. These scores do not include that improvement yet.",
   "title": "Answers of the chat"
- },
- "descriptions": {
-  "measured": false,
-  "reason": "The comparison of the descriptions has no result yet.",
-  "title": "Descriptions of graphs"
  }
 }
