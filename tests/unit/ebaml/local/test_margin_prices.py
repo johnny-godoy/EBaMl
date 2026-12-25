@@ -78,3 +78,12 @@ def test_a_search_that_ends_early_gives_a_true_bound(monkeypatch: pytest.MonkeyP
         problem = _random_problem(seed)
         prices = margin_prices(problem, epsilon=MARGIN_EPSILON)
         assert all(problem.cost(choices) >= prices.lower_bound - 1e-9 for choices in _sets(problem)), seed
+
+
+@pytest.mark.filterwarnings("error")
+@pytest.mark.parametrize("gain", [1.0, 1.0 + 1e-15])
+def test_the_search_ends_when_the_cheapest_picks_reach_each_margin_exactly(gain: float) -> None:
+    # the step was the bound over the squared distance to the margins, so a distance of zero gave infinite prices
+    problem = CoveringProblem([-1.0, -1.0], [[[gain, 0.0]], [[0.0, 1.0]]], costs=[[2.0], [3.0]])
+    prices = margin_prices(problem, epsilon=0.0)
+    assert 0.0 < prices.lower_bound <= 5.0 + 1e-9
