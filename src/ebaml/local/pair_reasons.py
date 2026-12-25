@@ -3,16 +3,17 @@
 A set of fixed features is *sufficient* when every margin of the decision stays positive for every choice of the other
 features among their plausible atoms. Each score moves ``deviation_weight`` deviations against the decision, as in the
 additive case. A pair term makes the worst choice of one feature depend on the others, so no sorting finds the set. The
-search alternates between two binary programs, in the way of a counterexample-guided search:
+search alternates between a binary program and a worst case, in the way of a counterexample-guided search:
 
 1. The *master* program chooses the fewest features to fix, so that the margin holds for each completion that the search
    has met. Each such completion is a constraint on the choice, linear in the fixed features and in the pair terms with
    both features fixed.
-2. The *worst-case* program takes the fixed features and finds, for each margin, the completion with the lowest margin
-   (``ebaml.local.pair_programs``). If the margin of the completion is not positive, the completion is a new constraint
-   of the master program. Otherwise the fixed features are sufficient.
+2. The *worst-case* search takes the fixed features and finds, for each margin, the completion with the lowest margin.
+   It eliminates one feature after another (``ebaml.local.pair_elimination``). If the tables of the elimination are too
+   large, a binary program finds the completion (``ebaml.local.pair_programs``). If the margin of the completion is not
+   positive, the completion is a new constraint of the master program. Otherwise the fixed features are sufficient.
 
-The master program is a relaxation of the question, so its optimum is a lower bound. A set that the worst-case programs
+The master program is a relaxation of the question, so its optimum is a lower bound. A set that the worst-case searches
 accept, at the optimum of the master program, is the smallest sufficient set. No Lean theorem covers the search, so
 each result says so (``docs/pair-programs-proof.md`` states what the proof covers).
 """
@@ -29,7 +30,7 @@ from ebaml.local.decisions import Margin
 from ebaml.local.fact_types import LocalOptions, SufficientReason
 from ebaml.local.minimality import MinimalityStatus
 from ebaml.local.pair_model import MarginTerms, PairwiseModel, Shifts
-from ebaml.local.pair_programs import Layout, atom_coefficients, undominated_atoms
+from ebaml.local.pair_programs import Layout, atom_coefficients, margin_sum, undominated_atoms
 from ebaml.local.pair_search import PairSearch, margin_epsilon, pair_search
 
 # The size of a set count that the rounding up of a bound ignores.
@@ -172,15 +173,15 @@ def worst_completion(
     fixed: set[int]
         The features fixed at the instance.
     search: PairSearch
-        The solver.
+        The solver, for a model whose elimination is too large.
     deviation_weight: float
         The number of deviations that each score moves against the decision.
 
     Returns
     -------
     Worst
-        The assignment, its margin as the check in Python reads it, and whether the solver proved that no completion has
-        a lower margin, or that the margin is positive.
+        The assignment, its margin as the check in Python reads it, and whether the search showed that no completion has
+        a lower margin, or that every margin is positive. The elimination shows it up to the rounding of its sums.
 
     Raises
     ------
@@ -197,6 +198,10 @@ def worst_completion(
         candidates = np.flatnonzero(model.plausible(index)).astype(np.intp)
         values = atom_coefficients(model, terms, index, candidates, Shifts(shift, shift))
         domains.append(undominated_atoms(model, index, candidates, values[:, np.newaxis]))
+    margins = margin_sum(model, terms, domains, Shifts(shift, shift))
+    if margins.fits():
+        lowest = [int(atoms[choice]) for atoms, choice in zip(domains, margins.lowest(), strict=True)]
+        return Worst(lowest, model.margin(terms, lowest, Shifts(shift, shift)), proved=True)
     layout = Layout.build(model, domains)
     expression = layout.expression(terms, Shifts(shift, shift))
     result = search.solve(layout.program(dict(zip(expression.indices, expression.coefficients, strict=True)), []))
@@ -291,7 +296,7 @@ class _Search:
         ]
 
     def reason(self, fixed: set[int], worst: list[Worst], master: ProgramResult) -> SufficientReason:
-        """Write the reason for a set that every worst-case program accepts.
+        """Write the reason for a set that every worst-case search accepts.
 
         Parameters
         ----------
@@ -306,7 +311,7 @@ class _Search:
         -------
         SufficientReason
             The reason. The set is the smallest only if the master program ended with its optimum and every worst-case
-            program proved its answer.
+            search proved its answer.
 
         """
         proved = master.status is ModelStatus.OPTIMAL and all(item.proved for item in worst)

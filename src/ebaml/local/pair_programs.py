@@ -16,13 +16,18 @@ of atoms or the strict margins. This module imports no solver library, so its co
 """
 
 import itertools
+from collections.abc import Sequence
 
 import attrs
 import numpy as np
 import numpy.typing as npt
 
 from ebaml.local.binary_program import BinaryProgram, LinearConstraint
+from ebaml.local.pair_elimination import PairNumbers, PairSum
 from ebaml.local.pair_model import MarginTerms, PairwiseModel, Shifts
+
+# With this many columns or fewer, one sort finds the atoms that no other atom beats.
+_SORTED_COLUMNS = 2
 
 
 @attrs.frozen
@@ -32,11 +37,6 @@ class Expression:
     indices: list[int]
     coefficients: list[float]
     constant: float
-
-    @property
-    def scale(self) -> float:
-        """The size of the numbers of the expression, at least 1."""
-        return max([1.0, abs(self.constant), *(abs(coefficient) for coefficient in self.coefficients)])
 
 
 # nosemgrep: ebaml-return-attrs-not-container -- the keys are the bins of an axis, which change with the model
@@ -93,6 +93,62 @@ def atom_coefficients(
     return terms.main[feature_index][bins] + shift * terms.main_stds[feature_index][bins]
 
 
+def margin_sum(
+    model: PairwiseModel,
+    terms: MarginTerms,
+    domains: Sequence[npt.NDArray[np.intp]],
+    shifts: Shifts,
+) -> PairSum:
+    """Write the margin of an assignment as a sum over the pairs of the features.
+
+    Parameters
+    ----------
+    model: PairwiseModel
+        The model.
+    terms: MarginTerms
+        The numbers of the margin.
+    domains: Sequence[npt.NDArray[np.intp]]
+        For each feature, the atoms that it may take. A choice of the sum is a position in the domain.
+    shifts: Shifts
+        The movement of the score of a changed term and of a kept term.
+
+    Returns
+    -------
+    PairSum
+        The sum. Its total is the margin of the assignment (``PairwiseModel.margin``).
+
+    """
+    pairs = []
+    for table, scores, stds in zip(model.tables, terms.cells, terms.cell_stds, strict=True):
+        kept_cell = table.cell(model.instance)
+        shift = np.full(scores.shape, shifts.changed)
+        shift[kept_cell.row, kept_cell.column] = shifts.kept
+        rows, columns = table.first_bins[domains[table.first]], table.second_bins[domains[table.second]]
+        pairs.append(PairNumbers(table.first, table.second, (scores + shift * stds)[rows][:, columns]))
+    singles = [atom_coefficients(model, terms, feature, atoms, shifts) for feature, atoms in enumerate(domains)]
+    return PairSum(terms.offset, singles, pairs)
+
+
+def _front_of_groups(groups: npt.NDArray[np.intp], vectors: npt.NDArray[np.float64]) -> npt.NDArray[np.intp]:
+    """Find the rows that no row of their group beats, for at most two columns, with one sort.
+
+    The sort puts each row after every row of its group that could beat it. A row then stays if its last column is
+    lower than that of each row before it in its group.
+
+    Returns
+    -------
+    npt.NDArray[np.intp]
+        The positions of the rows.
+
+    """
+    order = np.lexsort((*vectors.T[::-1], groups))
+    _, ranks = np.unique(vectors[:, -1], return_inverse=True)
+    # the numbers of a group are below those of the groups before it, so one running minimum serves every group
+    keys = ranks[order] - groups[order] * len(groups)
+    lowest_before = np.concatenate([[len(groups)], np.minimum.accumulate(keys)[:-1]])
+    return order[keys < lowest_before]
+
+
 def undominated_atoms(
     model: PairwiseModel,
     feature_index: int,
@@ -136,6 +192,8 @@ def undominated_atoms(
         axis=1,
     )
     _, group_of = np.unique(signature, axis=0, return_inverse=True)
+    if vectors.shape[1] <= _SORTED_COLUMNS:
+        return np.sort(atoms[_front_of_groups(group_of, vectors)])
     kept: list[int] = []
     for group in np.unique(group_of).tolist():
         members = np.flatnonzero(group_of == group)

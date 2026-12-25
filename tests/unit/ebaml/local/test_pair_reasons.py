@@ -1,9 +1,12 @@
 """Tests of the sufficient reason of a model with pair terms: the cuts of the search and each way that it can end."""
 
+import itertools
+
 import pytest
 
 from ebaml.core.ebm_classes import ExplainableBoostingClassifier
 from ebaml.core.exceptions import SearchLimitError
+from ebaml.local import pair_elimination
 from ebaml.local import pair_reasons as pair_reasons_module
 from ebaml.local.binary_program import BinaryProgram, ProgramResult
 from ebaml.local.covering_backend import ModelStatus
@@ -105,9 +108,31 @@ def test_a_reason_at_the_time_limit_is_unproved(pair_ebm: ExplainableBoostingCla
     assert reason.minimality is MinimalityStatus.UNPROVED
 
 
+@pytest.mark.parametrize("deviation_weight", [0.0, 1.5])
+def test_the_solver_finds_the_worst_margin_of_the_elimination_for_every_set_of_fixed_features(
+    pair_ebm: ExplainableBoostingClassifier,
+    monkeypatch: pytest.MonkeyPatch,
+    deviation_weight: float,
+) -> None:
+    case = pair_case(pair_ebm, PAIR_INSTANCE)
+    margin = case.frame.side.margins[0]
+    terms = case.model.terms(margin.offset(case.model.intercepts), margin.sign, margin.columns)
+    backend = ScriptedPrograms()
+    search = pair_search(MipCover(backend), 0)
+    sets = [{index for index, bit in enumerate(bits) if bit} for bits in itertools.product((0, 1), repeat=3)]
+    eliminated = [worst_completion(case.model, terms, fixed, search, deviation_weight) for fixed in sets]
+    monkeypatch.setattr(pair_elimination, "LARGEST_TABLE", 0)
+    solved = [worst_completion(case.model, terms, fixed, search, deviation_weight) for fixed in sets]
+    assert [item.value for item in eliminated] == pytest.approx([item.value for item in solved])
+    assert all(item.proved for item in [*eliminated, *solved])
+
+
 def test_a_worst_case_program_with_no_solution_names_the_time_limit_option(
     pair_ebm: ExplainableBoostingClassifier,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    # a model whose elimination is too large asks the solver
+    monkeypatch.setattr(pair_elimination, "LARGEST_TABLE", 0)
     backend = ScriptedPrograms(
         lambda _call, program: None if _is_master(program) else ProgramResult(ModelStatus.NO_SOLUTION),
     )

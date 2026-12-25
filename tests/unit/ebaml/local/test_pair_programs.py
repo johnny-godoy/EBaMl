@@ -8,7 +8,7 @@ from ebaml.local.binary_program import LinearConstraint
 from ebaml.local.covering_backend import ModelStatus, SolveSettings
 from ebaml.local.ortools_backend import OrToolsBackend
 from ebaml.local.pair_model import PairwiseModel, Shifts
-from ebaml.local.pair_programs import Expression, Layout, atom_coefficients, undominated_atoms
+from ebaml.local.pair_programs import Layout, atom_coefficients, margin_sum, undominated_atoms
 from tests.unit.ebaml.local.conftest import PAIR_INSTANCE, pair_case
 
 
@@ -23,12 +23,6 @@ def _picked(layout: Layout, assignment: list[int]) -> list[int]:
         *(variables[atom] for variables, atom in zip(layout.atom_variables, assignment, strict=True)),
         *(variables[cell.row, cell.column] for variables, cell in zip(layout.cell_variables, cells, strict=True)),
     ]
-
-
-def test_the_scale_of_an_expression_is_its_largest_number_and_at_least_one() -> None:
-    assert Expression([0, 1], [0.5, -7.0], 2.0).scale == pytest.approx(7.0)
-    assert Expression([0], [0.5], -9.0).scale == pytest.approx(9.0)
-    assert Expression([0], [0.5], 0.25).scale == pytest.approx(1.0)
 
 
 @pytest.mark.parametrize(("changed", "kept"), [(0.0, 0.0), (1.5, 0.0), (0.0, -0.7), (-2.0, 1.0)])
@@ -50,6 +44,9 @@ def test_the_expression_of_a_margin_equals_the_margin_of_every_assignment(
         coefficient_of = dict(zip(expression.indices, expression.coefficients, strict=True))
         total = expression.constant + sum(coefficient_of[variable] for variable in _picked(layout, assignment))
         assert total == pytest.approx(case.model.margin(terms, assignment, shifts))
+        # the domains hold every atom, so an atom is its own position
+        summed = margin_sum(case.model, terms, layout.domains, shifts)
+        assert summed.total(assignment) == pytest.approx(case.model.margin(terms, assignment, shifts))
 
 
 def test_a_solution_of_the_structure_is_an_assignment_with_the_cells_of_its_atoms(
@@ -103,10 +100,13 @@ def _signature(model: PairwiseModel, feature_index: int, atom: int) -> tuple[int
     )
 
 
+# one and two columns take one sort, and three columns take the loop
+@pytest.mark.parametrize("columns", [1, 2, 3])
 @pytest.mark.parametrize("seed", range(8))
 @pytest.mark.parametrize("feature_index", [0, 1, 2])
 def test_an_atom_stays_unless_another_atom_of_its_pair_bins_is_no_worse_and_earlier_or_better(
     pair_ebm: ExplainableBoostingClassifier,
+    columns: int,
     seed: int,
     feature_index: int,
 ) -> None:
@@ -114,7 +114,7 @@ def test_an_atom_stays_unless_another_atom_of_its_pair_bins_is_no_worse_and_earl
     atoms = np.arange(len(model.atoms[feature_index].labels), dtype=np.intp)
     atom_numbers = atoms.tolist()
     # small whole numbers make equal and tied atoms common
-    vectors = np.random.default_rng(seed).integers(0, 3, size=(len(atoms), 2)).astype(float)
+    vectors = np.random.default_rng(seed).integers(0, 3, size=(len(atoms), columns)).astype(float)
     expected = [
         atom
         for atom in atom_numbers

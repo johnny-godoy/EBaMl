@@ -24,6 +24,7 @@ variables, and where to read it.
 
 - The solver. A search reports `SOLVER_PROOF` when the solver proves the optimum, and `UNPROVED` at the time limit.
 - The search for a sufficient reason, which adds one cut for each counterexample. Its soundness and its end are not proved.
+- The reduction of the atoms before a search for a plan. A test compares it with a list of every plan on small models.
 - The pruning of atoms, and the strict margins that the code checks in Python after the solver.
 - Floating point. The proof is over the real numbers.
 
