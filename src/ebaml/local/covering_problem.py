@@ -433,7 +433,13 @@ def reduce_problem(problem: CoveringProblem) -> list[list[int]]:
     return problem.positions_of(np.asarray(reduce_cover(problem.gain_rows, bounds), dtype=np.intp))
 
 
-def make_weighted_cover(problem: CoveringProblem, choices: Sequence[Choice], *, proved: bool) -> Cover:
+def make_weighted_cover(
+    problem: CoveringProblem,
+    choices: Sequence[Choice],
+    *,
+    proved: bool,
+    within_extra_cost: bool = False,
+) -> Cover:
     """Build the result of a search for a cheapest set under costs or a cap.
 
     The size of a cheapest set says nothing about its cost, so the result is never ``AT_LOWER_BOUND``. Its lower bound
@@ -447,14 +453,19 @@ def make_weighted_cover(problem: CoveringProblem, choices: Sequence[Choice], *, 
         A set of picks that the check of kernel K7 accepts, within the cap.
     proved: bool
         True if the solver proved that no sufficient set within the cap is cheaper.
+    within_extra_cost: bool
+        True if the solver proved only that the set is within the extra cost of its settings.
 
     Returns
     -------
     Cover
-        The picks by group, their smallest margin, the bound, and ``minimality``: ``SOLVER_PROOF`` or ``UNPROVED``, or
-        ``FLOAT_NEAR_TIE`` if kernel K7 does not certify the check of the picks, or ``INPUT_OUTSIDE_PROVED_RANGE`` if
-        the numbers of the check are outside the proved range.
+        The picks by group, their smallest margin, the bound, and ``minimality``: ``SOLVER_PROOF``,
+        ``WITHIN_EXTRA_COST`` or ``UNPROVED``, or ``FLOAT_NEAR_TIE`` if kernel K7 does not certify the check of the
+        picks, or ``INPUT_OUTSIDE_PROVED_RANGE`` if the numbers of the check are outside the proved range.
 
     """
     ordered = sorted(choices)
-    return _cover(problem, ordered, 1 if ordered else 0, by_size=False, proved=proved)
+    cover = _cover(problem, ordered, 1 if ordered else 0, by_size=False, proved=proved)
+    if within_extra_cost and cover.minimality is MinimalityStatus.UNPROVED:
+        return attrs.evolve(cover, minimality=MinimalityStatus.WITHIN_EXTRA_COST)
+    return cover

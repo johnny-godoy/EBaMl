@@ -31,6 +31,8 @@ _HIGHS_LOOP_SWITCHES = (
     "mip_heuristic_run_rins",
     "mip_heuristic_run_root_reduced_cost",
 )
+# The bound of a solver is a float, so a cost may pass it by this.
+_BOUND_TOLERANCE = 1e-9
 # A variable of a solution is picked when its value is above this: a binary value is 0 or 1 up to the tolerance.
 _PICKED = 0.5
 
@@ -45,13 +47,14 @@ class OrToolsSolver(enum.Enum):
 
 def _common_parameters(settings: SolveSettings, threads: int | None, *, heuristics: bool) -> mathopt.SolveParameters:
     first = settings.stop is Stop.FIRST
-    gap = None if first else 0.0
+    # a solver divides the gap by the cost of its answer, and ``extra_cost`` is a share of the least cost
+    gap = None if first else settings.extra_cost / (1 + settings.extra_cost)
     return mathopt.SolveParameters(
         time_limit=None if settings.time_limit is None else dt.timedelta(seconds=settings.time_limit),
         threads=threads,
         random_seed=settings.seed,
         relative_gap_tolerance=gap,
-        absolute_gap_tolerance=gap,
+        absolute_gap_tolerance=None if first else 0.0,
         solution_limit=1 if first else None,
         heuristics=mathopt.Emphasis.HIGH if first and heuristics else None,
     )
@@ -138,6 +141,21 @@ _STATUS: Mapping[mathopt.TerminationReason, ModelStatus] = {
 }
 
 
+def _status_with_extra_cost(result: mathopt.SolveResult, extra_cost: float) -> ModelStatus:
+    """Check the claim of a solver that ended inside the gap, with the bound that it proved.
+
+    The solvers define the gap in different ways: CP-SAT divides it by at least 1, which is too weak for a small cost.
+
+    Returns
+    -------
+    ModelStatus
+        ``WITHIN_EXTRA_COST``, or ``FEASIBLE`` if the bound does not show it.
+
+    """
+    limit = (1 + extra_cost) * result.termination.objective_bounds.dual_bound + _BOUND_TOLERANCE
+    return ModelStatus.WITHIN_EXTRA_COST if result.objective_value() <= limit else ModelStatus.FEASIBLE
+
+
 def _program_model(program: BinaryProgram) -> mathopt.Model:
     """Write a binary program as a MathOpt model, from its protocol buffer.
 
@@ -182,7 +200,8 @@ class OrToolsBackend:
     """Solve the covering models with OR-Tools MathOpt.
 
     The integer model runs on the chosen solver with one thread (HiGHS sets its own) and the seed of the call, so the
-    same model gives the same answer. The LP relaxation runs on GLOP. ``Stop.OPTIMAL`` sets the gap tolerances to zero.
+    same model gives the same answer. The LP relaxation runs on GLOP. ``Stop.OPTIMAL`` sets the gap tolerances to zero,
+    or the relative one to the gap of ``SolveSettings.extra_cost``.
     ``Stop.FIRST`` stops at the first solution, with the heuristics of HiGHS and SCIP turned up.
     HiGHS runs with no presolve, because its presolve can loop past the time limit.
 
@@ -234,6 +253,8 @@ class OrToolsBackend:
                 params=mathopt.SolveParameters(threads=1),
             )
         status = _STATUS.get(result.termination.reason, ModelStatus.FEASIBLE)
+        if status is ModelStatus.OPTIMAL and settings.extra_cost:
+            status = _status_with_extra_cost(result, settings.extra_cost)
         if status is ModelStatus.INFEASIBLE:
             return ModelResult(status)
         if not result.has_primal_feasible_solution():

@@ -23,6 +23,9 @@ class MinimalityStatus(enum.StrEnum):
     AT_LOWER_BOUND
         A covering problem. The set has as many members as the lower bound of the problem, so no smaller set exists.
         The bound rests on the LP solver, as the paper says.
+    WITHIN_EXTRA_COST
+        A covering problem with costs. The solver proved that the plan costs at most ``MipCover.extra_cost`` more than a
+        cheapest plan, as a share of the cost of that plan. A cheaper plan may exist.
     UNPROVED
         A covering problem. The search found a set, but it did not prove that the set is the smallest. A smaller set may
         exist.
@@ -41,6 +44,7 @@ class MinimalityStatus(enum.StrEnum):
     SORTING_PROOF = "sorting_proof"
     SOLVER_PROOF = "solver_proof"
     AT_LOWER_BOUND = "at_lower_bound"
+    WITHIN_EXTRA_COST = "within_extra_cost"
     UNPROVED = "unproved"
     FLOAT_NEAR_TIE = "float_near_tie"
     INPUT_OUTSIDE_PROVED_RANGE = "input_outside_proved_range"
@@ -82,10 +86,11 @@ class MinimalityStatus(enum.StrEnum):
         Returns
         -------
         bool
-            False for ``UNPROVED``, ``FLOAT_NEAR_TIE`` and ``INPUT_OUTSIDE_PROVED_RANGE``.
+            False for ``WITHIN_EXTRA_COST``, ``UNPROVED``, ``FLOAT_NEAR_TIE`` and ``INPUT_OUTSIDE_PROVED_RANGE``.
 
         """
         return self not in {
+            MinimalityStatus.WITHIN_EXTRA_COST,
             MinimalityStatus.UNPROVED,
             MinimalityStatus.FLOAT_NEAR_TIE,
             MinimalityStatus.INPUT_OUTSIDE_PROVED_RANGE,

@@ -1182,6 +1182,7 @@
       "SORTING_PROOF",
       "SOLVER_PROOF",
       "AT_LOWER_BOUND",
+      "WITHIN_EXTRA_COST",
       "UNPROVED",
       "FLOAT_NEAR_TIE",
       "INPUT_OUTSIDE_PROVED_RANGE"
@@ -1202,10 +1203,11 @@
     "fields": [
       "backend: <class 'ebaml.local.covering_backend.MipBackend'>",
       "stop: <enum 'Stop'>",
-      "time_limit: <class 'float'>"
+      "time_limit: <class 'float'>",
+      "extra_cost: <class 'float'>"
     ],
     "kind": "class",
-    "signature": "(backend: ebaml.local.covering_backend.MipBackend = NOTHING, stop: ebaml.local.covering_backend.Stop = <Stop.OPTIMAL: 'optimal'>, time_limit: float = 10.0) -> None"
+    "signature": "(backend: ebaml.local.covering_backend.MipBackend = NOTHING, stop: ebaml.local.covering_backend.Stop = <Stop.OPTIMAL: 'optimal'>, time_limit: float = 10.0, extra_cost: float = 0.0) -> None"
   },
   "MissingAPIKeyError": {
     "bases": [
@@ -1283,6 +1285,7 @@
     "kind": "enum",
     "members": [
       "OPTIMAL",
+      "WITHIN_EXTRA_COST",
       "FEASIBLE",
       "INFEASIBLE",
       "NO_SOLUTION"
@@ -1949,10 +1952,11 @@
     "fields": [
       "seed: <class 'int'>",
       "time_limit: float | None",
-      "stop: <enum 'Stop'>"
+      "stop: <enum 'Stop'>",
+      "extra_cost: <class 'float'>"
     ],
     "kind": "class",
-    "signature": "(seed: int, time_limit: float | None = None, stop: ebaml.local.covering_backend.Stop = <Stop.OPTIMAL: 'optimal'>) -> None"
+    "signature": "(seed: int, time_limit: float | None = None, stop: ebaml.local.covering_backend.Stop = <Stop.OPTIMAL: 'optimal'>, extra_cost: float = 0.0) -> None"
   },
   "SplitBin": {
     "bases": [

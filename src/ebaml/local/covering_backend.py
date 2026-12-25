@@ -38,12 +38,16 @@ class SolveSettings:
         The most seconds that the solver runs. ``None`` for the LP, which has no limit.
     stop: Stop
         When the solver of an integer model may stop. The LP ignores it.
+    extra_cost: float
+        The share by which the cost of the answer may be above the least cost, for ``Stop.OPTIMAL``. With ``0``, the
+        solver proves the optimum. A backend may ignore it and prove the optimum.
 
     """
 
     seed: int
     time_limit: float | None = None
     stop: Stop = Stop.OPTIMAL
+    extra_cost: float = 0.0
 
 
 @attrs.frozen
@@ -86,6 +90,8 @@ class ModelStatus(enum.Enum):
 
     OPTIMAL = "optimal"
     """The solver proved that its answer is optimal."""
+    WITHIN_EXTRA_COST = "within_extra_cost"
+    """The solver proved that no solution costs less than its answer divided by ``1 + SolveSettings.extra_cost``."""
     FEASIBLE = "feasible"
     """The solver found a solution but did not prove it optimal."""
     INFEASIBLE = "infeasible"

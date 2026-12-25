@@ -46,6 +46,8 @@ any number of margins.
 - Floating point and the tolerances of the MIP solver. A proved optimum rests on the certificate of the solver. With
   costs other than 1, the bound of the cost can be one rounding above the exact product, so it is not a guaranteed
   floor of the cost in floating point.
+- The bound of `MipCover.extra_cost`. It rests on the certificate of the MIP solver, as the optimum does. The paper has the
+  argument for the smaller program, and no Lean proof covers it. Tests compare each plan with an exhaustive search.
 - The search for one margin. With one margin and no cap on the number of changes, `margin_knapsack` finds the cheapest
   plan with no solver. It drops a partial plan when another one is as good, or when the bound of a price rules it out.
   Lean covers the bound for whole plans, and not the search. Tests compare the search with an exhaustive search and with
