@@ -30,10 +30,6 @@ Later papers rest on these reports. So a measured tie is a good result, and a cl
 | 1 | Chat: sufficient reasons | not scored since the second answer exists | TalkToModel has no such question | 1 |
 | 2 | Chat: questions that count rows | not scored since the tool exists | TalkToModel supports them | 1 |
 | 3 | Valid plans from the words, 36 people | not scored since the check of the text exists | 35, the LLM alone | 1 |
-| 4 | Refit of the robust setting on HELOC | 70 % | 73 %, the plain setting | 2 |
-| 5 | One plan with pair terms, median time on COMPAS | 2.4 s | 0.1 s, GAM Coach | 3 |
-| 6 | Five plans on Taiwan, median time | 1.0 s | 0.4 s, GAM Coach | 3 |
-| 7 | Pair terms, default time limit, Diabetes | 2 of 20 plans are not the shortest | – | 3 |
 
 EBaMl is at parity or ahead on the rest. Keep those results as they are. Rerun `recourse` and `editing` after a change of
 the solver or of the edits.
@@ -51,25 +47,6 @@ The code of these three improvements has tests, but no run with an LLM has score
 
 Done when the chat answers 4 of 4 questions about sufficient reasons and at least 7 of the 8 that count rows, and when the
 other answers do not get worse.
-
-### 2. Understand the robust setting on HELOC
-
-The robust setting treats the scores as independent, and a refit moves them together. Try the bagged scores that the
-EBM stores (`bagged_scores_`): a plan that most bags accept. Report it as an estimate, not as a guarantee.
-
-Done when the robust setting is at least as good as the plain one on HELOC.
-
-### 3. Make the solver faster for pair terms
-
-The reduction of `cost_reduction.py` covers models without pair terms. With pair terms, almost all the time is spent in
-the solver. Five plans of a model with many bins come second: each plan builds its program again.
-
-1. Find a rule that drops bins when a pair term couples two features. It needs a proof or a differential test with the
-   full program.
-2. Decide the default time limit with the user. At 10 s, two plans of Diabetes were three and seven times as long as
-   the shortest. A longer limit makes every hard call slower. The `unproved` mark must then reach the words too.
-
-Done when the median time is at most twice that of GAM Coach.
 
 </parity>
 
@@ -102,8 +79,7 @@ For each step:
 3. Rerun the suite that found the gap, and commit the new results with the report. Do not change the score, the people
    or the questions of a suite in the same pull request as the fix, because then nobody can tell which one moved the
    number.
-4. Update the row of this plan, and delete the step when it is done. Then delete its row under "Planned for the next
-   version" in `docs/why-not.md`.
+4. Update the row of this plan, and delete the step when it is done. Then correct `docs/why-not.md`.
 </steps>
 
 <done>
