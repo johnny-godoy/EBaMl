@@ -41,7 +41,7 @@ def _rows_of_gains(worst: Sequence[float], groups: Sequence[Sequence[Sequence[fl
         The gains, one column for each margin.
 
     """
-    rows = [list(gains) for alternatives in groups for gains in alternatives]
+    rows = list(itertools.chain.from_iterable(groups))
     return np.array(rows, dtype=np.float64).reshape(len(rows), len(worst))
 
 
@@ -291,11 +291,9 @@ class CoveringProblem:
 
         A margin with only zeros has the scale ``1``, so that each scale can divide.
         """
-        scales = []
-        for margin, worst in enumerate(self.worst):
-            size = max([abs(worst)] + [abs(gains[margin]) for alternatives in self.groups for gains in alternatives])
-            scales.append(size if size > 0 else 1.0)
-        return scales
+        rows = np.vstack([np.asarray(self.worst, dtype=float), self._gain_rows])
+        sizes: list[float] = np.abs(rows).max(axis=0).tolist()
+        return [size if size > 0 else 1.0 for size in sizes]
 
 
 @attrs.frozen
@@ -410,10 +408,13 @@ def reduce_problem(problem: CoveringProblem) -> list[list[int]]:
 
     """
     bounds = [0, *itertools.accumulate(len(alternatives) for alternatives in problem.groups)]
-    kept: list[list[int]] = [[] for _ in problem.groups]
-    for choice in problem.choices_of(reduce_cover(problem.gain_rows, bounds)):
-        kept[choice.group].append(choice.alternative)
-    return kept
+    rows = np.asarray(reduce_cover(problem.gain_rows, bounds), dtype=np.intp)
+    # the rows go up, so each group has one slice of them
+    ends = np.searchsorted(rows, bounds).tolist()
+    return [
+        (rows[first:last] - start).tolist()
+        for (first, last), start in zip(itertools.pairwise(ends), bounds[:-1], strict=True)
+    ]
 
 
 def make_weighted_cover(problem: CoveringProblem, choices: Sequence[Choice], *, proved: bool) -> Cover:

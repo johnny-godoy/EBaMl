@@ -665,6 +665,50 @@ def test_diverse_plans_stop_when_no_further_plan_exists() -> None:
     assert [change.to_bin for plan in plans for change in plan.changes] == [1]
 
 
+@attrs.define
+class _CountingCost:
+    """Each bin of a feature costs its position plus one, and the class counts the calls."""
+
+    calls: int = 0
+
+    def costs(self, features: Sequence[fact_features_module.Feature]) -> list[list[float]]:
+        """Give each bin its cost.
+
+        Returns
+        -------
+        list[list[float]]
+            The costs.
+
+        """
+        self.calls += 1
+        return [[bin_index + 1.0 for bin_index, _ in enumerate(feature.graph.x_vals)] for feature in features]
+
+    @staticmethod
+    def describe() -> str:
+        """Put the strategy in words.
+
+        Returns
+        -------
+        str
+            The words.
+
+        """
+        return "each bin costs its position"
+
+
+def test_every_plan_reads_the_costs_of_one_call_of_the_strategy() -> None:
+    features = [hand("a", [2.0, 0.0, -0.5]), hand("b", [2.0, 0.0, -0.5])]
+    kind = BinaryLocal(("no", "yes"))
+    scores = [-3.0 + sum(feature.current for feature in features)]
+    frame = kind.frame(scores, [0.0], intercepts=[-3.0], confidence_level=0.0, decision=None)
+    totals = counterfactuals_module.Totals(scores, [-3.0], 0.0)
+    costs = _CountingCost()
+    options = fact_types_module.LocalOptions(recourse=RecourseOptions(costs=costs, plans=4))
+    plans = counterfactuals_module.choose_counterfactuals(features, frame, totals, kind=kind, options=options)
+    assert [plan.cost for plan in plans] == [2.0, 2.0, 3.0, 3.0]
+    assert costs.calls == 1
+
+
 def test_the_number_of_plans_is_at_least_one() -> None:
     with pytest.raises(ValueError, match="plans"):
         RecourseOptions(plans=0)

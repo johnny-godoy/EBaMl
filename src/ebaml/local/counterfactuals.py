@@ -228,11 +228,15 @@ def _alternatives(features: Sequence[Feature], gains: Sequence[Sequence[float]])
 
     """
     alternatives = []
+    # one conversion of the whole table is much faster than one for each bin
+    rows: list[list[float]] = np.column_stack([
+        np.asarray(margin_gains, dtype=float) for margin_gains in gains
+    ]).tolist()
     first = 0
     for feature in features:
-        bins = [int(bin_index) for bin_index in np.flatnonzero(feature.reachable) if bin_index != feature.bin_index]
-        rows = zip(*(margin_gains[first : first + len(bins)] for margin_gains in gains), strict=True)
-        alternatives.append(_Alternatives(bins, [list(row) for row in rows]))
+        reachable = np.flatnonzero(feature.reachable)
+        bins: list[int] = reachable[reachable != feature.bin_index].tolist()
+        alternatives.append(_Alternatives(bins, rows[first : first + len(bins)]))
         first += len(bins)
     return alternatives
 
@@ -468,8 +472,8 @@ def _cheapest_flip(
     return min(found, key=lambda counterfactual: counterfactual.cost, default=None)
 
 
-def _limits(features: Sequence[Feature], options: LocalOptions) -> _Limits:
-    """Read the costs and the cap of the recourse options, and check the costs.
+def _limits(features: Sequence[Feature], costs: list[list[float]], max_changes: int | None) -> _Limits:
+    """Find out if every change that a plan can use costs the same, and add the cap.
 
     Returns
     -------
@@ -477,17 +481,14 @@ def _limits(features: Sequence[Feature], options: LocalOptions) -> _Limits:
         The limits.
 
     """
-    costs = options.recourse.costs.costs(features)
-    check_costs(features, costs)
-    reachable = {
-        feature_costs[bin_index]
-        for feature, feature_costs in zip(features, costs, strict=True)
-        for bin_index in np.flatnonzero(feature.reachable).tolist()
-        if bin_index != feature.bin_index
-    }
+    reachable: set[float] = set()
+    for feature, feature_costs in zip(features, costs, strict=True):
+        others = np.asarray(feature.reachable, dtype=bool).copy()
+        others[feature.bin_index] = False
+        reachable.update(np.asarray(feature_costs, dtype=float)[others].tolist())
     if len(reachable) <= 1:
-        return _Limits(None, options.recourse.max_changes, next(iter(reachable), 1.0))
-    return _Limits(costs, options.recourse.max_changes)
+        return _Limits(None, max_changes, next(iter(reachable), 1.0))
+    return _Limits(costs, max_changes)
 
 
 def _cost_lower_bound(problem: CoveringProblem, cover: Cover) -> float:
@@ -534,7 +535,7 @@ def _one_plan(
     frame: PredictionFrame,
     totals: Totals,
     kind: LocalKind,
-    options: LocalOptions,
+    search: _Search,
 ) -> Counterfactual | None:
     """Find one plan: the target class if there is one, else a flip, with equal costs or not.
 
@@ -544,10 +545,10 @@ def _one_plan(
         The plan, or None if no plan exists under the options.
 
     """
-    limits = _limits(features, options)
+    options, limits = search.options, search.limits
     if options.target_class is not None:
         margins = kind.target_margins(options.target_class, frame)
-        found = _target_counterfactual(features, frame, margins, totals, _Search(options, limits))
+        found = _target_counterfactual(features, frame, margins, totals, search)
     elif limits.costs is None:
         found = _smallest_counterfactual(features, frame, totals.scores, totals.intercepts, totals.deviation_weight)
         # every plan has at least the changes that sorting finds (Theorem 4 of the recourse paper), so a cap below
@@ -555,7 +556,7 @@ def _one_plan(
         if found is not None and limits.max_changes is not None and len(found.changes) > limits.max_changes:
             found = None
     else:
-        found = _cheapest_flip(features, frame, totals, _Search(options, limits))
+        found = _cheapest_flip(features, frame, totals, search)
     if found is None:
         return None
     return attrs.evolve(
@@ -600,10 +601,19 @@ def choose_counterfactuals(
         first search that proves that no further plan exists.
 
     """
+    # a plan leaves out bins and changes no cost, so one call of the strategy serves every plan
+    costs = options.recourse.costs.costs(features)
+    check_costs(features, costs)
     return collect_plans(
         list(features),
         count=options.recourse.plans,
-        find=lambda current: _one_plan(current, frame, totals, kind, options),
+        find=lambda current: _one_plan(
+            current,
+            frame,
+            totals,
+            kind,
+            _Search(options, _limits(current, costs, options.recourse.max_changes)),
+        ),
         exclude=exclude_used_bins,
     )
 

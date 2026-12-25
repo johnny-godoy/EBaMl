@@ -213,7 +213,12 @@ class OrToolsBackend:
         built = _mathopt_model(model)
         if model.integer:
             solver = _SOLVERS[self.solver]
-            result = self.solve_function(built.model, solver.solver_type, params=solver.parameters(settings))
+            parameters = solver.parameters(settings)
+            if len(model.margin_rows) == 1:
+                # the reduction of a problem with one margin leaves few variables, and the presolve then takes longer
+                # than the search
+                parameters.presolve = mathopt.Emphasis.OFF
+            result = self.solve_function(built.model, solver.solver_type, params=parameters)
         else:
             result = self.solve_function(
                 built.model,
