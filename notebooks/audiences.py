@@ -362,11 +362,11 @@ def _(JSONObject, RegulatorNumbers, sample_size_word):
 
         @override
         def flip(self, confidence_level) -> JSONObject:
-            return {"flip_holds_even_if_the_model_is_somewhat_off": confidence_level > 0}
+            return {"asked_for_a_flip_even_if_the_model_is_somewhat_off": confidence_level > 0}
 
         @override
         def guarantee(self, confidence_level) -> JSONObject:
-            return {"guarantee_holds_even_if_the_model_is_somewhat_off": confidence_level > 0}
+            return {"asked_for_a_guarantee_even_if_the_model_is_somewhat_off": confidence_level > 0}
 
         @override
         def support(self, min_support) -> JSONObject:

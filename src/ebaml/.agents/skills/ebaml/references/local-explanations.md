@@ -15,7 +15,8 @@ options as `local=LocalOptions(...)`, and its result has the same facts in `expl
 | Fact | Meaning | Claim |
 | --- | --- | --- |
 | `counterfactuals` | Plans of changes that move the decision, cheapest first. Empty if the search shows that none exists. | "The fewest changes" only if `plan.minimality.is_optimal`. |
-| `sufficient_reason` | Inputs that fix the decision, whatever the others are. `None` if no set does. | "The smallest set" only if `minimality.is_optimal`. |
+| `sufficient_reason` | Inputs that fix the decision, whatever the others are. `None` if no set does at `confidence_level`. | "The smallest set" only if `minimality.is_optimal`. |
+| `fitted_sufficient_reason` | The same for the model as fitted. Set only when `sufficient_reason` is `None`. | "For the model as fitted". The uncertainty of the model can break it, so never call it guaranteed. |
 | `completions` | The share of random completions with the same decision, as inputs become known. | Always "about". It is an estimate from samples. |
 
 The facts are about the model, not about the world. A counterfactual says what changes the prediction, and not that the

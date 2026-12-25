@@ -18,7 +18,9 @@ from ebaml.local.covering_backend import CoveringModel, ModelResult, ModelStatus
 from ebaml.local.covering_solvers import CoveringSolver, GreedyCover, LocalSearchCover, MipCover
 from ebaml.local.decisions import Interval, Threshold
 from ebaml.local.fact_text import facts_to_texts
+from ebaml.local.fact_types import SufficientReason
 from ebaml.local.minimality import MinimalityStatus
+from ebaml.local.sufficient_reasons import SearchedReasons, search_reasons
 from tests.unit.ebaml.conftest import (
     FittedClassifier,
     frame_of_rows,
@@ -267,3 +269,26 @@ def test_each_way_to_find_a_sufficient_reason_reports_the_guarantee_that_it_has(
     assert expert["is_optimal"] is status.is_optimal
     assert expert["smallest_possible_number_of_features"] == lower_bound
     assert msgspec.json.decode(facts_to_texts(facts).sufficient_reason)["is_optimal"] is status.is_optimal
+
+
+def test_the_search_for_the_fitted_model_runs_only_when_no_reason_holds_at_the_confidence() -> None:
+    reason = SufficientReason(["f0"], 0.5, MinimalityStatus.SORTING_PROOF, 1)
+    weak = SufficientReason(["f0", "f1"], 0.1, MinimalityStatus.UNPROVED, 0)
+
+    def found(
+        weights: dict[float, SufficientReason | None],
+        deviation_weight: float,
+    ) -> tuple[SearchedReasons, list[float]]:
+        asked: list[float] = []
+
+        def find(weight: float) -> SufficientReason | None:
+            asked.append(weight)
+            return weights.get(weight)
+
+        return search_reasons(find, deviation_weight), asked
+
+    assert found({1.96: reason, 0.0: weak}, 1.96) == (SearchedReasons(reason, None), [1.96])
+    assert found({0.0: weak}, 1.96) == (SearchedReasons(None, weak), [1.96, 0.0])
+    assert found({}, 1.96) == (SearchedReasons(None, None), [1.96, 0.0])
+    # at confidence 0 the first search has the fitted scores already
+    assert found({}, 0.0) == (SearchedReasons(None, None), [0.0])

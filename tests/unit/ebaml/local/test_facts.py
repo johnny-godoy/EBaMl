@@ -1498,3 +1498,18 @@ def test_the_facts_of_a_model_whose_pair_term_is_zero_agree_with_the_model(
 def test_the_facts_of_a_model_without_pair_terms_name_no_zero_term(continuous_ebm: FittedClassifier) -> None:
     ebm, data = continuous_ebm
     assert facts_module.compute_local_facts(ebm, instance_of(data, 0)).zero_pair_terms == []
+
+
+def test_a_person_with_no_reason_at_the_confidence_gets_the_reason_of_the_fitted_model(
+    small_templates: Templates,
+) -> None:
+    # many people have no reason at 95 %, and the facts then said only that no set exists
+    model = attrs.evolve(_tie_model(1.0), deviations=[[[2.0], [0.0]], [[0.0], [0.0], [0.0]]])
+    ebm = build_ebm(small_templates, model)
+    options = fact_types_module.LocalOptions(min_support=0)
+    facts = facts_module.compute_local_facts(ebm, model.instance, options)
+    fitted = facts_module.compute_local_facts(ebm, model.instance, attrs.evolve(options, confidence_level=0))
+    assert facts.sufficient_reason is None
+    assert facts.fitted_sufficient_reason is not None
+    assert facts.fitted_sufficient_reason == fitted.sufficient_reason
+    assert fitted.fitted_sufficient_reason is None

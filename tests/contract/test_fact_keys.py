@@ -9,6 +9,7 @@ import itertools
 import re
 from pathlib import Path
 
+import attrs
 import msgspec
 
 from ebaml.core.custom_types import JSONValue
@@ -94,9 +95,11 @@ def test_each_key_that_a_prompt_reads_is_a_key_of_the_facts() -> None:
     emitted: set[str] = set()
     settings = itertools.product((Layperson(), DataScientist()), (0.0, 0.95), RECOURSE_OPTIONS)
     for audience, confidence_level, recourse in settings:
-        texts = facts_to_texts(_facts(confidence_level, recourse), audience)
-        for text in (texts.prediction, texts.counterfactual, texts.sufficient_reason, texts.completions):
-            emitted |= _keys(msgspec.json.decode(text))
+        facts = _facts(confidence_level, recourse)
+        fitted_only = attrs.evolve(facts, sufficient_reason=None, fitted_sufficient_reason=facts.sufficient_reason)
+        for texts in (facts_to_texts(facts, audience), facts_to_texts(fitted_only, audience)):
+            for text in (texts.prediction, texts.counterfactual, texts.sufficient_reason, texts.completions):
+                emitted |= _keys(msgspec.json.decode(text))
     read = set(QUOTED_KEY.findall(PROMPTS.read_text()))
     assert read - emitted == set()
 

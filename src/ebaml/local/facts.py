@@ -50,7 +50,7 @@ from ebaml.local.fact_features import read_features
 from ebaml.local.fact_types import Contribution, LocalFacts, LocalOptions, Prediction
 from ebaml.local.local_kinds import LocalKind, local_kind
 from ebaml.local.pair_facts import compute_pair_facts
-from ebaml.local.sufficient_reasons import Bound, find_reason
+from ebaml.local.sufficient_reasons import Bound, find_reason, search_reasons
 
 
 def _local_kind(ebm: ExplainableBoostingModel) -> LocalKind:
@@ -179,6 +179,7 @@ def _facts_of(
         output_kind=kind.output_kind,
     )
     order = reveal_order(features, bounds, deviation_weight)
+    reasons = search_reasons(lambda weight: find_reason(features, bounds, weight, options), deviation_weight)
     counterfactuals = choose_counterfactuals(
         features,
         frame,
@@ -202,13 +203,14 @@ def _facts_of(
             reverse=True,
         ),
         counterfactuals=counterfactuals,
-        sufficient_reason=find_reason(features, bounds, deviation_weight, options),
+        sufficient_reason=reasons.robust,
         completions=sample_completions(features, order, bounds, options),
         confidence_level=options.confidence_level,
         min_support=options.min_support,
         n_samples=options.n_samples,
         recourse=options.recourse,
         zero_pair_terms=list(model_structure(ebm).zero_pair_terms),
+        fitted_sufficient_reason=reasons.fitted,
     )
 
 

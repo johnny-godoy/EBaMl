@@ -10,6 +10,8 @@ with the name of the term. A Lean proof covers the cell variables of the program
 import statistics
 from collections.abc import Mapping
 
+import attrs
+
 from ebaml.core.custom_types import ExplainableBoostingModel, FeatureValue
 from ebaml.graphs.model_structure import Pairwise
 from ebaml.local.counterfactuals import Totals
@@ -21,6 +23,7 @@ from ebaml.local.pair_counterfactuals import choose_pair_counterfactuals
 from ebaml.local.pair_model import PairwiseModel, read_pairwise
 from ebaml.local.pair_reasons import find_pair_reason
 from ebaml.local.pair_search import pair_search
+from ebaml.local.sufficient_reasons import search_reasons
 
 
 def _contributions(model: PairwiseModel, column: int) -> list[Contribution]:
@@ -101,6 +104,10 @@ def compute_pair_facts(
     search = pair_search(options.search, options.seed)
     terms = [model.terms(margin.offset(model.intercepts), margin.sign, margin.columns) for margin in margins]
     order = reveal_pair_order(model, terms, search, deviation_weight)
+    reasons = search_reasons(
+        lambda weight: find_pair_reason(model, margins, attrs.evolve(totals, deviation_weight=weight), options),
+        deviation_weight,
+    )
     return LocalFacts(
         prediction=Prediction(
             decision=frame.side.label,
@@ -115,11 +122,12 @@ def compute_pair_facts(
         ),
         contributions=_contributions(model, frame.column),
         counterfactuals=choose_pair_counterfactuals(model, frame, totals, kind=kind, options=options),
-        sufficient_reason=find_pair_reason(model, margins, totals, options),
+        sufficient_reason=reasons.robust,
         completions=sample_pair_completions(model, order, margins, totals, options),
         confidence_level=options.confidence_level,
         min_support=options.min_support,
         n_samples=options.n_samples,
         recourse=options.recourse,
         zero_pair_terms=list(structure.zero_pair_terms),
+        fitted_sufficient_reason=reasons.fitted,
     )

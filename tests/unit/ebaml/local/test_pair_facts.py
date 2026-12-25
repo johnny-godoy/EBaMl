@@ -379,3 +379,15 @@ def test_the_plan_of_a_far_corner_under_a_cap_and_a_weight_is_the_cheapest_of_th
         facts = facts_module.compute_local_facts(ebm, instance, options)
         expected = oracle.cheapest_flip(atom, list(weights.values()), [None, None, None], max_changes)
         assert _cheapest(facts) == expected
+
+
+def test_a_person_with_no_reason_at_the_confidence_gets_the_reason_of_the_fitted_model(
+    pair_models: list[tuple[ExplainableBoostingClassifier, PandasFrame]],
+) -> None:
+    ebm, frame = pair_models[0]
+    instance: dict[str, FeatureValue] = {name: float(frame[name].iloc[0]) for name in FEATURES}
+    # no score survives this many deviations
+    certain = facts_module.compute_local_facts(ebm, instance, LocalOptions(confidence_level=1 - 1e-15, min_support=0))
+    assert certain.sufficient_reason is None
+    assert certain.fitted_sufficient_reason is not None
+    assert certain.fitted_sufficient_reason == _facts(ebm, frame, 0).sufficient_reason

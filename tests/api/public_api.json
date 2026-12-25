@@ -1093,10 +1093,11 @@
       "min_support: <class 'float'>",
       "n_samples: <class 'int'>",
       "recourse: <class 'ebaml.local.recourse.RecourseOptions'>",
-      "zero_pair_terms: list[str]"
+      "zero_pair_terms: list[str]",
+      "fitted_sufficient_reason: ebaml.local.fact_types.SufficientReason | None"
     ],
     "kind": "class",
-    "signature": "(prediction: ebaml.local.fact_types.Prediction, contributions: list[ebaml.local.fact_types.Contribution], counterfactuals: list[ebaml.local.fact_types.Counterfactual], sufficient_reason: ebaml.local.fact_types.SufficientReason | None, completions: list[ebaml.local.fact_types.CompletionStep], confidence_level: float, min_support: float, n_samples: int, recourse: ebaml.local.recourse.RecourseOptions = NOTHING, zero_pair_terms: list[str] = NOTHING) -> None"
+    "signature": "(prediction: ebaml.local.fact_types.Prediction, contributions: list[ebaml.local.fact_types.Contribution], counterfactuals: list[ebaml.local.fact_types.Counterfactual], sufficient_reason: ebaml.local.fact_types.SufficientReason | None, completions: list[ebaml.local.fact_types.CompletionStep], confidence_level: float, min_support: float, n_samples: int, recourse: ebaml.local.recourse.RecourseOptions = NOTHING, zero_pair_terms: list[str] = NOTHING, fitted_sufficient_reason: ebaml.local.fact_types.SufficientReason | None = None) -> None"
   },
   "LocalOptions": {
     "bases": [

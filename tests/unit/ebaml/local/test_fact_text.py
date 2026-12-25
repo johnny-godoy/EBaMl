@@ -36,7 +36,7 @@ def test_texts_hide_numbers_from_layperson(continuous_ebm: FittedClassifier) -> 
     for text, key in itertools.product(attrs.astuple(layperson), hidden_keys):
         assert key not in text
     assert "score" in expert.prediction
-    assert "flip_holds_at_confidence" in expert.counterfactual
+    assert "asked_for_a_flip_at_confidence" in expert.counterfactual
     assert "confidence_interval" in expert.prediction
     assert msgspec.json.decode(expert.completions)["steps"][0]["share_with_same_prediction"] <= 1
 
@@ -48,13 +48,13 @@ def test_texts_without_counterfactual_or_sufficient_reason() -> None:
     # a search that found nothing still names its conditions, because the result holds under them only
     assert msgspec.json.decode(texts.counterfactual) == {
         "flip_possible": False,
-        "flip_holds_at_confidence": 0.95,
+        "asked_for_a_flip_at_confidence": 0.95,
         "rare_values_left_out": True,
         "min_support": 0.01,
     }
     assert msgspec.json.decode(texts.sufficient_reason) == {
         "exists": False,
-        "guarantee_holds_at_confidence": 0.95,
+        "asked_for_a_guarantee_at_confidence": 0.95,
         "rare_values_left_out": True,
         "min_support": 0.01,
     }
@@ -247,7 +247,7 @@ def test_layperson_text_of_the_explanations() -> None:
         "number_of_changes": 1,
         "is_optimal": True,
         "after_the_changes": {"predicted_class": 1, "likelihood": "likely"},
-        "flip_holds_even_if_the_model_is_somewhat_off": True,
+        "asked_for_a_flip_even_if_the_model_is_somewhat_off": True,
         "rare_values_left_out": True,
     }
     assert msgspec.json.decode(texts.sufficient_reason) == {
@@ -255,7 +255,7 @@ def test_layperson_text_of_the_explanations() -> None:
         "features": ["f0"],
         "is_optimal": True,
         "features_not_needed": ["f1"],
-        "guarantee_holds_even_if_the_model_is_somewhat_off": True,
+        "asked_for_a_guarantee_even_if_the_model_is_somewhat_off": True,
         "rare_values_left_out": True,
     }
     assert msgspec.json.decode(texts.completions) == {
@@ -276,7 +276,7 @@ def test_data_scientist_text_of_the_explanations() -> None:
         "is_optimal": True,
         "smallest_possible_number_of_changes": 1,
         "after_the_changes": {"predicted_class": 1, "probability": 0.7},
-        "flip_holds_at_confidence": 0.95,
+        "asked_for_a_flip_at_confidence": 0.95,
         "rare_values_left_out": True,
         "min_support": 0.01,
     }
@@ -287,7 +287,7 @@ def test_data_scientist_text_of_the_explanations() -> None:
         "smallest_possible_number_of_features": 1,
         "features_not_needed": ["f1"],
         "guaranteed_margin_logit": 0.988,
-        "guarantee_holds_at_confidence": 0.95,
+        "asked_for_a_guarantee_at_confidence": 0.95,
         "rare_values_left_out": True,
         "min_support": 0.01,
     }
@@ -325,7 +325,7 @@ def test_counterfactual_text_puts_the_new_class_and_its_probability_together(aud
 @pytest.mark.parametrize(("confidence_level", "holds"), [(-0.5, False), (0.0, False), (0.5, True), (2.0, True)])
 def test_layperson_is_told_whether_the_flip_survives_model_error(confidence_level: float, *, holds: bool) -> None:
     texts = local_text.facts_to_texts(_text_facts_with_everything(confidence_level))
-    assert msgspec.json.decode(texts.counterfactual)["flip_holds_even_if_the_model_is_somewhat_off"] is holds
+    assert msgspec.json.decode(texts.counterfactual)["asked_for_a_flip_even_if_the_model_is_somewhat_off"] is holds
 
 
 @pytest.mark.parametrize("audience", [Layperson(), DataScientist()], ids=repr)
@@ -348,9 +348,9 @@ def test_the_facts_claim_no_condition_that_the_options_turn_off(audience: Audien
 def test_the_conditions_of_the_facts_follow_the_options() -> None:
     facts = attrs.evolve(_text_facts_with_everything(0.5), min_support=0.2, n_samples=500)
     texts = local_text.facts_to_texts(facts, DataScientist())
-    assert msgspec.json.decode(texts.counterfactual)["flip_holds_at_confidence"] == pytest.approx(0.5)
+    assert msgspec.json.decode(texts.counterfactual)["asked_for_a_flip_at_confidence"] == pytest.approx(0.5)
     assert msgspec.json.decode(texts.counterfactual)["min_support"] == pytest.approx(0.2)
-    assert msgspec.json.decode(texts.sufficient_reason)["guarantee_holds_at_confidence"] == pytest.approx(0.5)
+    assert msgspec.json.decode(texts.sufficient_reason)["asked_for_a_guarantee_at_confidence"] == pytest.approx(0.5)
     assert msgspec.json.decode(texts.sufficient_reason)["min_support"] == pytest.approx(0.2)
     assert msgspec.json.decode(texts.completions)["number_of_samples"] == 500
     assert msgspec.json.decode(local_text.facts_to_texts(facts).completions)["sample_size"] == "small"
@@ -472,3 +472,16 @@ def test_the_counterfactual_lists_the_other_plans_with_their_own_claim(costs: Co
 def test_the_counterfactual_lists_no_other_plan_for_one_plan() -> None:
     counterfactual = msgspec.json.decode(local_text.facts_to_texts(_text_facts_with_everything(0.5)).counterfactual)
     assert "other_plans" not in counterfactual
+
+
+def test_the_reason_of_the_fitted_model_has_a_key_of_its_own() -> None:
+    # {"exists": false} alone read as "no set exists", although a set fixes the prediction of the fitted model
+    facts = _text_facts_with_everything(0.95)
+    weak = attrs.evolve(facts, sufficient_reason=None, fitted_sufficient_reason=facts.sufficient_reason)
+    texts = local_text.facts_to_texts(weak)
+    assert msgspec.json.decode(texts.sufficient_reason) == {
+        "exists": False,
+        "fitted_sufficient_reason": {"features": ["f0"], "is_optimal": True, "features_not_needed": ["f1"]},
+        "asked_for_a_guarantee_even_if_the_model_is_somewhat_off": True,
+        "rare_values_left_out": True,
+    }

@@ -311,10 +311,10 @@ def _register_explain_tools(server: MCPServer, store: ModelStore) -> None:
             JSON with the session (the revision that the call read), the facts and their texts. The facts have the
             plans (``counterfactuals``, cheapest first, each with its cost and its ``minimality``), the sufficient
             reason (the features that fix the prediction) and the share of completions with the same prediction. A
-            sufficient reason of null means that no set fixes the prediction at confidence_level. It does not mean that
-            no set exists for the model as fitted: call the tool again with confidence_level 0 to ask for that one, and
-            name the confidence of each answer. A share of completions is an estimate from a sample, so even a share of
-            1 is no guarantee: only the sufficient reason names features that fix the prediction.
+            sufficient reason of null means that no set fixes the prediction at confidence_level. The
+            ``fitted_sufficient_reason`` then has the set of the model as fitted, which the uncertainty of the model can
+            break. Give both answers, and name the confidence of each. A share of completions is an estimate from a
+            sample, so even a share of 1 is no guarantee: only a sufficient reason fixes the prediction.
 
         """
         with _tool_errors():
