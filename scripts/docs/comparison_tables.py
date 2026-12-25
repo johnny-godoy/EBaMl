@@ -327,7 +327,7 @@ def graph_text_table(directory: Path = RESULTS_DIR) -> str:
 
     def line(measure: str, kind: str, show: Callable[[_GraphText], str]) -> list[str]:
         own = {row.tool: row for row in rows if row.kind == kind}
-        return [measure, *(show(own[tool]) for tool in ("ebaml", "ebaml-strict", "talktoebm"))]
+        return [measure, *(show(own[tool]) for tool in ("ebaml", "ebaml-counted", "talktoebm"))]
 
     def tokens(row: _GraphText) -> str:
         return NO_VALUE if row.tokens is None else f"{row.tokens.mean:.0f}"
@@ -339,7 +339,7 @@ def graph_text_table(directory: Path = RESULTS_DIR) -> str:
         return f"{row.written} of {row.terms}"
 
     return _table(
-        ["Measure", "EBaMl, default", "EBaMl, strict budget", "TalkToEBM"],
+        ["Measure", "EBaMl, default", "EBaMl, equal tokens", "TalkToEBM"],
         [
             line("Mean tokens of a graph, binary classifiers", "binary", tokens),
             line("Mean error of the text, binary classifiers", "binary", error),
