@@ -154,6 +154,10 @@ Rules in `.claude/rules/` load automatically. Follow them, and keep these points
 - The `python` code blocks of `README.md` and `docs/*.md` and the docstring `Examples` run as tests, so the site shows
   only code that works. `tests/docs/conftest.py` gives them `X`, `y` and fake LLM replies. Put other setup in a
   `<!-- invisible-code-block: python -->` comment, which the site does not show.
+- Keep each search exact by default. Offer a faster, inexact form as an option that the caller chooses
+  (`MipCover(extra_cost=...)`), give it a stated bound where one exists, and let the result name the weaker guarantee
+  (`MinimalityStatus`), so that no reader takes a shortcut for the optimum. Measure the time and the loss of each
+  shortcut in `benchmark/comparison/`, because the papers report that tradeoff.
 - Back each exact mathematical claim ("optimal", "minimal", "exact") with a Lean proof and a Typst paper in `proofs/`,
   and keep both true when the code changes (`.claude/rules/proofs.md`).
 - Leave `src/baml_sdk/` and `.pyi` files unedited. Regenerate them with `baml generate`.
