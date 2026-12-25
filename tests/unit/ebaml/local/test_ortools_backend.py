@@ -147,6 +147,15 @@ def test_the_first_solution_asks_for_one_solution_and_the_heuristics(
     assert params.time_limit is None
 
 
+@pytest.mark.parametrize(("margins", "presolve"), [(1, mathopt.Emphasis.OFF), (2, None)])
+def test_only_a_model_with_one_margin_skips_the_presolve(margins: int, presolve: mathopt.Emphasis | None) -> None:
+    fake = RecordingSolve()
+    model = attrs.evolve(MODEL, margin_rows=MODEL.margin_rows[:margins], margin_needs=MODEL.margin_needs[:margins])
+    OrToolsBackend(solve_function=fake).solve(model, SolveSettings(seed=0))
+    [(_, params)] = fake.calls
+    assert params.presolve == presolve
+
+
 def test_each_solver_gets_its_feasibility_tolerance() -> None:
     fakes = {solver: RecordingSolve() for solver in OrToolsSolver}
     for solver, fake in fakes.items():
