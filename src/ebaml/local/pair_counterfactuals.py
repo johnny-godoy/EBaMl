@@ -5,16 +5,17 @@ is a binary program (``ebaml.local.pair_programs``): each feature takes one atom
 the instance is *changed*, and the program minimizes the cost of the changes under the condition on the margin. The
 condition follows the claim of the counterfactual, and each term that a change brings in moves by ``deviation_weight``
 deviations against the claim, as in the additive case. A term that keeps the bin or the cell of the instance keeps its
-fitted score.
+fitted score. A claim with one margin leaves out the atoms that no cheapest plan needs (``ebaml.local.pair_reduction``).
 
 The solver proves a plan the smallest, or the cheapest, only when it ends with the optimum before its time limit. No
-Lean theorem covers the program yet, so each result says so (``docs/pair-terms-proof.md``).
+Lean theorem covers the program yet, so each result says so (``docs/pair-programs-proof.md``).
 """
 
 from collections.abc import Sequence
 
 import attrs
 import numpy as np
+import numpy.typing as npt
 
 from ebaml.core.exceptions import SearchLimitError
 from ebaml.local.binary_program import LinearConstraint
@@ -25,8 +26,10 @@ from ebaml.local.decisions import Margin
 from ebaml.local.fact_types import Change, Counterfactual, LocalOptions
 from ebaml.local.local_kinds import LocalKind, PredictionFrame
 from ebaml.local.minimality import MinimalityStatus
+from ebaml.local.pair_elimination import PairSum
 from ebaml.local.pair_model import PairwiseModel, Shifts
-from ebaml.local.pair_programs import Layout, atom_coefficients, undominated_atoms
+from ebaml.local.pair_programs import Layout, atom_coefficients, margin_sum, undominated_atoms
+from ebaml.local.pair_reduction import PlanProblem, atoms_of_cheapest_plans
 from ebaml.local.pair_search import margin_epsilon, pair_search
 
 # A cost that a solver proves optimal is exact up to this relative error of its arithmetic.
@@ -51,6 +54,11 @@ class _Claim:
         """
         return -totals.deviation_weight if self.holds else totals.deviation_weight
 
+    @property
+    def low_is_better(self) -> float:
+        """The factor that makes a lower margin the better one: a flip wants it low, and a claim that holds high."""
+        return -1.0 if self.holds else 1.0
+
 
 @attrs.frozen
 class _Solved:
@@ -70,6 +78,61 @@ class _Program:
     layout: Layout
     constraints: list[LinearConstraint]
     costs: dict[int, float]
+
+
+def _atom_costs(
+    model: PairwiseModel,
+    feature_index: int,
+    atoms: npt.NDArray[np.intp],
+    bin_costs: Sequence[float],
+) -> npt.NDArray[np.float64]:
+    """Read the cost of each atom of a feature: that of its bin, and nothing for the atom of the instance.
+
+    Returns
+    -------
+    npt.NDArray[np.float64]
+        The costs, in the order of ``atoms``.
+
+    """
+    feature_atoms = model.atoms[feature_index]
+    return np.where(atoms == feature_atoms.instance, 0.0, np.array(bin_costs)[feature_atoms.main_bins[atoms]])
+
+
+def _reduced(
+    model: PairwiseModel,
+    domains: Sequence[npt.NDArray[np.intp]],
+    shortfall: PairSum,
+    costs: Sequence[Sequence[float]],
+    options: LocalOptions,
+) -> list[npt.NDArray[np.intp]]:
+    """Remove the atoms that no cheapest plan needs (``ebaml.local.pair_reduction``).
+
+    Parameters
+    ----------
+    model: PairwiseModel
+        The model.
+    domains: Sequence[npt.NDArray[np.intp]]
+        For each feature, the atoms that it may take.
+    shortfall: PairSum
+        How much an assignment misses the claim by. The claim holds at zero or less.
+    costs: Sequence[Sequence[float]]
+        The cost of each bin of each feature.
+    options: LocalOptions
+        Uses ``recourse.max_changes``.
+
+    Returns
+    -------
+    list[npt.NDArray[np.intp]]
+        For each feature, the atoms that stay.
+
+    """
+    problem = PlanProblem(
+        costs=[_atom_costs(model, index, atoms, costs[index]) for index, atoms in enumerate(domains)],
+        changes=[atoms != instance for atoms, instance in zip(domains, model.instance, strict=True)],
+        shortfall=shortfall,
+        max_changes=options.recourse.max_changes,
+    )
+    return [atoms[kept] for atoms, kept in zip(domains, atoms_of_cheapest_plans(problem), strict=True)]
 
 
 def _program_for(
@@ -101,22 +164,28 @@ def _program_for(
 
     """
     all_terms = [model.terms(margin.offset(totals.intercepts), margin.sign, margin.columns) for margin in claim.margins]
-    # a flip wants each margin low, and a margin that must hold wants it high
-    orientation = 1.0 if claim.holds else -1.0
+    shifts = Shifts(claim.shift(totals), 0.0)
     domains = []
-    for index, atoms in enumerate(model.atoms):
+    for index, _ in enumerate(model.atoms):
         reachable = np.flatnonzero(model.reachable(index)).astype(np.intp)
-        atom_costs = np.where(reachable == atoms.instance, 0.0, np.array(costs[index])[atoms.main_bins[reachable]])
-        coefficients = [
-            atom_coefficients(model, terms, index, reachable, Shifts(claim.shift(totals), 0.0)) for terms in all_terms
-        ]
-        vectors = np.stack([atom_costs, *(-orientation * coefficient for coefficient in coefficients)], axis=1)
+        coefficients = [atom_coefficients(model, terms, index, reachable, shifts) for terms in all_terms]
+        vectors = np.stack(
+            [
+                _atom_costs(model, index, reachable, costs[index]),
+                *(claim.low_is_better * coefficient for coefficient in coefficients),
+            ],
+            axis=1,
+        )
         domains.append(undominated_atoms(model, index, reachable, vectors))
+    margins = [margin_sum(model, terms, domains, shifts) for terms in all_terms]
+    # the reduction keeps the size of the condition, so the smaller program has the plans of the full one
+    gaps = [margin_epsilon(margin.scale) for margin in margins]
+    if len(margins) == 1:
+        domains = _reduced(model, domains, margins[0].scaled(claim.low_is_better, gaps[0]), costs, options)
     layout = Layout.build(model, domains)
     constraints = []
-    for _margin, terms in zip(claim.margins, all_terms, strict=True):
-        expression = layout.expression(terms, Shifts(claim.shift(totals), 0.0))
-        gap = margin_epsilon(expression.scale)
+    for terms, gap in zip(all_terms, gaps, strict=True):
+        expression = layout.expression(terms, shifts)
         if claim.holds:
             constraints.append(
                 LinearConstraint(expression.indices, expression.coefficients, lower=gap - expression.constant),
