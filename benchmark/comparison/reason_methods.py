@@ -158,14 +158,17 @@ class Explainer(Protocol):
         ...
 
 
-def _reason(question: Question, options: LocalOptions) -> Explainer:
+def _reason(question: Question, options: LocalOptions, *, fitted: bool = False) -> Explainer:
     names = question.training.names
 
     def explain(row: npt.NDArray[np.object_]) -> list[float]:
         facts = compute_local_facts(question.model, dict(zip(names, row, strict=True)), options)
-        if facts.sufficient_reason is None:
+        reason = facts.sufficient_reason
+        if reason is None and fitted:
+            reason = facts.fitted_sufficient_reason
+        if reason is None:
             raise NoReasonError
-        return [float(names.index(name)) for name in facts.sufficient_reason.features]
+        return [float(names.index(name)) for name in reason.features]
 
     return explain
 
@@ -177,6 +180,10 @@ def _ebaml(question: Question) -> Explainer:
 
 def _ebaml_supported(question: Question) -> Explainer:
     return _reason(question, LocalOptions(max_steps=1, n_samples=1, seed=question.seed))
+
+
+def _ebaml_fitted(question: Question) -> Explainer:
+    return _reason(question, LocalOptions(max_steps=1, n_samples=1, seed=question.seed), fitted=True)
 
 
 def _anchors(question: Question) -> Explainer:
@@ -248,6 +255,7 @@ def _lime(question: Question) -> Explainer:
 SET_METHODS: Mapping[str, Callable[[Question], Explainer]] = types.MappingProxyType({
     "ebaml": _ebaml,
     "ebaml-supported": _ebaml_supported,
+    "ebaml-fitted": _ebaml_fitted,
     "anchors": _anchors,
 })
 # the methods that return a weight for each feature

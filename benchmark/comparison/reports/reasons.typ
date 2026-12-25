@@ -1,6 +1,7 @@
 #import "report.typ": *
 
 #let rows = results("reasons")
+#let example = results("reason_example")
 #let datasets = (
   ("german", "German Credit"), ("adult", "Adult"), ("taiwan", "Taiwan default"),
   ("heloc", "HELOC"), ("compas", "COMPAS"), ("diabetes", "Diabetes"),
@@ -25,16 +26,15 @@
 
 - The sufficient reason of EBaMl fixes the class for every person of every dataset, in the exact worst case. The rules of Anchors do so
   for #range-of("anchors", "guaranteed", whole) of the people, which is not their aim.
-- The price is the size. A sufficient reason has #range-of("ebaml", "size", one) features on average, and an anchor has
-  #range-of("anchors", "size", one). On HELOC, more than half of the features are in the reason. A person can hardly use such a list.
+- *Most anchors are not enough, and a counterexample proves it.* For #range-of("anchors", "refuted", whole) of the people, there are values of the
+  other features that keep the rule and change the class. For #range-of("anchors", "refuted_by_sample", whole) of the people, the values of a real person of the data do so.
+- So a sufficient reason is longer than an anchor because the short rule leaves out features that decide the class. A sufficient reason has
+  #range-of("ebaml", "size", one) features on average, and an anchor has #range-of("anchors", "size", one). No smaller set has the guarantee.
 - The top features of a ranking are seldom enough. With as many features as the sufficient reason, the top of the ranking of
   `interpret` fixes the class for #range-of("interpretml", "same_size_guaranteed", whole) of the people.
-- *With its default options, EBaMl often gives no reason.* The defaults ask for 95 % confidence, and then
-  #percent(calc.min(..abstained)) to #percent(calc.max(..abstained)) of the people get none.
+- With its default options, EBaMl asks for 95 % confidence first. No set reaches it for #percent(calc.min(..abstained)) to #percent(calc.max(..abstained)) of the people. They get
+  a second answer, which holds for the model as it is fitted, and the text says so. No person is left with no reason.
 - EBaMl and `interpret` give the same answer in every run. SHAP, LIME and Anchors depend on their samples.
-
-#planned[The plan adds a second answer for the fitted model when no reason exists at 95 % confidence, and an option for a short reason with an
-  estimated probability.]
 
 = What the tools answer
 
@@ -65,6 +65,9 @@ of 95 %. EBaMl gives the sufficient reason of the model as it is, with no confid
   a full enumeration on a small model.
 - _Precision_: the share of 1000 training rows that keep the class after they take the values of the set. This is what
   Anchors aims at, measured on a common sample.
+- _Refuted_: the share of people for whom the judge finds a counterexample. It gives each other feature its worst value among
+  the training rows, and it asks the model for the class. The score counts a counterexample only if the class changes.
+- _Refuted by a person_: the share of people for whom one of the 1000 training rows changes the class when it takes the values of the set.
 - _Stable_: the share of people for whom a second run with another random seed gives the same set.
 - _Faithfulness_: the measure of TalkToModel (its equation 3). It adds noise to the top features and sums the change of
   the probability over the sizes up to half of the features. Larger is better.
@@ -96,18 +99,62 @@ it. Anchors asks for a precision of 95 %. On the common sample of this report, i
 #range-of("anchors", "precision", whole). The sample differs from the one that Anchors draws, and its rule on a number is a range,
 where this report fixes the exact value. So read a gap to 95 % as a sign, not as a proof that Anchors misses its target.
 
+= Are the short rules enough?
+
+An anchor is a rule with an estimated probability, and its authors do not call it a guarantee. A reader can still take it as "these features decide". So this report looks for a counterexample to each rule.
+
+#let positions = example.rule.map(name => example.names.position(other => other == name))
+#let shown = example.reason
+#figure(
+  caption: [Two people of Adult who agree on the rule of Anchors (#example.rule.map(name => raw(name)).join(", ")), and get different classes. The rows are the features of the sufficient reason.],
+  table(
+    columns: 3, align: (left, right, right),
+    table.hline(), table.header([Feature], [The explained person], [Another person of the data]), table.hline(),
+    ..shown.map(name => {
+      let position = example.names.position(other => other == name)
+      let value(person) = person.at(position).trim(regex("\.0"), at: end)
+      (if name in example.rule [#raw(name) (rule)] else { raw(name) }, value(example.person), value(example.other))
+    }).flatten(),
+    table.hline(),
+    [Probability of the high income], ..example.probabilities.map(value => percent(value, digits: 1)),
+    table.hline(),
+  ),
+) <counterexample>
+
+@counterexample shows one case. Of the #example.agreeing people who agree with the explained person on the rule, #example.refuting get the other class.
+
+#figure(
+  caption: [The counterexamples to the rules of Anchors. The sufficient reasons of EBaMl have none.],
+  table(
+    columns: 5, align: (left, right, right, right, right),
+    table.hline(), table.header([Dataset], [Features], [Guaranteed], [Refuted], [Refuted by a person]), table.hline(),
+    ..datasets.map(((key, name)) => {
+      let row = only(rows, dataset: key, method: "anchors")
+      (name, interval(row.size, digits: 1), share(row.guaranteed), share(row.refuted), share(row.refuted_by_sample))
+    }).flatten(),
+    table.hline(),
+  ),
+) <refuted>
+
+The test is generous to Anchors. A rule on a number is a range, and this report fixes the exact value of the person, so each counterexample also keeps the rule.
+A sufficient reason of an additive model with no confidence margin is the smallest set with the guarantee, and a proof covers this claim.
+So a rule that is shorter than the sufficient reason always has a counterexample over the bins of the graphs.
+
+= The default options
+
 @defaults shows the default options of EBaMl. They ask that the class holds for the 95 % confidence band of each graph, and
-they cover only bins with at least 1 % of the training rows. EBaMl then says that no set exists for a person whose prediction is not certain enough.
-That is honest, but a user sees no reason. The share under _Guaranteed_ falls below 100 % because the default leaves out the rare bins, as its documentation says.
+they cover only bins with at least 1 % of the training rows. If no set reaches this, EBaMl says so, and it gives the set that holds for the model as it is
+fitted. The share under _Guaranteed_ falls below 100 % because the default leaves out the rare bins, as its documentation says.
 
 #figure(
   caption: [The sufficient reasons of EBaMl with its default options.],
   table(
-    columns: 5, align: (left, right, right, right, right),
-    table.hline(), table.header([Dataset], [People with no reason], [Features], [Guaranteed over every bin], [Precision]), table.hline(),
+    columns: 6, align: (left, right, right, right, right, right),
+    table.hline(), table.header([Dataset], [None at 95 %], [None at all], [Features], [Guaranteed over every bin], [Precision]), table.hline(),
     ..datasets.map(((key, name)) => {
-      let row = only(rows, dataset: key, method: "ebaml-supported")
-      (name, percent(row.errors / row.people), interval(row.size, digits: 1), share(row.guaranteed), share(row.precision, digits: 1))
+      let strict = only(rows, dataset: key, method: "ebaml-supported")
+      let row = only(rows, dataset: key, method: "ebaml-fitted")
+      (name, percent(strict.errors / strict.people), percent(row.errors / row.people), interval(row.size, digits: 1), share(row.guaranteed), share(row.precision, digits: 1))
     }).flatten(),
     table.hline(),
   ),
@@ -161,7 +208,8 @@ So the measure does not rank explainers of an additive model well.
 = Limits
 
 - The guarantee of a sufficient reason is strict: it covers values that no person has together. A set with this
-  guarantee is larger than an anchor, and a reader can prefer the short rule with a probability.
+  guarantee has up to #calc.round(calc.max(..where(rows, method: "ebaml").map(row => row.size.mean))) features on average, and such a list is long for a reader.
+- A counterexample can combine values that no person has together. The column _Refuted by a person_ takes the other values from one real person.
 - _Guaranteed_ is the target of EBaMl and not of the other tools. The table gives the precision for this reason.
 - The faithfulness of this report uses 1000 draws for each person, and the paper of TalkToModel uses 10,000. The paper
   also chooses the best of several explainers for each person, which this report does not do.

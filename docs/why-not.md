@@ -56,8 +56,6 @@ close the gap.
 | Point | Result in version 0.19 | Planned improvement |
 | --- | --- | --- |
 | Questions that count rows | `ebaml-chat` cannot count rows, and TalkToModel can. | The chat selects rows by their values, counts them and compares groups. |
-| Missing sufficient reasons | With the default 95 % confidence, many people get no sufficient reason. | A second answer that holds for the model as it is fitted, with the difference in plain words. |
-| Long sufficient reasons | Anchors names fewer features, with no guarantee. | An option for a short reason with an estimated probability. |
 | Time of a plan | GAM Coach is faster. | Faster plans, most of all for several plans at once. |
 | Plans after a new fit | On one dataset, the plans of GAM Coach survive more often. | Among equally short plans, the one that passes the decision by the larger margin. |
 
@@ -175,10 +173,16 @@ features? The table asks that question of each tool. It is the aim of EBaMl and 
 
 --8<-- "docs/generated/comparison-reasons.txt"
 
+A sufficient reason is longer than a rule of Anchors, because the short rule leaves out features that decide the class. A
+counterexample proves it: values of the other features that keep the rule and change the class. The benchmark finds one
+for each rule that does not fix the class. In the
+[Adult](https://archive.ics.uci.edu/dataset/2/adult) data, Anchors explains the low predicted income of one person with "never
+married". Another person of the data is also never married, has a capital gain of 14084, and gets the high income. No
+smaller set than the sufficient reason has the guarantee.
+
 The top features of a ranking are a good summary for a typical person, and only the guarantee fails. By default,
-EBaMl also asks for 95 % confidence, and then many people get no sufficient reason. A second answer for these
-people, and an option for a short reason, are [planned for the next version](#planned-for-the-next-version). Read the [report on
-reasons (PDF)](reports/reasons.pdf).
+EBaMl asks for 95 % confidence first. If no set reaches it, EBaMl says so, and it gives the set that holds for the
+model as it is fitted. Read the [report on reasons (PDF)](reports/reasons.pdf).
 
 ## Why not XGBoost?
 

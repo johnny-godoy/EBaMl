@@ -1,0 +1,61 @@
+{
+ "agreeing": 2579,
+ "names": [
+  "age",
+  "capital_gain",
+  "capital_loss",
+  "hours_per_week",
+  "workclass",
+  "education",
+  "marital_status",
+  "occupation",
+  "relationship",
+  "race",
+  "sex",
+  "native_country"
+ ],
+ "other": [
+  "44.0",
+  "14084.0",
+  "0.0",
+  "56.0",
+  "Private",
+  "Masters",
+  "Never-married",
+  "Exec-managerial",
+  "Not-in-family",
+  "White",
+  "Male",
+  "United-States"
+ ],
+ "person": [
+  "25.0",
+  "0.0",
+  "0.0",
+  "40.0",
+  "Private",
+  "Bachelors",
+  "Never-married",
+  "Adm-clerical",
+  "Own-child",
+  "White",
+  "Female",
+  "United-States"
+ ],
+ "probabilities": [
+  0.00567,
+  0.99987
+ ],
+ "reason": [
+  "capital_gain",
+  "capital_loss",
+  "marital_status",
+  "age",
+  "relationship",
+  "hours_per_week"
+ ],
+ "refuting": 42,
+ "rule": [
+  "marital_status"
+ ]
+}
