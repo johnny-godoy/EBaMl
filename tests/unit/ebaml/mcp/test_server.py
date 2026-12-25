@@ -115,6 +115,17 @@ async def test_get_graph_with_an_unknown_term_is_a_tool_error(binary_server: MCP
     assert "no feature or pair term 'zzz'" in text
 
 
+async def test_the_tool_counts_rows_only_with_data(continuous_ebm: FittedClassifier) -> None:
+    ebm, data = continuous_ebm
+    arguments: dict[str, object] = {"conditions": [{"feature": "c", "operator": "equals", "value": "x"}]}
+    is_error, text = await _call(create_server(ModelStore(ebm=ebm, data=as_frame(data))), "get_row_counts", arguments)
+    assert not is_error, text
+    assert msgspec.json.decode(text)["group"]["row_count"] == (data["c"] == "x").sum()
+    is_error, text = await _call(create_server(ModelStore(ebm=ebm)), "get_row_counts", arguments)
+    assert is_error
+    assert "--data" in text
+
+
 async def test_graph_resource_matches_the_default_tool(binary_server: MCPServer) -> None:
     async with Client(binary_server) as session:
         resource = await session.read_resource("ebm://graphs/a")
