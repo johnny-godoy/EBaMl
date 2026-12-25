@@ -47,6 +47,8 @@ class Scenario:
     limit_seconds: float
         The time limit of one person. The genetic method of DiCE draws candidates until enough of them are valid, and
         it has no limit of its own. The solver of EBaMl gets the same limit, in place of its default of 10 seconds.
+    left_out: tuple[str, ...]
+        The keys of the methods that do not cover the model.
 
     """
 
@@ -58,6 +60,7 @@ class Scenario:
     people: int = 100
     datasets: tuple[str, ...] = DATASETS
     limit_seconds: float = 10
+    left_out: tuple[str, ...] = ()
 
 
 SCENARIOS: Mapping[str, Scenario] = {
@@ -75,6 +78,8 @@ SCENARIOS: Mapping[str, Scenario] = {
         people=20,
         datasets=("german", "diabetes", "compas"),
         limit_seconds=120,
+        # EBaMl can ask the bags for a model with no pair term only
+        left_out=("ebaml-robust",),
     ),
 }
 
@@ -143,6 +148,7 @@ def run(*, workers: int = 4, progress: bool = True) -> None:
     jobs = [
         (dataset, name, method)
         for (name, scenario), method in itertools.product(SCENARIOS.items(), METHODS)
+        if method not in scenario.left_out
         for dataset in scenario.datasets
     ]
     runs = run_jobs(run_job, jobs, workers=workers, progress=progress)
