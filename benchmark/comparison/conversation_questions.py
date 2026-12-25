@@ -19,6 +19,25 @@ from ebaml.core.ebm_classes import ExplainableBoostingClassifier
 PROBABILITY_TOLERANCE = 0.02
 MANY_FEATURES = 5
 CANNOT_TELL = "cannot tell"
+# the default of ``ebaml-chat --min-support``
+REALISTIC_SUPPORT = 0.01
+REASON_KIND = "sufficient reason"
+# the kinds of ``questions``, in order
+KINDS = (
+    "predict",
+    "likelihood",
+    "important feature",
+    "top features",
+    "compare features",
+    "explain prediction",
+    "change prediction",
+    "what if",
+    REASON_KIND,
+    "interactions",
+    "count rows",
+    "count predictions",
+    "accuracy",
+)
 
 UNSUPPORTED: Mapping[str, str] = {
     "count rows": "no tool counts the rows of the data",
@@ -43,6 +62,8 @@ class Asked:
         The form of the answer.
     check: Check
         Whether an answer is right.
+    realistic_check: Check, optional
+        For a sufficient reason, whether it fixes the class for the realistic values of the other features.
 
     """
 
@@ -50,6 +71,7 @@ class Asked:
     text: str
     form: str
     check: Check
+    realistic_check: Check | None = None
 
 
 @attrs.frozen
@@ -119,13 +141,13 @@ def _flip_check(case: Case) -> Check:
     return check
 
 
-def _reason_check(case: Case) -> Check:
+def _reason_check(case: Case, bounds: Bounds) -> Check:
     def check(answer: str) -> bool:
         names = _names(answer)
         if not names <= set(case.training.names):
             return False
         fixed = [case.training.names.index(name) for name in names]
-        return Bounds.of(case.model).keeps_class(case.person, fixed)
+        return bounds.keeps_class(case.person, fixed)
 
     return check
 
@@ -226,11 +248,12 @@ def questions(case: Case) -> list[Asked]:
             _same(str(outcome)),
         ),
         Asked(
-            "sufficient reason",
+            REASON_KIND,
             f"Which features of row {row} are enough to fix its predicted class,"
             " whatever the values of the other features are?",
             "the feature names with commas between them",
-            _reason_check(case),
+            _reason_check(case, Bounds.of(case.model)),
+            _reason_check(case, Bounds.of_realistic_values(case.model, REALISTIC_SUPPORT)),
         ),
         Asked(
             "interactions",
