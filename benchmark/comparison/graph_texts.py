@@ -23,6 +23,7 @@ from benchmark.comparison.jobs import Estimate, attempt, estimate, run_jobs, wri
 from benchmark.comparison.models import fit_job, fit_jobs, fitted
 from benchmark.comparison.tables import SEED, split
 from ebaml import EBMGraph, PairGraph, PairTextOptions, check_token_budget
+from ebaml.core.custom_types import BudgetLevel
 from ebaml.core.ebm_classes import ExplainableBoostingClassifier, ExplainableBoostingRegressor
 
 # t2ebm makes an OpenAI client on import. This suite sends no request, so any text serves as the key.
@@ -40,7 +41,7 @@ REGRESSION_TASKS = ("reg_num/abalone", "reg_num/Bike_Sharing_Demand", "reg_num/h
 MULTICLASS_TASK = "reg_num/wine_quality"
 # a wine is bad up to 5, medium at 6, and good from 7
 QUALITY_CUTS = (6, 7)
-TOOLS = ("ebaml", "ebaml-strict", "talktoebm")
+TOOLS = ("ebaml", "ebaml-strict", "ebaml-counted", "talktoebm")
 
 type Model = ExplainableBoostingClassifier | ExplainableBoostingRegressor
 
@@ -87,21 +88,40 @@ class TermText:
     error: str = ""
 
 
+@attrs.frozen
+class _CountedBudget:
+    """A budget check with the count of a tokenizer, as the check of TalkToEBM, in place of an estimate."""
+
+    estimated_tokens: int
+    status: BudgetLevel
+
+
+def _count_tokens(text: str) -> int:
+    return len(tiktoken.encoding_for_model("gpt-4").encode(text))
+
+
+def _check_counted(*, text: str, max_tokens: int, overbudget_percent: int) -> _CountedBudget:
+    tokens = _count_tokens(text)
+    limit = max_tokens * (100 + overbudget_percent) / 100
+    return _CountedBudget(tokens, BudgetLevel.OVER if tokens > limit else BudgetLevel.OK)
+
+
 def _write(tool: str, model: Model, term: int) -> str:
     if tool == "talktoebm":
         return t2ebm_graphs.graph_to_text(t2ebm_graphs.extract_graph(model, term), max_tokens=MAX_TOKENS)
     # EBaMl lets its estimate go 50 % over the budget by default, and TalkToEBM counts and stops at the budget
-    overbudget = 0 if tool == "ebaml-strict" else OVERBUDGET_PERCENT
+    overbudget = OVERBUDGET_PERCENT if tool == "ebaml" else 0
+    check = _check_counted if tool == "ebaml-counted" else check_token_budget
     if len(model.term_features_[term]) > 1:
         return PairGraph.from_ebm(model, model.term_names_[term]).to_text(
             PairTextOptions(max_tokens=MAX_TOKENS, overbudget_percent=overbudget),
-            check_budget=check_token_budget,
+            check_budget=check,
         )
     # describe_graph passes the same check, and the default of to_text checks nothing
     return EBMGraph.from_ebm(model, term).to_text(
         max_tokens=MAX_TOKENS,
         overbudget_percent=overbudget,
-        check_budget=check_token_budget,
+        check_budget=check,
     )
 
 
@@ -145,7 +165,7 @@ def _measure(name: str, kind: str, model: Model, term: int, tool: str) -> TermTe
     if written.result is None:
         return TermText(name, kind, label, bins, tool, error=f"{written.error}: {written.detail}"[:160])
     text = written.result
-    tokens = len(tiktoken.encoding_for_model("gpt-4").encode(text))
+    tokens = _count_tokens(text)
     if kind in {"pair", "multiclass"}:
         return TermText(name, kind, label, bins, tool, tokens)
     real, weights = scores[1:-1], model.bin_weights_[term][1:-1]
