@@ -46,6 +46,11 @@ any number of margins.
 - Floating point and the tolerances of the MIP solver. A proved optimum rests on the certificate of the solver. With
   costs other than 1, the bound of the cost can be one rounding above the exact product, so it is not a guaranteed
   floor of the cost in floating point.
+- The prices of several margins. With many bins and several margins, `margin_prices` gives each margin a price and adds
+  the margins up. The Lean lemma on the bound of a price then holds for the sum. The paper has the step from the margins
+  to their sum, and no Lean proof covers it. Tests compare the bound with an exhaustive search.
+- That a plan with `accepted_by_bags` outlives a new fit. The bags are a sample, so no theorem can say it. The option
+  adds one margin for each bag, and the statements on the integer program hold for these margins.
 - The rule for ties between plans of the same cost. The proof allows any cheapest plan.
 - Models with pair terms. The theorems cover a sum of one table for each feature. For a pair term, the same limits go
   into integer programs, and the solver, not a theorem, finds the cheapest plan. Lean covers the cell variables of
