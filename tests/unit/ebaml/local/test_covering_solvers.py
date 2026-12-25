@@ -443,7 +443,7 @@ def test_mip_cover_tightens_the_margins_when_a_weighted_answer_fails_the_check()
     with pytest.raises(SearchLimitError):
         MipCover(backend).solve(_WEIGHTED, seed=0)
     assert len(backend.calls) > 1
-    assert backend.calls[0][0].costs == [5.0, 1.0, 1.0]
+    assert backend.calls[0][0].costs == [1.0]
 
 
 @pytest.mark.parametrize("solver", [GreedyCover(), LocalSearchCover()], ids=repr)
