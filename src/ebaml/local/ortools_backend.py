@@ -23,6 +23,14 @@ from ebaml.local.covering_backend import CoveringModel, ModelResult, ModelStatus
 # The feasibility tolerance of the solvers, far below the ε of the models, so that a solution almost always passes the
 # check in Python.
 _FEASIBILITY_TOLERANCE = 1e-9
+# The step ``strengthenInequalities`` of the presolve of HiGHS can loop with no end, and it ignores the time limit.
+# HiGHS runs it in the presolve, after a restart, and in the heuristics that solve a smaller integer model. All are off.
+_HIGHS_LOOP_SWITCHES = (
+    "mip_allow_restart",
+    "mip_heuristic_run_rens",
+    "mip_heuristic_run_rins",
+    "mip_heuristic_run_root_reduced_cost",
+)
 # A variable of a solution is picked when its value is above this: a binary value is 0 or 1 up to the tolerance.
 _PICKED = 0.5
 
@@ -54,6 +62,9 @@ def _highs_parameters(settings: SolveSettings) -> mathopt.SolveParameters:
     parameters = _common_parameters(settings, threads=None, heuristics=True)
     parameters.highs.double_options["mip_feasibility_tolerance"] = _FEASIBILITY_TOLERANCE
     parameters.highs.double_options["primal_feasibility_tolerance"] = _FEASIBILITY_TOLERANCE
+    parameters.presolve = mathopt.Emphasis.OFF
+    for switch in _HIGHS_LOOP_SWITCHES:
+        parameters.highs.bool_options[switch] = False
     return parameters
 
 
@@ -173,6 +184,7 @@ class OrToolsBackend:
     The integer model runs on the chosen solver with one thread (HiGHS sets its own) and the seed of the call, so the
     same model gives the same answer. The LP relaxation runs on GLOP. ``Stop.OPTIMAL`` sets the gap tolerances to zero.
     ``Stop.FIRST`` stops at the first solution, with the heuristics of HiGHS and SCIP turned up.
+    HiGHS runs with no presolve, because its presolve can loop past the time limit.
 
     Attributes
     ----------
@@ -214,10 +226,6 @@ class OrToolsBackend:
         if model.integer:
             solver = _SOLVERS[self.solver]
             parameters = solver.parameters(settings)
-            if model.costs is not None:
-                # the reduction of a problem with costs leaves few variables, and the presolve then takes longer than it
-                # saves
-                parameters.presolve = mathopt.Emphasis.OFF
             result = self.solve_function(built.model, solver.solver_type, params=parameters)
         else:
             result = self.solve_function(
