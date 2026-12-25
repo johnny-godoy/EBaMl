@@ -87,12 +87,87 @@ class Bounds:
 
 
 @attrs.frozen
+class Extremes:
+    """For each feature, the value of the training rows with the lowest score, and the one with the highest score.
+
+    A row of these values is the hardest test of a set of features: if any mix of training values changes the class,
+    this row does, because the model is a sum.
+    """
+
+    model: ExplainableBoostingClassifier
+    lowest: Row
+    highest: Row
+
+    @classmethod
+    def of(cls, model: ExplainableBoostingClassifier, training: Table) -> "Extremes":
+        """Read the values from the training rows.
+
+        Parameters
+        ----------
+        model: ExplainableBoostingClassifier
+            The model.
+        training: Table
+            The training rows.
+
+        Returns
+        -------
+        Extremes
+            The two rows.
+
+        """
+        scores = model.eval_terms(training.rows)
+        columns = np.arange(scores.shape[1])
+        return cls(
+            model,
+            training.rows[scores.argmin(axis=0), columns],
+            training.rows[scores.argmax(axis=0), columns],
+        )
+
+    def counterexample(self, row: Row, fixed: Sequence[int]) -> Row | None:
+        """Build a person who agrees on the fixed features and gets the other class, and ask the model.
+
+        Parameters
+        ----------
+        row: Row
+            The person.
+        fixed: Sequence[int]
+            The positions of the features that keep their values.
+
+        Returns
+        -------
+        Row | None
+            The other person, whose other values all come from the training rows. ``None`` if the model gives this
+            person the same class.
+
+        """
+        own = self.model.predict(row.reshape(1, -1))[0]
+        other = (self.lowest if own == 1 else self.highest).copy()
+        other[list(fixed)] = row[list(fixed)]
+        return None if self.model.predict(other.reshape(1, -1))[0] == own else other
+
+
+@attrs.frozen
 class SetScore:
-    """One set of features, scored against the model."""
+    """One set of features, scored against the model.
+
+    Attributes
+    ----------
+    size: int
+        The number of features.
+    guaranteed: bool
+        Whether the class stays the same whatever the other features are, over every bin of the model.
+    precision: float
+        The share of training rows that keep the class after they take the values of the set.
+    counterexample: list[str] | None
+        The values of a person who agrees on the set and gets the other class from the model, in the order of the
+        features. ``None`` if no mix of training values gives the other class.
+
+    """
 
     size: int
     guaranteed: bool
     precision: float
+    counterexample: list[str] | None = None
 
 
 @attrs.frozen
@@ -134,6 +209,7 @@ class Scorer:
     model: ExplainableBoostingClassifier
     training: Table
     bounds: Bounds
+    extremes: Extremes
 
     def score(self, row: Row, fixed: Sequence[int]) -> SetScore:
         """Score a set of features.
@@ -148,14 +224,21 @@ class Scorer:
         Returns
         -------
         SetScore
-            The size, the guarantee, and the share of training rows that keep the class with the fixed values.
+            The size, the guarantee, the share of training rows that keep the class with the fixed values, and a
+            person with the other class.
 
         """
         generator = np.random.default_rng(SEED)
         rows = self.training.rows[generator.integers(0, len(self.training.rows), NEIGHBOURS)].copy()
         rows[:, list(fixed)] = row[list(fixed)]
         kept = self.model.predict(rows) == self.model.predict(row.reshape(1, -1))[0]
-        return SetScore(len(fixed), self.bounds.keeps_class(row, fixed), float(kept.mean()))
+        other = self.extremes.counterexample(row, fixed)
+        return SetScore(
+            len(fixed),
+            self.bounds.keeps_class(row, fixed),
+            float(kept.mean()),
+            None if other is None else [str(value) for value in other],
+        )
 
     def shortest_prefix(self, row: Row, order: Sequence[int]) -> list[int]:
         """Find the shortest prefix of a ranking that keeps the class.
@@ -216,8 +299,10 @@ class Scorer:
 class Summary:
     """The scores of one method on one dataset.
 
-    ``size``, ``guaranteed`` and ``precision`` describe the set of a set method, or the shortest prefix of a ranking
-    that keeps the class. The ``same_size`` fields describe the prefix with the size of the sufficient reason.
+    ``size``, ``guaranteed``, ``refuted``, ``refuted_by_sample`` and ``precision`` describe the set of a set method, or
+    the shortest prefix of a ranking that keeps the class. ``refuted`` is the share of sets with a counterexample, and
+    ``refuted_by_sample`` the share of sets that one of the sampled training rows already refutes. The ``same_size``
+    fields describe the prefix with the size of the sufficient reason.
     """
 
     dataset: str
@@ -226,6 +311,8 @@ class Summary:
     features: int
     size: Estimate | None
     guaranteed: Estimate | None
+    refuted: Estimate | None
+    refuted_by_sample: Estimate | None
     precision: Estimate | None
     same_size_guaranteed: Estimate | None
     same_size_precision: Estimate | None
@@ -264,6 +351,8 @@ def summarize(dataset: str, method: str, features: int, scores: Sequence[PersonS
         features=features,
         size=estimate([answer.size for answer in answers]),
         guaranteed=estimate([answer.guaranteed for answer in answers]),
+        refuted=estimate([answer.counterexample is not None for answer in answers]),
+        refuted_by_sample=estimate([answer.precision < 1 for answer in answers]),
         precision=estimate([answer.precision for answer in answers]),
         same_size_guaranteed=estimate([prefix.guaranteed for prefix in prefixes]),
         same_size_precision=estimate([prefix.precision for prefix in prefixes]),
