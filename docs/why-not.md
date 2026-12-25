@@ -45,18 +45,11 @@ We know of no other tool that does all of the following in one package:
 - Its descriptions of graphs answer about as many questions of a reader as those of TalkToEBM.
 - Its words give a valid plan as often as an LLM alone that reads every graph.
 - Its plans are as short as those of GAM Coach on almost every person, and a new fit of the model accepts them about as often.
+- Its time for a plan is close to that of GAM Coach. It is shorter for models with pair terms, and at most twice as long for five plans at once.
 - Its edits give the same scores as the same edits in GAM Changer.
 - Its graph text has the same error as that of TalkToEBM with the same number of tokens.
 
-### Planned for the next version
-
-Another tool does better on this point. The next version aims to close the gap.
-
-| Point | Result | Planned improvement |
-| --- | --- | --- |
-| Time of a plan | GAM Coach is faster for most models with pair terms, and for five plans at once on data with many bins. | Faster plans for models with pair terms. |
-
-The next version does not add a study with people. TalkToModel, GAM Changer and GAM Coach each have one, and EBaMl has none.
+TalkToModel, GAM Changer and GAM Coach each have a study with people, and EBaMl has none.
 
 ## InterpretML
 
@@ -158,8 +151,10 @@ The plans of DiCE survive a new fit more often on some datasets, and they are mu
 each local fact, and the time of the other tools covers the plan only.
 
 Some data sets code a missing record as a number, such as -8. A plan that moves a feature to such a code helps nobody. The option
-`missing_codes` of `RecourseOptions` keeps these codes out of every plan. Faster plans for models with pair terms are
-[planned for the next version](#planned-for-the-next-version). Read the [report on recourse (PDF)](reports/recourse.pdf).
+`missing_codes` of `RecourseOptions` keeps these codes out of every plan.
+
+The search is exact by default. `MipCover(extra_cost=0.05)` accepts a plan that costs at most 5 % more than the cheapest one, and the
+result says so. This saves time only on hard searches. Read the [report on recourse (PDF)](reports/recourse.pdf).
 
 ## SHAP, LIME and Anchors
 
