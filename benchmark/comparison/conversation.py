@@ -21,7 +21,7 @@ import numpy as np
 import polars as pl
 from scripts.fixed_command import run_with_input
 
-from benchmark.comparison.chat_client import ROOT, WRITER, NoReplyError, cached_text
+from benchmark.comparison.chat_client import ROOT, WRITER, NoReplyError, answered, cached_text
 from benchmark.comparison.conversation_questions import CANNOT_TELL, UNSUPPORTED, Asked, Case, questions
 from benchmark.comparison.datasets import load
 from benchmark.comparison.jobs import Estimate, estimate, run_threads, write_results
@@ -65,7 +65,7 @@ def _chat(model: Path, data: Path, question: Asked) -> str:
     done = run_with_input(command, f"{text}\n\n", timeout_seconds=TIMEOUT_SECONDS)
     if done.returncode:
         raise NoReplyError(done.stderr[-200:])
-    return done.stdout
+    return answered(done.stdout)
 
 
 def _answer(job: tuple[str, int, int]) -> Answered:
