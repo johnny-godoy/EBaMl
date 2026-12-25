@@ -42,11 +42,12 @@ def calls(monkeypatch: pytest.MonkeyPatch) -> list[Call]:
 def test_server_arguments_run_the_server_entry_point_with_the_model_and_the_data(tmp_path: Path) -> None:
     arguments = server_arguments(tmp_path / "model.skops", tmp_path / "train.csv")
     assert arguments[:2] == ["-c", "from ebaml.mcp.server import main; main()"]
-    assert arguments[2:] == ["--model", str(tmp_path / "model.skops"), "--data", str(tmp_path / "train.csv")]
+    assert arguments[2:4] == ["--model", str(tmp_path / "model.skops")]
+    assert arguments[4:] == ["--min-support", "0.01", "--data", str(tmp_path / "train.csv")]
 
 
 def test_server_arguments_leave_out_the_data_when_there_is_none(tmp_path: Path) -> None:
-    assert server_arguments(tmp_path / "model.skops", None)[2:] == ["--model", str(tmp_path / "model.skops")]
+    assert server_arguments(tmp_path / "model.skops", None)[4:] == ["--min-support", "0.01"]
 
 
 def test_the_chat_starts_the_server_with_the_python_of_the_chat(tmp_path: Path, calls: list[Call]) -> None:
@@ -77,6 +78,29 @@ def test_the_chat_passes_the_data_the_llm_and_the_step_limit(tmp_path: Path, cal
     assert arguments[-2:] == ["--data", str(tmp_path / "train.csv")]
     assert model == ModelOptions(provider="ollama", model="llama3")
     assert max_steps == 5
+
+
+def test_the_chat_covers_the_realistic_values_unless_the_person_asks_for_every_value(
+    tmp_path: Path,
+    calls: list[Call],
+) -> None:
+    (tmp_path / "model.skops").write_bytes(b"")
+    main(["--model", str(tmp_path / "model.skops")])
+    main(["--model", str(tmp_path / "model.skops"), "--min-support", "0"])
+    supports = [arguments[arguments.index("--min-support") + 1] for _, arguments, _, _ in calls]
+    assert [float(support) for support in supports] == pytest.approx([0.01, 0.0])
+
+
+@pytest.mark.parametrize("support", ["-0.01", "0.5"])
+def test_a_share_that_no_value_can_have_is_a_usage_error_and_starts_no_chat(
+    support: str,
+    tmp_path: Path,
+    calls: list[Call],
+) -> None:
+    (tmp_path / "model.skops").write_bytes(b"")
+    with pytest.raises(SystemExit):
+        main(["--model", str(tmp_path / "model.skops"), f"--min-support={support}"])
+    assert not calls
 
 
 @pytest.mark.parametrize("missing", ["--model", "--data"])

@@ -65,6 +65,7 @@ ebaml-mcp --model model.skops --data train.parquet
 | `--output-dir DIR` | The directory where `save_model` writes the edited model and its history. The server creates it if it does not exist. Without this option, the server has no `save_model` tool. |
 | `--labels COLUMN` | The column of `--data` that holds the true outcome of each row. The effect tools compute the metrics from it. |
 | `--edits PATH` | The history file of an earlier session (`*.history.json`). The server replays it at start, so the work goes on. The server refuses a history that started from another model. |
+| `--min-support SHARE` | The default of `min_support` of `explain_prediction`: the share of the training data that a value needs to count as realistic. It is from 0 to below 0.5, and the default is `0.01`. |
 | `--transport` | `stdio` (the default) or `streamable-http`. |
 | `--host ADDRESS` | The address of the `streamable-http` transport. The default is `127.0.0.1`, which accepts this computer only. |
 | `--port NUMBER` | The port of the `streamable-http` transport. The default is `8000`. |
@@ -166,7 +167,8 @@ The recourse arguments of `explain_prediction` make the counterfactual a plan th
 | `accepted_by_bags` | `true` when each outer bag of the EBM must accept the plan too. This is an estimate that the plan outlives a new fit, not a guarantee. It needs a model with no pair term. |
 
 The facts cover the realistic values of the other features only: a value needs a share of `min_support` of the training
-data (default 0.01). For a question about every value of the training data, pass `min_support` 0.
+data. The option `--min-support` of the server sets the default, which is 0.01. At `min_support` 0, the facts cover
+every value of the training data, the rare ones too.
 
 `explain_prediction` works for classifiers and regressors, with or without pair terms. For other models, it returns an
 error with the reason. A package error is a tool error with its message.
@@ -469,6 +471,12 @@ ebaml-chat --model model.skops --data train.parquet
 | `--data PATH` | A Parquet or CSV file with the rows that you can ask about, by their number. |
 | `--llm PROVIDER/MODEL` | The LLM of the agent. See [Choosing the model](providers.md). The default model needs `OPENROUTER_API_KEY`. |
 | `--max-steps NUMBER` | The most rounds of tool calls for one answer. The default is `12`. |
+| `--min-support SHARE` | The share of the training data that a value needs to count as realistic. It is from 0 to below 0.5, and the default is `0.01`. |
+
+**Realistic values.** A question such as "which features fix this prediction, whatever the others are?" has two correct
+answers. By default, the set holds for the realistic values of the other features, and the chat says so. Start the chat
+with `--min-support 0` for a set that holds for every value of the training data. Such a set can be longer, and a plan
+that flips the prediction can then use a rare value.
 
 An empty line ends the chat. The server stays up for the whole chat, so only the first answer waits for it to start.
 After each answer, the chat prints the tools that the agent called, so you can check that the answer rests on tool

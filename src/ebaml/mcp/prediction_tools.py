@@ -11,7 +11,7 @@ from ebaml.mcp.model_store import ModelStore
 from ebaml.mcp.tool_replies import json_reply, tool_errors
 
 
-def register_prediction_tools(server: MCPServer, store: ModelStore) -> None:
+def register_prediction_tools(server: MCPServer, store: ModelStore, min_support: float = 0.01) -> None:
     """Register the tool that explains one prediction and the tool that counts the predictions of a group.
 
     Parameters
@@ -20,13 +20,15 @@ def register_prediction_tools(server: MCPServer, store: ModelStore) -> None:
         The server to add them to.
     store: ModelStore
         The session.
+    min_support: float, default=0.01
+        The default of the argument ``min_support`` of ``explain_prediction``. See ``LocalOptions.min_support``.
 
     """
-    _register_explain_tool(server, store)
+    _register_explain_tool(server, store, min_support)
     _register_row_tool(server, store)
 
 
-def _register_explain_tool(server: MCPServer, store: ModelStore) -> None:
+def _register_explain_tool(server: MCPServer, store: ModelStore, default_support: float) -> None:
     """Register the tool that explains one prediction.
 
     Parameters
@@ -35,6 +37,8 @@ def _register_explain_tool(server: MCPServer, store: ModelStore) -> None:
         The server to add it to.
     store: ModelStore
         The session.
+    default_support: float
+        The support that a value needs when the agent gives no ``min_support``.
 
     """
 
@@ -43,7 +47,7 @@ def _register_explain_tool(server: MCPServer, store: ModelStore) -> None:
         instance: Mapping[str, FeatureValue] | None = None,
         row: int | None = None,
         confidence_level: float = 0.95,
-        min_support: float = 0.01,
+        min_support: float = default_support,
         revision: str = "current",
         immutable: Sequence[str] = (),
         allowed: Mapping[str, explain_tools.AllowedValuesArgument] | None = None,
@@ -63,8 +67,9 @@ def _register_explain_tool(server: MCPServer, store: ModelStore) -> None:
         default.
 
         The facts cover the realistic values of the other features: a value needs a share of min_support of the
-        training data. For a question about every value, such as "which features fix the prediction whatever the others
-        are?", pass min_support 0, because a rare value can break a set that holds for the realistic ones.
+        training data. The person who started the server chose the default of min_support, so leave the argument out.
+        Pass min_support 0 only if the person asks about rare or extreme values. If rare_values_left_out is true, say
+        that the sufficient reason holds for the realistic values of the others, because a rare value can break it.
 
         The counterfactual is a plan that the person can carry out. immutable names the features that it must not
         change. allowed gives the values that some features may take: {"levels": [...]} for a category, or {"low",

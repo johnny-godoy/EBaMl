@@ -460,12 +460,13 @@ async def test_the_explanation_tool_says_what_a_missing_sufficient_reason_means(
     assert "even a share of 1 is no guarantee" in words
 
 
-async def test_the_explanation_tool_says_how_to_cover_every_value(continuous_ebm: FittedClassifier) -> None:
-    # an agent gave the set of the realistic values for the question "whatever the values of the others are"
+async def test_the_explanation_tool_keeps_the_realistic_values_by_default(continuous_ebm: FittedClassifier) -> None:
     async with Client(create_server(ModelStore(ebm=continuous_ebm[0]))) as session:
         tools = (await session.list_tools()).tools
     (description,) = [tool.description for tool in tools if tool.name == "explain_prediction"]
-    assert 'whatever the others are?", pass min_support 0' in " ".join((description or "").split())
+    words = " ".join((description or "").split())
+    assert "Pass min_support 0 only if the person asks about rare or extreme values" in words
+    assert "say that the sufficient reason holds for the realistic values of the others" in words
 
 
 def test_main_loads_the_model_and_runs_the_server(
@@ -485,6 +486,24 @@ def test_main_loads_the_model_and_runs_the_server(
     main(["--model", str(tmp_path / "model.joblib"), "--data", str(tmp_path / "data.csv"), "--llm", "ollama/llama3"])
     main(["--model", str(tmp_path / "model.joblib"), "--transport", "streamable-http"])
     assert [transport for _, transport in started] == ["stdio", "streamable-http"]
+
+
+async def test_main_gives_the_support_to_the_explanation_tool(
+    saved_files: tuple[Path, Path],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    model, data = saved_files
+    started = _capture_server(monkeypatch)
+    main(["--model", str(model), "--data", str(data)])
+    main(["--model", str(model), "--data", str(data), "--min-support", "0"])
+    texts = [(await _call(server, "explain_prediction", {"row": 0}))[1] for server in started]
+    assert [msgspec.json.decode(text)["facts"]["min_support"] for text in texts] == pytest.approx([0.01, 0.0])
+
+
+@pytest.mark.parametrize("support", ["-0.01", "0.5"])
+def test_main_refuses_a_share_that_no_value_can_have(support: str, saved_files: tuple[Path, Path]) -> None:
+    with pytest.raises(SystemExit):
+        main(["--model", str(saved_files[0]), f"--min-support={support}"])
 
 
 def test_main_reads_the_label_column_and_refuses_one_that_the_data_lacks(

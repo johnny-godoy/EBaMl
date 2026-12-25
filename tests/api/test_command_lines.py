@@ -20,9 +20,20 @@ ROOT = Path(__file__).resolve().parents[2]
 COMMANDS: dict[str, tuple[str, set[str]]] = {
     "ebaml-mcp": (
         "ebaml.mcp.server",
-        {"--model", "--data", "--llm", "--transport", "--host", "--port", "--output-dir", "--edits", "--labels"},
+        {
+            "--model",
+            "--data",
+            "--llm",
+            "--transport",
+            "--host",
+            "--port",
+            "--output-dir",
+            "--edits",
+            "--labels",
+            "--min-support",
+        },
     ),
-    "ebaml-chat": ("ebaml.mcp.chat", {"--model", "--data", "--llm", "--max-steps"}),
+    "ebaml-chat": ("ebaml.mcp.chat", {"--model", "--data", "--llm", "--max-steps", "--min-support"}),
 }
 # literal imports: the module of a command is a fixed name, so no test loads a module by a computed name
 MODULES: dict[str, ModuleType] = {"ebaml-mcp": server, "ebaml-chat": chat}

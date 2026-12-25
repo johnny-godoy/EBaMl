@@ -130,6 +130,19 @@ test "the report and the chat follow the tool policy for edits and constraints" 
     )
 }
 
+test "the agent keeps the realistic values and says so" {
+    //# An agent that asks for every value on its own overrides the setting of the person who started it.
+    assert.is_true(mcp_tool_policy().includes("leave the minimum support out"));
+    assert.is_true(
+        mcp_tool_policy().includes("say in your answer that the set holds for realistic values"),
+    );
+    assert.is_true(
+        mcp_tool_policy().includes(
+            "Ask for a minimum support of 0 only if the colleague asks about rare or extreme values",
+        ),
+    )
+}
+
 test "the agent counts rows with a tool and does not guess" {
     assert.is_true(
         mcp_tool_policy().includes("call get_row_counts with the conditions of the group"),
