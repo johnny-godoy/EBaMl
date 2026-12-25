@@ -63,6 +63,28 @@
     "low": 1297.14167,
     "mean": 1520.27778
    },
+   "tool": "ebaml-counted",
+   "written": 108
+  },
+  {
+   "errors": [],
+   "kind": "binary",
+   "largest_error": 0.02694,
+   "mean_error": {
+    "count": 108,
+    "high": 0.00219,
+    "low": 0.00115,
+    "mean": 0.00164
+   },
+   "most_tokens": 2987,
+   "over_budget": 0,
+   "terms": 108,
+   "tokens": {
+    "count": 108,
+    "high": 1739.63634,
+    "low": 1297.14167,
+    "mean": 1520.27778
+   },
    "tool": "talktoebm",
    "written": 108
   },
@@ -129,46 +151,81 @@
     "low": 1991.23571,
     "mean": 2323.25
    },
+   "tool": "ebaml-counted",
+   "written": 28
+  },
+  {
+   "errors": [],
+   "kind": "regression",
+   "largest_error": 0.03421,
+   "mean_error": {
+    "count": 28,
+    "high": 0.0075,
+    "low": 0.0033,
+    "mean": 0.00537
+   },
+   "most_tokens": 2985,
+   "over_budget": 0,
+   "terms": 28,
+   "tokens": {
+    "count": 28,
+    "high": 2648.97054,
+    "low": 1991.23571,
+    "mean": 2323.25
+   },
    "tool": "talktoebm",
    "written": 28
   },
   {
-   "errors": [
-    "EBMGraphSimplificationError: The graph for the pair term credit_amount & age of 62 by 50 bins is estimated at 5636 tokens even at a simplification level of 10%."
-   ],
+   "errors": [],
    "kind": "pair",
    "largest_error": null,
    "mean_error": null,
    "most_tokens": 3869,
-   "over_budget": 11,
+   "over_budget": 12,
    "terms": 15,
    "tokens": {
-    "count": 14,
-    "high": 3484.65714,
-    "low": 2229.84286,
-    "mean": 2881.28571
+    "count": 15,
+    "high": 3492.26,
+    "low": 2322.99833,
+    "mean": 2943.6
    },
    "tool": "ebaml",
-   "written": 14
+   "written": 15
   },
   {
-   "errors": [
-    "EBMGraphSimplificationError: The graph for the pair term credit_amount & age of 62 by 50 bins is estimated at 5636 tokens even at a simplification level of 10%."
-   ],
+   "errors": [],
    "kind": "pair",
    "largest_error": null,
    "mean_error": null,
-   "most_tokens": 2449,
+   "most_tokens": 2453,
    "over_budget": 0,
    "terms": 15,
    "tokens": {
-    "count": 14,
-    "high": 2243.0875,
-    "low": 1532.83036,
-    "mean": 1904.71429
+    "count": 15,
+    "high": 2254.165,
+    "low": 1585.33333,
+    "mean": 1941.26667
    },
    "tool": "ebaml-strict",
-   "written": 14
+   "written": 15
+  },
+  {
+   "errors": [],
+   "kind": "pair",
+   "largest_error": null,
+   "mean_error": null,
+   "most_tokens": 2967,
+   "over_budget": 0,
+   "terms": 15,
+   "tokens": {
+    "count": 15,
+    "high": 2816.585,
+    "low": 1920.07,
+    "mean": 2392.06667
+   },
+   "tool": "ebaml-counted",
+   "written": 15
   },
   {
    "errors": [
@@ -222,6 +279,25 @@
   },
   {
    "errors": [
+    "EBMGraphSimplificationError: The graph for feature feature_0007 of type continuous is estimated at 3506 tokens even at a simplification level of 10%. This graph"
+   ],
+   "kind": "multiclass",
+   "largest_error": null,
+   "mean_error": null,
+   "most_tokens": 2993,
+   "over_budget": 0,
+   "terms": 11,
+   "tokens": {
+    "count": 10,
+    "high": 2931.8,
+    "low": 2853.5,
+    "mean": 2896.7
+   },
+   "tool": "ebaml-counted",
+   "written": 10
+  },
+  {
+   "errors": [
     "TypeError: only 0-dimensional arrays can be converted to Python scalars"
    ],
    "kind": "multiclass",
@@ -270,6 +346,18 @@
    "model": "german",
    "term": "duration",
    "tokens": 1542,
+   "tool": "ebaml-counted"
+  },
+  {
+   "bins": 33,
+   "error": "",
+   "kept_bins": 33,
+   "kind": "binary",
+   "largest_error": 0.00042,
+   "mean_error": 0.00027,
+   "model": "german",
+   "term": "duration",
+   "tokens": 1542,
    "tool": "talktoebm"
   },
   {
@@ -295,6 +383,18 @@
    "term": "credit_amount",
    "tokens": 2419,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 748,
+   "error": "",
+   "kept_bins": 55,
+   "kind": "binary",
+   "largest_error": 0.00611,
+   "mean_error": 0.00276,
+   "model": "german",
+   "term": "credit_amount",
+   "tokens": 2776,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 748,
@@ -342,6 +442,18 @@
    "model": "german",
    "term": "installment_rate",
    "tokens": 250,
+   "tool": "ebaml-counted"
+  },
+  {
+   "bins": 4,
+   "error": "",
+   "kept_bins": 4,
+   "kind": "binary",
+   "largest_error": 0.00019,
+   "mean_error": 0.00012,
+   "model": "german",
+   "term": "installment_rate",
+   "tokens": 250,
    "tool": "talktoebm"
   },
   {
@@ -378,6 +490,18 @@
    "model": "german",
    "term": "residence_since",
    "tokens": 250,
+   "tool": "ebaml-counted"
+  },
+  {
+   "bins": 4,
+   "error": "",
+   "kept_bins": 4,
+   "kind": "binary",
+   "largest_error": 0.00018,
+   "mean_error": 0.00014,
+   "model": "german",
+   "term": "residence_since",
+   "tokens": 250,
    "tool": "talktoebm"
   },
   {
@@ -403,6 +527,18 @@
    "term": "age",
    "tokens": 2442,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 53,
+   "error": "",
+   "kept_bins": 53,
+   "kind": "binary",
+   "largest_error": 0.00048,
+   "mean_error": 0.00029,
+   "model": "german",
+   "term": "age",
+   "tokens": 2442,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 53,
@@ -439,6 +575,18 @@
    "term": "existing_credits",
    "tokens": 250,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 4,
+   "error": "",
+   "kept_bins": 4,
+   "kind": "binary",
+   "largest_error": 0.00013,
+   "mean_error": 0.00005,
+   "model": "german",
+   "term": "existing_credits",
+   "tokens": 250,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 4,
@@ -475,6 +623,18 @@
    "term": "dependents",
    "tokens": 154,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 2,
+   "error": "",
+   "kept_bins": 2,
+   "kind": "binary",
+   "largest_error": 0.00002,
+   "mean_error": 0.00001,
+   "model": "german",
+   "term": "dependents",
+   "tokens": 154,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 2,
@@ -511,6 +671,18 @@
    "term": "checking_account",
    "tokens": 157,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 4,
+   "error": "",
+   "kept_bins": 4,
+   "kind": "binary",
+   "largest_error": 0.00035,
+   "mean_error": 0.00029,
+   "model": "german",
+   "term": "checking_account",
+   "tokens": 157,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 4,
@@ -547,6 +719,18 @@
    "term": "credit_history",
    "tokens": 198,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 5,
+   "error": "",
+   "kept_bins": 5,
+   "kind": "binary",
+   "largest_error": 0.00005,
+   "mean_error": 0.00004,
+   "model": "german",
+   "term": "credit_history",
+   "tokens": 198,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 5,
@@ -583,6 +767,18 @@
    "term": "purpose",
    "tokens": 318,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 10,
+   "error": "",
+   "kept_bins": 10,
+   "kind": "binary",
+   "largest_error": 0.00041,
+   "mean_error": 0.00029,
+   "model": "german",
+   "term": "purpose",
+   "tokens": 318,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 10,
@@ -619,6 +815,18 @@
    "term": "savings",
    "tokens": 197,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 5,
+   "error": "",
+   "kept_bins": 5,
+   "kind": "binary",
+   "largest_error": 0.00007,
+   "mean_error": 0.00005,
+   "model": "german",
+   "term": "savings",
+   "tokens": 197,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 5,
@@ -655,6 +863,18 @@
    "term": "employment",
    "tokens": 197,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 5,
+   "error": "",
+   "kept_bins": 5,
+   "kind": "binary",
+   "largest_error": 0.00009,
+   "mean_error": 0.00004,
+   "model": "german",
+   "term": "employment",
+   "tokens": 197,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 5,
@@ -691,6 +911,18 @@
    "term": "personal_status",
    "tokens": 169,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 4,
+   "error": "",
+   "kept_bins": 4,
+   "kind": "binary",
+   "largest_error": 0.0001,
+   "mean_error": 0.00007,
+   "model": "german",
+   "term": "personal_status",
+   "tokens": 169,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 4,
@@ -727,6 +959,18 @@
    "term": "guarantors",
    "tokens": 131,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 3,
+   "error": "",
+   "kept_bins": 3,
+   "kind": "binary",
+   "largest_error": 0.00033,
+   "mean_error": 0.00013,
+   "model": "german",
+   "term": "guarantors",
+   "tokens": 131,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 3,
@@ -763,6 +1007,18 @@
    "term": "property",
    "tokens": 167,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 4,
+   "error": "",
+   "kept_bins": 4,
+   "kind": "binary",
+   "largest_error": 0.0001,
+   "mean_error": 0.00008,
+   "model": "german",
+   "term": "property",
+   "tokens": 167,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 4,
@@ -799,6 +1055,18 @@
    "term": "other_installments",
    "tokens": 138,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 3,
+   "error": "",
+   "kept_bins": 3,
+   "kind": "binary",
+   "largest_error": 0.00008,
+   "mean_error": 0.00006,
+   "model": "german",
+   "term": "other_installments",
+   "tokens": 138,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 3,
@@ -835,6 +1103,18 @@
    "term": "housing",
    "tokens": 136,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 3,
+   "error": "",
+   "kept_bins": 3,
+   "kind": "binary",
+   "largest_error": 0.00011,
+   "mean_error": 0.0001,
+   "model": "german",
+   "term": "housing",
+   "tokens": 136,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 3,
@@ -871,6 +1151,18 @@
    "term": "job",
    "tokens": 166,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 4,
+   "error": "",
+   "kept_bins": 4,
+   "kind": "binary",
+   "largest_error": 0.00026,
+   "mean_error": 0.00017,
+   "model": "german",
+   "term": "job",
+   "tokens": 166,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 4,
@@ -907,6 +1199,18 @@
    "term": "telephone",
    "tokens": 107,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 2,
+   "error": "",
+   "kept_bins": 2,
+   "kind": "binary",
+   "largest_error": 0.00027,
+   "mean_error": 0.00022,
+   "model": "german",
+   "term": "telephone",
+   "tokens": 107,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 2,
@@ -943,6 +1247,18 @@
    "term": "foreign_worker",
    "tokens": 107,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 2,
+   "error": "",
+   "kept_bins": 2,
+   "kind": "binary",
+   "largest_error": 0.00006,
+   "mean_error": 0.00006,
+   "model": "german",
+   "term": "foreign_worker",
+   "tokens": 107,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 2,
@@ -990,6 +1306,18 @@
    "model": "adult",
    "term": "age",
    "tokens": 2937,
+   "tool": "ebaml-counted"
+  },
+  {
+   "bins": 69,
+   "error": "",
+   "kept_bins": 64,
+   "kind": "binary",
+   "largest_error": 0.00168,
+   "mean_error": 0.00026,
+   "model": "adult",
+   "term": "age",
+   "tokens": 2937,
    "tool": "talktoebm"
   },
   {
@@ -1015,6 +1343,18 @@
    "term": "capital_gain",
    "tokens": 2491,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 85,
+   "error": "",
+   "kept_bins": 48,
+   "kind": "binary",
+   "largest_error": 0.00294,
+   "mean_error": 0.00035,
+   "model": "adult",
+   "term": "capital_gain",
+   "tokens": 2491,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 85,
@@ -1062,6 +1402,18 @@
    "model": "adult",
    "term": "capital_loss",
    "tokens": 2926,
+   "tool": "ebaml-counted"
+  },
+  {
+   "bins": 59,
+   "error": "",
+   "kept_bins": 57,
+   "kind": "binary",
+   "largest_error": 0.00096,
+   "mean_error": 0.00005,
+   "model": "adult",
+   "term": "capital_loss",
+   "tokens": 2926,
    "tool": "talktoebm"
   },
   {
@@ -1087,6 +1439,18 @@
    "term": "hours_per_week",
    "tokens": 2309,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 78,
+   "error": "",
+   "kept_bins": 61,
+   "kind": "binary",
+   "largest_error": 0.00186,
+   "mean_error": 0.00038,
+   "model": "adult",
+   "term": "hours_per_week",
+   "tokens": 2804,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 78,
@@ -1134,6 +1498,18 @@
    "model": "adult",
    "term": "workclass",
    "tokens": 313,
+   "tool": "ebaml-counted"
+  },
+  {
+   "bins": 9,
+   "error": "",
+   "kept_bins": 9,
+   "kind": "binary",
+   "largest_error": 0.00044,
+   "mean_error": 0.00038,
+   "model": "adult",
+   "term": "workclass",
+   "tokens": 313,
    "tool": "talktoebm"
   },
   {
@@ -1170,6 +1546,18 @@
    "model": "adult",
    "term": "education",
    "tokens": 522,
+   "tool": "ebaml-counted"
+  },
+  {
+   "bins": 16,
+   "error": "",
+   "kept_bins": 16,
+   "kind": "binary",
+   "largest_error": 0.00009,
+   "mean_error": 0.00004,
+   "model": "adult",
+   "term": "education",
+   "tokens": 522,
    "tool": "talktoebm"
   },
   {
@@ -1195,6 +1583,18 @@
    "term": "marital_status",
    "tokens": 280,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 7,
+   "error": "",
+   "kept_bins": 7,
+   "kind": "binary",
+   "largest_error": 0.00014,
+   "mean_error": 0.00009,
+   "model": "adult",
+   "term": "marital_status",
+   "tokens": 280,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 7,
@@ -1231,6 +1631,18 @@
    "term": "occupation",
    "tokens": 504,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 15,
+   "error": "",
+   "kept_bins": 15,
+   "kind": "binary",
+   "largest_error": 0.00012,
+   "mean_error": 0.00006,
+   "model": "adult",
+   "term": "occupation",
+   "tokens": 504,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 15,
@@ -1267,6 +1679,18 @@
    "term": "relationship",
    "tokens": 213,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 6,
+   "error": "",
+   "kept_bins": 6,
+   "kind": "binary",
+   "largest_error": 0.00029,
+   "mean_error": 0.00014,
+   "model": "adult",
+   "term": "relationship",
+   "tokens": 213,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 6,
@@ -1303,6 +1727,18 @@
    "term": "race",
    "tokens": 215,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 5,
+   "error": "",
+   "kept_bins": 5,
+   "kind": "binary",
+   "largest_error": 0.00004,
+   "mean_error": 0.00001,
+   "model": "adult",
+   "term": "race",
+   "tokens": 215,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 5,
@@ -1339,6 +1775,18 @@
    "term": "sex",
    "tokens": 101,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 2,
+   "error": "",
+   "kept_bins": 2,
+   "kind": "binary",
+   "largest_error": 0.00003,
+   "mean_error": 0.00002,
+   "model": "adult",
+   "term": "sex",
+   "tokens": 101,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 2,
@@ -1375,6 +1823,18 @@
    "term": "native_country",
    "tokens": 1195,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 41,
+   "error": "",
+   "kept_bins": 41,
+   "kind": "binary",
+   "largest_error": 0.00008,
+   "mean_error": 0.00004,
+   "model": "adult",
+   "term": "native_country",
+   "tokens": 1195,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 41,
@@ -1422,6 +1882,18 @@
    "model": "lending-club",
    "term": "loan_amnt",
    "tokens": 2744,
+   "tool": "ebaml-counted"
+  },
+  {
+   "bins": 755,
+   "error": "",
+   "kept_bins": 50,
+   "kind": "binary",
+   "largest_error": 0.01008,
+   "mean_error": 0.0054,
+   "model": "lending-club",
+   "term": "loan_amnt",
+   "tokens": 2744,
    "tool": "talktoebm"
   },
   {
@@ -1447,6 +1919,18 @@
    "term": "int_rate",
    "tokens": 2621,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 228,
+   "error": "",
+   "kept_bins": 50,
+   "kind": "binary",
+   "largest_error": 0.01704,
+   "mean_error": 0.00996,
+   "model": "lending-club",
+   "term": "int_rate",
+   "tokens": 2863,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 228,
@@ -1494,6 +1978,18 @@
    "model": "lending-club",
    "term": "installment",
    "tokens": 2628,
+   "tool": "ebaml-counted"
+  },
+  {
+   "bins": 1022,
+   "error": "",
+   "kept_bins": 48,
+   "kind": "binary",
+   "largest_error": 0.00812,
+   "mean_error": 0.00435,
+   "model": "lending-club",
+   "term": "installment",
+   "tokens": 2628,
    "tool": "talktoebm"
   },
   {
@@ -1519,6 +2015,18 @@
    "term": "annual_inc",
    "tokens": 2750,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 899,
+   "error": "",
+   "kept_bins": 54,
+   "kind": "binary",
+   "largest_error": 0.01599,
+   "mean_error": 0.00956,
+   "model": "lending-club",
+   "term": "annual_inc",
+   "tokens": 2964,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 899,
@@ -1566,6 +2074,18 @@
    "model": "lending-club",
    "term": "dti",
    "tokens": 2974,
+   "tool": "ebaml-counted"
+  },
+  {
+   "bins": 1022,
+   "error": "",
+   "kept_bins": 54,
+   "kind": "binary",
+   "largest_error": 0.01496,
+   "mean_error": 0.00828,
+   "model": "lending-club",
+   "term": "dti",
+   "tokens": 2974,
    "tool": "talktoebm"
   },
   {
@@ -1602,6 +2122,18 @@
    "model": "lending-club",
    "term": "open_acc",
    "tokens": 1918,
+   "tool": "ebaml-counted"
+  },
+  {
+   "bins": 39,
+   "error": "",
+   "kept_bins": 39,
+   "kind": "binary",
+   "largest_error": 0.00022,
+   "mean_error": 0.00012,
+   "model": "lending-club",
+   "term": "open_acc",
+   "tokens": 1918,
    "tool": "talktoebm"
   },
   {
@@ -1627,6 +2159,18 @@
    "term": "pub_rec",
    "tokens": 440,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 8,
+   "error": "",
+   "kept_bins": 8,
+   "kind": "binary",
+   "largest_error": 0.00017,
+   "mean_error": 0.00012,
+   "model": "lending-club",
+   "term": "pub_rec",
+   "tokens": 440,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 8,
@@ -1674,6 +2218,18 @@
    "model": "lending-club",
    "term": "revol_bal",
    "tokens": 2782,
+   "tool": "ebaml-counted"
+  },
+  {
+   "bins": 1022,
+   "error": "",
+   "kept_bins": 51,
+   "kind": "binary",
+   "largest_error": 0.00705,
+   "mean_error": 0.00374,
+   "model": "lending-club",
+   "term": "revol_bal",
+   "tokens": 2782,
    "tool": "talktoebm"
   },
   {
@@ -1699,6 +2255,18 @@
    "term": "revol_util",
    "tokens": 2639,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 956,
+   "error": "",
+   "kept_bins": 56,
+   "kind": "binary",
+   "largest_error": 0.0161,
+   "mean_error": 0.00915,
+   "model": "lending-club",
+   "term": "revol_util",
+   "tokens": 2973,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 956,
@@ -1746,6 +2314,18 @@
    "model": "lending-club",
    "term": "total_acc",
    "tokens": 2879,
+   "tool": "ebaml-counted"
+  },
+  {
+   "bins": 77,
+   "error": "",
+   "kept_bins": 59,
+   "kind": "binary",
+   "largest_error": 0.00339,
+   "mean_error": 0.00103,
+   "model": "lending-club",
+   "term": "total_acc",
+   "tokens": 2879,
    "tool": "talktoebm"
   },
   {
@@ -1782,6 +2362,18 @@
    "model": "lending-club",
    "term": "mort_acc",
    "tokens": 868,
+   "tool": "ebaml-counted"
+  },
+  {
+   "bins": 17,
+   "error": "",
+   "kept_bins": 17,
+   "kind": "binary",
+   "largest_error": 0.00017,
+   "mean_error": 0.00009,
+   "model": "lending-club",
+   "term": "mort_acc",
+   "tokens": 868,
    "tool": "talktoebm"
   },
   {
@@ -1807,6 +2399,18 @@
    "term": "term",
    "tokens": 108,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 2,
+   "error": "",
+   "kept_bins": 2,
+   "kind": "binary",
+   "largest_error": 0.0001,
+   "mean_error": 0.00006,
+   "model": "lending-club",
+   "term": "term",
+   "tokens": 108,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 2,
@@ -1843,6 +2447,18 @@
    "term": "sub_grade",
    "tokens": 994,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 35,
+   "error": "",
+   "kept_bins": 35,
+   "kind": "binary",
+   "largest_error": 0.00028,
+   "mean_error": 0.00017,
+   "model": "lending-club",
+   "term": "sub_grade",
+   "tokens": 994,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 35,
@@ -1879,6 +2495,18 @@
    "term": "emp_length",
    "tokens": 384,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 11,
+   "error": "",
+   "kept_bins": 11,
+   "kind": "binary",
+   "largest_error": 0.00005,
+   "mean_error": 0.00002,
+   "model": "lending-club",
+   "term": "emp_length",
+   "tokens": 384,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 11,
@@ -1915,6 +2543,18 @@
    "term": "home_ownership",
    "tokens": 169,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 4,
+   "error": "",
+   "kept_bins": 4,
+   "kind": "binary",
+   "largest_error": 0.00017,
+   "mean_error": 0.00017,
+   "model": "lending-club",
+   "term": "home_ownership",
+   "tokens": 169,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 4,
@@ -1951,6 +2591,18 @@
    "term": "verification_status",
    "tokens": 136,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 3,
+   "error": "",
+   "kept_bins": 3,
+   "kind": "binary",
+   "largest_error": 0.00043,
+   "mean_error": 0.00032,
+   "model": "lending-club",
+   "term": "verification_status",
+   "tokens": 136,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 3,
@@ -1987,6 +2639,18 @@
    "term": "purpose",
    "tokens": 466,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 14,
+   "error": "",
+   "kept_bins": 14,
+   "kind": "binary",
+   "largest_error": 0.00012,
+   "mean_error": 0.00009,
+   "model": "lending-club",
+   "term": "purpose",
+   "tokens": 466,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 14,
@@ -2023,6 +2687,18 @@
    "term": "application_type",
    "tokens": 145,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 3,
+   "error": "",
+   "kept_bins": 3,
+   "kind": "binary",
+   "largest_error": 0.00011,
+   "mean_error": 0.00011,
+   "model": "lending-club",
+   "term": "application_type",
+   "tokens": 145,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 3,
@@ -2070,6 +2746,18 @@
    "model": "taiwan",
    "term": "x1",
    "tokens": 2848,
+   "tool": "ebaml-counted"
+  },
+  {
+   "bins": 65,
+   "error": "",
+   "kept_bins": 52,
+   "kind": "binary",
+   "largest_error": 0.00595,
+   "mean_error": 0.00176,
+   "model": "taiwan",
+   "term": "x1",
+   "tokens": 2848,
    "tool": "talktoebm"
   },
   {
@@ -2106,6 +2794,18 @@
    "model": "taiwan",
    "term": "x5",
    "tokens": 2541,
+   "tool": "ebaml-counted"
+  },
+  {
+   "bins": 52,
+   "error": "",
+   "kept_bins": 52,
+   "kind": "binary",
+   "largest_error": 0.0001,
+   "mean_error": 0.00006,
+   "model": "taiwan",
+   "term": "x5",
+   "tokens": 2541,
    "tool": "talktoebm"
   },
   {
@@ -2131,6 +2831,18 @@
    "term": "x6",
    "tokens": 559,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 11,
+   "error": "",
+   "kept_bins": 11,
+   "kind": "binary",
+   "largest_error": 0.00026,
+   "mean_error": 0.00011,
+   "model": "taiwan",
+   "term": "x6",
+   "tokens": 559,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 11,
@@ -2167,6 +2879,18 @@
    "term": "x7",
    "tokens": 540,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 10,
+   "error": "",
+   "kept_bins": 10,
+   "kind": "binary",
+   "largest_error": 0.0001,
+   "mean_error": 0.00006,
+   "model": "taiwan",
+   "term": "x7",
+   "tokens": 540,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 10,
@@ -2203,6 +2927,18 @@
    "term": "x8",
    "tokens": 590,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 11,
+   "error": "",
+   "kept_bins": 11,
+   "kind": "binary",
+   "largest_error": 0.00008,
+   "mean_error": 0.00005,
+   "model": "taiwan",
+   "term": "x8",
+   "tokens": 590,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 11,
@@ -2239,6 +2975,18 @@
    "term": "x9",
    "tokens": 559,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 11,
+   "error": "",
+   "kept_bins": 11,
+   "kind": "binary",
+   "largest_error": 0.0004,
+   "mean_error": 0.00008,
+   "model": "taiwan",
+   "term": "x9",
+   "tokens": 559,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 11,
@@ -2275,6 +3023,18 @@
    "term": "x10",
    "tokens": 541,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 10,
+   "error": "",
+   "kept_bins": 10,
+   "kind": "binary",
+   "largest_error": 0.00007,
+   "mean_error": 0.00004,
+   "model": "taiwan",
+   "term": "x10",
+   "tokens": 541,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 10,
@@ -2311,6 +3071,18 @@
    "term": "x11",
    "tokens": 543,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 10,
+   "error": "",
+   "kept_bins": 10,
+   "kind": "binary",
+   "largest_error": 0.00006,
+   "mean_error": 0.00005,
+   "model": "taiwan",
+   "term": "x11",
+   "tokens": 543,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 10,
@@ -2358,6 +3130,18 @@
    "model": "taiwan",
    "term": "x12",
    "tokens": 2969,
+   "tool": "ebaml-counted"
+  },
+  {
+   "bins": 1022,
+   "error": "",
+   "kept_bins": 55,
+   "kind": "binary",
+   "largest_error": 0.00609,
+   "mean_error": 0.00301,
+   "model": "taiwan",
+   "term": "x12",
+   "tokens": 2969,
    "tool": "talktoebm"
   },
   {
@@ -2383,6 +3167,18 @@
    "term": "x13",
    "tokens": 2737,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 1022,
+   "error": "",
+   "kept_bins": 50,
+   "kind": "binary",
+   "largest_error": 0.00201,
+   "mean_error": 0.00107,
+   "model": "taiwan",
+   "term": "x13",
+   "tokens": 2737,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 1022,
@@ -2430,6 +3226,18 @@
    "model": "taiwan",
    "term": "x14",
    "tokens": 2718,
+   "tool": "ebaml-counted"
+  },
+  {
+   "bins": 1022,
+   "error": "",
+   "kept_bins": 50,
+   "kind": "binary",
+   "largest_error": 0.00504,
+   "mean_error": 0.00238,
+   "model": "taiwan",
+   "term": "x14",
+   "tokens": 2718,
    "tool": "talktoebm"
   },
   {
@@ -2455,6 +3263,18 @@
    "term": "x15",
    "tokens": 2580,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 1022,
+   "error": "",
+   "kept_bins": 51,
+   "kind": "binary",
+   "largest_error": 0.0101,
+   "mean_error": 0.00456,
+   "model": "taiwan",
+   "term": "x15",
+   "tokens": 2803,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 1022,
@@ -2502,6 +3322,18 @@
    "model": "taiwan",
    "term": "x16",
    "tokens": 2790,
+   "tool": "ebaml-counted"
+  },
+  {
+   "bins": 1022,
+   "error": "",
+   "kept_bins": 51,
+   "kind": "binary",
+   "largest_error": 0.00603,
+   "mean_error": 0.00282,
+   "model": "taiwan",
+   "term": "x16",
+   "tokens": 2790,
    "tool": "talktoebm"
   },
   {
@@ -2527,6 +3359,18 @@
    "term": "x17",
    "tokens": 2683,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 1022,
+   "error": "",
+   "kept_bins": 53,
+   "kind": "binary",
+   "largest_error": 0.01307,
+   "mean_error": 0.00785,
+   "model": "taiwan",
+   "term": "x17",
+   "tokens": 2895,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 1022,
@@ -2574,6 +3418,18 @@
    "model": "taiwan",
    "term": "x18",
    "tokens": 2964,
+   "tool": "ebaml-counted"
+  },
+  {
+   "bins": 1017,
+   "error": "",
+   "kept_bins": 55,
+   "kind": "binary",
+   "largest_error": 0.01396,
+   "mean_error": 0.00753,
+   "model": "taiwan",
+   "term": "x18",
+   "tokens": 2964,
    "tool": "talktoebm"
   },
   {
@@ -2599,6 +3455,18 @@
    "term": "x19",
    "tokens": 2756,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 1020,
+   "error": "",
+   "kept_bins": 53,
+   "kind": "binary",
+   "largest_error": 0.00999,
+   "mean_error": 0.00499,
+   "model": "taiwan",
+   "term": "x19",
+   "tokens": 2877,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 1020,
@@ -2646,6 +3514,18 @@
    "model": "taiwan",
    "term": "x20",
    "tokens": 2804,
+   "tool": "ebaml-counted"
+  },
+  {
+   "bins": 1012,
+   "error": "",
+   "kept_bins": 53,
+   "kind": "binary",
+   "largest_error": 0.0179,
+   "mean_error": 0.00819,
+   "model": "taiwan",
+   "term": "x20",
+   "tokens": 2804,
    "tool": "talktoebm"
   },
   {
@@ -2671,6 +3551,18 @@
    "term": "x21",
    "tokens": 2667,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 1010,
+   "error": "",
+   "kept_bins": 55,
+   "kind": "binary",
+   "largest_error": 0.01008,
+   "mean_error": 0.00425,
+   "model": "taiwan",
+   "term": "x21",
+   "tokens": 2871,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 1010,
@@ -2718,6 +3610,18 @@
    "model": "taiwan",
    "term": "x22",
    "tokens": 2865,
+   "tool": "ebaml-counted"
+  },
+  {
+   "bins": 1007,
+   "error": "",
+   "kept_bins": 54,
+   "kind": "binary",
+   "largest_error": 0.02109,
+   "mean_error": 0.00987,
+   "model": "taiwan",
+   "term": "x22",
+   "tokens": 2865,
    "tool": "talktoebm"
   },
   {
@@ -2743,6 +3647,18 @@
    "term": "x23",
    "tokens": 2664,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 1013,
+   "error": "",
+   "kept_bins": 53,
+   "kind": "binary",
+   "largest_error": 0.01203,
+   "mean_error": 0.00586,
+   "model": "taiwan",
+   "term": "x23",
+   "tokens": 2819,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 1013,
@@ -2790,6 +3706,18 @@
    "model": "heloc",
    "term": "ExternalRiskEstimate",
    "tokens": 2535,
+   "tool": "ebaml-counted"
+  },
+  {
+   "bins": 55,
+   "error": "",
+   "kept_bins": 55,
+   "kind": "binary",
+   "largest_error": 0.00037,
+   "mean_error": 0.00022,
+   "model": "heloc",
+   "term": "ExternalRiskEstimate",
+   "tokens": 2535,
    "tool": "talktoebm"
   },
   {
@@ -2815,6 +3743,18 @@
    "term": "MSinceOldestTradeOpen",
    "tokens": 2680,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 483,
+   "error": "",
+   "kept_bins": 61,
+   "kind": "binary",
+   "largest_error": 0.02694,
+   "mean_error": 0.01434,
+   "model": "heloc",
+   "term": "MSinceOldestTradeOpen",
+   "tokens": 2965,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 483,
@@ -2862,6 +3802,18 @@
    "model": "heloc",
    "term": "MSinceMostRecentTradeOpen",
    "tokens": 2627,
+   "tool": "ebaml-counted"
+  },
+  {
+   "bins": 92,
+   "error": "",
+   "kept_bins": 57,
+   "kind": "binary",
+   "largest_error": 0.0022,
+   "mean_error": 0.0008,
+   "model": "heloc",
+   "term": "MSinceMostRecentTradeOpen",
+   "tokens": 2627,
    "tool": "talktoebm"
   },
   {
@@ -2887,6 +3839,18 @@
    "term": "AverageMInFile",
    "tokens": 2400,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 214,
+   "error": "",
+   "kept_bins": 57,
+   "kind": "binary",
+   "largest_error": 0.00592,
+   "mean_error": 0.00298,
+   "model": "heloc",
+   "term": "AverageMInFile",
+   "tokens": 2625,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 214,
@@ -2934,6 +3898,18 @@
    "model": "heloc",
    "term": "NumSatisfactoryTrades",
    "tokens": 2807,
+   "tool": "ebaml-counted"
+  },
+  {
+   "bins": 69,
+   "error": "",
+   "kept_bins": 61,
+   "kind": "binary",
+   "largest_error": 0.00091,
+   "mean_error": 0.00018,
+   "model": "heloc",
+   "term": "NumSatisfactoryTrades",
+   "tokens": 2807,
    "tool": "talktoebm"
   },
   {
@@ -2970,6 +3946,18 @@
    "model": "heloc",
    "term": "NumTrades60Ever2DerogPubRec",
    "tokens": 831,
+   "tool": "ebaml-counted"
+  },
+  {
+   "bins": 17,
+   "error": "",
+   "kept_bins": 17,
+   "kind": "binary",
+   "largest_error": 0.00037,
+   "mean_error": 0.00027,
+   "model": "heloc",
+   "term": "NumTrades60Ever2DerogPubRec",
+   "tokens": 831,
    "tool": "talktoebm"
   },
   {
@@ -2995,6 +3983,18 @@
    "term": "NumTrades90Ever2DerogPubRec",
    "tokens": 735,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 14,
+   "error": "",
+   "kept_bins": 14,
+   "kind": "binary",
+   "largest_error": 0.00013,
+   "mean_error": 0.00005,
+   "model": "heloc",
+   "term": "NumTrades90Ever2DerogPubRec",
+   "tokens": 735,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 14,
@@ -3042,6 +4042,18 @@
    "model": "heloc",
    "term": "PercentTradesNeverDelq",
    "tokens": 2987,
+   "tool": "ebaml-counted"
+  },
+  {
+   "bins": 67,
+   "error": "",
+   "kept_bins": 65,
+   "kind": "binary",
+   "largest_error": 0.00072,
+   "mean_error": 0.00028,
+   "model": "heloc",
+   "term": "PercentTradesNeverDelq",
+   "tokens": 2987,
    "tool": "talktoebm"
   },
   {
@@ -3067,6 +4079,18 @@
    "term": "MSinceMostRecentDelq",
    "tokens": 2644,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 86,
+   "error": "",
+   "kept_bins": 61,
+   "kind": "binary",
+   "largest_error": 0.00394,
+   "mean_error": 0.00121,
+   "model": "heloc",
+   "term": "MSinceMostRecentDelq",
+   "tokens": 2977,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 86,
@@ -3114,6 +4138,18 @@
    "model": "heloc",
    "term": "MaxDelq2PublicRecLast12M",
    "tokens": 493,
+   "tool": "ebaml-counted"
+  },
+  {
+   "bins": 9,
+   "error": "",
+   "kept_bins": 9,
+   "kind": "binary",
+   "largest_error": 0.00012,
+   "mean_error": 0.00008,
+   "model": "heloc",
+   "term": "MaxDelq2PublicRecLast12M",
+   "tokens": 493,
    "tool": "talktoebm"
   },
   {
@@ -3139,6 +4175,18 @@
    "term": "NumTotalTrades",
    "tokens": 2496,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 82,
+   "error": "",
+   "kept_bins": 57,
+   "kind": "binary",
+   "largest_error": 0.005,
+   "mean_error": 0.00164,
+   "model": "heloc",
+   "term": "NumTotalTrades",
+   "tokens": 2783,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 82,
@@ -3186,6 +4234,18 @@
    "model": "heloc",
    "term": "NumTradesOpeninLast12M",
    "tokens": 829,
+   "tool": "ebaml-counted"
+  },
+  {
+   "bins": 17,
+   "error": "",
+   "kept_bins": 17,
+   "kind": "binary",
+   "largest_error": 0.00026,
+   "mean_error": 0.00011,
+   "model": "heloc",
+   "term": "NumTradesOpeninLast12M",
+   "tokens": 829,
    "tool": "talktoebm"
   },
   {
@@ -3211,6 +4271,18 @@
    "term": "PercentInstallTrades",
    "tokens": 2687,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 93,
+   "error": "",
+   "kept_bins": 61,
+   "kind": "binary",
+   "largest_error": 0.00692,
+   "mean_error": 0.00295,
+   "model": "heloc",
+   "term": "PercentInstallTrades",
+   "tokens": 2974,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 93,
@@ -3258,6 +4330,18 @@
    "model": "heloc",
    "term": "MSinceMostRecentInqexcl7days",
    "tokens": 1287,
+   "tool": "ebaml-counted"
+  },
+  {
+   "bins": 27,
+   "error": "",
+   "kept_bins": 27,
+   "kind": "binary",
+   "largest_error": 0.00041,
+   "mean_error": 0.00018,
+   "model": "heloc",
+   "term": "MSinceMostRecentInqexcl7days",
+   "tokens": 1287,
    "tool": "talktoebm"
   },
   {
@@ -3294,6 +4378,18 @@
    "model": "heloc",
    "term": "NumInqLast6M",
    "tokens": 1007,
+   "tool": "ebaml-counted"
+  },
+  {
+   "bins": 21,
+   "error": "",
+   "kept_bins": 21,
+   "kind": "binary",
+   "largest_error": 0.00027,
+   "mean_error": 0.00016,
+   "model": "heloc",
+   "term": "NumInqLast6M",
+   "tokens": 1007,
    "tool": "talktoebm"
   },
   {
@@ -3319,6 +4415,18 @@
    "term": "NumInqLast6Mexcl7days",
    "tokens": 1015,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 20,
+   "error": "",
+   "kept_bins": 20,
+   "kind": "binary",
+   "largest_error": 0.00006,
+   "mean_error": 0.00003,
+   "model": "heloc",
+   "term": "NumInqLast6Mexcl7days",
+   "tokens": 1015,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 20,
@@ -3366,6 +4474,18 @@
    "model": "heloc",
    "term": "NetFractionRevolvingBurden",
    "tokens": 2811,
+   "tool": "ebaml-counted"
+  },
+  {
+   "bins": 119,
+   "error": "",
+   "kept_bins": 61,
+   "kind": "binary",
+   "largest_error": 0.01093,
+   "mean_error": 0.00491,
+   "model": "heloc",
+   "term": "NetFractionRevolvingBurden",
+   "tokens": 2811,
    "tool": "talktoebm"
   },
   {
@@ -3391,6 +4511,18 @@
    "term": "NetFractionInstallBurden",
    "tokens": 2732,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 121,
+   "error": "",
+   "kept_bins": 61,
+   "kind": "binary",
+   "largest_error": 0.0081,
+   "mean_error": 0.00285,
+   "model": "heloc",
+   "term": "NetFractionInstallBurden",
+   "tokens": 2977,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 121,
@@ -3438,6 +4570,18 @@
    "model": "heloc",
    "term": "NumRevolvingTradesWBalance",
    "tokens": 1355,
+   "tool": "ebaml-counted"
+  },
+  {
+   "bins": 27,
+   "error": "",
+   "kept_bins": 27,
+   "kind": "binary",
+   "largest_error": 0.00008,
+   "mean_error": 0.00005,
+   "model": "heloc",
+   "term": "NumRevolvingTradesWBalance",
+   "tokens": 1355,
    "tool": "talktoebm"
   },
   {
@@ -3474,6 +4618,18 @@
    "model": "heloc",
    "term": "NumInstallTradesWBalance",
    "tokens": 828,
+   "tool": "ebaml-counted"
+  },
+  {
+   "bins": 16,
+   "error": "",
+   "kept_bins": 16,
+   "kind": "binary",
+   "largest_error": 0.00013,
+   "mean_error": 0.00007,
+   "model": "heloc",
+   "term": "NumInstallTradesWBalance",
+   "tokens": 828,
    "tool": "talktoebm"
   },
   {
@@ -3499,6 +4655,18 @@
    "term": "NumBank2NatlTradesWHighUtilization",
    "tokens": 700,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 14,
+   "error": "",
+   "kept_bins": 14,
+   "kind": "binary",
+   "largest_error": 0.0003,
+   "mean_error": 0.00018,
+   "model": "heloc",
+   "term": "NumBank2NatlTradesWHighUtilization",
+   "tokens": 700,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 14,
@@ -3546,6 +4714,18 @@
    "model": "heloc",
    "term": "PercentTradesWBalance",
    "tokens": 2929,
+   "tool": "ebaml-counted"
+  },
+  {
+   "bins": 90,
+   "error": "",
+   "kept_bins": 60,
+   "kind": "binary",
+   "largest_error": 0.00996,
+   "mean_error": 0.00458,
+   "model": "heloc",
+   "term": "PercentTradesWBalance",
+   "tokens": 2929,
    "tool": "talktoebm"
   },
   {
@@ -3582,6 +4762,18 @@
    "model": "compas",
    "term": "age",
    "tokens": 2712,
+   "tool": "ebaml-counted"
+  },
+  {
+   "bins": 59,
+   "error": "",
+   "kept_bins": 59,
+   "kind": "binary",
+   "largest_error": 0.00011,
+   "mean_error": 0.00006,
+   "model": "compas",
+   "term": "age",
+   "tokens": 2712,
    "tool": "talktoebm"
   },
   {
@@ -3618,6 +4810,18 @@
    "model": "compas",
    "term": "priors_count",
    "tokens": 1634,
+   "tool": "ebaml-counted"
+  },
+  {
+   "bins": 35,
+   "error": "",
+   "kept_bins": 35,
+   "kind": "binary",
+   "largest_error": 0.0001,
+   "mean_error": 0.00004,
+   "model": "compas",
+   "term": "priors_count",
+   "tokens": 1634,
    "tool": "talktoebm"
   },
   {
@@ -3643,6 +4847,18 @@
    "term": "juv_fel_count",
    "tokens": 421,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 8,
+   "error": "",
+   "kept_bins": 8,
+   "kind": "binary",
+   "largest_error": 0.00026,
+   "mean_error": 0.00014,
+   "model": "compas",
+   "term": "juv_fel_count",
+   "tokens": 421,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 8,
@@ -3679,6 +4895,18 @@
    "term": "juv_misd_count",
    "tokens": 492,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 9,
+   "error": "",
+   "kept_bins": 9,
+   "kind": "binary",
+   "largest_error": 0.00006,
+   "mean_error": 0.00005,
+   "model": "compas",
+   "term": "juv_misd_count",
+   "tokens": 492,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 9,
@@ -3715,6 +4943,18 @@
    "term": "juv_other_count",
    "tokens": 420,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 8,
+   "error": "",
+   "kept_bins": 8,
+   "kind": "binary",
+   "largest_error": 0.00045,
+   "mean_error": 0.00024,
+   "model": "compas",
+   "term": "juv_other_count",
+   "tokens": 420,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 8,
@@ -3751,6 +4991,18 @@
    "term": "sex",
    "tokens": 102,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 2,
+   "error": "",
+   "kept_bins": 2,
+   "kind": "binary",
+   "largest_error": 0.00011,
+   "mean_error": 0.00007,
+   "model": "compas",
+   "term": "sex",
+   "tokens": 102,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 2,
@@ -3787,6 +5039,18 @@
    "term": "race",
    "tokens": 213,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 6,
+   "error": "",
+   "kept_bins": 6,
+   "kind": "binary",
+   "largest_error": 0.00048,
+   "mean_error": 0.00019,
+   "model": "compas",
+   "term": "race",
+   "tokens": 213,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 6,
@@ -3823,6 +5087,18 @@
    "term": "c_charge_degree",
    "tokens": 103,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 2,
+   "error": "",
+   "kept_bins": 2,
+   "kind": "binary",
+   "largest_error": 0.00015,
+   "mean_error": 0.00013,
+   "model": "compas",
+   "term": "c_charge_degree",
+   "tokens": 103,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 2,
@@ -3859,6 +5135,18 @@
    "term": "Pregnancies",
    "tokens": 823,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 17,
+   "error": "",
+   "kept_bins": 17,
+   "kind": "binary",
+   "largest_error": 0.00033,
+   "mean_error": 0.00023,
+   "model": "diabetes",
+   "term": "Pregnancies",
+   "tokens": 823,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 17,
@@ -3906,6 +5194,18 @@
    "model": "diabetes",
    "term": "Glucose",
    "tokens": 2938,
+   "tool": "ebaml-counted"
+  },
+  {
+   "bins": 132,
+   "error": "",
+   "kept_bins": 64,
+   "kind": "binary",
+   "largest_error": 0.00596,
+   "mean_error": 0.00267,
+   "model": "diabetes",
+   "term": "Glucose",
+   "tokens": 2938,
    "tool": "talktoebm"
   },
   {
@@ -3942,6 +5242,18 @@
    "model": "diabetes",
    "term": "BloodPressure",
    "tokens": 2206,
+   "tool": "ebaml-counted"
+  },
+  {
+   "bins": 45,
+   "error": "",
+   "kept_bins": 45,
+   "kind": "binary",
+   "largest_error": 0.00008,
+   "mean_error": 0.00004,
+   "model": "diabetes",
+   "term": "BloodPressure",
+   "tokens": 2206,
    "tool": "talktoebm"
   },
   {
@@ -3967,6 +5279,18 @@
    "term": "SkinThickness",
    "tokens": 2390,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 49,
+   "error": "",
+   "kept_bins": 49,
+   "kind": "binary",
+   "largest_error": 0.00009,
+   "mean_error": 0.00005,
+   "model": "diabetes",
+   "term": "SkinThickness",
+   "tokens": 2390,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 49,
@@ -4014,6 +5338,18 @@
    "model": "diabetes",
    "term": "Insulin",
    "tokens": 2913,
+   "tool": "ebaml-counted"
+  },
+  {
+   "bins": 161,
+   "error": "",
+   "kept_bins": 60,
+   "kind": "binary",
+   "largest_error": 0.00892,
+   "mean_error": 0.00308,
+   "model": "diabetes",
+   "term": "Insulin",
+   "tokens": 2913,
    "tool": "talktoebm"
   },
   {
@@ -4039,6 +5375,18 @@
    "term": "BMI",
    "tokens": 2364,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 239,
+   "error": "",
+   "kept_bins": 57,
+   "kind": "binary",
+   "largest_error": 0.0071,
+   "mean_error": 0.00343,
+   "model": "diabetes",
+   "term": "BMI",
+   "tokens": 2982,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 239,
@@ -4086,6 +5434,18 @@
    "model": "diabetes",
    "term": "DiabetesPedigreeFunction",
    "tokens": 2836,
+   "tool": "ebaml-counted"
+  },
+  {
+   "bins": 443,
+   "error": "",
+   "kept_bins": 53,
+   "kind": "binary",
+   "largest_error": 0.00712,
+   "mean_error": 0.0037,
+   "model": "diabetes",
+   "term": "DiabetesPedigreeFunction",
+   "tokens": 2836,
    "tool": "talktoebm"
   },
   {
@@ -4111,6 +5471,18 @@
    "term": "Age",
    "tokens": 2307,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 50,
+   "error": "",
+   "kept_bins": 50,
+   "kind": "binary",
+   "largest_error": 0.00046,
+   "mean_error": 0.00028,
+   "model": "diabetes",
+   "term": "Age",
+   "tokens": 2307,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 50,
@@ -4150,6 +5522,18 @@
   },
   {
    "bins": 1922,
+   "error": "",
+   "kept_bins": null,
+   "kind": "pair",
+   "largest_error": null,
+   "mean_error": null,
+   "model": "german",
+   "term": "duration & credit_amount",
+   "tokens": 2813,
+   "tool": "ebaml-counted"
+  },
+  {
+   "bins": 1922,
    "error": "IndexError: list index out of range",
    "kept_bins": null,
    "kind": "pair",
@@ -4183,6 +5567,18 @@
    "term": "duration & savings",
    "tokens": 2091,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 155,
+   "error": "",
+   "kept_bins": null,
+   "kind": "pair",
+   "largest_error": null,
+   "mean_error": null,
+   "model": "german",
+   "term": "duration & savings",
+   "tokens": 2826,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 155,
@@ -4222,6 +5618,18 @@
   },
   {
    "bins": 155,
+   "error": "",
+   "kept_bins": null,
+   "kind": "pair",
+   "largest_error": null,
+   "mean_error": null,
+   "model": "german",
+   "term": "duration & employment",
+   "tokens": 2566,
+   "tool": "ebaml-counted"
+  },
+  {
+   "bins": 155,
    "error": "IndexError: list index out of range",
    "kept_bins": null,
    "kind": "pair",
@@ -4234,27 +5642,39 @@
   },
   {
    "bins": 3100,
-   "error": "EBMGraphSimplificationError: The graph for the pair term credit_amount & age of 62 by 50 bins is estimated at 5636 tokens even at a simplification level of 10%.",
+   "error": "",
    "kept_bins": null,
    "kind": "pair",
    "largest_error": null,
    "mean_error": null,
    "model": "german",
    "term": "credit_amount & age",
-   "tokens": null,
+   "tokens": 3816,
    "tool": "ebaml"
   },
   {
    "bins": 3100,
-   "error": "EBMGraphSimplificationError: The graph for the pair term credit_amount & age of 62 by 50 bins is estimated at 5636 tokens even at a simplification level of 10%.",
+   "error": "",
    "kept_bins": null,
    "kind": "pair",
    "largest_error": null,
    "mean_error": null,
    "model": "german",
    "term": "credit_amount & age",
-   "tokens": null,
+   "tokens": 2453,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 3100,
+   "error": "",
+   "kept_bins": null,
+   "kind": "pair",
+   "largest_error": null,
+   "mean_error": null,
+   "model": "german",
+   "term": "credit_amount & age",
+   "tokens": 2874,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 3100,
@@ -4291,6 +5711,18 @@
    "term": "residence_since & employment",
    "tokens": 623,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 20,
+   "error": "",
+   "kept_bins": null,
+   "kind": "pair",
+   "largest_error": null,
+   "mean_error": null,
+   "model": "german",
+   "term": "residence_since & employment",
+   "tokens": 623,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 20,
@@ -4330,6 +5762,18 @@
   },
   {
    "bins": 1248,
+   "error": "",
+   "kept_bins": null,
+   "kind": "pair",
+   "largest_error": null,
+   "mean_error": null,
+   "model": "compas",
+   "term": "age & priors_count",
+   "tokens": 2637,
+   "tool": "ebaml-counted"
+  },
+  {
+   "bins": 1248,
    "error": "IndexError: list index out of range",
    "kept_bins": null,
    "kind": "pair",
@@ -4363,6 +5807,18 @@
    "term": "age & sex",
    "tokens": 2348,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 96,
+   "error": "",
+   "kept_bins": null,
+   "kind": "pair",
+   "largest_error": null,
+   "mean_error": null,
+   "model": "compas",
+   "term": "age & sex",
+   "tokens": 2937,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 96,
@@ -4402,6 +5858,18 @@
   },
   {
    "bins": 288,
+   "error": "",
+   "kept_bins": null,
+   "kind": "pair",
+   "largest_error": null,
+   "mean_error": null,
+   "model": "compas",
+   "term": "age & race",
+   "tokens": 2931,
+   "tool": "ebaml-counted"
+  },
+  {
+   "bins": 288,
    "error": "IndexError: list index out of range",
    "kept_bins": null,
    "kind": "pair",
@@ -4438,6 +5906,18 @@
   },
   {
    "bins": 30,
+   "error": "",
+   "kept_bins": null,
+   "kind": "pair",
+   "largest_error": null,
+   "mean_error": null,
+   "model": "compas",
+   "term": "juv_other_count & race",
+   "tokens": 812,
+   "tool": "ebaml-counted"
+  },
+  {
+   "bins": 30,
    "error": "IndexError: list index out of range",
    "kept_bins": null,
    "kind": "pair",
@@ -4471,6 +5951,18 @@
    "term": "sex & race",
    "tokens": 432,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 12,
+   "error": "",
+   "kept_bins": null,
+   "kind": "pair",
+   "largest_error": null,
+   "mean_error": null,
+   "model": "compas",
+   "term": "sex & race",
+   "tokens": 432,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 12,
@@ -4510,6 +6002,18 @@
   },
   {
    "bins": 930,
+   "error": "",
+   "kept_bins": null,
+   "kind": "pair",
+   "largest_error": null,
+   "mean_error": null,
+   "model": "diabetes",
+   "term": "Pregnancies & DiabetesPedigreeFunction",
+   "tokens": 2767,
+   "tool": "ebaml-counted"
+  },
+  {
+   "bins": 930,
    "error": "IndexError: list index out of range",
    "kept_bins": null,
    "kind": "pair",
@@ -4543,6 +6047,18 @@
    "term": "Pregnancies & Age",
    "tokens": 2245,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 690,
+   "error": "",
+   "kept_bins": null,
+   "kind": "pair",
+   "largest_error": null,
+   "mean_error": null,
+   "model": "diabetes",
+   "term": "Pregnancies & Age",
+   "tokens": 2965,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 690,
@@ -4582,6 +6098,18 @@
   },
   {
    "bins": 3782,
+   "error": "",
+   "kept_bins": null,
+   "kind": "pair",
+   "largest_error": null,
+   "mean_error": null,
+   "model": "diabetes",
+   "term": "Glucose & Insulin",
+   "tokens": 2967,
+   "tool": "ebaml-counted"
+  },
+  {
+   "bins": 3782,
    "error": "IndexError: list index out of range",
    "kept_bins": null,
    "kind": "pair",
@@ -4618,6 +6146,18 @@
   },
   {
    "bins": 3844,
+   "error": "",
+   "kept_bins": null,
+   "kind": "pair",
+   "largest_error": null,
+   "mean_error": null,
+   "model": "diabetes",
+   "term": "Glucose & DiabetesPedigreeFunction",
+   "tokens": 2835,
+   "tool": "ebaml-counted"
+  },
+  {
+   "bins": 3844,
    "error": "IndexError: list index out of range",
    "kept_bins": null,
    "kind": "pair",
@@ -4651,6 +6191,18 @@
    "term": "BMI & DiabetesPedigreeFunction",
    "tokens": 2154,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 3844,
+   "error": "",
+   "kept_bins": null,
+   "kind": "pair",
+   "largest_error": null,
+   "mean_error": null,
+   "model": "diabetes",
+   "term": "BMI & DiabetesPedigreeFunction",
+   "tokens": 2896,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 3844,
@@ -4698,6 +6250,18 @@
    "model": "reg_num/abalone",
    "term": "feature_0000",
    "tokens": 2961,
+   "tool": "ebaml-counted"
+  },
+  {
+   "bins": 132,
+   "error": "",
+   "kept_bins": 53,
+   "kind": "regression",
+   "largest_error": 0.0169,
+   "mean_error": 0.00749,
+   "model": "reg_num/abalone",
+   "term": "feature_0000",
+   "tokens": 2961,
    "tool": "talktoebm"
   },
   {
@@ -4723,6 +6287,18 @@
    "term": "feature_0001",
    "tokens": 2793,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 109,
+   "error": "",
+   "kept_bins": 54,
+   "kind": "regression",
+   "largest_error": 0.0117,
+   "mean_error": 0.00566,
+   "model": "reg_num/abalone",
+   "term": "feature_0001",
+   "tokens": 2970,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 109,
@@ -4770,6 +6346,18 @@
    "model": "reg_num/abalone",
    "term": "feature_0002",
    "tokens": 2784,
+   "tool": "ebaml-counted"
+  },
+  {
+   "bins": 50,
+   "error": "",
+   "kept_bins": 50,
+   "kind": "regression",
+   "largest_error": 0.00012,
+   "mean_error": 0.00008,
+   "model": "reg_num/abalone",
+   "term": "feature_0002",
+   "tokens": 2784,
    "tool": "talktoebm"
   },
   {
@@ -4795,6 +6383,18 @@
    "term": "feature_0003",
    "tokens": 2724,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 1022,
+   "error": "",
+   "kept_bins": 45,
+   "kind": "regression",
+   "largest_error": 0.01403,
+   "mean_error": 0.0074,
+   "model": "reg_num/abalone",
+   "term": "feature_0003",
+   "tokens": 2724,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 1022,
@@ -4842,6 +6442,18 @@
    "model": "reg_num/abalone",
    "term": "feature_0004",
    "tokens": 2853,
+   "tool": "ebaml-counted"
+  },
+  {
+   "bins": 1022,
+   "error": "",
+   "kept_bins": 49,
+   "kind": "regression",
+   "largest_error": 0.01739,
+   "mean_error": 0.00862,
+   "model": "reg_num/abalone",
+   "term": "feature_0004",
+   "tokens": 2853,
    "tool": "talktoebm"
   },
   {
@@ -4867,6 +6479,18 @@
    "term": "feature_0005",
    "tokens": 2748,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 849,
+   "error": "",
+   "kept_bins": 50,
+   "kind": "regression",
+   "largest_error": 0.02918,
+   "mean_error": 0.01461,
+   "model": "reg_num/abalone",
+   "term": "feature_0005",
+   "tokens": 2901,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 849,
@@ -4914,6 +6538,18 @@
    "model": "reg_num/abalone",
    "term": "feature_0006",
    "tokens": 2772,
+   "tool": "ebaml-counted"
+  },
+  {
+   "bins": 867,
+   "error": "",
+   "kept_bins": 51,
+   "kind": "regression",
+   "largest_error": 0.01424,
+   "mean_error": 0.00745,
+   "model": "reg_num/abalone",
+   "term": "feature_0006",
+   "tokens": 2772,
    "tool": "talktoebm"
   },
   {
@@ -4950,6 +6586,18 @@
    "model": "reg_num/Bike_Sharing_Demand",
    "term": "feature_0000",
    "tokens": 600,
+   "tool": "ebaml-counted"
+  },
+  {
+   "bins": 12,
+   "error": "",
+   "kept_bins": 12,
+   "kind": "regression",
+   "largest_error": 0.00007,
+   "mean_error": 0.00004,
+   "model": "reg_num/Bike_Sharing_Demand",
+   "term": "feature_0000",
+   "tokens": 600,
    "tool": "talktoebm"
   },
   {
@@ -4975,6 +6623,18 @@
    "term": "feature_0001",
    "tokens": 1140,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 24,
+   "error": "",
+   "kept_bins": 24,
+   "kind": "regression",
+   "largest_error": 0.00013,
+   "mean_error": 0.00008,
+   "model": "reg_num/Bike_Sharing_Demand",
+   "term": "feature_0001",
+   "tokens": 1140,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 24,
@@ -5011,6 +6671,18 @@
    "term": "feature_0002",
    "tokens": 2646,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 49,
+   "error": "",
+   "kept_bins": 49,
+   "kind": "regression",
+   "largest_error": 0.00029,
+   "mean_error": 0.00015,
+   "model": "reg_num/Bike_Sharing_Demand",
+   "term": "feature_0002",
+   "tokens": 2646,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 49,
@@ -5058,6 +6730,18 @@
    "model": "reg_num/Bike_Sharing_Demand",
    "term": "feature_0003",
    "tokens": 2931,
+   "tool": "ebaml-counted"
+  },
+  {
+   "bins": 61,
+   "error": "",
+   "kept_bins": 53,
+   "kind": "regression",
+   "largest_error": 0.00758,
+   "mean_error": 0.00259,
+   "model": "reg_num/Bike_Sharing_Demand",
+   "term": "feature_0003",
+   "tokens": 2931,
    "tool": "talktoebm"
   },
   {
@@ -5083,6 +6767,18 @@
    "term": "feature_0004",
    "tokens": 2550,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 80,
+   "error": "",
+   "kept_bins": 63,
+   "kind": "regression",
+   "largest_error": 0.00704,
+   "mean_error": 0.00208,
+   "model": "reg_num/Bike_Sharing_Demand",
+   "term": "feature_0004",
+   "tokens": 2955,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 80,
@@ -5130,6 +6826,18 @@
    "model": "reg_num/Bike_Sharing_Demand",
    "term": "feature_0005",
    "tokens": 1596,
+   "tool": "ebaml-counted"
+  },
+  {
+   "bins": 26,
+   "error": "",
+   "kept_bins": 26,
+   "kind": "regression",
+   "largest_error": 0.00005,
+   "mean_error": 0.00003,
+   "model": "reg_num/Bike_Sharing_Demand",
+   "term": "feature_0005",
+   "tokens": 1596,
    "tool": "talktoebm"
   },
   {
@@ -5166,6 +6874,18 @@
    "model": "reg_num/house_sales",
    "term": "feature_0000",
    "tokens": 492,
+   "tool": "ebaml-counted"
+  },
+  {
+   "bins": 9,
+   "error": "",
+   "kept_bins": 9,
+   "kind": "regression",
+   "largest_error": 0.00014,
+   "mean_error": 0.00009,
+   "model": "reg_num/house_sales",
+   "term": "feature_0000",
+   "tokens": 492,
    "tool": "talktoebm"
   },
   {
@@ -5191,6 +6911,18 @@
    "term": "feature_0001",
    "tokens": 1157,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 23,
+   "error": "",
+   "kept_bins": 23,
+   "kind": "regression",
+   "largest_error": 0.00019,
+   "mean_error": 0.00012,
+   "model": "reg_num/house_sales",
+   "term": "feature_0001",
+   "tokens": 1157,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 23,
@@ -5238,6 +6970,18 @@
    "model": "reg_num/house_sales",
    "term": "feature_0002",
    "tokens": 2915,
+   "tool": "ebaml-counted"
+  },
+  {
+   "bins": 486,
+   "error": "",
+   "kept_bins": 54,
+   "kind": "regression",
+   "largest_error": 0.01396,
+   "mean_error": 0.0074,
+   "model": "reg_num/house_sales",
+   "term": "feature_0002",
+   "tokens": 2915,
    "tool": "talktoebm"
   },
   {
@@ -5263,6 +7007,18 @@
    "term": "feature_0003",
    "tokens": 2762,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 1022,
+   "error": "",
+   "kept_bins": 55,
+   "kind": "regression",
+   "largest_error": 0.01206,
+   "mean_error": 0.00571,
+   "model": "reg_num/house_sales",
+   "term": "feature_0003",
+   "tokens": 2979,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 1022,
@@ -5310,6 +7066,18 @@
    "model": "reg_num/house_sales",
    "term": "feature_0004",
    "tokens": 537,
+   "tool": "ebaml-counted"
+  },
+  {
+   "bins": 10,
+   "error": "",
+   "kept_bins": 10,
+   "kind": "regression",
+   "largest_error": 0.00005,
+   "mean_error": 0.00003,
+   "model": "reg_num/house_sales",
+   "term": "feature_0004",
+   "tokens": 537,
    "tool": "talktoebm"
   },
   {
@@ -5335,6 +7103,18 @@
    "term": "feature_0005",
    "tokens": 2678,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 458,
+   "error": "",
+   "kept_bins": 55,
+   "kind": "regression",
+   "largest_error": 0.01704,
+   "mean_error": 0.00837,
+   "model": "reg_num/house_sales",
+   "term": "feature_0005",
+   "tokens": 2944,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 458,
@@ -5382,6 +7162,18 @@
    "model": "reg_num/house_sales",
    "term": "feature_0006",
    "tokens": 2902,
+   "tool": "ebaml-counted"
+  },
+  {
+   "bins": 193,
+   "error": "",
+   "kept_bins": 55,
+   "kind": "regression",
+   "largest_error": 0.01414,
+   "mean_error": 0.00378,
+   "model": "reg_num/house_sales",
+   "term": "feature_0006",
+   "tokens": 2902,
    "tool": "talktoebm"
   },
   {
@@ -5407,6 +7199,18 @@
    "term": "feature_0007",
    "tokens": 2802,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 116,
+   "error": "",
+   "kept_bins": 54,
+   "kind": "regression",
+   "largest_error": 0.01778,
+   "mean_error": 0.00749,
+   "model": "reg_num/house_sales",
+   "term": "feature_0007",
+   "tokens": 2959,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 116,
@@ -5454,6 +7258,18 @@
    "model": "reg_num/house_sales",
    "term": "feature_0008",
    "tokens": 2523,
+   "tool": "ebaml-counted"
+  },
+  {
+   "bins": 46,
+   "error": "",
+   "kept_bins": 46,
+   "kind": "regression",
+   "largest_error": 0.0003,
+   "mean_error": 0.00014,
+   "model": "reg_num/house_sales",
+   "term": "feature_0008",
+   "tokens": 2523,
    "tool": "talktoebm"
   },
   {
@@ -5479,6 +7295,18 @@
    "term": "feature_0009",
    "tokens": 2749,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 1022,
+   "error": "",
+   "kept_bins": 51,
+   "kind": "regression",
+   "largest_error": 0.02998,
+   "mean_error": 0.0163,
+   "model": "reg_num/house_sales",
+   "term": "feature_0009",
+   "tokens": 2974,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 1022,
@@ -5526,6 +7354,18 @@
    "model": "reg_num/house_sales",
    "term": "feature_0010",
    "tokens": 2867,
+   "tool": "ebaml-counted"
+  },
+  {
+   "bins": 556,
+   "error": "",
+   "kept_bins": 48,
+   "kind": "regression",
+   "largest_error": 0.03085,
+   "mean_error": 0.01689,
+   "model": "reg_num/house_sales",
+   "term": "feature_0010",
+   "tokens": 2867,
    "tool": "talktoebm"
   },
   {
@@ -5551,6 +7391,18 @@
    "term": "feature_0011",
    "tokens": 2773,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 418,
+   "error": "",
+   "kept_bins": 56,
+   "kind": "regression",
+   "largest_error": 0.01892,
+   "mean_error": 0.00968,
+   "model": "reg_num/house_sales",
+   "term": "feature_0011",
+   "tokens": 2985,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 418,
@@ -5598,6 +7450,18 @@
    "model": "reg_num/house_sales",
    "term": "feature_0012",
    "tokens": 2800,
+   "tool": "ebaml-counted"
+  },
+  {
+   "bins": 1022,
+   "error": "",
+   "kept_bins": 51,
+   "kind": "regression",
+   "largest_error": 0.03421,
+   "mean_error": 0.01784,
+   "model": "reg_num/house_sales",
+   "term": "feature_0012",
+   "tokens": 2800,
    "tool": "talktoebm"
   },
   {
@@ -5634,6 +7498,18 @@
    "model": "reg_num/house_sales",
    "term": "feature_0013",
    "tokens": 636,
+   "tool": "ebaml-counted"
+  },
+  {
+   "bins": 12,
+   "error": "",
+   "kept_bins": 12,
+   "kind": "regression",
+   "largest_error": 0.00006,
+   "mean_error": 0.00004,
+   "model": "reg_num/house_sales",
+   "term": "feature_0013",
+   "tokens": 636,
    "tool": "talktoebm"
   },
   {
@@ -5659,6 +7535,18 @@
    "term": "feature_0014",
    "tokens": 1548,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 31,
+   "error": "",
+   "kept_bins": 31,
+   "kind": "regression",
+   "largest_error": 0.00009,
+   "mean_error": 0.00005,
+   "model": "reg_num/house_sales",
+   "term": "feature_0014",
+   "tokens": 1548,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 31,
@@ -5698,6 +7586,18 @@
   },
   {
    "bins": 100,
+   "error": "",
+   "kept_bins": null,
+   "kind": "multiclass",
+   "largest_error": null,
+   "mean_error": null,
+   "model": "reg_num/wine_quality",
+   "term": "feature_0000",
+   "tokens": 2894,
+   "tool": "ebaml-counted"
+  },
+  {
+   "bins": 100,
    "error": "TypeError: only 0-dimensional arrays can be converted to Python scalars",
    "kept_bins": null,
    "kind": "multiclass",
@@ -5731,6 +7631,18 @@
    "term": "feature_0001",
    "tokens": 2480,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 166,
+   "error": "",
+   "kept_bins": null,
+   "kind": "multiclass",
+   "largest_error": null,
+   "mean_error": null,
+   "model": "reg_num/wine_quality",
+   "term": "feature_0001",
+   "tokens": 2867,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 166,
@@ -5770,6 +7682,18 @@
   },
   {
    "bins": 86,
+   "error": "",
+   "kept_bins": null,
+   "kind": "multiclass",
+   "largest_error": null,
+   "mean_error": null,
+   "model": "reg_num/wine_quality",
+   "term": "feature_0002",
+   "tokens": 2975,
+   "tool": "ebaml-counted"
+  },
+  {
+   "bins": 86,
    "error": "TypeError: only 0-dimensional arrays can be converted to Python scalars",
    "kept_bins": null,
    "kind": "multiclass",
@@ -5803,6 +7727,18 @@
    "term": "feature_0003",
    "tokens": 2327,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 285,
+   "error": "",
+   "kept_bins": null,
+   "kind": "multiclass",
+   "largest_error": null,
+   "mean_error": null,
+   "model": "reg_num/wine_quality",
+   "term": "feature_0003",
+   "tokens": 2930,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 285,
@@ -5842,6 +7778,18 @@
   },
   {
    "bins": 174,
+   "error": "",
+   "kept_bins": null,
+   "kind": "multiclass",
+   "largest_error": null,
+   "mean_error": null,
+   "model": "reg_num/wine_quality",
+   "term": "feature_0004",
+   "tokens": 2858,
+   "tool": "ebaml-counted"
+  },
+  {
+   "bins": 174,
    "error": "TypeError: only 0-dimensional arrays can be converted to Python scalars",
    "kept_bins": null,
    "kind": "multiclass",
@@ -5878,6 +7826,18 @@
   },
   {
    "bins": 119,
+   "error": "",
+   "kept_bins": null,
+   "kind": "multiclass",
+   "largest_error": null,
+   "mean_error": null,
+   "model": "reg_num/wine_quality",
+   "term": "feature_0005",
+   "tokens": 2885,
+   "tool": "ebaml-counted"
+  },
+  {
+   "bins": 119,
    "error": "TypeError: only 0-dimensional arrays can be converted to Python scalars",
    "kept_bins": null,
    "kind": "multiclass",
@@ -5911,6 +7871,18 @@
    "term": "feature_0006",
    "tokens": 2345,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 260,
+   "error": "",
+   "kept_bins": null,
+   "kind": "multiclass",
+   "largest_error": null,
+   "mean_error": null,
+   "model": "reg_num/wine_quality",
+   "term": "feature_0006",
+   "tokens": 2885,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 260,
@@ -5950,6 +7922,18 @@
   },
   {
    "bins": 825,
+   "error": "EBMGraphSimplificationError: The graph for feature feature_0007 of type continuous is estimated at 3506 tokens even at a simplification level of 10%. This graph",
+   "kept_bins": null,
+   "kind": "multiclass",
+   "largest_error": null,
+   "mean_error": null,
+   "model": "reg_num/wine_quality",
+   "term": "feature_0007",
+   "tokens": null,
+   "tool": "ebaml-counted"
+  },
+  {
+   "bins": 825,
    "error": "TypeError: only 0-dimensional arrays can be converted to Python scalars",
    "kept_bins": null,
    "kind": "multiclass",
@@ -5983,6 +7967,18 @@
    "term": "feature_0008",
    "tokens": 2390,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 103,
+   "error": "",
+   "kept_bins": null,
+   "kind": "multiclass",
+   "largest_error": null,
+   "mean_error": null,
+   "model": "reg_num/wine_quality",
+   "term": "feature_0008",
+   "tokens": 2750,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 103,
@@ -6022,6 +8018,18 @@
   },
   {
    "bins": 98,
+   "error": "",
+   "kept_bins": null,
+   "kind": "multiclass",
+   "largest_error": null,
+   "mean_error": null,
+   "model": "reg_num/wine_quality",
+   "term": "feature_0009",
+   "tokens": 2930,
+   "tool": "ebaml-counted"
+  },
+  {
+   "bins": 98,
    "error": "TypeError: only 0-dimensional arrays can be converted to Python scalars",
    "kept_bins": null,
    "kind": "multiclass",
@@ -6055,6 +8063,18 @@
    "term": "feature_0010",
    "tokens": 2435,
    "tool": "ebaml-strict"
+  },
+  {
+   "bins": 100,
+   "error": "",
+   "kept_bins": null,
+   "kind": "multiclass",
+   "largest_error": null,
+   "mean_error": null,
+   "model": "reg_num/wine_quality",
+   "term": "feature_0010",
+   "tokens": 2993,
+   "tool": "ebaml-counted"
   },
   {
    "bins": 100,
