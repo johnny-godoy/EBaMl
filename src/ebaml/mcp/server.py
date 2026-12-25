@@ -5,9 +5,8 @@ Each tool is a thin adapter. It calls a function of a lower layer and turns the 
 """
 
 import asyncio
-import contextlib
 import sys
-from collections.abc import Generator, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Annotated
 
@@ -15,11 +14,8 @@ import attrs
 import cyclopts
 import structlog
 from mcp.server.mcpserver import Context, Elicit, Image, MCPServer, Resolve
-from mcp.server.mcpserver.exceptions import ToolError
 
 from ebaml.core.custom_types import FeatureValue, GraphMode, JSONValue, Normalization, Transport, VisionFallback
-from ebaml.core.exceptions import EBaMlError
-from ebaml.core.json_codec import to_json
 from ebaml.edit.constraints import DEFAULT_TOLERANCE
 from ebaml.edit.edit_session import EditSession
 from ebaml.llm.options import GraphOptions, ModelOptions
@@ -30,39 +26,12 @@ from ebaml.mcp import (
     explain_tools,
     llm_tools,
     read_tools,
-    row_tools,
     save_tools,
 )
 from ebaml.mcp.model_store import ModelStore, load_data, load_model
+from ebaml.mcp.prediction_tools import register_prediction_tools
 from ebaml.mcp.server_texts import CONSTRAINT_WORKFLOW, EDIT_WORKFLOW, SERVER_INSTRUCTIONS
-
-
-def _json(value: JSONValue) -> str:
-    """Write a value as JSON text.
-
-    Returns
-    -------
-    str
-        The text.
-
-    """
-    return to_json(value, indent=True).decode()
-
-
-@contextlib.contextmanager
-def _tool_errors() -> Generator[None]:
-    """Turn a package error into a tool error with its message. Other errors pass on.
-
-    Raises
-    ------
-    ToolError
-        If the body raises an ``EBaMlError``.
-
-    """
-    try:
-        yield
-    except EBaMlError as error:
-        raise ToolError(str(error)) from error
+from ebaml.mcp.tool_replies import json_reply, tool_errors
 
 
 def create_server(
@@ -87,8 +56,7 @@ def create_server(
     server = MCPServer("ebaml", instructions=SERVER_INSTRUCTIONS)
     _register_read_tools(server, store)
     _register_image_tool(server, store)
-    _register_explain_tools(server, store)
-    _register_row_tool(server, store)
+    register_prediction_tools(server, store)
     _register_bin_tools(server, store)
     _register_constraint_tool(server, store)
     _register_effect_tools(server, store)
@@ -128,8 +96,8 @@ def _register_read_tools(server: MCPServer, store: ModelStore) -> None:
             call read, the head, and how many edits the head holds).
 
         """
-        with _tool_errors():
-            return _json(attrs.asdict(read_tools.model_summary(store, revision)))
+        with tool_errors():
+            return json_reply(attrs.asdict(read_tools.model_summary(store, revision)))
 
     @server.tool()
     def list_features(revision: str = "current") -> str:
@@ -146,8 +114,8 @@ def _register_read_tools(server: MCPServer, store: ModelStore) -> None:
             with its name, its two features and its importance.
 
         """
-        with _tool_errors():
-            return _json(attrs.asdict(read_tools.list_features(store, revision)))
+        with tool_errors():
+            return json_reply(attrs.asdict(read_tools.list_features(store, revision)))
 
     @server.tool()
     def get_graph(  # ruff: ignore[too-many-parameters, too-many-positional-parameters] -- one parameter for each option of the tool
@@ -174,7 +142,7 @@ def _register_read_tools(server: MCPServer, store: ModelStore) -> None:
             graph does not show, then the text of the graph.
 
         """
-        with _tool_errors():
+        with tool_errors():
             return read_tools.graph_text(
                 store,
                 term,
@@ -195,7 +163,7 @@ def _register_read_tools(server: MCPServer, store: ModelStore) -> None:
             The text of the graph.
 
         """
-        with _tool_errors():
+        with tool_errors():
             return read_tools.graph_text(store, term)
 
 
@@ -231,107 +199,9 @@ def _register_image_tool(server: MCPServer, store: ModelStore) -> None:
             A note with the revision and the pair terms of a feature that the image leaves out, then the image.
 
         """
-        with _tool_errors():
+        with tool_errors():
             picture = read_tools.graph_picture(store, term, revision=revision, normalization=normalization)
             return [picture.note, Image(data=picture.png, format="png")]
-
-
-def _register_explain_tools(server: MCPServer, store: ModelStore) -> None:
-    """Register the tool that explains one prediction.
-
-    Parameters
-    ----------
-    server: MCPServer
-        The server to add it to.
-    store: ModelStore
-        The session.
-
-    """
-
-    @server.tool()
-    def explain_prediction(  # ruff: ignore[too-many-parameters, too-many-positional-parameters] -- an MCP tool takes its arguments as named JSON fields
-        instance: Mapping[str, FeatureValue] | None = None,
-        row: int | None = None,
-        confidence_level: float = 0.95,
-        revision: str = "current",
-        immutable: Sequence[str] = (),
-        allowed: Mapping[str, explain_tools.AllowedValuesArgument] | None = None,
-        missing_codes: Mapping[str, Sequence[float | str]] | None = None,
-        difficulty: Mapping[str, float] | None = None,
-        cost_strategy: explain_tools.CostStrategyName = explain_tools.CostStrategyName.UNIT,
-        difficulty_from_model: bool = False,  # ruff: ignore[boolean-annotated-positional-parameter, boolean-positional-parameter-default] -- an MCP tool takes a JSON boolean by name
-        max_changes: int | None = None,
-        plans: int = 1,
-    ) -> str:
-        """Explain one prediction of a classifier or a regressor with exact facts.
-
-        A regressor's explanation keeps the answer to the question "is the predicted value above the average
-        prediction?". Give the value of every feature in instance, or give the number of a row of the data that the
-        server loaded. The explanation uses the model at revision, which is the current model with all edits by
-        default.
-
-        The counterfactual is a plan that the person can carry out. immutable names the features that it must not
-        change. allowed gives the values that some features may take: {"levels": [...]} for a category, or {"low",
-        "high", "match": "overlap" | "inside"} for a number. missing_codes gives the values that mean "no record", such
-        as {"months_since_inquiry": [-9, -8]}, so that no plan moves a feature to them. difficulty multiplies the cost
-        of the changes of some features (2 is twice as hard) on top of cost_strategy: "unit" (every change costs 1) or
-        "data" (the distance in the training data). Set difficulty_from_model when propose_difficulties gave the
-        difficulty, so that the texts call it a guess. max_changes caps the changes of a plan, and plans asks for
-        several diverse plans.
-
-        Returns
-        -------
-        str
-            JSON with the session (the revision that the call read), the facts and their texts. The facts have the
-            plans (``counterfactuals``, cheapest first, each with its cost and its ``minimality``), the sufficient
-            reason (the features that fix the prediction) and the share of completions with the same prediction. A
-            sufficient reason of null means that no set fixes the prediction at confidence_level. The
-            ``fitted_sufficient_reason`` then has the set of the model as fitted, which the uncertainty of the model can
-            break. Give both answers, and name the confidence of each. A share of completions is an estimate from a
-            sample, so even a share of 1 is no guarantee: only a sufficient reason fixes the prediction.
-
-        """
-        with _tool_errors():
-            arguments = explain_tools.RecourseArguments(
-                immutable=immutable,
-                allowed=allowed or {},
-                missing_codes=missing_codes or {},
-                difficulty=difficulty or {},
-                cost_strategy=cost_strategy,
-                difficulty_from_model=difficulty_from_model,
-                max_changes=max_changes,
-                plans=plans,
-            )
-            request = explain_tools.PredictionRequest(
-                instance=instance,
-                row=row,
-                confidence_level=confidence_level,
-                revision=revision,
-                recourse=explain_tools.recourse_options(arguments),
-            )
-            explanation = explain_tools.explain_prediction(store, request)
-            return _json(attrs.asdict(explanation))
-
-
-def _register_row_tool(server: MCPServer, store: ModelStore) -> None:
-    @server.tool()
-    def get_row_counts(conditions: Sequence[row_tools.RowConditionArgument] = (), revision: str = "current") -> str:
-        """Count the rows of the data that meet every condition, with the predictions of the model for them.
-
-        Use it for a question about a group of rows, such as "how many people over 40 does the model reject?". Each
-        condition is {"feature", "operator", "value"}, for example {"feature": "age", "operator": "greater_than",
-        "value": 40}. With no condition, the result covers every row. To compare two groups, call the tool twice.
-
-        Returns
-        -------
-        str
-            JSON with the session, the group and a note. The group has the number of rows, the first row numbers (for
-            explain_prediction), the count and the mean probability of each predicted class, or the mean value of a
-            regressor. With --labels, it also has the metrics on the group and the first wrong rows.
-
-        """
-        with _tool_errors():
-            return _json(attrs.asdict(row_tools.get_row_counts(store, conditions, revision)))
 
 
 def _register_bin_tools(server: MCPServer, store: ModelStore) -> None:
@@ -367,8 +237,8 @@ def _register_bin_tools(server: MCPServer, store: ModelStore) -> None:
             weight_share), the missing bin and the unseen bin.
 
         """
-        with _tool_errors():
-            return _json(attrs.asdict(bin_lists.list_bins(store, term, revision)))
+        with tool_errors():
+            return json_reply(attrs.asdict(bin_lists.list_bins(store, term, revision)))
 
     @server.tool(
         description=f"{EDIT_WORKFLOW}\n\nCompute the report of one edit and change nothing.\n\n{edit_help}",
@@ -385,8 +255,8 @@ def _register_bin_tools(server: MCPServer, store: ModelStore) -> None:
             data.
 
         """
-        with _tool_errors():
-            return _json(attrs.asdict(edit_tools.preview_edit(store, edit_tools.parse_edit(edit), revision)))
+        with tool_errors():
+            return json_reply(attrs.asdict(edit_tools.preview_edit(store, edit_tools.parse_edit(edit), revision)))
 
     @server.tool(
         description=(
@@ -406,9 +276,9 @@ def _register_bin_tools(server: MCPServer, store: ModelStore) -> None:
             JSON with the report, its text, the effect on the data and the session (the new head).
 
         """
-        with _tool_errors():
+        with tool_errors():
             result = edit_tools.apply_edit(store, edit_tools.parse_edit(edit), reason, expected_revision)
-            return _json(attrs.asdict(result))
+            return json_reply(attrs.asdict(result))
 
 
 def _register_constraint_tool(server: MCPServer, store: ModelStore) -> None:
@@ -439,9 +309,9 @@ def _register_constraint_tool(server: MCPServer, store: ModelStore) -> None:
             that the model breaks.
 
         """
-        with _tool_errors():
+        with tool_errors():
             parsed = [edit_tools.parse_constraint(constraint) for constraint in constraints]
-            return _json(attrs.asdict(edit_tools.check_model_constraints(store, parsed, revision, tolerance)))
+            return json_reply(attrs.asdict(edit_tools.check_model_constraints(store, parsed, revision, tolerance)))
 
 
 def _register_effect_tools(server: MCPServer, store: ModelStore) -> None:
@@ -479,9 +349,9 @@ def _register_effect_tools(server: MCPServer, store: ModelStore) -> None:
             MAE and MAPE of a regressor).
 
         """
-        with _tool_errors():
+        with tool_errors():
             subgroup = effect_tools.subgroup_of(subgroup_feature, subgroup_value)
-            return _json(attrs.asdict(effect_tools.get_edit_effect(store, subgroup, revision)))
+            return json_reply(attrs.asdict(effect_tools.get_edit_effect(store, subgroup, revision)))
 
     @server.tool()
     def get_affected_profile(revision: str = "current") -> str:
@@ -497,8 +367,8 @@ def _register_effect_tools(server: MCPServer, store: ModelStore) -> None:
             JSON with the session, the number of affected rows and of all rows, and one profile for each feature.
 
         """
-        with _tool_errors():
-            return _json(attrs.asdict(effect_tools.get_affected_profile(store, revision)))
+        with tool_errors():
+            return json_reply(attrs.asdict(effect_tools.get_affected_profile(store, revision)))
 
 
 def _register_history_tools(server: MCPServer, store: ModelStore) -> None:
@@ -525,8 +395,8 @@ def _register_history_tools(server: MCPServer, store: ModelStore) -> None:
             JSON with the session after the undo.
 
         """
-        with _tool_errors():
-            return _json(attrs.asdict(edit_tools.undo(store, expected_revision)))
+        with tool_errors():
+            return json_reply(attrs.asdict(edit_tools.undo(store, expected_revision)))
 
     @server.tool()
     def redo_edit(expected_revision: str | None = None) -> str:
@@ -540,8 +410,8 @@ def _register_history_tools(server: MCPServer, store: ModelStore) -> None:
             JSON with the session after the redo.
 
         """
-        with _tool_errors():
-            return _json(attrs.asdict(edit_tools.redo(store, expected_revision)))
+        with tool_errors():
+            return json_reply(attrs.asdict(edit_tools.redo(store, expected_revision)))
 
     @server.tool()
     def checkout_edit(revision: str, expected_revision: str | None = None) -> str:
@@ -555,8 +425,8 @@ def _register_history_tools(server: MCPServer, store: ModelStore) -> None:
             JSON with the session after the checkout.
 
         """
-        with _tool_errors():
-            return _json(attrs.asdict(edit_tools.checkout(store, revision, expected_revision)))
+        with tool_errors():
+            return json_reply(attrs.asdict(edit_tools.checkout(store, revision, expected_revision)))
 
     @server.tool()
     def list_edits(*, include_replay_json: bool = False) -> str:
@@ -572,8 +442,8 @@ def _register_history_tools(server: MCPServer, store: ModelStore) -> None:
             JSON with the session, the commits, the ids of the undone edits and, on request, the replay JSON.
 
         """
-        with _tool_errors():
-            return _json(attrs.asdict(edit_tools.list_edits(store, include_replay_json=include_replay_json)))
+        with tool_errors():
+            return json_reply(attrs.asdict(edit_tools.list_edits(store, include_replay_json=include_replay_json)))
 
 
 def _register_save_tool(server: MCPServer, store: ModelStore) -> None:
@@ -592,7 +462,7 @@ def _register_save_tool(server: MCPServer, store: ModelStore) -> None:
     """
 
     def head() -> str:
-        with _tool_errors():
+        with tool_errors():
             return save_tools.current_head(store)
 
     def ask_person(
@@ -601,7 +471,7 @@ def _register_save_tool(server: MCPServer, store: ModelStore) -> None:
         revision: Annotated[str, Resolve(head)],
         ctx: Context,
     ) -> Elicit[save_tools.Confirmation] | None:
-        with _tool_errors():
+        with tool_errors():
             text = save_tools.question(store, message, revision, expected_revision)
         # a client with no form elicitation cannot ask, and a bare `elicitation` capability counts as form support
         capability = ctx.client_capabilities.elicitation if ctx.client_capabilities is not None else None
@@ -637,9 +507,9 @@ def _register_save_tool(server: MCPServer, store: ModelStore) -> None:
 
         """
         confirmed = None if answer is None else answer.confirm
-        with _tool_errors():
+        with tool_errors():
             result = await asyncio.to_thread(save_tools.save_model, store, message, revision, confirmed=confirmed)
-            return _json(attrs.asdict(result))
+            return json_reply(attrs.asdict(result))
 
 
 def _register_llm_tools(server: MCPServer, store: ModelStore, llm: ModelOptions) -> None:
@@ -663,7 +533,7 @@ def _register_llm_tools(server: MCPServer, store: ModelStore, llm: ModelOptions)
             The description.
 
         """
-        with _tool_errors():
+        with tool_errors():
             graph = GraphOptions(mode=mode, vision_fallback=vision_fallback)
             return await llm_tools.describe_graph(store, llm, term, graph)
 
@@ -690,10 +560,10 @@ def _register_llm_tools(server: MCPServer, store: ModelStore, llm: ModelOptions)
             terms that failed in failed_terms. The text names the pair terms that it leaves out.
 
         """
-        with _tool_errors():
+        with tool_errors():
             graph = GraphOptions(mode=mode, vision_fallback=vision_fallback)
             description = await llm_tools.describe_model(store, llm, graph, describe_pairs=describe_pairs)
-            return _json(attrs.asdict(description))
+            return json_reply(attrs.asdict(description))
 
     @server.tool()
     async def propose_difficulties(
@@ -714,9 +584,9 @@ def _register_llm_tools(server: MCPServer, store: ModelStore, llm: ModelOptions)
             cost_strategy and difficulty_from_model to pass to explain_prediction.
 
         """
-        with _tool_errors():
+        with tool_errors():
             advice = await llm_tools.propose_feature_difficulties(store, llm, instance, row, cost_strategy)
-            return _json(attrs.asdict(advice))
+            return json_reply(attrs.asdict(advice))
 
 
 app: cyclopts.App = cyclopts.App(
