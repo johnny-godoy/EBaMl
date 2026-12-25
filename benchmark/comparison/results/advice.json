@@ -280,7 +280,7 @@
    "dataset": "diabetes",
    "decision_right": true,
    "fewest": 1,
-   "flips": false,
+   "flips": true,
    "method": "ebaml",
    "out_of_tokens": false,
    "person": 8,
@@ -346,7 +346,7 @@
    "dataset": "diabetes",
    "decision_right": true,
    "fewest": 1,
-   "flips": false,
+   "flips": true,
    "method": "ebaml",
    "out_of_tokens": false,
    "person": 10,
@@ -443,7 +443,7 @@
   {
    "changes": 1,
    "dataset": "german",
-   "decision_right": false,
+   "decision_right": true,
    "fewest": 1,
    "flips": true,
    "method": "ebaml",
@@ -575,7 +575,7 @@
   {
    "changes": 1,
    "dataset": "german",
-   "decision_right": false,
+   "decision_right": true,
    "fewest": 1,
    "flips": true,
    "method": "ebaml",
@@ -608,7 +608,7 @@
   {
    "changes": 1,
    "dataset": "german",
-   "decision_right": false,
+   "decision_right": true,
    "fewest": 1,
    "flips": true,
    "method": "ebaml",
@@ -740,9 +740,9 @@
   {
    "changes": 2,
    "dataset": "german",
-   "decision_right": false,
+   "decision_right": true,
    "fewest": 2,
-   "flips": false,
+   "flips": true,
    "method": "ebaml",
    "out_of_tokens": false,
    "person": 10,
@@ -841,7 +841,7 @@
    "dataset": "heloc",
    "decision_right": true,
    "fewest": 2,
-   "flips": true,
+   "flips": false,
    "method": "ebaml",
    "out_of_tokens": false,
    "person": 1,
@@ -938,9 +938,9 @@
   {
    "changes": 2,
    "dataset": "heloc",
-   "decision_right": false,
+   "decision_right": true,
    "fewest": 2,
-   "flips": false,
+   "flips": true,
    "method": "ebaml",
    "out_of_tokens": false,
    "person": 4,
@@ -971,7 +971,7 @@
   {
    "changes": 2,
    "dataset": "heloc",
-   "decision_right": true,
+   "decision_right": false,
    "fewest": 2,
    "flips": true,
    "method": "ebaml",
@@ -1006,7 +1006,7 @@
    "dataset": "heloc",
    "decision_right": true,
    "fewest": 2,
-   "flips": false,
+   "flips": true,
    "method": "ebaml",
    "out_of_tokens": false,
    "person": 6,
@@ -1105,7 +1105,7 @@
    "dataset": "heloc",
    "decision_right": true,
    "fewest": 2,
-   "flips": false,
+   "flips": true,
    "method": "ebaml",
    "out_of_tokens": false,
    "person": 9,
@@ -1136,7 +1136,7 @@
   {
    "changes": 2,
    "dataset": "heloc",
-   "decision_right": false,
+   "decision_right": true,
    "fewest": 2,
    "flips": true,
    "method": "ebaml",
@@ -1171,7 +1171,7 @@
    "dataset": "heloc",
    "decision_right": true,
    "fewest": 2,
-   "flips": false,
+   "flips": true,
    "method": "ebaml",
    "out_of_tokens": false,
    "person": 11,
@@ -1224,7 +1224,7 @@
   },
   {
    "changes": {
-    "count": 10,
+    "count": 12,
     "high": 1.0,
     "low": 1.0,
     "mean": 1.0
@@ -1239,8 +1239,8 @@
    "flips": {
     "count": 12,
     "high": 1.0,
-    "low": 0.58333,
-    "mean": 0.83333
+    "low": 1.0,
+    "mean": 1.0
    },
    "method": "ebaml",
    "out_of_tokens": 0,
@@ -1248,8 +1248,8 @@
    "smallest": {
     "count": 12,
     "high": 1.0,
-    "low": 0.58333,
-    "mean": 0.83333
+    "low": 1.0,
+    "mean": 1.0
    },
    "unreadable": 0
   },
@@ -1317,23 +1317,23 @@
   },
   {
    "changes": {
-    "count": 11,
-    "high": 1.0,
+    "count": 12,
+    "high": 1.25,
     "low": 1.0,
-    "mean": 1.0
+    "mean": 1.08333
    },
    "dataset": "german",
    "decision_right": {
     "count": 12,
-    "high": 0.91667,
-    "low": 0.41667,
-    "mean": 0.66667
+    "high": 1.0,
+    "low": 1.0,
+    "mean": 1.0
    },
    "flips": {
     "count": 12,
     "high": 1.0,
-    "low": 0.75,
-    "mean": 0.91667
+    "low": 1.0,
+    "mean": 1.0
    },
    "method": "ebaml",
    "out_of_tokens": 0,
@@ -1341,8 +1341,8 @@
    "smallest": {
     "count": 12,
     "high": 1.0,
-    "low": 0.75,
-    "mean": 0.91667
+    "low": 1.0,
+    "mean": 1.0
    },
    "unreadable": 0
   },
@@ -1410,32 +1410,32 @@
   },
   {
    "changes": {
-    "count": 8,
-    "high": 2.375,
+    "count": 11,
+    "high": 2.27273,
     "low": 2.0,
-    "mean": 2.125
+    "mean": 2.09091
    },
    "dataset": "heloc",
    "decision_right": {
     "count": 12,
     "high": 1.0,
-    "low": 0.58333,
-    "mean": 0.83333
+    "low": 0.75,
+    "mean": 0.91667
    },
    "flips": {
     "count": 12,
-    "high": 0.91667,
-    "low": 0.41667,
-    "mean": 0.66667
+    "high": 1.0,
+    "low": 0.75,
+    "mean": 0.91667
    },
    "method": "ebaml",
    "out_of_tokens": 0,
    "people": 12,
    "smallest": {
     "count": 12,
-    "high": 0.91667,
-    "low": 0.41667,
-    "mean": 0.66667
+    "high": 1.0,
+    "low": 0.75,
+    "mean": 0.91667
    },
    "unreadable": 0
   },

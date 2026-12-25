@@ -24,8 +24,8 @@ Later papers rest on these reports. So a measured tie is a good result, and a cl
 
 | # | Measure | EBaMl | Best other tool | Step |
 | --- | --- | --- | --- | --- |
-| 1 | Valid plans from the words, 36 people | 29 | 35, the LLM alone | 1, 2 |
-| 2 | Chat: sufficient reasons | 0 of 4 | TalkToModel has no such question | 3 |
+| 1 | Valid plans from the words, 36 people | 35 | 35, the LLM alone | 2 |
+| 2 | Chat: sufficient reasons | 0 of 4 | TalkToModel has no such question | 1, 3 |
 | 3 | People with no sufficient reason, default options | 13 % to 83 % | 0 %, Anchors | 3 |
 | 4 | Chat: questions that count rows | 0 of 8 | TalkToModel supports them | 4 |
 | 5 | Refit on LendingClub | 74 % | 82 %, GAM Coach | 5 |
@@ -49,18 +49,11 @@ change of the solver or of the edits.
 
 Do steps 1 to 4 first. They change what a user reads.
 
-### 1. Measure the new prompt
+### 1. Measure the chat
 
-The texts of 7 of 36 people named the changed features and left out the target. In all 7, the target was a range of
-numbers, such as `[59, 61.5)`. The guidance of the layperson allowed only "values of the person's own inputs" and
-called intervals a model number, so the LLM obeyed. The question and the guidance now ask for the new value of each
-change, but no run has scored them.
-
-1. Run `benchmark/run.py comparison advice descriptions conversation`. The free quota covers about one run a day.
-2. Read each text that fails, and sort the failures: the words, the reader, or the facts.
-3. Write the result in `graph-reading.typ` and `conversation.typ`, also if it is not better.
-
-Done when the words give a valid plan as often as the LLM alone (35 of 36), or when the report names each failure.
+The description of the tool explains a missing sufficient reason, but no run has scored it. Run
+`benchmark/run.py comparison conversation`, read each wrong answer, and write the result in `conversation.typ`, also if it
+is not better.
 
 ### 2. Check that a text names each target
 
@@ -73,9 +66,13 @@ check the text.
    a limit of one, because each turn costs money.
 3. If a target is still missing, append the computed changes as a plain sentence. Say in the result that it was
    appended, so that a caller can see it.
-4. Test the function on the 7 failed texts. Copy them into the test, because the cache is not in git.
+4. Test the function on texts that name the changed features and leave out the target, such as "Glucose would have to be
+   lowered from 138" for the target `[59, 61.5)`.
+5. Three of 36 texts hold the name of a field, such as "because is_optimal is true". Check for the keys of the facts in
+   the same function.
 
-Risk: a wrong format rejects a good text and costs one turn. Measure how often this happens on the 29 good texts.
+Risk: a wrong format rejects a good text and costs one turn. Measure how often this happens on the 36 texts of `advice`,
+which all name their targets.
 
 ### 3. Tell "no reason at 95 %" from "no reason"
 
