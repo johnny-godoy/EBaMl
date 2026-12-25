@@ -160,3 +160,14 @@ def test_the_removal_pass_returns_the_kept_choices_in_their_order() -> None:
 def test_the_removal_pass_rejects_an_alternative_that_its_group_does_not_have() -> None:
     with pytest.raises(IndexError, match="Group 1 has no alternative 3"):
         CoveringProblem([-1.0], [[[2.0]], [[1.0]]]).prune([Choice(1, 3)])
+
+
+def test_the_rows_of_a_problem_name_the_group_and_the_cost_of_each_alternative() -> None:
+    groups = [[[1.0, 2.0], [3.0, 4.0]], [], [[5.0, 6.0]]]
+    problem = CoveringProblem([-1.0, -1.0], groups, costs=[[0.5, 0.25], [], [2.0]])
+    assert problem.gain_rows.tolist() == [[1.0, 2.0], [3.0, 4.0], [5.0, 6.0]]
+    assert problem.group_rows.tolist() == [0, 0, 2]
+    assert problem.cost_rows.tolist() == [0.5, 0.25, 2.0]
+    assert problem.choices_of([2, 1, 0]) == [Choice(2, 0), Choice(0, 1), Choice(0, 0)]
+    assert problem.choices_of([]) == []
+    assert CoveringProblem([-1.0, -1.0], groups).cost_rows.tolist() == [1.0, 1.0, 1.0]

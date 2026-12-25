@@ -26,34 +26,10 @@ REFIT_DEVIATIONS = 1.96 * math.sqrt(85 / 15)
 
 @attrs.frozen
 class _Alternatives:
-    """Every alternative of a problem: its pick, its cost, and its gain for each steady margin."""
+    """The group and the cost of each row of the gains of a problem."""
 
-    choices: list[Choice]
     groups: npt.NDArray[np.intp]
     costs: npt.NDArray[np.float64]
-    steady_gains: npt.NDArray[np.float64]
-
-    @classmethod
-    def of(cls, problem: CoveringProblem, steady: CoveringProblem) -> "_Alternatives":
-        """List the alternatives of a problem.
-
-        Returns
-        -------
-        _Alternatives
-            The alternatives, group by group.
-
-        """
-        choices = [
-            Choice(group, position)
-            for group, alternatives in enumerate(problem.groups)
-            for position, _ in enumerate(alternatives)
-        ]
-        return cls(
-            choices,
-            np.array([choice.group for choice in choices], dtype=np.intp),
-            np.array([problem.cost([choice]) for choice in choices], dtype=float),
-            np.array([steady.groups[choice.group][choice.alternative] for choice in choices], dtype=float),
-        )
 
 
 def settle_ties(problem: CoveringProblem, steady: CoveringProblem, cover: Cover) -> Cover:
@@ -75,7 +51,7 @@ def settle_ties(problem: CoveringProblem, steady: CoveringProblem, cover: Cover)
         move, so a problem outside the proved range keeps its picks. No single move improves the result further.
 
     """
-    alternatives = _Alternatives.of(problem, steady)
+    alternatives = _Alternatives(problem.group_rows, problem.cost_rows)
     choices = list(cover.choices)
     moved = bool(choices)
     while moved:
@@ -105,16 +81,19 @@ def _steadiest(
 
     """
     others = [*choices[:index], *choices[index + 1 :]]
-    margins = (np.array(steady.margins(others)) + alternatives.steady_gains).min(axis=1)
-    current = alternatives.choices.index(choices[index])
+    margins = (np.array(steady.margins(others)) + steady.gain_rows).min(axis=1)
+    # the rows of a group are neighbours, and the groups go up
+    current = int(np.searchsorted(alternatives.groups, choices[index].group)) + choices[index].alternative
     better = (
         (alternatives.costs <= alternatives.costs[current])
         & (margins > margins[current])
+        & (
+            (np.array(problem.margins(others)) + problem.gain_rows).min(axis=1) > 0
+        )  # pragma: no mutate -- the check of the kernel below decides, and this line only spares it rows that fail
         & ~np.isin(alternatives.groups, [other.group for other in others])
     )
     candidates = np.flatnonzero(better)
-    for candidate in candidates[np.argsort(-margins[candidates], kind="stable")].tolist():
-        choice: Choice = alternatives.choices[candidate]
+    for choice in problem.choices_of(candidates[np.argsort(-margins[candidates], kind="stable")].tolist()):
         check = problem.check([*others, choice])
         if check.sufficient and check.certified and check.in_proved_range:
             return choice

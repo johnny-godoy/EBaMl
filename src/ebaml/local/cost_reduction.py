@@ -60,6 +60,58 @@ class _Selection:
     cost: float
 
 
+def frontier(gains: npt.NDArray[np.float64], costs: npt.NDArray[np.float64]) -> npt.NDArray[np.intp]:
+    """Find the alternatives of a group with one margin that gain more than each one that costs no more.
+
+    Kernel K9 compares each pair of alternatives, which is slow for a feature with many bins. For one margin, one sort
+    by the cost finds the same alternatives, and the kernel then reads only these.
+
+    Parameters
+    ----------
+    gains: npt.NDArray[np.float64]
+        The gain of each alternative.
+    costs: npt.NDArray[np.float64]
+        The cost of each alternative.
+
+    Returns
+    -------
+    npt.NDArray[np.intp]
+        The positions, in order.
+
+    Examples
+    --------
+    The third alternative costs more than the first and gains less:
+
+    >>> frontier(np.array([2.0, 3.0, 1.0]), np.array([1.0, 2.0, 1.5])).tolist()
+    [0, 1]
+
+    """
+    # of equal alternatives, the sort puts the one with the lowest position first, and only that one stays
+    order = np.lexsort((np.arange(len(gains)), -gains, costs))
+    sorted_gains = gains[order]
+    best_before = np.maximum.accumulate(np.concatenate([[0.0], sorted_gains]))[:-1]
+    return np.sort(order[sorted_gains > best_before])
+
+
+def _candidates(problem: CoveringProblem, costs: Sequence[Sequence[float]]) -> list[list[int]]:
+    """List the alternatives that kernel K9 must compare: with one margin, those on the frontier of their group.
+
+    Returns
+    -------
+    list[list[int]]
+        For each group, the positions in order.
+
+    """
+    if len(problem.worst) > 1:
+        return [[position for position, _ in enumerate(alternatives)] for alternatives in problem.groups]
+    rows = problem.group_rows
+    gains = problem.gain_rows[:, 0]
+    return [
+        frontier(gains[rows == group], np.array(group_costs, dtype=float)).tolist()
+        for group, group_costs in enumerate(costs)
+    ]
+
+
 def _undominated(problem: CoveringProblem, costs: Sequence[Sequence[float]]) -> list[list[int]]:
     """Remove each alternative that another one of its group beats, and each one with no gain, with kernel K9.
 
@@ -73,11 +125,13 @@ def _undominated(problem: CoveringProblem, costs: Sequence[Sequence[float]]) -> 
         For each group, the positions of the alternatives that stay, in order.
 
     """
+    candidates = _candidates(problem, costs)
     groups = [
-        [[*gains, -cost] for gains, cost in zip(alternatives, group_costs, strict=True)]
-        for alternatives, group_costs in zip(problem.groups, costs, strict=True)
+        [[*alternatives[position], -group_costs[position]] for position in positions]
+        for alternatives, group_costs, positions in zip(problem.groups, costs, candidates, strict=True)
     ]
-    return reduce_problem(CoveringProblem([*problem.worst, 0.0], groups))
+    kept = reduce_problem(CoveringProblem([*problem.worst, 0.0], groups))
+    return [[positions[index] for index in group_kept] for positions, group_kept in zip(candidates, kept, strict=True)]
 
 
 def _by_cost(alternatives: Sequence[Sequence[float]], costs: Sequence[float], kept: Sequence[int]) -> _Group:

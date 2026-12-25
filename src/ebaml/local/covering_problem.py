@@ -9,7 +9,6 @@ Two facts need the smallest set of features that makes several margins positive 
 set and returns a ``Cover``. This module imports no solver library, so its code runs in a plain unit test.
 """
 
-import bisect
 import itertools
 from collections.abc import Sequence
 
@@ -114,6 +113,41 @@ class CoveringProblem:
     def weighted(self) -> bool:
         """True if the problem asks for the cheapest set under costs or a cap, not for the smallest set."""
         return self.costs is not None or self.max_changes is not None
+
+    @property
+    def gain_rows(self) -> npt.NDArray[np.float64]:
+        """The gains of every alternative, group after group, one row for each and one column for each margin."""
+        return self._gain_rows
+
+    @property
+    def group_rows(self) -> npt.NDArray[np.intp]:
+        """The group of each row of ``gain_rows``."""
+        sizes = [len(alternatives) for alternatives in self.groups]
+        return np.repeat(np.arange(len(sizes), dtype=np.intp), sizes)
+
+    @property
+    def cost_rows(self) -> npt.NDArray[np.float64]:
+        """The cost of each row of ``gain_rows``. With no costs, each alternative costs 1."""
+        if self.costs is None:
+            return np.ones(len(self._gain_rows))
+        return np.fromiter(itertools.chain.from_iterable(self.costs), dtype=np.float64, count=len(self._gain_rows))
+
+    def choices_of(self, rows: Sequence[int]) -> list[Choice]:
+        """Return the choice of each row of ``gain_rows``.
+
+        Parameters
+        ----------
+        rows: Sequence[int]
+            The rows.
+
+        Returns
+        -------
+        list[Choice]
+            One choice for each row, in order.
+
+        """
+        groups: list[int] = self.group_rows[np.asarray(rows, dtype=np.intp)].tolist()
+        return [Choice(group, row - self._row_starts[group]) for group, row in zip(groups, rows, strict=True)]
 
     def cost(self, choices: Sequence[Choice]) -> float:
         """Return the cost of the chosen alternatives: the sum of their costs, or their number with no costs.
@@ -377,9 +411,8 @@ def reduce_problem(problem: CoveringProblem) -> list[list[int]]:
     """
     bounds = [0, *itertools.accumulate(len(alternatives) for alternatives in problem.groups)]
     kept: list[list[int]] = [[] for _ in problem.groups]
-    for row in reduce_cover(_rows_of_gains(problem.worst, problem.groups), bounds):
-        group = bisect.bisect_right(bounds, row) - 1
-        kept[group].append(row - bounds[group])
+    for choice in problem.choices_of(reduce_cover(problem.gain_rows, bounds)):
+        kept[choice.group].append(choice.alternative)
     return kept
 
 
