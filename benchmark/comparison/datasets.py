@@ -243,6 +243,10 @@ def _numeric(label: str, *, favourable: str, immutable: Sequence[str] = ()) -> C
     return parse
 
 
+# HELOC codes a missing record as -9, -8 or -7, and each real value is at least 0
+LEAST_REAL_VALUE = {"heloc": 0.0}
+
+
 def _parse_heloc(content: bytes) -> Table:
     table = _numeric("RiskPerformance", favourable="1", immutable=["MSinceOldestTradeOpen"])(content)
     # -9 marks a person with no record at the credit bureau, so the row holds no information

@@ -45,6 +45,8 @@ class Task:
         The features that a plan must not change.
     solver_seconds: float
         The time limit of the solver of EBaMl, which runs for a model with pair terms.
+    missing_below: float | None
+        The least real value of the data, if a plan must not move a feature to one of the codes below it.
 
     """
 
@@ -54,6 +56,33 @@ class Task:
     plans: int = 1
     immutable: Sequence[str] = ()
     solver_seconds: float = 10
+    missing_below: float | None = None
+
+    @property
+    def missing_codes(self) -> dict[str, list[float]]:
+        """The codes of missing records of each feature that has them."""
+        if self.missing_below is None:
+            return {}
+        columns = {
+            name: np.unique(self.training.rows[:, self.training.names.index(name)].astype(float))
+            for name in self.training.continuous
+        }
+        return {
+            name: values[values < self.missing_below].tolist()
+            for name, values in columns.items()
+            if values[0] < self.missing_below
+        }
+
+    @property
+    def ranges(self) -> dict[str, list[float]] | None:
+        """The range of the real values of each feature with codes, in the form of GAM Coach and DiCE."""
+        return {
+            name: [
+                typing.cast("float", self.missing_below),
+                float(self.training.rows[:, self.training.names.index(name)].astype(float).max()),
+            ]
+            for name in self.missing_codes
+        } or None
 
 
 def deviations(training: Table) -> dict[str, float]:
@@ -147,7 +176,12 @@ class NearestValueCost:
         return "each change costs the distance to the nearest value of the new bin"
 
 
-def planner(model: Model, names: Sequence[str], options: LocalOptions) -> Method:
+def planner(
+    model: Model,
+    names: Sequence[str],
+    options: LocalOptions,
+    lowest: Mapping[str, float] | None = None,
+) -> Method:
     """Make the method of EBaMl for a set of options.
 
     Parameters
@@ -158,6 +192,8 @@ def planner(model: Model, names: Sequence[str], options: LocalOptions) -> Method
         The names of the features.
     options: LocalOptions
         The options of the explanation.
+    lowest: Mapping[str, float] | None
+        The least real value of a feature with codes of missing records, for a bin that holds a code and real values.
 
     Returns
     -------
@@ -175,7 +211,12 @@ def planner(model: Model, names: Sequence[str], options: LocalOptions) -> Method
             for change in plan.changes:
                 position = names.index(change.feature)
                 target = graphs[position].x_vals[change.to_bin]
-                row[position] = target if isinstance(target, str) else nearest_value(float(person[position]), *target)
+                if isinstance(target, str):
+                    row[position] = target
+                    continue
+                low, high = target
+                low = max(low, (lowest or {}).get(change.feature, -np.inf))
+                row[position] = nearest_value(float(person[position]), low, high)
             plans.append(row)
         return plans
 
@@ -190,9 +231,15 @@ def _ebaml(task: Task, costs: CostStrategy, *, confidence_level: float, min_supp
         max_steps=1,
         n_samples=1,
         search=MipCover(time_limit=task.solver_seconds),
-        recourse=RecourseOptions(immutable=task.immutable, costs=costs, plans=task.plans),
+        recourse=RecourseOptions(
+            immutable=task.immutable,
+            missing_codes=task.missing_codes,
+            costs=costs,
+            plans=task.plans,
+        ),
     )
-    return planner(task.model, task.training.names, options)
+    lowest = {name: low for name, (low, _) in (task.ranges or {}).items()}
+    return planner(task.model, task.training.names, options, lowest)
 
 
 def _ebaml_exact(task: Task) -> Method:
@@ -218,6 +265,7 @@ def _gam_coach(task: Task) -> Method:
             person,
             total_cfs=task.plans,
             features_to_vary=features,
+            feature_ranges=task.ranges,
             categorical_weight=1.0,
             verbose=0,
         )
@@ -316,6 +364,7 @@ def _dice(task: Task, algorithm: str) -> Method:
             total_CFs=task.plans,
             desired_class="opposite",
             features_to_vary=features,
+            permitted_range=task.ranges,
             verbose=False,
         )
         plans = found.cf_examples_list[0].final_cfs_df

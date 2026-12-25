@@ -35,7 +35,8 @@ class Predictor(Protocol):
 class Plan:
     """One plan of a method for one person, scored against the model.
 
-    ``refit_share`` is ``None`` if no refitted model checks the plan.
+    ``refit_share`` is ``None`` if no refitted model checks the plan. ``to_missing`` tells whether the plan moves a
+    feature to a code of a missing record.
     """
 
     valid: bool
@@ -43,6 +44,7 @@ class Plan:
     changed: int
     refit_share: float | None
     breaks_limits: bool
+    to_missing: bool = False
 
 
 @attrs.frozen
@@ -132,13 +134,17 @@ class Ruler:
 
 @attrs.frozen
 class Judge:
-    """Everything that scores a plan, and that no method sees."""
+    """Everything that scores a plan, and that no method sees.
+
+    ``missing_below`` is the least real value of the data, if the values below it are codes of missing records.
+    """
 
     model: Predictor
     refits: Sequence[Predictor]
     ruler: Ruler
     immutable: Sequence[str]
     limit_seconds: float | None = None
+    missing_below: float | None = None
 
     def score(self, person: Row, plan: Row) -> Plan:
         """Score one plan of a person.
@@ -165,6 +171,12 @@ class Judge:
             changed=len(moved),
             refit_share=float(np.mean([refit.predict(row)[0] == 1 for refit in self.refits])) if self.refits else None,
             breaks_limits=any(name in self.immutable for name in moved),
+            to_missing=self.missing_below is not None
+            and any(
+                name in self.ruler.deviations and float(value) < self.missing_below
+                for name, value in zip(self.ruler.names, plan, strict=True)
+                if name in moved
+            ),
         )
 
     def judge(self, position: int, person: Row, method: Method) -> Answer:
@@ -227,6 +239,8 @@ class Summary:
         The mean number of good plans.
     invalid: int
         The plans that the model rejects or that break a limit.
+    to_missing: int
+        The number of people who get a plan that moves a feature to a code of a missing record.
     diversity: Estimate | None
         The mean distance between the plans of a person.
     median_seconds: float
@@ -248,6 +262,7 @@ class Summary:
     shortest: int
     plans: float
     invalid: int
+    to_missing: int
     diversity: Estimate | None
     median_seconds: float
     errors: dict[str, int]
@@ -294,6 +309,7 @@ def summarize(run: MethodRun, rivals: Sequence[MethodRun]) -> Summary:
         excess=estimate([plan.distance / shortest[person] - 1 for person, plan in best.items()]),
         shortest=sum(plan.distance <= shortest[person] * (1 + TIE_SHARE) for person, plan in best.items()),
         plans=float(np.mean([len(_good_plans(answer)) for answer in run.answers])),
+        to_missing=sum(any(plan.to_missing for plan in answer.plans) for answer in run.answers),
         invalid=sum(len(answer.plans) - len(_good_plans(answer)) for answer in run.answers),
         diversity=estimate([answer.diversity for answer in run.answers if answer.diversity is not None]),
         median_seconds=float(np.median([answer.seconds for answer in run.answers])),
