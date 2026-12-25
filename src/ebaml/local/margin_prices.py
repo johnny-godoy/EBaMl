@@ -25,6 +25,8 @@ _LEAST_PROGRESS = 1e-4
 # The search halves its step after this many steps with no progress, and ends at the least step.
 _PATIENCE = 8
 _LEAST_STEP = 1e-3
+# The scaled margins are about 1, so a smaller squared distance from the needs is rounding noise.
+_LEAST_DISTANCE = 1e-18
 
 
 @attrs.frozen
@@ -155,7 +157,11 @@ def _search_prices(rows: _Rows, needs: npt.NDArray[np.float64]) -> npt.NDArray[n
             continue
         # a margin that the cheapest picks miss gets a higher price, and one that they pass gets a lower one
         missing = needs - rows.picked_gains(reduced, least)
-        length = step * max(abs(bound), rows.costs.min()) / max(float(missing @ missing), np.finfo(float).tiny)
+        distance = float(missing @ missing)
+        # the picks reach each margin with nothing to spare, so the bound is their cost and cannot rise
+        if distance < _LEAST_DISTANCE:
+            break
+        length = step * max(abs(bound), rows.costs.min()) / distance
         prices = np.maximum(prices + length * missing, 0.0)
     return best_prices
 
