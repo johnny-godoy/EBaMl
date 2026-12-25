@@ -31,6 +31,7 @@ from ebaml.edit.edit_session import CURRENT, ORIGINAL, EditSession
 from ebaml.edit.history import HistoryKind
 from ebaml.edit.model_view import term_view
 from ebaml.edit.row_bins import RowBins
+from ebaml.edit.row_conditions import RowCondition, RowOperator
 from ebaml.graphs.model_kinds import BinaryClassifier, ModelKind, MulticlassClassifier, model_kind
 from ebaml.graphs.terms import main_effect_features
 
@@ -340,7 +341,27 @@ def _outputs(model: ExplainableBoostingModel) -> _Outputs:
     return _outputs_of_kind(model_kind(model), model)
 
 
-def _model_rows(ebm: ExplainableBoostingModel, data: Frame) -> Frame:
+def model_rows(ebm: ExplainableBoostingModel, data: Frame) -> Frame:
+    """Select the columns of the features of a model, in the order of the model.
+
+    Parameters
+    ----------
+    ebm: ExplainableBoostingModel
+        The model.
+    data: Frame
+        The rows.
+
+    Returns
+    -------
+    Frame
+        The rows with the columns of the model only.
+
+    Raises
+    ------
+    InvalidInstanceError
+        If the data has no column for a feature.
+
+    """
     names = list(ebm.feature_names_in_)
     missing = [name for name in names if name not in data.columns]
     if missing:
@@ -396,46 +417,29 @@ def _scope(name: str, predictions: _VersionPredictions, labels: npt.NDArray[np.g
     return ScopeMetrics(
         name,
         predictions.row_count,
-        _outputs(predictions.original.model).metrics(predictions.original, labels),
-        None if last is None else _outputs(last.model).metrics(last, labels),
-        _outputs(predictions.current.model).metrics(predictions.current, labels),
+        model_metrics(predictions.original, labels),
+        None if last is None else model_metrics(last, labels),
+        model_metrics(predictions.current, labels),
     )
 
 
-def _subgroup_mask(data: Frame, subgroup: Subgroup) -> npt.NDArray[np.bool_]:
-    """Find the rows of a subgroup. A numeric column compares numbers, so ``0`` finds the rows with ``0.0``.
+def model_metrics(predictions: ModelPredictions, labels: npt.NDArray[np.generic]) -> Metrics:
+    """Compute the metrics of the model of some predictions, for rows with their labels.
+
+    Parameters
+    ----------
+    predictions: ModelPredictions
+        The predictions of one model for one or more rows.
+    labels: npt.NDArray[np.generic]
+        The true outcome of each row.
 
     Returns
     -------
-    npt.NDArray[np.bool_]
-        One flag for each row.
-
-    Raises
-    ------
-    InvalidInstanceError
-        If the data has no such column, or the value is not a number for a numeric column.
+    Metrics
+        The metrics of the kind of the model.
 
     """
-    if subgroup.feature not in data.columns:
-        msg = f"The data has no column {subgroup.feature!r} for the subgroup. The columns are {list(data.columns)}."
-        raise InvalidInstanceError(msg)
-    column = data.get_column(subgroup.feature)
-    if column.dtype.is_numeric():
-        try:
-            value = float(subgroup.value)
-        except ValueError as error:
-            msg = (
-                f"The column {subgroup.feature!r} holds numbers, so the subgroup needs a number,"
-                f" not {subgroup.value!r}."
-            )
-            raise InvalidInstanceError(msg) from error
-        numeric: npt.NDArray[np.bool_] = column.to_numpy().astype(float) == value
-        return numeric
-    texts: npt.NDArray[np.bool_] = np.asarray(
-        [str(item) == str(subgroup.value) for item in column.to_numpy().tolist()],
-        dtype=bool,
-    )
-    return texts
+    return _outputs(predictions.model).metrics(predictions, labels)
 
 
 def edit_effect(
@@ -476,7 +480,7 @@ def edit_effect(
     """
     frame = data
     versions = _versions(session, revision)
-    rows = _model_rows(versions.current, frame)
+    rows = model_rows(versions.current, frame)
     truth = None if labels is None else np.asarray(labels)
     if truth is not None and len(truth) != len(rows):
         msg = f"The labels need one value for each row: the data has {len(rows)} rows and the labels {len(truth)}."
@@ -495,7 +499,7 @@ def edit_effect(
         ),
     ]
     if subgroup is not None:
-        mask = _subgroup_mask(frame, subgroup)
+        mask = RowCondition(subgroup.feature, RowOperator.EQUALS, subgroup.value).matches(frame)
         scopes.append(
             _scope(
                 SUBGROUP_ROWS,
@@ -566,7 +570,7 @@ def affected_profile(session: EditSession, data: Frame, *, revision: str = CURRE
     """
     frame = data
     versions = _versions(session, revision)
-    rows = _model_rows(versions.current, frame)
+    rows = model_rows(versions.current, frame)
     affected = _affected(_version_predictions(versions, rows))
     model = versions.current
     names = [model.feature_names_in_[index] for index in main_effect_features(model)]

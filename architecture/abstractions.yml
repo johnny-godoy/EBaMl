@@ -274,6 +274,14 @@ capabilities:
     keywords: [bins, binning, rows, scores, shared]
     status: active
 
+  - id: row-condition
+    responsibility: Select the rows of data whose value in one column meets an operator and a value, given as data
+    owner: ebaml.edit
+    symbol: ebaml.edit.row_conditions:RowCondition
+    consumers: [ebaml.mcp]
+    keywords: [rows, filter, condition, operator, group, count]
+    status: active
+
   - id: edit-session
     responsibility: Apply, undo, redo, review and save the edits of one model, with a history
     owner: ebaml.edit

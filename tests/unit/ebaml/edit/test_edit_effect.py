@@ -181,7 +181,7 @@ def test_a_subgroup_of_a_numeric_column_compares_numbers_and_may_use_a_column_ou
     for value in (1, 1.0, "1"):
         effect = edit_effect(session, as_frame(data), None, Subgroup("siblings", value))
         assert effect.scopes[2].row_count == len(edit_data) // 3
-    with pytest.raises(InvalidInstanceError, match="holds numbers, so the subgroup needs a number, not 'one'"):
+    with pytest.raises(InvalidInstanceError, match="holds numbers, so the condition needs a number, not 'one'"):
         edit_effect(session, as_frame(data), None, Subgroup("siblings", "one"))
 
 
@@ -194,7 +194,7 @@ def test_the_effect_names_what_the_data_and_the_labels_lack(
         edit_effect(session, as_frame(edit_data.drop(columns="score")))
     with pytest.raises(InvalidInstanceError, match="the data has 600 rows and the labels 3"):
         edit_effect(session, as_frame(edit_data), [0, 1, 0])
-    with pytest.raises(InvalidInstanceError, match="The data has no column 'sex' for the subgroup"):
+    with pytest.raises(InvalidInstanceError, match="The data has no column 'sex'"):
         edit_effect(session, as_frame(edit_data), None, Subgroup("sex", "female"))
 
 
