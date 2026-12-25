@@ -414,17 +414,23 @@ def test_only_a_data_scientist_gets_the_lower_bound_of_a_set(audience: Audience,
 @pytest.mark.parametrize("audience", [Layperson(), DataScientist()], ids=repr)
 def test_the_counterfactual_names_the_limits_of_the_person(audience: Audience) -> None:
     # contract 3: "smallest" holds only among the changes that the limits allow, so the facts name the limits
-    recourse = RecourseOptions(immutable=["b", "a"], allowed={"x": ValueRange(high=3), "f": Levels(["p"])})
+    recourse = RecourseOptions(
+        immutable=["b", "a"],
+        allowed={"x": ValueRange(high=3), "f": Levels(["p"])},
+        missing_codes={"x": [-9, -8], "f": ["unknown"]},
+    )
     facts = attrs.evolve(_text_facts_with_everything(0.5), recourse=recourse)
     counterfactual = msgspec.json.decode(local_text.facts_to_texts(facts, audience).counterfactual)
     assert counterfactual["features_kept_unchanged"] == ["a", "b"]
     assert counterfactual["allowed_values"] == {"f": "one of p", "x": "from -inf to 3, bins that overlap the range"}
+    assert counterfactual["missing_value_codes"] == {"f": ["unknown"], "x": [-9, -8]}
 
 
 def test_the_counterfactual_names_no_limit_without_recourse_options() -> None:
     counterfactual = msgspec.json.decode(local_text.facts_to_texts(_text_facts_with_everything(0.5)).counterfactual)
     assert "features_kept_unchanged" not in counterfactual
     assert "allowed_values" not in counterfactual
+    assert "missing_value_codes" not in counterfactual
 
 
 @pytest.mark.parametrize("audience", [Layperson(), DataScientist()], ids=repr)

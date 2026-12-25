@@ -371,6 +371,31 @@
           "default": null,
           "title": "Max Changes"
         },
+        "missing_codes": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Missing Codes"
+        },
         "plans": {
           "default": 1,
           "title": "Plans",

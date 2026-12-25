@@ -165,6 +165,10 @@ def facts_to_texts(facts: LocalFacts, audience: Audience = _DEFAULT_AUDIENCE) ->
         counterfactual["features_kept_unchanged"] = list(facts.recourse.immutable)
     if facts.recourse.allowed:
         counterfactual["allowed_values"] = facts.recourse.describe()
+    if facts.recourse.missing_codes:
+        counterfactual["missing_value_codes"] = {
+            name: list(codes) for name, codes in sorted(facts.recourse.missing_codes.items())
+        }
     # with other costs than the default, the plan is the cheapest one and not the smallest, so the facts say so
     if not unit_costs:
         counterfactual["costs_of_the_changes"] = facts.recourse.costs.describe()

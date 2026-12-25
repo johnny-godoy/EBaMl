@@ -108,6 +108,56 @@ def test_a_feature_that_is_both_immutable_and_allowed_is_rejected() -> None:
         options.restrict([_continuous()])
 
 
+@pytest.mark.parametrize(
+    ("codes", "expected"),
+    [
+        ([0], [False, True, True, True]),
+        # the end of a bin belongs to the next bin, and the last bin holds its own end
+        ([20], [True, True, False, True]),
+        ([39.5], [True, True, True, False]),
+        ([40], [True, True, True, False]),
+        ([5, 25], [False, True, False, True]),
+        # the instance can hold a code itself, and a plan can move away from it
+        ([15], [True, True, True, True]),
+        # a code that no bin holds changes nothing
+        ([-9], [True, True, True, True]),
+        ([], [True, True, True, True]),
+        ([0, 20, 30], [False, True, False, False]),
+    ],
+)
+def test_no_plan_moves_a_number_to_a_code_of_a_missing_value(codes: list[float], expected: list[bool]) -> None:
+    """Bug: a plan moved "months since the last inquiry" to -8, which stands for "no record"."""
+    original = _continuous()
+    (feature,) = RecourseOptions(missing_codes={"x": codes}).restrict([original])
+    assert feature.reachable.tolist() == expected
+    assert feature.plausible.tolist() == [True] * 4
+    assert (feature is original) is (codes in ([-9], []))
+
+
+def test_no_plan_moves_a_category_to_a_code_of_a_missing_value() -> None:
+    (feature,) = RecourseOptions(missing_codes={"f": ["2"]}).restrict([_nominal()])
+    assert feature.reachable.tolist() == [True, True, False]
+
+
+def test_a_code_limits_the_allowed_values_and_an_implausible_bin_stays_out() -> None:
+    options = RecourseOptions(allowed={"x": ValueRange(low=20)}, missing_codes={"x": [25]})
+    (feature,) = options.restrict([_continuous()])
+    assert feature.reachable.tolist() == [False, True, False, True]
+    (rare,) = RecourseOptions(missing_codes={"x": [25]}).restrict([_continuous(plausible=[False, True, True, True])])
+    assert rare.reachable.tolist() == [False, True, False, True]
+    with pytest.raises(RecourseOptionError, match="leave no plausible bin"):
+        RecourseOptions(allowed={"x": ValueRange(low=31)}, missing_codes={"x": [35]}).restrict([_continuous()])
+
+
+def test_a_code_that_does_not_fit_the_feature_is_rejected() -> None:
+    with pytest.raises(RecourseOptionError, match=r"'x' is continuous, so .* is a number. Got \['none'\]"):
+        RecourseOptions(missing_codes={"x": ["none", 3]}).restrict([_continuous()])
+    with pytest.raises(RecourseOptionError, match=r"'f' has no categories \['9'\]"):
+        RecourseOptions(missing_codes={"f": [9]}).restrict([_nominal()])
+    with pytest.raises(RecourseOptionError, match=r"does not have: \['age'\]"):
+        RecourseOptions(missing_codes={"age": [9]}).restrict([_continuous()])
+
+
 def test_the_options_put_the_allowed_values_in_words() -> None:
     options = RecourseOptions(
         allowed={"x": ValueRange(low=10, high=20, match="inside"), "f": Levels(["b", "a"])},

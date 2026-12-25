@@ -224,6 +224,40 @@ class Levels:
 type AllowedValues = ValueRange | Levels
 
 
+def _to_codes(
+    codes: Mapping[str, Collection[float | str]],
+) -> dict[str, tuple[float | str, ...]]:  # nosemgrep: ebaml-return-attrs-not-container -- the keys are feature names
+    return {name: tuple(values) for name, values in codes.items()}
+
+
+def _bins_of_codes(feature: Feature, codes: Sequence[float | str]) -> npt.NDArray[np.bool_]:
+    """Mark the bins of a feature that hold a code of a missing value.
+
+    Returns
+    -------
+    npt.NDArray[np.bool_]
+        For each bin, whether it holds a code.
+
+    Raises
+    ------
+    RecourseOptionError
+        If a code of a continuous feature is a text, or a code of another feature is not one of its categories.
+
+    """
+    if feature.graph.feature_type is not FeatureType.CONTINUOUS:
+        return Levels([str(code) for code in codes]).bins(feature)
+    texts = [code for code in codes if isinstance(code, str)]
+    if texts:
+        msg = f"Feature {feature.name!r} is continuous, so a code of a missing value is a number. Got {texts}."
+        raise RecourseOptionError(msg)
+    bin_ranges = np.asarray(feature.graph.x_vals, dtype=float)
+    numbers = np.asarray(codes, dtype=float).reshape(-1, 1)
+    # the last bin holds its upper end too, because that end is the largest value of the training data
+    below = numbers < bin_ranges[:, 1]
+    below[:, -1] |= numbers[:, 0] == bin_ranges[-1, 1]
+    return ((bin_ranges[:, 0] <= numbers) & below).any(axis=0)
+
+
 @attrs.frozen
 class RecourseOptions:
     """The limits that the counterfactual keeps to.
@@ -237,6 +271,10 @@ class RecourseOptions:
         For some features, the values that the counterfactual may move them to: a ``ValueRange`` for a continuous
         feature, and ``Levels`` for a nominal or ordinal one. An allowed value must also be plausible
         (``LocalOptions.min_support``). A feature that is in neither field may take every plausible value.
+    missing_codes: Mapping[str, Collection[float | str]]
+        For some features, the values that stand for a missing record, such as ``-9`` or ``"unknown"``. A person cannot
+        move to "no record", so the counterfactual never moves a feature to a bin that holds a code. The value of the
+        instance itself can be a code, and the counterfactual can move away from it.
     costs: CostStrategy
         How hard each change is. ``UnitCost()`` (the default) makes the counterfactual the fewest changes. Another
         strategy (``DataCost``, ``UserCost``, ``ScaledCost``) makes it the cheapest plan, which the search of
@@ -262,6 +300,7 @@ class RecourseOptions:
     # a copy, so that a change of the caller's mapping does not change the options; a dict, so that the options
     # serialize to JSON
     allowed: Mapping[str, AllowedValues] = attrs.field(factory=dict, converter=dict)
+    missing_codes: Mapping[str, Collection[float | str]] = attrs.field(factory=dict, converter=_to_codes)
     costs: CostStrategy = attrs.field(factory=UnitCost)
     max_changes: int | None = attrs.field(default=None, validator=attrs.validators.optional(attrs.validators.ge(1)))
     plans: int = attrs.field(default=1, validator=attrs.validators.ge(1))
@@ -288,7 +327,7 @@ class RecourseOptions:
         return [self._restrict_one(feature) for feature in features]
 
     def _check_names(self, names: Collection[str]) -> None:
-        unknown = sorted((set(self.immutable) | self.allowed.keys()) - set(names))
+        unknown = sorted((set(self.immutable) | self.allowed.keys() | self.missing_codes.keys()) - set(names))
         if unknown:
             msg = f"The recourse options name features that the model does not have: {unknown}. Its features: {names}."
             raise RecourseOptionError(msg)
@@ -298,16 +337,20 @@ class RecourseOptions:
             raise RecourseOptionError(msg)
 
     def _restrict_one(self, feature: Feature) -> Feature:
+        codes = _bins_of_codes(feature, tuple(self.missing_codes.get(feature.name, ())))
         if feature.name in self.immutable:
             allowed = np.zeros_like(feature.plausible, dtype=bool)
         elif feature.name in self.allowed:
-            allowed = self.allowed[feature.name].bins(feature) & feature.plausible
+            allowed = self.allowed[feature.name].bins(feature) & feature.plausible & ~codes
             if not allowed.any():
                 msg = (
                     f"The allowed values of feature {feature.name!r} leave no plausible bin. Widen them, lower "
                     "min_support, or make the feature immutable."
                 )
                 raise RecourseOptionError(msg)
+        elif codes.any():
+            # a feature whose other bins all hold a code just stays as it is
+            allowed = feature.plausible & ~codes
         else:
             return feature
         allowed[feature.bin_index] = True

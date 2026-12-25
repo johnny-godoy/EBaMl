@@ -69,6 +69,8 @@ class RecourseArguments:
         The features that the counterfactual must not change.
     allowed: Mapping[str, AllowedValuesArgument]
         The values that some features may take.
+    missing_codes: Mapping[str, Collection[float | str]]
+        For some features, the values that stand for a missing record.
     difficulty: Mapping[str, float]
         A cost multiplier for some features, on top of ``cost_strategy``.
     cost_strategy: CostStrategyName
@@ -85,6 +87,7 @@ class RecourseArguments:
 
     immutable: Collection[str] = ()
     allowed: Mapping[str, AllowedValuesArgument] = attrs.field(factory=dict)
+    missing_codes: Mapping[str, Collection[float | str]] = attrs.field(factory=dict)
     difficulty: Mapping[str, float] = attrs.field(factory=dict)
     cost_strategy: CostStrategyName = attrs.field(
         default=CostStrategyName.UNIT,
@@ -118,6 +121,7 @@ def recourse_options(arguments: RecourseArguments) -> RecourseOptions:
     return RecourseOptions(
         immutable=arguments.immutable,
         allowed={name: _allowed_values(argument) for name, argument in arguments.allowed.items()},
+        missing_codes=arguments.missing_codes,
         costs=costs,
         max_changes=arguments.max_changes,
         plans=arguments.plans,

@@ -363,6 +363,9 @@ A counterfactual is a plan for a person, and the person may be unable to make so
 - `immutable` names the features that the counterfactual must not change, for example an age.
 - `allowed` gives, for some features, the values that the counterfactual may move them to: a `ValueRange(low, high)`
   for a continuous feature, and `Levels([...])` for a nominal or ordinal feature.
+- `missing_codes` gives, for some features, the values that stand for a missing record, such as `-9` or `"unknown"`.
+  Many credit datasets use such codes. A person cannot move to "no record", so the counterfactual never moves a feature
+  to a bin that holds a code. If a bin holds a code and real values, the whole bin is left out.
 
 An EBM groups the values of a continuous feature in bins, so a range and a bin can overlap in part. The field `match` of
 `ValueRange` selects the rule. `RangeMatch.OVERLAP` (the default) allows each bin with some values in the range.
@@ -389,6 +392,14 @@ A model with pair terms takes the same options. The limits become constraints of
 moves an immutable feature, the cap bounds the changed features, and each further plan avoids the bins of the plans
 before it. The cheapest plan is then the optimum of the solver, and `minimality` says whether the solver proved it.
 No theorem covers the solver ([proof page](recourse-proof.md)).
+
+For example, this call treats 0 siblings as "no record", so no plan moves to it:
+
+```python
+coded = RecourseOptions(missing_codes={"siblings": [0]})
+for plan in compute_local_facts(ebm, instance, LocalOptions(recourse=coded)).counterfactuals:
+    print([(change.feature, change.to_value) for change in plan.changes])
+```
 
 ### Costs of the changes
 

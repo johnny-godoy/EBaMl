@@ -35,6 +35,7 @@ RECOURSE_OPTIONS: tuple[RecourseOptions, ...] = (
     RecourseOptions(
         immutable=["f1"],
         allowed={"f2": Levels(["a"])},
+        missing_codes={"f0": [-9.0]},
         costs=UserCost(per_feature={"f0": 2.0}),
         max_changes=2,
         plans=2,

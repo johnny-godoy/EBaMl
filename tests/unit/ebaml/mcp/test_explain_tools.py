@@ -114,6 +114,7 @@ def test_the_recourse_arguments_become_the_recourse_options() -> None:
     arguments = RecourseArguments(
         immutable=["b"],
         allowed={"a": {"low": -1.0, "match": RangeMatch.INSIDE}, "c": {"levels": ["x"]}},
+        missing_codes={"a": [-9]},
         difficulty={"a": 2.0},
         cost_strategy="data",
         difficulty_from_model=True,
@@ -123,6 +124,7 @@ def test_the_recourse_arguments_become_the_recourse_options() -> None:
     options = recourse_options(arguments)
     assert options.immutable == ("b",)
     assert options.allowed == {"a": ValueRange(low=-1.0, match="inside"), "c": Levels(["x"])}
+    assert options.missing_codes == {"a": (-9,)}
     assert options.costs == ScaledCost(DataCost(), {"a": 2.0}, proposed_by_model=True)
     assert (options.max_changes, options.plans) == (2, 3)
 
