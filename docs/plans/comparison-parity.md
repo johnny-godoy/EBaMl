@@ -8,6 +8,9 @@ Anchors. Read `CLAUDE.md` and every file in `.claude/rules/` first, because the 
 1. Fix the bugs of EBaMl that the reports found and that need a design.
 2. Reach at least parity with the best compared tool on each measure where the comparison is fair.
 
+Keep each search exact by default, and offer a shortcut as an option with a stated bound. The user decided this. Measure
+the time that the shortcut saves and the length that it costs, because a paper can cover that tradeoff.
+
 Later papers rest on these reports. So a measured tie is a good result, and a claim without a measurement is not.
 </goal>
 
