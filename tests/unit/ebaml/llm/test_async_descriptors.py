@@ -150,6 +150,8 @@ def _replies() -> dict[str, Callable[[dict[str, Any]], Any]]:
             completions="k",
             usage=USAGE,
         ),
+        # "c" states no target, so each explanation asks for a revision
+        "revise_local": lambda _kwargs: _counted("revised"),
         "propose_difficulty": lambda _kwargs: baml_sdk.DifficultyProposal(difficulties=[rating], usage=USAGE),
     }
 

@@ -1,7 +1,7 @@
 """Fixtures for the tests of ebaml.llm: the sync and the async form of each function that calls an LLM."""
 
 import asyncio
-from collections.abc import Callable
+from collections.abc import Callable, Generator
 from typing import Any
 
 import attrs
@@ -19,6 +19,7 @@ from ebaml.llm.requests import (
     ExplainInstanceRequest,
     ProposeDifficultiesRequest,
 )
+from ebaml.llm.sdk_steps import Outcome, PipelineRun, Step
 from tests.unit.ebaml.conftest import fake_sdk
 
 
@@ -75,3 +76,23 @@ def fake_both_forms(monkeypatch: pytest.MonkeyPatch, name: str, fake: Callable[.
     """
     monkeypatch.setattr(baml_sdk, f"{name}_sync", fake_sdk(f"{name}_sync", fake))
     monkeypatch.setattr(baml_sdk, name, fake_sdk(name, fake))
+
+
+type Answer = Callable[[Step], Any]
+
+
+def drive[R](pipeline: Generator[Step, Any, R], answer: Answer, steps: list[Step]) -> R:
+    """Run a pipeline, and answer each step with ``answer``. An answer that is an exception is thrown into the pipeline.
+
+    Returns
+    -------
+    R
+        The value that the pipeline returns.
+
+    """
+    run = PipelineRun(pipeline)
+    while (step := run.step) is not None:
+        steps.append(step)
+        reply = answer(step)
+        run.advance(Outcome(error=reply) if isinstance(reply, Exception) else Outcome(reply=reply))
+    return run.result()

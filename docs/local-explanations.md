@@ -55,6 +55,10 @@ Global explanation (describe_ebm) ┘                                         (3
 3. `explain_local` (BAML, `baml_src/local_explanations.baml`) makes three LLM calls concurrently, one per
    explanation. Each prompt starts with the **global explanation** of the model, so the LLM knows what the features
    mean, then the prediction, a question, and the facts.
+4. Python checks each text against the facts. A counterfactual must say how far each input must go, and no text may show
+   the name of a field, such as `is_optimal`. A text with such a problem goes back to the LLM once, with the
+   corrections. This costs one more request. If a target is still missing, EBaMl adds the computed values at the end of
+   the text and lists these changes in `added_changes`.
 
 The result is a `LocalExplanation` with the three texts and `facts`, the numbers behind them, so any sentence can be
 checked against the data.

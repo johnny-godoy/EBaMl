@@ -84,6 +84,8 @@ print(explanation.counterfactual, explanation.sufficient_reason, explanation.com
 
 - If the program needs numbers or a decision and not prose, use `compute_local_facts`. It is deterministic and free.
 - `describe_ebm` runs once per model. Store its text and pass the same text to each `explain_instance` call.
+- `explain_instance` makes three requests, and one more for a text that leaves out how far an input must go. If the LLM
+  leaves it out twice, `ebaml` states the computed values itself and lists them in `explanation.added_changes`.
 - `explain_instance` sends the feature values of the instance to the LLM provider. If the rows are personal data, tell the
   user, and offer a local model such as `model="ollama/llama3.1"`.
 

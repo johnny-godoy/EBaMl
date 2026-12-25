@@ -1443,6 +1443,8 @@ def sdk_calls(monkeypatch: pytest.MonkeyPatch, counted: baml_sdk.Counted) -> dic
         usage=counted.usage,
     )
     fake_both_forms(monkeypatch, "explain_local", appending(calls["explain_local_sync"], explained))
+    # the short text states no target, so each explanation asks for a revision
+    fake_both_forms(monkeypatch, "revise_local", returning(counted))
     return calls
 
 

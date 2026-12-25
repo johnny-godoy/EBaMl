@@ -1074,10 +1074,11 @@
       "counterfactual: <class 'str'>",
       "sufficient_reason: <class 'str'>",
       "completions: <class 'str'>",
-      "facts: <class 'ebaml.local.fact_types.LocalFacts'>"
+      "facts: <class 'ebaml.local.fact_types.LocalFacts'>",
+      "added_changes: tuple[ebaml.local.fact_types.Change, ...]"
     ],
     "kind": "class",
-    "signature": "(counterfactual: str, sufficient_reason: str, completions: str, facts: ebaml.local.fact_types.LocalFacts) -> None"
+    "signature": "(counterfactual: str, sufficient_reason: str, completions: str, facts: ebaml.local.fact_types.LocalFacts, added_changes: tuple[ebaml.local.fact_types.Change, ...] = ()) -> None"
   },
   "LocalFacts": {
     "bases": [

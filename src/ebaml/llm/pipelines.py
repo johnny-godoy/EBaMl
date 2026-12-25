@@ -61,10 +61,11 @@ from ebaml.llm.sdk_steps import (
     TermOutcome,
     TokenCounts,
 )
+from ebaml.llm.text_revision import TextCheck, Wording, revise_text_pipeline
 from ebaml.llm.token_learning import RequestSample
 from ebaml.local.audience import resolve_audience
 from ebaml.local.fact_text import facts_to_texts
-from ebaml.local.fact_types import LocalFacts
+from ebaml.local.fact_types import Change, LocalFacts
 from ebaml.local.facts import compute_local_facts
 
 logger: structlog.typing.FilteringBoundLogger = structlog.get_logger(__name__)
@@ -424,12 +425,29 @@ def describe_ebm_pipeline(request: DescribeEBMRequest, types: SDKTypes) -> Gener
 
 @attrs.frozen
 class LocalExplanation:
-    """The explanation of one prediction: three kinds of explanation in words, and the facts they come from."""
+    """The explanation of one prediction: three kinds of explanation in words, and the facts they come from.
+
+    Attributes
+    ----------
+    counterfactual: str
+        What must change for another prediction.
+    sufficient_reason: str
+        Which inputs settle the prediction.
+    completions: str
+        How certain the prediction is when only some inputs are known.
+    facts: LocalFacts
+        The facts of the three texts.
+    added_changes: tuple[Change, ...]
+        The changes that ``ebaml`` itself stated at the end of ``counterfactual``, because the LLM left out how far
+        these inputs must go, also after a second request. It is empty when the LLM stated every target.
+
+    """
 
     counterfactual: str
     sufficient_reason: str
     completions: str
     facts: LocalFacts
+    added_changes: tuple[Change, ...] = ()
 
 
 def explain_instance_pipeline(
@@ -454,7 +472,7 @@ def explain_instance_pipeline(
     Yields
     ------
     Step
-        The checks of the model and the call of the explanation.
+        The checks of the model, the call of the explanation, and one more call for each text that needs a revision.
 
     """
     audience = resolve_audience(request.audience)
@@ -466,26 +484,45 @@ def explain_instance_pipeline(
     texts = facts_to_texts(facts, audience)
     model_spec = yield from model_spec_pipeline(request.model, types)
     opts = yield from prompt_options_pipeline(request.prompt)
+    wording = Wording(audience.guidance(), request.num_sentences, opts, request.language, model_spec)
     with provider_errors():
         result = yield SDKCall(
             "explain_local",
             {
                 "global_explanation": request.global_explanation,
                 "facts": types.local_fact_texts(**attrs.asdict(texts, recurse=False)),
-                "audience_guidance": audience.guidance(),
-                "num_sentences": request.num_sentences,
-                "opts": opts,
-                "language": request.language,
-                "model": model_spec,
+                "audience_guidance": wording.audience_guidance,
+                "num_sentences": wording.num_sentences,
+                "opts": wording.opts,
+                "language": wording.language,
+                "model": wording.model,
             },
         )
+    counterfactual_check = TextCheck(
+        texts.counterfactual,
+        [contribution.feature for contribution in facts.contributions],
+        [plan.changes for plan in facts.counterfactuals],
+        translated=request.language.casefold() != "english",
+    )
+    counterfactual = yield from revise_text_pipeline(result.counterfactual, counterfactual_check, wording)
+    reason_check = attrs.evolve(counterfactual_check, facts=texts.sufficient_reason, plans=())
+    sufficient_reason = yield from revise_text_pipeline(result.sufficient_reason, reason_check, wording)
+    completions_check = attrs.evolve(reason_check, facts=texts.completions)
+    completions = yield from revise_text_pipeline(result.completions, completions_check, wording)
+    revised = (counterfactual, sufficient_reason, completions)
     logger.info(
         "usage",
         what="explain_instance",
-        input_tokens=result.usage.input_tokens,
-        output_tokens=result.usage.output_tokens,
+        input_tokens=result.usage.input_tokens + sum(item.input_tokens for item in revised),
+        output_tokens=result.usage.output_tokens + sum(item.output_tokens for item in revised),
     )
-    return LocalExplanation(result.counterfactual, result.sufficient_reason, result.completions, facts)
+    return LocalExplanation(
+        counterfactual.text,
+        sufficient_reason.text,
+        completions.text,
+        facts,
+        added_changes=counterfactual.added_changes,
+    )
 
 
 def propose_difficulties_pipeline(

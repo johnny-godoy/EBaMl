@@ -353,3 +353,38 @@ test "explain_local routes each answer to its own field" {
     assert.equal(result.usage.input_tokens, 3);
     assert.equal(result.usage.output_tokens, 3)
 }
+
+test "a revision gets the draft, the facts and each correction" {
+    // The LLM wrote "Glucose would have to be lowered from 138" and left out the target "[59, 61.5)".
+    let message = revision_user_msg(
+        "FACTS",
+        "DRAFT",
+        ["CORRECTION-1", "CORRECTION-2"],
+        "GUIDANCE",
+        4,
+        language = "German",
+    );
+    assert.is_true(
+        message.includes("FACTS") && message.includes("DRAFT") && message.includes("GUIDANCE"),
+    );
+    assert.is_true(message.includes("CORRECTION-1\nCORRECTION-2"));
+    assert.is_true(message.includes("at most 4 sentences"));
+    assert.is_true(message.includes("Write the whole answer in German"))
+}
+
+test "revise_local sends one request with the revision prompt" {
+    let result = revise_local(
+        "FACTS",
+        "DRAFT",
+        ["CORRECTION"],
+        "GUIDANCE",
+        5,
+        default_graph_options(),
+        client = EchoClient {},
+    );
+    assert.is_true(
+        result.text.includes("CORRECTION") && result.text.includes("DRAFT"),
+    );
+    assert.is_true(result.text.includes("data scientist"));
+    assert.equal(result.usage.input_tokens, 1)
+}
