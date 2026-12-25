@@ -147,16 +147,26 @@ def test_the_first_solution_asks_for_one_solution_and_the_heuristics(
     assert params.time_limit is None
 
 
-@pytest.mark.parametrize(("costs", "presolve"), [([1.0, 1.0, 3.0], mathopt.Emphasis.OFF), (None, None)])
-def test_only_a_model_with_costs_skips_the_presolve(
-    costs: list[float] | None,
-    presolve: mathopt.Emphasis | None,
-) -> None:
+def test_highs_never_enters_the_presolve_step_that_ignores_the_time_limit() -> None:
+    """Bug: HiGHS looped for hours in ``strengthenInequalities`` on a plan with 15 margins and a limit of 5 s."""
     fake = RecordingSolve()
-    model = attrs.evolve(MODEL, costs=costs)
-    OrToolsBackend(solve_function=fake).solve(model, SolveSettings(seed=0))
+    OrToolsBackend(solve_function=fake).solve(MODEL, SolveSettings(seed=0))
     [(_, params)] = fake.calls
-    assert params.presolve == presolve
+    assert params.presolve is mathopt.Emphasis.OFF
+    assert dict(params.highs.bool_options) == {
+        "mip_allow_restart": False,
+        "mip_heuristic_run_rens": False,
+        "mip_heuristic_run_rins": False,
+        "mip_heuristic_run_root_reduced_cost": False,
+    }
+
+
+@pytest.mark.parametrize("solver", [OrToolsSolver.SCIP, OrToolsSolver.CP_SAT])
+def test_the_other_solvers_keep_their_presolve(solver: OrToolsSolver) -> None:
+    fake = RecordingSolve()
+    OrToolsBackend(solver, solve_function=fake).solve(attrs.evolve(MODEL, costs=[1.0, 1.0, 3.0]), SolveSettings(seed=0))
+    [(_, params)] = fake.calls
+    assert params.presolve is None
 
 
 def test_each_solver_gets_its_feasibility_tolerance() -> None:
