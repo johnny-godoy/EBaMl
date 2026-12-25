@@ -79,7 +79,7 @@ plan is _cheapest_ when it is valid and no valid plan costs less.
 The code builds the alternatives in `_alternatives` of `counterfactuals.py`, from `Feature.reachable`. `build_model` of
 `covering_backend.py` writes the margin constraints, the constraint of one pick per group, the cap (`max_picks`) and
 the objective: the sum of the costs (`CoveringModel.costs`), or the number of picks without costs. For a problem with
-costs, `MipCover` offers the solver the alternatives of `reduce_weighted` (@sec-reduction). The reduction of
+costs, `MipCover` offers the solver the alternatives of `reduce_weighted` or of `margin_prices` (@sec-reduction). The reduction of
 `reduce_problem` keeps the smallest size and not the smallest cost. A smaller allowed set and an immutable feature remove alternatives. The diverse plans
 exclude the alternatives of the earlier plans, as the code of GAM Coach removes their variables.
 
@@ -389,8 +389,17 @@ one group. Its second rule needs one margin, whose index is $k$, and a price $la
 ]
 
 The theorem holds for every price, so the search for a good price needs no proof: a bad price removes fewer
-alternatives. `_bounds` halves an interval 40 times, and takes $U$ from the plans that it meets. With several margins,
-the code uses Lemma 6 only. An excluded alternative is not in the problem that the code builds.
+alternatives. `_bounds` halves an interval 40 times, and takes $U$ from the plans that it meets. An excluded alternative is not in the problem that the code builds.
+
+With several margins and at most `_CORE_ROWS` alternatives, the code uses Lemma 6 only. With more alternatives,
+`margin_prices` takes a price $lambda_k >= 0$ for each margin. A valid plan makes each margin positive, so it also makes the
+sum of the margins times their prices positive, or zero when every price is $0$. If some price is positive, this sum is one margin with the worst case
+$sum_k lambda_k W_k$ and the gains $sum_k lambda_k g_(i,a,k)$, so Lemma 7 with the price $1$ gives a bound for each alternative. If every price is
+$0$, the bound is a sum of costs. The solver first gets the `_CORE_ROWS` alternatives with the least bounds. The cost of
+its plan is $U$. `_cheapest_picks` then offers each alternative whose bound is at most $U$, and Theorem 10 (b) applies. No Lean
+proof covers the sum of the margins. Two tests compare the bound and the cost with an exhaustive search
+(`test_each_set_costs_at_least_the_bound_of_each_alternative_that_it_picks` and
+`test_a_small_first_program_leaves_the_cheapest_set`).
 
 With one margin, `frontier` first sorts each group by the cost, and drops each alternative that a cheaper or equally
 cheap one beats. This changes only the time: "beats" is transitive, so an alternative that a dropped one beats is also
@@ -406,6 +415,7 @@ beaten by one that stays, and Lemma 6 then applies to the rest. No Lean proof co
   [$w - lambda g$], [`Problem.reducedCost`], [`_Group.reduced_costs`],
   [$m_i$], [`least`], [`least` in `reduce_weighted`],
   [offered], [`Problem.Offered`], [the result of `reduce_weighted`],
+  [$lambda_k$, the bound], [`price_bound` with one margin], [`margin_prices`, `MarginPrices.lower_bound` and `MarginPrices.excess`],
 ))
 
 = Limits <sec-limits>
@@ -436,7 +446,8 @@ beaten by one that stays, and Lemma 6 then applies to the rest. No Lean proof co
   not check that the reduction runs in polynomial time, as for Theorem 5.
 - *The lower bound.* Lemmas 4 and 5 hold for any number $n$ that every valid plan needs. The number of the code
   comes from the optimum of the linear relaxation that GLOP returns (Lemma 17 of @ebamllocal), so it rests on the
-  tolerances of GLOP. The paper proves no bound of a linear relaxation with costs, and the code computes none.
+  tolerances of GLOP. The paper proves no bound of a linear relaxation with costs. The code uses the bound
+  of @sec-reduction to leave alternatives out, and it does not report that bound.
 - *The paper of GAM Coach.* Its appendix A.8 excludes only a whole earlier solution. Its code, which this model
   follows, excludes each pick of an earlier plan, so the plans of this model can differ from those of the appendix.
 - *Running time.* The reduction of Theorem 5 has the size of the instance. Lean does not check the running time, and
