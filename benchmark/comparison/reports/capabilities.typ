@@ -14,11 +14,8 @@
 - Each rival covers a part of EBaMl, and none covers all of it. So a comparison needs one report for each part, with the rival that fits.
 - Three rows of @matrix have a "yes" for EBaMl only: the text of a pair term or a multiclass model, the sufficient reason, and the tools for an
   agent.
-- Each rival also has something that EBaMl lacks. InterpretML fits the model and works for other models. TalkToModel answers questions about groups of
-  rows. GAM Changer and GAM Coach have a visual interface.
+- Each rival also has something that EBaMl lacks. InterpretML fits the model and works for other models. TalkToModel works for any classifier. GAM Changer and GAM Coach have a visual interface.
 - *The main gap is people.* TalkToModel, GAM Changer and GAM Coach have a study with people, and EBaMl has none.
-
-#planned[The plan adds a tool that answers questions about groups of rows. A study with people is not in the plan.]
 
 = Who does what
 
@@ -43,7 +40,7 @@ GAM Changer @gamchanger and GAM Coach @gamcoach. _Part_ means that the tool cove
     [Recourse for a multiclass model], yes, no, no, part, no, part,
     [Explanation of one prediction in words], yes, no, no, yes, no, no,
     [Conversation], yes, no, part, yes, no, no,
-    [Questions about groups of rows and errors], no, part, no, yes, part, no,
+    [Questions about groups of rows and errors], yes, part, no, yes, part, no,
     [Edits of the graphs], yes, part, part, no, yes, no,
     [Check and repair of domain rules], yes, part, no, no, part, no,
     [Visual interface for a person], no, yes, no, yes, yes, yes,

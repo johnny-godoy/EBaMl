@@ -14,7 +14,7 @@
 
 = Summary
 
-- *At an equal budget, the graph text of EBaMl is no better than that of TalkToEBM.* Its default options give a smaller error, because
+- *With the same number of real tokens, the graph texts of EBaMl and TalkToEBM have the same error.* The default options of EBaMl give a smaller error, because
   they allow longer texts. EBaMl also writes pair terms and multiclass terms, where TalkToEBM fails.
 - *The words of EBaMl and the LLM alone give correct recourse equally often:* #people("ebaml", "flips") and #people("llm-alone", "flips") of #everybody people. The facts that EBaMl
   computes are right for all #people("ebaml-facts", "flips").
@@ -24,8 +24,7 @@
   #percent(only(results("descriptions").summaries, source: "talktoebm").correct.mean) from the text of TalkToEBM. Almost no answer is wrong.
 ] else [- *The quality of the descriptions is not measured yet* (part 2).]
 
-#planned[EBaMl will check that each text names its target values, keep the codes of missing records out of a plan, and spend the tokens of a graph
-  text better.]
+#pending-note("advice")
 
 = The original method
 
@@ -38,7 +37,8 @@ adds a score.
 
 *Protocol.* Both tools write each term of the same EBMs with a budget of 3000 tokens. A script reads the text back and compares the
 score of each bin with the model. _Error_ is the root mean square difference, weighted by the training rows, as a share of the range
-of the graph. _EBaMl, strict_ sets the option `overbudget_percent` to 0. The default lets a text pass the budget by 50 %
+of the graph. _EBaMl, strict_ sets the option `overbudget_percent` to 0. _EBaMl, counted_ is also strict, and it counts the tokens with the tokenizer, as TalkToEBM does,
+in place of the estimate of EBaMl. The default lets a text pass the budget by 50 %
 when a stronger simplification would cost detail.
 
 #figure(
@@ -49,7 +49,7 @@ when a stronger simplification would cost detail.
     ..texts.summaries.map(row => row.kind).dedup().map(kind => (
       ..where(texts.summaries, kind: kind).enumerate().map(((position, row)) => (
         if position == 0 { upper(kind.first()) + kind.slice(1) } else [],
-        (ebaml: "EBaMl", ebaml-strict: "EBaMl, strict", talktoebm: "TalkToEBM").at(row.tool),
+        (ebaml: "EBaMl", ebaml-strict: "EBaMl, strict", ebaml-counted: "EBaMl, counted", talktoebm: "TalkToEBM").at(row.tool),
         [#row.written of #row.terms], mean(row.tokens, digits: 0), if row.tokens == none [–] else { str(row.most_tokens) },
         if row.mean_error == none [–] else { percent(row.mean_error.mean, digits: 2) }, if row.largest_error == none [–] else { percent(row.largest_error, digits: 1) },
       )).flatten(),
@@ -59,11 +59,12 @@ when a stronger simplification would cost detail.
 ) <texts>
 
 *Binary classifiers.* With its default options, EBaMl keeps more detail than TalkToEBM: the mean error is #percent(terms("binary", "ebaml").mean_error.mean, digits: 2) against #percent(terms("binary", "talktoebm").mean_error.mean, digits: 2). It pays with longer
-texts, and #terms("binary", "ebaml").over_budget of #terms("binary", "ebaml").terms texts pass 3000 tokens. With the strict option, the order turns: EBaMl uses fewer tokens and has a slightly larger error (#percent(terms("binary", "ebaml-strict").mean_error.mean, digits: 2)). At an
-equal budget, EBaMl is therefore not better than TalkToEBM. The regressors show the same pattern.
+texts, and #terms("binary", "ebaml").over_budget of #terms("binary", "ebaml").terms texts pass 3000 tokens. With the strict option, EBaMl uses fewer tokens and has a slightly larger error (#percent(terms("binary", "ebaml-strict").mean_error.mean, digits: 2)). The estimate of the tokens causes
+this difference: it has a margin for safety, so the text stops before the budget. With the count of the tokenizer, EBaMl and TalkToEBM have the same mean number of tokens and the same error.
+The regressors show the same pattern.
 
-*Other terms.* TalkToEBM raises an exception for each pair term and each multiclass term of this suite, and EBaMl writes almost all of them. EBaMl fails on one
-pair term with 62 times 50 bins, because no simplification fits its budget.
+*Other terms.* TalkToEBM raises an exception for each pair term and each multiclass term of this suite, and EBaMl with its default options writes all of them. The largest pair term has
+62 times 50 bins. Its bins merge by more than 10 % of the range of the scores, and the text then says how far a score can be from the model. With a strict budget, one multiclass term does not fit.
 
 = Part 2: what a description holds
 
@@ -159,15 +160,17 @@ The model then checks the changes of each way. An answer of the LLM alone can ha
 premise that an LLM cannot reason over the graphs of an EBM. The writer is a model that reasons before it answers, and the models have 8 to 22 features and no pair
 term. The LLM also reads the graphs in the text format of EBaMl.
 
-*The words keep the facts.* The computed changes flip the class with the fewest changes for #people("ebaml-facts", "smallest") of #everybody people, and each text names the target of each
-change. The one lost plan is an error of the reader: the text says "from 92.5 to just below 93.5", and the reader takes 93.5. The one wrong class is also an error of the
+*The words keep the facts.* The computed changes flip the class with the fewest changes for #people("ebaml-facts", "smallest") of #everybody people, and the reader finds a valid plan in almost each text. The one lost plan is an error of the reader: the text says "from 92.5 to just below 93.5", and the reader takes 93.5. The one wrong class is also an error of the
 reader: the text gives class 0, and the reader answers 1.
 
 *What the prompt decides.* A prompt that does not ask for the target of each change gives a valid plan to 29 of the same 36 people. In the 7 lost cases, the text names the
 right features and leaves out the target value. Both prompts have one run, so the difference holds for this writer and these people only.
 
-*What still reads badly.* Three of the 36 texts of EBaMl hold the name of a field of the facts, such as "because is_optimal is true". Some plans set a feature of HELOC to
-the code of a missing record, which no person can do.
+*A check of each text.* Also with the better prompt, 9 of the 36 texts leave out the value of a target, for example "Glucose from 158 to a lower level". EBaMl reads each text and compares it with the
+facts. If a target is missing, it asks the LLM once more, and then it adds the computed changes itself. This run did not have the check.
+
+*What still reads badly.* Three of the 36 texts of EBaMl hold the name of a field of the facts, such as "because is_optimal is true". The same check finds them. Some plans set a feature of HELOC to
+the code of a missing record, which no person can do. The option `missing_codes` prevents this, and this run did not use it.
 
 *The price of the LLM alone.* For 8 of the 12 people of HELOC, 8000 tokens were not enough for its reasoning. EBaMl computes the changes in less than a second, with a proof
 of the size for this kind of model.

@@ -36,7 +36,7 @@ We know of no other tool that does all of the following in one package:
 **EBaMl is ahead** in these cases:
 
 - It writes the graph text of pair terms and multiclass models, for which TalkToEBM raises an exception.
-- Its sufficient reason fixes the class for each person. The top features of a ranking seldom do.
+- Its sufficient reason fixes the class for each person. The rules of Anchors and the top features of a ranking seldom do.
 - Its recourse plans are much shorter than those of DiCE, and it plans for multiclass models, which GAM Coach does not.
 - Its repair of a broken domain rule leaves the codes of missing records almost in place.
 
@@ -44,20 +44,17 @@ We know of no other tool that does all of the following in one package:
 
 - Its descriptions of graphs answer about as many questions of a reader as those of TalkToEBM.
 - Its words give a valid plan as often as an LLM alone that reads every graph.
-- Its plans are as short as those of GAM Coach on almost every person.
+- Its plans are as short as those of GAM Coach on almost every person, and a new fit of the model accepts them about as often.
 - Its edits give the same scores as the same edits in GAM Changer.
-- Its graph text is about as exact as that of TalkToEBM at the same token budget.
+- Its graph text has the same error as that of TalkToEBM with the same number of tokens.
 
 ### Planned for the next version
 
-Another tool does better on these points in version 0.19. Each one has a planned improvement, and the next version aims to
-close the gap.
+Another tool does better on this point. The next version aims to close the gap.
 
-| Point | Result in version 0.19 | Planned improvement |
+| Point | Result | Planned improvement |
 | --- | --- | --- |
-| Questions that count rows | `ebaml-chat` cannot count rows, and TalkToModel can. | The chat selects rows by their values, counts them and compares groups. |
-| Time of a plan | GAM Coach is faster. | Faster plans, most of all for several plans at once. |
-| Plans after a new fit | On one dataset, the plans of GAM Coach survive more often. | Among equally short plans, the one that passes the decision by the larger margin. |
+| Time of a plan | GAM Coach is faster for most models with pair terms, and for five plans at once on data with many bins. | Faster plans for models with pair terms. |
 
 The next version does not add a study with people. TalkToModel, GAM Changer and GAM Coach each have one, and EBaMl has none.
 
@@ -87,7 +84,8 @@ client, and `model=` chooses any provider from Python. An MCP server gives the t
 accuracy tasks of the TalkToEBM paper: see [Benchmark](benchmark.md).
 
 **The text of a graph.** Both tools write the same graphs with a budget of 3000 tokens. The default options of EBaMl let
-a text pass that budget when a stronger simplification would cost detail, and the strict option does not.
+a text pass that budget when a stronger simplification would cost detail. The column "equal tokens" counts the tokens and
+stops at the budget, as TalkToEBM does.
 
 --8<-- "docs/generated/comparison-graph-texts.txt"
 
@@ -100,8 +98,8 @@ difference with one free LLM. An "LLM alone" is not TalkToEBM: it reads the grap
 
 --8<-- "docs/generated/comparison-advice.txt"
 
-The next version is also to check that each text names its target values.
-Read the [report on graphs in words (PDF)](reports/graph-reading.pdf).
+EBaMl compares each explanation with the facts. If the text leaves out a target value, EBaMl asks the LLM once more, and then
+it adds the computed changes itself. Read the [report on graphs in words (PDF)](reports/graph-reading.pdf).
 
 ## TalkToModel
 
@@ -118,8 +116,7 @@ benchmark does not run TalkToModel, so the table shows EBaMl only, with one free
 
 --8<-- "docs/generated/comparison-conversation.txt"
 
-A tool that counts rows and a clearer answer about sufficient reasons are
-[planned for the next version](#planned-for-the-next-version). Read the [report on the conversation (PDF)](reports/conversation.pdf). It has the published results of TalkToModel.
+Read the [report on the conversation (PDF)](reports/conversation.pdf). It has the published results of TalkToModel.
 
 ## GAM Changer
 
@@ -158,7 +155,10 @@ baseline of the GAM Coach paper. DiCE works for any classifier, so it cannot use
 --8<-- "docs/generated/comparison-recourse.txt"
 
 The plans of DiCE survive a new fit more often on some datasets, and they are much longer. The time of EBaMl covers
-each local fact, and the time of the other tools covers the plan only. A faster solver is
+each local fact, and the time of the other tools covers the plan only.
+
+Some data sets code a missing record as a number, such as -8. A plan that moves a feature to such a code helps nobody. The option
+`missing_codes` of `RecourseOptions` keeps these codes out of every plan. Faster plans for models with pair terms are
 [planned for the next version](#planned-for-the-next-version). Read the [report on recourse (PDF)](reports/recourse.pdf).
 
 ## SHAP, LIME and Anchors

@@ -18,10 +18,6 @@
 }
 
 // What the plan docs/plans/comparison-parity.md improves about the results of a report.
-#let planned(body) = block(fill: rgb("#eef6ee"), inset: 8pt, radius: 3pt, width: 100%)[
-  *Planned for the next version.* The results describe version 0.19 of EBaMl. #body
-]
-
 #let report(title: none, question: none, body) = {
   show: paper.with(title: title)
   set table(stroke: none, inset: (x: 5pt, y: 3.6pt))
