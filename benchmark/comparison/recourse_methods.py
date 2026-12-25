@@ -44,7 +44,7 @@ class Task:
     immutable: Sequence[str]
         The features that a plan must not change.
     solver_seconds: float
-        The time limit of the solver of EBaMl, which runs for a model with pair terms.
+        The time limit of the solver of EBaMl for one person.
     missing_below: float | None
         The least real value of the data, if a plan must not move a feature to one of the codes below it.
 
@@ -223,19 +223,22 @@ def planner(
     return make
 
 
-def _ebaml(task: Task, costs: CostStrategy, *, confidence_level: float, min_support: float) -> Method:
+def _ebaml(task: Task, costs: CostStrategy, *, min_support: float = 0.0, accepted_by_bags: bool = False) -> Method:
+    # the limit is for one person, and the search runs once for each plan; the bags leave half of it to the other work
+    seconds = task.solver_seconds / task.plans / (2 if accepted_by_bags else 1)
     options = LocalOptions(
-        confidence_level=confidence_level,
+        confidence_level=0.0,
         min_support=min_support,
         # the comparison times the plan, and the completions are another explanation
         max_steps=1,
         n_samples=1,
-        search=MipCover(time_limit=task.solver_seconds),
+        search=MipCover(time_limit=seconds),
         recourse=RecourseOptions(
             immutable=task.immutable,
             missing_codes=task.missing_codes,
             costs=costs,
             plans=task.plans,
+            accepted_by_bags=accepted_by_bags,
         ),
     )
     lowest = {name: low for name, (low, _) in (task.ranges or {}).items()}
@@ -243,15 +246,15 @@ def _ebaml(task: Task, costs: CostStrategy, *, confidence_level: float, min_supp
 
 
 def _ebaml_exact(task: Task) -> Method:
-    return _ebaml(task, NearestValueCost(task.deviations), confidence_level=0.0, min_support=0.0)
+    return _ebaml(task, NearestValueCost(task.deviations))
 
 
 def _ebaml_robust(task: Task) -> Method:
-    return _ebaml(task, NearestValueCost(task.deviations), confidence_level=0.95, min_support=0.01)
+    return _ebaml(task, NearestValueCost(task.deviations), min_support=0.01, accepted_by_bags=True)
 
 
 def _ebaml_fewest(task: Task) -> Method:
-    return _ebaml(task, UnitCost(), confidence_level=0.0, min_support=0.0)
+    return _ebaml(task, UnitCost())
 
 
 def _gam_coach(task: Task) -> Method:
