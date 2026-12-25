@@ -84,12 +84,13 @@ def _steadiest(
     margins = (np.array(steady.margins(others)) + steady.gain_rows).min(axis=1)
     # the rows of a group are neighbours, and the groups go up
     current = int(np.searchsorted(alternatives.groups, choices[index].group)) + choices[index].alternative
+    fitted_margins = (np.array(problem.margins(others)) + problem.gain_rows).min(axis=1)
+    # the check of the kernel decides, and this line only spares it the rows that fail
+    enough = fitted_margins > 0  # pragma: no mutate -- a row more or less changes the time, not the result
     better = (
         (alternatives.costs <= alternatives.costs[current])
         & (margins > margins[current])
-        & (
-            (np.array(problem.margins(others)) + problem.gain_rows).min(axis=1) > 0
-        )  # pragma: no mutate -- the check of the kernel below decides, and this line only spares it rows that fail
+        & enough
         & ~np.isin(alternatives.groups, [other.group for other in others])
     )
     candidates = np.flatnonzero(better)

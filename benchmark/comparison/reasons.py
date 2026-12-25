@@ -107,6 +107,10 @@ def run_job(job: tuple[str, str, int]) -> list[PersonScore]:
     return list(itertools.starmap(asked.ask, enumerate(data.test.rows[:people])))
 
 
+# the probability above which the model gives the good outcome
+THRESHOLD = 0.5
+
+
 @attrs.frozen
 class Example:
     """Two people of the data who agree on the rule of Anchors, and whom the model puts in different classes.
@@ -170,7 +174,7 @@ def find_example(name: str = "adult") -> Example:
         rule = [int(position) for position in anchors(row)]
         agreeing = np.all(data.training.rows[:, rule] == row[rule], axis=1)
         own = float(model.predict_proba(row.reshape(1, -1))[0, 1])
-        refuting = np.flatnonzero(agreeing & ((good > 0.5) != (own > 0.5)))  # ruff: ignore[magic-value-comparison] -- the threshold of the class
+        refuting = np.flatnonzero(agreeing & ((good > THRESHOLD) != (own > THRESHOLD)))
         if refuting.size:
             other = int(refuting[np.abs(good[refuting] - own).argmax()])
             return Example(
