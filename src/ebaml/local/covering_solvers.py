@@ -29,6 +29,7 @@ import attrs
 import numpy as np
 
 from ebaml.core.exceptions import SearchLimitError
+from ebaml.local.cost_reduction import reduce_weighted
 from ebaml.local.covering_backend import MipBackend, ModelStatus, SolveSettings, Stop, build_model
 from ebaml.local.covering_greedy import greedy_cover
 from ebaml.local.covering_problem import (
@@ -444,8 +445,9 @@ class MipCover:
     def _cheapest(self, problem: CoveringProblem, seed: int) -> Cover | None:
         """Find a cheapest set within the cap, with the integer program of the recourse paper.
 
-        The reduction of ``reduce_problem`` keeps the smallest size, not the smallest cost, so the model offers every
-        alternative (Theorem 1 of ``proofs/papers/recourse/paper.typ``).
+        The reduction of ``reduce_problem`` keeps the smallest size, not the smallest cost, so ``reduce_weighted``
+        chooses the alternatives of the model. The smaller model has the same smallest cost (Theorems 1 and 4 of
+        ``proofs/papers/recourse/paper.typ``).
 
         Returns
         -------
@@ -461,11 +463,15 @@ class MipCover:
         """
         if problem.sufficient([]):
             return make_weighted_cover(problem, [], proved=True)
-        every = [[position for position, _ in enumerate(alternatives)] for alternatives in problem.groups]
         epsilon = MARGIN_EPSILON
         for _ in range(_EPSILON_TRIES):
             result = self.backend.solve(
-                build_model(problem, every, epsilon=epsilon, max_picks=problem.max_changes),
+                build_model(
+                    problem,
+                    reduce_weighted(problem, epsilon=epsilon),
+                    epsilon=epsilon,
+                    max_picks=problem.max_changes,
+                ),
                 SolveSettings(seed=seed, time_limit=self.time_limit, stop=self.stop),
             )
             if result.status is ModelStatus.INFEASIBLE:
