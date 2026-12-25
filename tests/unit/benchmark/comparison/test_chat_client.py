@@ -5,7 +5,17 @@ from pathlib import Path
 
 import pytest
 from benchmark.comparison import chat_client
-from benchmark.comparison.chat_client import ATTEMPTS, TOKEN_LIMITS, NoReplyError, OutOfTokensError, ask, cached_text
+from benchmark.comparison.chat_client import (
+    ATTEMPTS,
+    FAILED_TURN,
+    ROOT,
+    TOKEN_LIMITS,
+    NoReplyError,
+    OutOfTokensError,
+    answered,
+    ask,
+    cached_text,
+)
 
 from tests.conftest import FakeLLM, Reply
 
@@ -86,3 +96,14 @@ def test_a_changed_source_makes_the_text_again(monkeypatch: pytest.MonkeyPatch, 
     assert [words(), words()] == ["old words", "old words"]
     prompt.write_text("new prompt")
     assert words() == "new words"
+
+
+def test_a_chat_turn_that_failed_is_no_answer() -> None:
+    # the chat prints the rate limit and ends with the exit code 0
+    with pytest.raises(NoReplyError, match="RateLimited"):
+        answered(f"you> \n{FAILED_TURN} RateLimited\n")
+    assert answered("you> \nANSWER: 3\n") == "you> \nANSWER: 3\n"
+
+
+def test_the_words_of_a_failed_turn_are_those_of_the_chat() -> None:
+    assert FAILED_TURN in (ROOT / "baml_src" / "mcp_agent.baml").read_text()

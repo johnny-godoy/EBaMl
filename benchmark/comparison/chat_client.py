@@ -34,6 +34,8 @@ TIMEOUT_SECONDS = 900
 # the free models of OpenRouter share one limit for each minute, so the requests start one after another
 SECONDS_BETWEEN_REQUESTS = 3.2
 CACHE_DIR = RAW_DIR / "replies"
+# how ``chat_loop`` of ``baml_src/mcp_agent.baml`` starts the report of a turn that ended with an error
+FAILED_TURN = "This turn failed:"
 ROOT = Path(__file__).resolve().parents[2]
 
 type Message = Mapping[str, str]
@@ -146,6 +148,34 @@ def ask(model: str, messages: Sequence[Message], *, temperature: float = 0.0, re
             path.write_text(reply.message.content)
             return reply.message.content
     raise NoReplyError(model)
+
+
+def answered(printed: str) -> str:
+    """Reject the output of a chat in which a turn failed.
+
+    ``ebaml-chat`` prints the error of a turn and goes on, so a rate limit of the provider ends with the exit code 0.
+    Such an output holds no answer, and a suite that scores it counts the outage as a wrong answer.
+
+    Parameters
+    ----------
+    printed: str
+        What the chat printed.
+
+    Returns
+    -------
+    str
+        The same text.
+
+    Raises
+    ------
+    NoReplyError
+        If a turn failed.
+
+    """
+    _, failed, error = printed.partition(FAILED_TURN)
+    if failed:
+        raise NoReplyError(error[:200])
+    return printed
 
 
 def fingerprint(sources: Sequence[Path]) -> str:
