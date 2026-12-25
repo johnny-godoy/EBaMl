@@ -22,7 +22,7 @@
    "mean": 0.0
   },
   "invalid": 0,
-  "median_seconds": 0.05326,
+  "median_seconds": 0.04889,
   "method": "ebaml",
   "people": 50,
   "plans": 1.0,
@@ -55,7 +55,7 @@
    "mean": 0.01592
   },
   "invalid": 0,
-  "median_seconds": 0.04437,
+  "median_seconds": 0.05807,
   "method": "gam-coach",
   "people": 50,
   "plans": 1.0,
@@ -67,35 +67,35 @@
  },
  {
   "changed": {
-   "count": 39,
-   "high": 6.46154,
-   "low": 5.97436,
-   "mean": 6.23077
+   "count": 36,
+   "high": 6.38889,
+   "low": 5.88889,
+   "mean": 6.13889
   },
   "dataset": "reg_num/abalone",
   "distance": {
-   "count": 39,
-   "high": 4.49606,
-   "low": 2.48056,
-   "mean": 3.4224
+   "count": 36,
+   "high": 3.50915,
+   "low": 1.88982,
+   "mean": 2.59879
   },
   "diversity": null,
   "errors": {},
   "excess": {
-   "count": 39,
-   "high": 20.78861,
-   "low": 4.50144,
-   "mean": 11.19002
+   "count": 36,
+   "high": 22.53995,
+   "low": 4.10403,
+   "mean": 11.50735
   },
-  "invalid": 11,
-  "median_seconds": 0.03365,
+  "invalid": 14,
+  "median_seconds": 0.04857,
   "method": "dice-genetic",
   "people": 50,
-  "plans": 0.78,
+  "plans": 0.72,
   "refit_share": null,
   "scenario": "regression",
   "shortest": 0,
-  "solved": 39,
+  "solved": 36,
   "to_missing": 0
  },
  {
@@ -121,7 +121,7 @@
    "mean": 0.0
   },
   "invalid": 0,
-  "median_seconds": 0.0059,
+  "median_seconds": 0.02159,
   "method": "ebaml",
   "people": 50,
   "plans": 1.0,
@@ -154,7 +154,7 @@
    "mean": 0.00062
   },
   "invalid": 0,
-  "median_seconds": 0.01114,
+  "median_seconds": 0.01704,
   "method": "gam-coach",
   "people": 50,
   "plans": 1.0,
@@ -174,20 +174,20 @@
   "dataset": "reg_num/Bike_Sharing_Demand",
   "distance": {
    "count": 50,
-   "high": 2.84148,
-   "low": 2.02317,
-   "mean": 2.42208
+   "high": 2.88033,
+   "low": 2.04092,
+   "mean": 2.4481
   },
   "diversity": null,
   "errors": {},
   "excess": {
    "count": 50,
-   "high": 9.14457,
-   "low": 4.85635,
-   "mean": 6.88582
+   "high": 9.11924,
+   "low": 4.86567,
+   "mean": 6.86187
   },
   "invalid": 0,
-  "median_seconds": 0.03178,
+  "median_seconds": 0.0947,
   "method": "dice-genetic",
   "people": 50,
   "plans": 1.0,
@@ -220,7 +220,7 @@
    "mean": 0.0
   },
   "invalid": 0,
-  "median_seconds": 0.06711,
+  "median_seconds": 0.08359,
   "method": "ebaml",
   "people": 50,
   "plans": 1.0,
@@ -253,7 +253,7 @@
    "mean": 0.0043
   },
   "invalid": 0,
-  "median_seconds": 0.10858,
+  "median_seconds": 0.13098,
   "method": "gam-coach",
   "people": 50,
   "plans": 1.0,
@@ -265,35 +265,35 @@
  },
  {
   "changed": {
-   "count": 48,
-   "high": 11.79167,
-   "low": 11.29115,
-   "mean": 11.54167
+   "count": 49,
+   "high": 11.77551,
+   "low": 11.26531,
+   "mean": 11.5102
   },
   "dataset": "reg_num/house_sales",
   "distance": {
-   "count": 48,
-   "high": 321.2865,
-   "low": 168.98218,
-   "mean": 242.88818
+   "count": 49,
+   "high": 344.06349,
+   "low": 183.34467,
+   "mean": 259.24063
   },
   "diversity": null,
   "errors": {},
   "excess": {
-   "count": 48,
-   "high": 12881.99371,
-   "low": 156.62135,
-   "mean": 4434.32226
+   "count": 49,
+   "high": 12741.24065,
+   "low": 195.94538,
+   "mean": 4423.02325
   },
-  "invalid": 2,
-  "median_seconds": 0.08531,
+  "invalid": 1,
+  "median_seconds": 0.08351,
   "method": "dice-genetic",
   "people": 50,
-  "plans": 0.96,
+  "plans": 0.98,
   "refit_share": null,
   "scenario": "regression",
   "shortest": 0,
-  "solved": 48,
+  "solved": 49,
   "to_missing": 0
  },
  {
@@ -319,7 +319,7 @@
    "mean": 0.0
   },
   "invalid": 0,
-  "median_seconds": 0.1201,
+  "median_seconds": 0.08046,
   "method": "ebaml",
   "people": 50,
   "plans": 1.0,
@@ -333,26 +333,26 @@
   "changed": {
    "count": 47,
    "high": 10.25532,
-   "low": 9.91489,
-   "mean": 10.08511
+   "low": 9.89362,
+   "mean": 10.06383
   },
   "dataset": "reg_num/wine_quality",
   "distance": {
    "count": 47,
-   "high": 19.50748,
-   "low": 14.98685,
-   "mean": 17.2115
+   "high": 19.13569,
+   "low": 14.65172,
+   "mean": 16.86819
   },
   "diversity": null,
   "errors": {},
   "excess": {
    "count": 47,
-   "high": 23.69939,
-   "low": 11.57477,
-   "mean": 16.74263
+   "high": 22.70212,
+   "low": 10.84824,
+   "mean": 16.09331
   },
   "invalid": 3,
-  "median_seconds": 0.07956,
+  "median_seconds": 0.11162,
   "method": "dice-genetic",
   "people": 50,
   "plans": 0.94,
