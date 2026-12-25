@@ -118,7 +118,7 @@ reaches the port can read the model and the rows of the data file.
 | `list_features` | optional `revision` | The name, the type and the importance of each feature, and the name, the two features and the importance of each pair term, the most important first. |
 | `get_graph` | `term`, optional `revision`, `normalization`, `x_axis_precision`, `y_axis_precision`, `max_tokens` | The graph text of `EBMGraph.to_text` for a feature, or the table of `PairGraph.to_text` for a pair term. By default, `max_tokens` is 3000 for a feature and 16000 for a pair term. |
 | `get_graph_image` | `term`, optional `revision`, `normalization` | A note with the revision and the pair terms of a feature that its image leaves out, then the PNG image of the graph, or the heat map of a pair term, as MCP image content. It needs the extra `vision`. |
-| `explain_prediction` | `instance` or `row`, optional `revision`, `confidence_level`, and the recourse arguments below | The `LocalFacts` and their texts, as JSON. The plans are the list `counterfactuals`, cheapest first. |
+| `explain_prediction` | `instance` or `row`, optional `revision`, `confidence_level`, `min_support`, and the recourse arguments below | The `LocalFacts` and their texts, as JSON. The plans are the list `counterfactuals`, cheapest first. |
 | `get_row_counts` | optional `conditions`, `revision` | How many rows of the data meet every condition, the count and the mean probability of each predicted class (or the mean value of a regressor), and the first row numbers. With `--labels`, also the metrics on these rows and the first wrong rows. It needs `--data`. |
 | `list_bins` | `term`, optional `revision` | The bins of a feature with the number, the edges, the training weight and the score of each bin, and the missing and the unseen bin. For a pair term: the bins of its rows and of its columns, with the training weight of each bin. |
 | `get_edit_effect` | optional `subgroup_feature`, `subgroup_value`, `revision` | The counts of the rows that the edits change, and with `--labels` the metrics of the original model, the model before the last edit and the current model, in three scopes. It needs `--data`. |
@@ -163,6 +163,10 @@ The recourse arguments of `explain_prediction` make the counterfactual a plan th
 | `difficulty_from_model` | `true` when `propose_difficulties` gave the difficulties. The texts then call them guesses to check. |
 | `max_changes` | The most changes of a plan. |
 | `plans` | How many diverse plans to return. |
+| `accepted_by_bags` | `true` when each outer bag of the EBM must accept the plan too. This is an estimate that the plan outlives a new fit, not a guarantee. It needs a model with no pair term. |
+
+The facts cover the realistic values of the other features only: a value needs a share of `min_support` of the training
+data (default 0.01). For a question about every value of the training data, pass `min_support` 0.
 
 `explain_prediction` works for classifiers and regressors, with or without pair terms. For other models, it returns an
 error with the reason. A package error is a tool error with its message.

@@ -82,6 +82,8 @@ class RecourseArguments:
         The most changes of a plan.
     plans: int
         How many diverse plans to return.
+    accepted_by_bags: bool
+        Whether the outer bags of the EBM must accept each plan too (``RecourseOptions.accepted_by_bags``).
 
     """
 
@@ -96,6 +98,7 @@ class RecourseArguments:
     difficulty_from_model: bool = False
     max_changes: int | None = None
     plans: int = 1
+    accepted_by_bags: bool = False
 
 
 def recourse_options(arguments: RecourseArguments) -> RecourseOptions:
@@ -125,6 +128,7 @@ def recourse_options(arguments: RecourseArguments) -> RecourseOptions:
         costs=costs,
         max_changes=arguments.max_changes,
         plans=arguments.plans,
+        accepted_by_bags=arguments.accepted_by_bags,
     )
 
 
@@ -160,6 +164,8 @@ class PredictionRequest:
         The position of a row of the data of ``--data``. Give exactly one of ``instance`` and ``row``.
     confidence_level: float, default=0.95
         See ``LocalOptions.confidence_level``.
+    min_support: float, default=0.01
+        See ``LocalOptions.min_support``.
     audience: str, default="layperson"
         The name of a built-in audience. It decides the keys of the texts.
     revision: str, default="current"
@@ -172,6 +178,7 @@ class PredictionRequest:
     instance: Mapping[str, FeatureValue] | None = None
     row: int | None = None
     confidence_level: float = 0.95
+    min_support: float = 0.01
     audience: str = "layperson"
     revision: str = CURRENT
     recourse: RecourseOptions = attrs.field(factory=RecourseOptions)
@@ -218,7 +225,7 @@ def explain_prediction(store: ModelStore, request: PredictionRequest) -> Predict
     store: ModelStore
         The session.
     request: PredictionRequest
-        The instance or the row, the revision, the confidence level, the audience and the recourse options.
+        The instance or the row, the revision, the confidence level, the support, the audience and the recourse options.
 
     Returns
     -------
@@ -228,7 +235,11 @@ def explain_prediction(store: ModelStore, request: PredictionRequest) -> Predict
     """
     values = instance_values(store, request.instance, request.row)
     read = store.read(request.revision)
-    options = LocalOptions(confidence_level=request.confidence_level, recourse=request.recourse)
+    options = LocalOptions(
+        confidence_level=request.confidence_level,
+        min_support=request.min_support,
+        recourse=request.recourse,
+    )
     facts = compute_local_facts(read.model, values, options)
     return PredictionExplanation(
         facts=facts,
