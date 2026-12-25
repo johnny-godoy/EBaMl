@@ -79,7 +79,7 @@ plan is _cheapest_ when it is valid and no valid plan costs less.
 The code builds the alternatives in `_alternatives` of `counterfactuals.py`, from `Feature.reachable`. `build_model` of
 `covering_backend.py` writes the margin constraints, the constraint of one pick per group, the cap (`max_picks`) and
 the objective: the sum of the costs (`CoveringModel.costs`), or the number of picks without costs. For a problem with
-costs, `MipCover` offers the solver the alternatives of `reduce_weighted` or of `margin_prices` (@sec-reduction). The reduction of
+costs, `MipCover` calls `cheapest_of_one_margin`, or it offers the solver the alternatives of `reduce_weighted` or of `margin_prices` (@sec-reduction). The reduction of
 `reduce_problem` keeps the smallest size and not the smallest cost. A smaller allowed set and an immutable feature remove alternatives. The diverse plans
 exclude the alternatives of the earlier plans, as the code of GAM Coach removes their variables.
 
@@ -390,6 +390,16 @@ one group. Its second rule needs one margin, whose index is $k$, and a price $la
 
 The theorem holds for every price, so the search for a good price needs no proof: a bad price removes fewer
 alternatives. `_bounds` halves an interval 40 times, and takes $U$ from the plans that it meets. An excluded alternative is not in the problem that the code builds.
+
+With one margin and no cap, `cheapest_of_one_margin` of `margin_knapsack.py` finds the plan with no solver. It goes
+through the groups one after another and keeps partial plans, which are the picks from the groups so far. It drops a partial plan in
+two cases. In the first case, another partial plan costs no more and gains no less, so each completion of the first is a completion of the second
+that costs no more and is as valid. In the second case, the cost of the partial plan plus the bound of Lemma 7 for the groups that are left is
+above $U$. That bound holds for every price, so the code takes the largest bound of a grid of prices. If a
+group makes more than `_MOST_SETS` partial plans, the search gives up, and the solver gets the program of `reduce_weighted`.
+Lean covers the bound of a price for whole plans, but not the search itself. Two tests compare its plans with an
+exhaustive search and with the solver (`test_the_search_finds_the_cheapest_set_of_an_enumeration` and
+`test_the_search_agrees_with_the_solver_on_large_problems`).
 
 With several margins and at most `_CORE_ROWS` alternatives, the code uses Lemma 6 only. With more alternatives,
 `margin_prices` takes a price $lambda_k >= 0$ for each margin. A valid plan makes each margin positive, so it also makes the

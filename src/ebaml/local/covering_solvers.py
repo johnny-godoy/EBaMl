@@ -42,6 +42,7 @@ from ebaml.local.covering_problem import (
     make_weighted_cover,
     reduce_problem,
 )
+from ebaml.local.margin_knapsack import cheapest_of_one_margin
 from ebaml.local.margin_prices import margin_prices
 
 # If the check in Python rejects a set of the solver, the search solves again with an ε this many times larger.
@@ -382,6 +383,8 @@ class MipCover:
     or at the time limit. With ``Stop.FIRST`` it ends at the first smaller set. If the time limit ends first, the search
     returns the best set that it found, with ``minimality`` ``UNPROVED`` unless the set reaches the lower bound.
 
+    A problem with costs, one margin and no cap needs no solver: ``ebaml.local.margin_knapsack`` searches its sets.
+
     Attributes
     ----------
     backend: MipBackend
@@ -493,7 +496,8 @@ class MipCover:
     def _cheapest_picks(self, problem: CoveringProblem, epsilon: float, seed: int) -> ModelResult:
         """Solve the integer program on the alternatives that a cheapest set can need.
 
-        With one margin, ``reduce_weighted`` finds them (Theorems 1 and 10 of ``proofs/papers/recourse/paper.typ``).
+        With one margin and no cap, ``cheapest_of_one_margin`` finds the set with no solver. If it gives up, or with a
+        cap, ``reduce_weighted`` finds the alternatives (Theorems 1 and 10 of ``proofs/papers/recourse/paper.typ``).
         With several margins, the solver first gets the few alternatives that raise the bound of ``margin_prices`` the
         least. The cost of its set then rules out most of the others. If one stays, the solver runs again with all
         that stay.
@@ -505,6 +509,10 @@ class MipCover:
 
         """
         started = time.monotonic()
+        if len(problem.worst) == 1 and problem.max_changes is None:
+            found = cheapest_of_one_margin(problem, epsilon=epsilon)
+            if found is not None:
+                return found
         settings = SolveSettings(seed=seed, time_limit=self.time_limit, stop=self.stop)
         if len(problem.worst) == 1 or len(problem.gain_rows) <= _CORE_ROWS:
             return self._solve_offered(problem, reduce_weighted(problem, epsilon=epsilon), epsilon, settings)

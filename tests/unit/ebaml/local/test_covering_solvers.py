@@ -8,6 +8,7 @@ The solvers rest on third-party MIP solvers that EBaMl does not prove, so these 
 import itertools
 from collections.abc import Callable, Sequence, Sized
 
+import attrs
 import numpy as np
 import pytest
 from hypothesis import example, given, settings
@@ -15,6 +16,7 @@ from hypothesis import strategies as st
 
 from ebaml.core.exceptions import SearchLimitError
 from ebaml.local import covering_solvers as solvers_module
+from ebaml.local import margin_knapsack
 from ebaml.local.covering_backend import CoveringModel, MipBackend, ModelResult, ModelStatus, SolveSettings, Stop
 from ebaml.local.covering_greedy import greedy_cover
 from ebaml.local.covering_problem import Choice, Cover, CoveringProblem
@@ -433,17 +435,36 @@ def test_mip_cover_returns_no_change_when_the_empty_set_is_sufficient() -> None:
     assert cover.lower_bound == 0
 
 
+# a cap that every set keeps: the search for one margin has no cap, so the solver gets the problem
+_CAPPED = attrs.evolve(_WEIGHTED, max_changes=3)
+
+
+def test_mip_cover_asks_no_solver_for_one_margin_with_no_cap() -> None:
+    backend = ScriptedBackend(answer=lambda _model: ModelResult(ModelStatus.NO_SOLUTION))
+    cover = MipCover(backend).solve(_WEIGHTED, seed=0)
+    assert cover is not None
+    assert cover.choices == [Choice(1, 0)]
+    assert not [model for model, _ in backend.calls if model.integer]
+
+
+def test_mip_cover_asks_the_solver_when_the_search_for_one_margin_gives_up(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(margin_knapsack, "_MOST_SETS", 0)
+    cover = MipCover().solve(_WEIGHTED, seed=0)
+    assert cover is not None
+    assert cover.choices == [Choice(1, 0)]
+
+
 def test_mip_cover_raises_when_the_time_limit_ends_with_no_plan() -> None:
     backend = ScriptedBackend(answer=lambda _model: ModelResult(ModelStatus.NO_SOLUTION))
     with pytest.raises(SearchLimitError, match="time limit"):
-        MipCover(backend).solve(_WEIGHTED, seed=0)
+        MipCover(backend).solve(_CAPPED, seed=0)
 
 
 def test_mip_cover_tightens_the_margins_when_a_weighted_answer_fails_the_check() -> None:
     # the script answers with a set that fails the check in Python, so the solver asks again with a larger epsilon
     backend = ScriptedBackend(answer=lambda _model: ModelResult(ModelStatus.OPTIMAL, [Choice(2, 0)], 1.0))
     with pytest.raises(SearchLimitError):
-        MipCover(backend).solve(_WEIGHTED, seed=0)
+        MipCover(backend).solve(_CAPPED, seed=0)
     assert len(backend.calls) > 1
     assert backend.calls[0][0].costs == [1.0]
 
