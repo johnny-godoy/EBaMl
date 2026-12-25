@@ -120,6 +120,7 @@ def test_the_recourse_arguments_become_the_recourse_options() -> None:
         difficulty_from_model=True,
         max_changes=2,
         plans=3,
+        accepted_by_bags=True,
     )
     options = recourse_options(arguments)
     assert options.immutable == ("b",)
@@ -127,6 +128,14 @@ def test_the_recourse_arguments_become_the_recourse_options() -> None:
     assert options.missing_codes == {"a": (-9,)}
     assert options.costs == ScaledCost(DataCost(), {"a": 2.0}, proposed_by_model=True)
     assert (options.max_changes, options.plans) == (2, 3)
+    assert options.accepted_by_bags
+
+
+def test_a_request_covers_the_realistic_values_unless_it_asks_for_every_value(continuous_ebm: FittedClassifier) -> None:
+    ebm, frame = continuous_ebm
+    store = ModelStore(ebm=ebm, data=as_frame(frame))
+    assert _explain(store, row=0).facts.min_support == pytest.approx(0.01)
+    assert _explain(store, row=0, min_support=0.0).facts.min_support == pytest.approx(0.0)
 
 
 def test_no_difficulty_keeps_the_base_strategy() -> None:

@@ -330,12 +330,16 @@ async def test_explain_prediction_takes_the_recourse_arguments(binary_server: MC
         "cost_strategy": "data",
         "max_changes": 2,
         "plans": 2,
+        "min_support": 0.0,
+        "accepted_by_bags": True,
     }
     is_error, text = await _call(binary_server, "explain_prediction", arguments)
     assert not is_error
     facts = msgspec.json.decode(text)["facts"]
     assert facts["recourse"]["immutable"] == ["a"]
     assert facts["recourse"]["missing_codes"] == {"b": [-9]}
+    assert facts["recourse"]["accepted_by_bags"]
+    assert facts["min_support"] == pytest.approx(0.0)
     assert all(change["feature"] != "a" for plan in facts["counterfactuals"] for change in plan["changes"])
     assert all(len(plan["changes"]) <= 2 for plan in facts["counterfactuals"])
     counterfactual = msgspec.json.decode(msgspec.json.decode(text)["texts"]["counterfactual"])
@@ -454,6 +458,14 @@ async def test_the_explanation_tool_says_what_a_missing_sufficient_reason_means(
     words = " ".join((description or "").split())
     assert "null means that no set fixes the prediction at confidence_level" in words
     assert "even a share of 1 is no guarantee" in words
+
+
+async def test_the_explanation_tool_says_how_to_cover_every_value(continuous_ebm: FittedClassifier) -> None:
+    # an agent gave the set of the realistic values for the question "whatever the values of the others are"
+    async with Client(create_server(ModelStore(ebm=continuous_ebm[0]))) as session:
+        tools = (await session.list_tools()).tools
+    (description,) = [tool.description for tool in tools if tool.name == "explain_prediction"]
+    assert 'whatever the others are?", pass min_support 0' in " ".join((description or "").split())
 
 
 def test_main_loads_the_model_and_runs_the_server(

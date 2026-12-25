@@ -292,6 +292,11 @@
         }
       },
       "properties": {
+        "accepted_by_bags": {
+          "default": false,
+          "title": "Accepted By Bags",
+          "type": "boolean"
+        },
         "allowed": {
           "anyOf": [
             {
@@ -370,6 +375,11 @@
           ],
           "default": null,
           "title": "Max Changes"
+        },
+        "min_support": {
+          "default": 0.01,
+          "title": "Min Support",
+          "type": "number"
         },
         "missing_codes": {
           "anyOf": [

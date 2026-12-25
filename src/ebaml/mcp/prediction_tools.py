@@ -43,6 +43,7 @@ def _register_explain_tool(server: MCPServer, store: ModelStore) -> None:
         instance: Mapping[str, FeatureValue] | None = None,
         row: int | None = None,
         confidence_level: float = 0.95,
+        min_support: float = 0.01,
         revision: str = "current",
         immutable: Sequence[str] = (),
         allowed: Mapping[str, explain_tools.AllowedValuesArgument] | None = None,
@@ -52,6 +53,7 @@ def _register_explain_tool(server: MCPServer, store: ModelStore) -> None:
         difficulty_from_model: bool = False,  # ruff: ignore[boolean-annotated-positional-parameter, boolean-positional-parameter-default] -- an MCP tool takes a JSON boolean by name
         max_changes: int | None = None,
         plans: int = 1,
+        accepted_by_bags: bool = False,  # ruff: ignore[boolean-annotated-positional-parameter, boolean-positional-parameter-default] -- an MCP tool takes a JSON boolean by name
     ) -> str:
         """Explain one prediction of a classifier or a regressor with exact facts.
 
@@ -60,6 +62,10 @@ def _register_explain_tool(server: MCPServer, store: ModelStore) -> None:
         server loaded. The explanation uses the model at revision, which is the current model with all edits by
         default.
 
+        The facts cover the realistic values of the other features: a value needs a share of min_support of the
+        training data. For a question about every value, such as "which features fix the prediction whatever the others
+        are?", pass min_support 0, because a rare value can break a set that holds for the realistic ones.
+
         The counterfactual is a plan that the person can carry out. immutable names the features that it must not
         change. allowed gives the values that some features may take: {"levels": [...]} for a category, or {"low",
         "high", "match": "overlap" | "inside"} for a number. missing_codes gives the values that mean "no record", such
@@ -67,7 +73,8 @@ def _register_explain_tool(server: MCPServer, store: ModelStore) -> None:
         of the changes of some features (2 is twice as hard) on top of cost_strategy: "unit" (every change costs 1) or
         "data" (the distance in the training data). Set difficulty_from_model when propose_difficulties gave the
         difficulty, so that the texts call it a guess. max_changes caps the changes of a plan, and plans asks for
-        several diverse plans.
+        several diverse plans. Set accepted_by_bags when the plan must outlive a new fit of the model: each outer bag of
+        the EBM must then accept it. That is an estimate, not a guarantee, and it needs a model with no pair term.
 
         Returns
         -------
@@ -91,11 +98,13 @@ def _register_explain_tool(server: MCPServer, store: ModelStore) -> None:
                 difficulty_from_model=difficulty_from_model,
                 max_changes=max_changes,
                 plans=plans,
+                accepted_by_bags=accepted_by_bags,
             )
             request = explain_tools.PredictionRequest(
                 instance=instance,
                 row=row,
                 confidence_level=confidence_level,
+                min_support=min_support,
                 revision=revision,
                 recourse=explain_tools.recourse_options(arguments),
             )
