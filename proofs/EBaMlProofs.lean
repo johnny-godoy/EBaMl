@@ -25,6 +25,7 @@ import EBaMlProofs.Recourse.Target
 import EBaMlProofs.Recourse.TargetHardness
 import EBaMlProofs.Recourse.Reduction
 import EBaMlProofs.Recourse.Bounds
+import EBaMlProofs.Recourse.CostReduction
 import EBaMlProofs.Recourse.Axioms
 import EBaMlProofs.PairPrograms.Linearization
 import EBaMlProofs.PairPrograms.Axioms
