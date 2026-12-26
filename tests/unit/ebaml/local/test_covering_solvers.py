@@ -7,6 +7,7 @@ The solvers rest on third-party MIP solvers that EBaMl does not prove, so these 
 
 import itertools
 from collections.abc import Callable, Sequence, Sized
+from types import SimpleNamespace
 
 import attrs
 import numpy as np
@@ -582,15 +583,17 @@ def test_the_second_program_decides_what_is_proved(
     minimality: MinimalityStatus,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    # the first search takes 1 s. A real clock can stand still between two readings, as it does on Windows
+    clock = iter([10.0, 11.0])
+    monkeypatch.setattr(solvers_module, "time", SimpleNamespace(monotonic=lambda: next(clock)))
     backend = _scripted(monkeypatch, ModelResult(ModelStatus.OPTIMAL, _PAIR, 3.0), second)
     cover = MipCover(backend, time_limit=5.0).solve(_TWO_MARGINS, seed=3)
     assert cover is not None
     assert (cover.choices, cover.minimality) == (picks, minimality)
     first_settings, second_settings = (settings for _, settings in backend.calls)
     assert first_settings == SolveSettings(seed=3, time_limit=5.0, stop=Stop.OPTIMAL)
-    assert second_settings.time_limit is not None
     # the two searches share the time limit
-    assert 4.0 < second_settings.time_limit < 5.0
+    assert second_settings == SolveSettings(seed=3, time_limit=4.0, stop=Stop.OPTIMAL)
 
 
 @pytest.mark.parametrize("cap", [None, 2])
