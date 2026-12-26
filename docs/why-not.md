@@ -11,7 +11,7 @@ project. [Credits and references](credits.md) credits each project.
 
 Each section also has measured results on real datasets. The tables come from the
 [comparison benchmark](benchmark-comparison.md), and each section links to its report. A report has the method, the
-intervals and the limits. Some results are work in progress, and the page [says which ones](#what-is-not-measured-yet).
+intervals and the limits. The page also says [what is not measured yet](#what-is-not-measured-yet).
 
 We know of no other tool that does all of the following in one package:
 
@@ -98,7 +98,8 @@ difference with one free LLM. An "LLM alone" is not TalkToEBM: it reads the grap
 
 --8<-- "docs/generated/comparison-advice.txt"
 
-EBaMl compares each explanation with the facts. If the text leaves out a target value, EBaMl asks the LLM once more, and then
+Each explanation of EBaMl names the right class and every target value. The second LLM, which reads the text and lists the
+changes, misread one of them. EBaMl compares each explanation with the facts. If the text leaves out a target value, EBaMl asks the LLM once more, and then
 it adds the computed changes itself. Read the [report on graphs in words (PDF)](reports/graph-reading.pdf).
 
 ## TalkToModel
@@ -115,6 +116,10 @@ one score for each term, so Python can compute the facts exactly, and the result
 benchmark does not run TalkToModel, so the table shows EBaMl only, with one free LLM.
 
 --8<-- "docs/generated/comparison-conversation.txt"
+
+For a sufficient reason, the chat gives the set of features that its tool computes. This set covers the common values of the
+other features, and the benchmark also tests the rare ones. In the next version, the chat will say which values an answer
+covers, and it will be able to include the rare values. In Python, `LocalOptions(min_support=0)` includes them.
 
 Read the [report on the conversation (PDF)](reports/conversation.pdf). It has the published results of TalkToModel.
 
@@ -198,8 +203,6 @@ than an EBM. So the table shows what a user gets without work, and not that an E
 Read the [report on accuracy (PDF)](reports/accuracy.pdf).
 
 ## What is not measured yet
-
-These results are work in progress:
 
 --8<-- "docs/generated/comparison-pending.txt"
 

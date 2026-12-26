@@ -14,7 +14,7 @@
   {
    "changes": 1,
    "dataset": "diabetes",
-   "decision_right": true,
+   "decision_right": false,
    "fewest": 1,
    "flips": true,
    "method": "ebaml",
@@ -80,7 +80,7 @@
   {
    "changes": 1,
    "dataset": "diabetes",
-   "decision_right": true,
+   "decision_right": false,
    "fewest": 1,
    "flips": true,
    "method": "ebaml",
@@ -806,7 +806,7 @@
   {
    "changes": 2,
    "dataset": "heloc",
-   "decision_right": true,
+   "decision_right": false,
    "fewest": 2,
    "flips": true,
    "method": "ebaml",
@@ -1037,7 +1037,7 @@
   {
    "changes": 2,
    "dataset": "heloc",
-   "decision_right": true,
+   "decision_right": false,
    "fewest": 2,
    "flips": true,
    "method": "ebaml",
@@ -1136,7 +1136,7 @@
   {
    "changes": 2,
    "dataset": "heloc",
-   "decision_right": true,
+   "decision_right": false,
    "fewest": 2,
    "flips": true,
    "method": "ebaml",
@@ -1233,8 +1233,8 @@
    "decision_right": {
     "count": 12,
     "high": 1.0,
-    "low": 1.0,
-    "mean": 1.0
+    "low": 0.58333,
+    "mean": 0.83333
    },
    "flips": {
     "count": 12,
@@ -1418,9 +1418,9 @@
    "dataset": "heloc",
    "decision_right": {
     "count": 12,
-    "high": 1.0,
-    "low": 0.75,
-    "mean": 0.91667
+    "high": 0.91667,
+    "low": 0.41667,
+    "mean": 0.66667
    },
    "flips": {
     "count": 12,

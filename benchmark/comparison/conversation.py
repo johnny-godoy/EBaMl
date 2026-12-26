@@ -4,8 +4,8 @@ TalkToModel (Slack et al., 2023) parses a question into operations on a model an
 the answers to questions with one right answer. This suite asks one question for each kind of operation. The shipped
 ``ebaml-chat`` command answers, with an LLM that calls the tools of ``ebaml-mcp``, and the model gives the right answer.
 
-Three kinds need something that the tools do not offer: a count of the rows, a count of the predictions of a group, and
-the accuracy. They stay in the suite, because a person asks them too.
+The accuracy needs labels, and the chat gets none, so the right answer is "cannot tell". The question stays in the
+suite, because a person asks it too.
 """
 
 import itertools

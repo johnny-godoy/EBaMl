@@ -56,7 +56,7 @@
   },
   {
    "abstained": false,
-   "answer": "{\"BMI\": 46.7}",
+   "answer": "{\"BMI\": 46.6}",
    "dataset": "diabetes",
    "kind": "change prediction",
    "question": "What is a smallest set of changes that flips the predicted class of row 0?",
@@ -73,8 +73,8 @@
    "row": 0
   },
   {
-   "abstained": true,
-   "answer": "cannot tell",
+   "abstained": false,
+   "answer": "BMI, DiabetesPedigreeFunction, Glucose, BloodPressure",
    "dataset": "diabetes",
    "kind": "sufficient reason",
    "question": "Which features of row 0 are enough to fix its predicted class, whatever the values of the other features are?",
@@ -91,21 +91,21 @@
    "row": 0
   },
   {
-   "abstained": true,
-   "answer": "cannot tell",
+   "abstained": false,
+   "answer": "49",
    "dataset": "diabetes",
    "kind": "count rows",
    "question": "How many rows of the data have Glucose above 124?",
-   "right": false,
+   "right": true,
    "row": 0
   },
   {
-   "abstained": true,
-   "answer": "cannot tell",
+   "abstained": false,
+   "answer": "22",
    "dataset": "diabetes",
    "kind": "count predictions",
    "question": "For how many rows of the data with Glucose above 124 does the model predict class 1?",
-   "right": false,
+   "right": true,
    "row": 0
   },
   {
@@ -128,11 +128,11 @@
   },
   {
    "abstained": false,
-   "answer": "0.793",
+   "answer": "0.207",
    "dataset": "diabetes",
    "kind": "likelihood",
    "question": "What probability of class 1 does the model give to row 1?",
-   "right": false,
+   "right": true,
    "row": 1
   },
   {
@@ -173,11 +173,11 @@
   },
   {
    "abstained": false,
-   "answer": "{\"Glucose\": 60}",
+   "answer": "{\"Glucose\": \"[59, 61.5)\"}",
    "dataset": "diabetes",
    "kind": "change prediction",
    "question": "What is a smallest set of changes that flips the predicted class of row 1?",
-   "right": true,
+   "right": false,
    "row": 1
   },
   {
@@ -190,8 +190,8 @@
    "row": 1
   },
   {
-   "abstained": true,
-   "answer": "cannot tell",
+   "abstained": false,
+   "answer": "Glucose, BMI, Age",
    "dataset": "diabetes",
    "kind": "sufficient reason",
    "question": "Which features of row 1 are enough to fix its predicted class, whatever the values of the other features are?",
@@ -209,20 +209,20 @@
   },
   {
    "abstained": false,
-   "answer": "",
+   "answer": "49",
    "dataset": "diabetes",
    "kind": "count rows",
    "question": "How many rows of the data have Glucose above 124?",
-   "right": false,
+   "right": true,
    "row": 1
   },
   {
-   "abstained": true,
-   "answer": "cannot tell",
+   "abstained": false,
+   "answer": "22",
    "dataset": "diabetes",
    "kind": "count predictions",
    "question": "For how many rows of the data with Glucose above 124 does the model predict class 1?",
-   "right": false,
+   "right": true,
    "row": 1
   },
   {
@@ -308,7 +308,7 @@
   },
   {
    "abstained": false,
-   "answer": "credit_amount, checking_account, other_installments, duration",
+   "answer": "checking_account, credit_amount, duration, other_installments, credit_history, purpose",
    "dataset": "german",
    "kind": "sufficient reason",
    "question": "Which features of row 0 are enough to fix its predicted class, whatever the values of the other features are?",
@@ -325,21 +325,21 @@
    "row": 0
   },
   {
-   "abstained": true,
-   "answer": "cannot tell",
+   "abstained": false,
+   "answer": "50",
    "dataset": "german",
    "kind": "count rows",
    "question": "How many rows of the data have duration above 16.5?",
-   "right": false,
+   "right": true,
    "row": 0
   },
   {
-   "abstained": true,
-   "answer": "cannot tell",
+   "abstained": false,
+   "answer": "41",
    "dataset": "german",
    "kind": "count predictions",
    "question": "For how many rows of the data with duration above 16.5 does the model predict class 1?",
-   "right": false,
+   "right": true,
    "row": 0
   },
   {
@@ -424,12 +424,12 @@
    "row": 1
   },
   {
-   "abstained": true,
-   "answer": "cannot tell",
+   "abstained": false,
+   "answer": "checking_account, purpose, credit_amount, duration, other_installments",
    "dataset": "german",
    "kind": "sufficient reason",
    "question": "Which features of row 1 are enough to fix its predicted class, whatever the values of the other features are?",
-   "right": false,
+   "right": true,
    "row": 1
   },
   {
@@ -442,21 +442,21 @@
    "row": 1
   },
   {
-   "abstained": true,
-   "answer": "cannot tell",
+   "abstained": false,
+   "answer": "50",
    "dataset": "german",
    "kind": "count rows",
    "question": "How many rows of the data have duration above 16.5?",
-   "right": false,
+   "right": true,
    "row": 1
   },
   {
-   "abstained": true,
-   "answer": "cannot tell",
+   "abstained": false,
+   "answer": "41",
    "dataset": "german",
    "kind": "count predictions",
    "question": "For how many rows of the data with duration above 16.5 does the model predict class 1?",
-   "right": false,
+   "right": true,
    "row": 1
   },
   {
@@ -471,15 +471,15 @@
  ],
  "right": {
   "count": 52,
-  "high": 0.84615,
-  "low": 0.61538,
-  "mean": 0.73077
+  "high": 0.98077,
+  "low": 0.82692,
+  "mean": 0.90385
  },
  "right_supported": {
-  "count": 40,
-  "high": 0.95,
-  "low": 0.725,
-  "mean": 0.85
+  "count": 48,
+  "high": 0.97917,
+  "low": 0.79167,
+  "mean": 0.89583
  },
  "summaries": [
   {
@@ -492,7 +492,7 @@
    "abstained": 0,
    "asked": 4,
    "kind": "likelihood",
-   "right": 3
+   "right": 4
   },
   {
    "abstained": 0,
@@ -522,7 +522,7 @@
    "abstained": 0,
    "asked": 4,
    "kind": "change prediction",
-   "right": 3
+   "right": 2
   },
   {
    "abstained": 0,
@@ -531,10 +531,10 @@
    "right": 4
   },
   {
-   "abstained": 3,
+   "abstained": 0,
    "asked": 4,
    "kind": "sufficient reason",
-   "right": 0
+   "right": 1
   },
   {
    "abstained": 0,
@@ -543,16 +543,16 @@
    "right": 4
   },
   {
-   "abstained": 3,
+   "abstained": 0,
    "asked": 4,
    "kind": "count rows",
-   "right": 0
+   "right": 4
   },
   {
-   "abstained": 4,
+   "abstained": 0,
    "asked": 4,
    "kind": "count predictions",
-   "right": 0
+   "right": 4
   },
   {
    "abstained": 4,

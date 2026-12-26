@@ -160,17 +160,20 @@ The model then checks the changes of each way. An answer of the LLM alone can ha
 premise that an LLM cannot reason over the graphs of an EBM. The writer is a model that reasons before it answers, and the models have 8 to 22 features and no pair
 term. The LLM also reads the graphs in the text format of EBaMl.
 
-*The words keep the facts.* The computed changes flip the class with the fewest changes for #people("ebaml-facts", "smallest") of #everybody people, and the reader finds a valid plan in almost each text. The one lost plan is an error of the reader: the text says "from 92.5 to just below 93.5", and the reader takes 93.5. The one wrong class is also an error of the
-reader: the text gives class 0, and the reader answers 1.
+*The words keep the facts.* The computed changes flip the class with the fewest changes for #people("ebaml-facts", "smallest") of #everybody people. A check by hand of the 36 texts
+shows that each one names the right class and the target of every change.
 
-*What the prompt decides.* A prompt that does not ask for the target of each change gives a valid plan to 29 of the same 36 people. In the 7 lost cases, the text names the
-right features and leaves out the target value. Both prompts have one run, so the difference holds for this writer and these people only.
+*The errors are errors of the reader.* The reader gives the right class for #people("ebaml", "decision_right") of #everybody people. In each of the other cases the text starts with "class 0", and the
+reader answers 1, which is the class after the change. In the one lost plan, the text says "from -8 to just below -7.5", and the reader takes -7.5. The scores of the table count
+these errors against EBaMl, because a text that a reader misreads is less useful. The LLM alone has no such second step.
 
-*A check of each text.* Also with the better prompt, 9 of the 36 texts leave out the value of a target, for example "Glucose from 158 to a lower level". EBaMl reads each text and compares it with the
-facts. If a target is missing, it asks the LLM once more, and then it adds the computed changes itself. This run did not have the check.
+*What the prompt and the check decide.* A prompt that does not ask for the target of each change gives a valid plan to 29 of the same 36 people. EBaMl also reads each text and compares
+it with the facts. If a target is missing, it asks the LLM once more, and then it adds the computed changes itself. In an earlier run with no such check, 9 of the 36 texts left out a
+target, for example "Glucose from 158 to a lower level". Here no text does. The check asked the LLM again for two texts, so most of this difference comes from the
+chance of the LLM or from the instructions of the prompt.
 
-*What still reads badly.* Three of the 36 texts of EBaMl hold the name of a field of the facts, such as "because is_optimal is true". The same check finds them. Some plans set a feature of HELOC to
-the code of a missing record, which no person can do. The option `missing_codes` prevents this, and this run did not use it.
+*What still reads badly.* 15 of the 36 texts hold a phrase such as "from 140 to from 59 to just below 61.5". Three texts turn "very likely" into "very likely correct", which the facts do not say. Some plans set a feature of HELOC to
+the code of a missing record, which no person can do. The option `missing_codes` prevents this, and this run does not use it.
 
 *The price of the LLM alone.* For 8 of the 12 people of HELOC, 8000 tokens were not enough for its reasoning. EBaMl computes the changes in less than a second, with a proof
 of the size for this kind of model.

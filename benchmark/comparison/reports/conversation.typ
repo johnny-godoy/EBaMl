@@ -14,8 +14,9 @@
 
 - The chat of EBaMl gives the right answer to #percent(data.right.mean) of all questions, and to #percent(data.right_supported.mean) of the questions that its
   tools support.
-- *Its weak point is the sufficient reason: #right-of("sufficient reason").* The facts were right, but the LLM turned "no set with 95 % confidence" into "no set".
-- *It could not count rows* in this run, and it mostly said so. The chat has a tool for it that this run does not score.
+- *It counts rows and predictions:* #right-of("count rows") and #right-of("count predictions").
+- *Its weak point is the sufficient reason: #right-of("sufficient reason").* The chat gives the set that its tool computes. That set covers the common values
+  of the other features, the question asks about all values, and the chat does not name the difference.
 - This is one free model and #data.answers.len() questions. It is no evidence that one system is better than the other.
 
 #pending-note("conversation")
@@ -68,16 +69,18 @@ the accuracy, where the chat has no labels.
   ),
 ) <answers>
 
-*Sufficient reasons.* The default options ask for 95 % confidence, and for three rows no set of features meets that. The chat then says that no set fixes the class.
-That is false for the model as it is: a set of four or five features exists for each of the three rows. For the fourth row, the chat reads a sampled share of 1.0
-as a guarantee, and names a set that does not fix the class. The facts name the confidence and the sample, and the tool takes another
-confidence as an argument, but the LLM uses neither. A stronger LLM may do better. The answer of the tool can also help: a second search
-without the confidence bands would tell "no set at 95 %" from "no set".
+*Sufficient reasons.* For all four rows, no set of features meets the 95 % confidence that the tool asks for. The chat says so, and then gives the
+set for the model as it is fitted, with the warning that the uncertainty of the model can break it. It copies each set without an error.
+Three of the four sets still fail the test, because of the values that they cover. The tool leaves out the rarest 1 % of the values, and the judge
+takes the worst value of each other feature, rare or not. The facts say that rare values are left out, but no answer of the chat repeats it.
+So the answer claims more than the facts. With the option `min_support` at 0, EBaMl computes a set that passes the test for each of the four rows, with up to two more
+features. The tool of the chat does not offer this option.
 
-*The two other errors.* For one row, the chat gives the probability of the predicted class 0 as that of class 1. For another row, it names the right
-changes, but it gives a range of values where the question asks for one number. The rule of the score was fixed before the run, so this answer counts as wrong.
+*The two other errors.* For two rows, the chat names the right change or changes, but it gives a range of values where the question asks for one number. A number
+inside each range flips the class. The rule of the score was fixed before the run, so these answers count as wrong.
 
-*Counting.* The run had no tool that counts. One of the questions about a count ended with no answer, because the LLM reached its token limit. The chat answered "cannot tell" to the others.
+*Counting.* The tool `get_row_counts` counts the rows and the predictions, and the chat gives the right number each time. The questions have one condition on a number.
+Conditions on several features are not tested.
 
 = What each system covers
 

@@ -24,9 +24,9 @@ Later papers rest on these reports. So a measured tie is a good result, and a cl
 
 | # | Measure | EBaMl | Best other tool | Step |
 | --- | --- | --- | --- | --- |
-| 1 | Chat: sufficient reasons | not scored since the second answer exists | TalkToModel has no such question | 1 |
-| 2 | Chat: questions that count rows | not scored since the tool exists | TalkToModel supports them | 1 |
-| 3 | Valid plans from the words, 36 people | not scored since the check of the text exists | 35, the LLM alone | 1 |
+| 1 | Chat: sufficient reasons that hold for every value | 1 of 4 | TalkToModel has no such question | 1 |
+| 2 | Chat: a number where the question asks for one | 2 of 4 | – | 1 |
+| 3 | Right class read from the words, 36 people | 30 | 36, the LLM alone | 1 |
 | 4 | Refit of the robust setting on HELOC | 70 % | 73 %, the plain setting | 2 |
 | 5 | One plan with pair terms, median time on COMPAS | 2.4 s | 0.1 s, GAM Coach | 3 |
 | 6 | Five plans on Taiwan, median time | 1.0 s | 0.4 s, GAM Coach | 3 |
@@ -38,16 +38,19 @@ the solver or of the edits.
 
 <parity>
 
-### 1. Measure the chat and the words
+### 1. Say which values a sufficient reason covers
 
-The code of these three improvements has tests, but no run with an LLM has scored it.
+The chat copies the set of the tool. By default the set leaves out the rarest 1 % of the values (`min_support`), and no
+answer says so. This breaks contract 3 of `semantic-contracts.md`.
 
-1. Run `benchmark/run.py comparison conversation advice`. The two suites need about 360 requests.
-2. Read each wrong answer, and write the result in `conversation.typ` and `graph-reading.typ`, also if it is not better.
-3. Delete the entries of the two suites in `results/pending.json`, and correct `docs/why-not.md`.
+1. Add `min_support` to the tool `explain_prediction`. Say in its description, and in the prompt of the chat, that an
+   answer names the values that it covers, and that a question about every value needs `min_support=0`.
+2. Fix the phrase "from 140 to from 59 to just below 61.5" and the claim "very likely correct" in the prompt of the
+   counterfactual. Begin the text so that a reader does not take the class after the change for the class now.
+3. Ask new questions as well. The four rows of the suite are known, so a better score on them alone proves little.
 
-Done when the chat answers 4 of 4 questions about sufficient reasons and at least 7 of the 8 that count rows, and when the
-other answers do not get worse.
+Done when the chat gives a set that holds, or names the values that it covers, for every question, and when the counts
+stay at 8 of 8.
 
 ### 2. Understand the robust setting on HELOC
 
