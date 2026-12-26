@@ -65,6 +65,18 @@ def test_a_plan_at_the_time_limit_is_unproved_with_the_bound_of_the_solver(
     assert (plan.minimality, plan.cost, plan.cost_lower_bound) == (MinimalityStatus.UNPROVED, 1.0, 0.25)
 
 
+def test_the_cost_of_a_plan_is_the_sum_of_its_costs_and_not_the_rounded_objective_of_the_solver(
+    pair_ebm: ExplainableBoostingClassifier,
+) -> None:
+    # HiGHS on arm64 Linux gives 0.9999999999999999 for a plan with one change
+    def rounded(_call: int, program: BinaryProgram) -> ProgramResult:
+        solved = OrToolsBackend().solve_program(program, SolveSettings(seed=0))
+        return attrs.evolve(solved, objective=0.9999999999999999)
+
+    (plan,) = _plans(pair_ebm, ScriptedPrograms(rounded))
+    assert (plan.minimality, plan.cost, plan.cost_lower_bound) == (MinimalityStatus.SOLVER_PROOF, 1.0, 1.0)
+
+
 def test_a_plan_that_fails_the_strict_check_in_python_is_a_float_near_tie(
     pair_ebm: ExplainableBoostingClassifier,
 ) -> None:
