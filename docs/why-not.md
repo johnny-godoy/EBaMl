@@ -109,6 +109,9 @@ benchmark does not run TalkToModel, so the table shows EBaMl only, with one free
 
 --8<-- "docs/generated/comparison-conversation.txt"
 
+The score of the sufficient reasons asks for a guarantee for every value of the other features. The chat leaves out rare values by
+default, and its 4 sets hold for the realistic values. With `ebaml-chat --min-support 0`, the 4 sets hold for every value.
+
 Read the [report on the conversation (PDF)](reports/conversation.pdf). It has the published results of TalkToModel.
 
 ## GAM Changer
