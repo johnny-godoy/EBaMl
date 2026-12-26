@@ -7,6 +7,7 @@ import itertools
 import shutil
 import socket
 import sys
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
@@ -19,6 +20,7 @@ from mcp import Client, StdioServerParameters
 from mcp.server.mcpserver import MCPServer
 from mcp_types import ImageContent, TextContent, TextResourceContents
 
+from ebaml.core.custom_types import JSONValue
 from ebaml.core.ebm_classes import ExplainableBoostingClassifier, ExplainableBoostingRegressor
 from ebaml.core.exceptions import DataFileError, HistoryError, RateLimitedError
 from ebaml.graphs.ebm_graph import EBMGraph
@@ -425,6 +427,28 @@ async def test_describe_model_gives_json_with_the_failed_terms(
     }
 
 
+def _without_generated_titles(schema: JSONValue) -> JSONValue:
+    """Drop each title that pydantic makes from a name. mcp 2.3 writes them, and mcp 2.4 leaves them out.
+
+    A title of a schema is a string. An argument with the name ``title`` has a schema, so it stays.
+
+    Returns
+    -------
+    JSONValue
+        The schema with no title.
+
+    """
+    if isinstance(schema, Mapping):
+        return {
+            key: _without_generated_titles(value)
+            for key, value in schema.items()
+            if not (key == "title" and isinstance(value, str))
+        }
+    if isinstance(schema, list):
+        return [_without_generated_titles(item) for item in schema]
+    return schema
+
+
 async def test_tool_schemas_match_the_snapshot(
     continuous_ebm: FittedClassifier,
     tmp_path: Path,
@@ -439,7 +463,10 @@ async def test_tool_schemas_match_the_snapshot(
         tools = (await session.list_tools()).tools
         templates = (await session.list_resource_templates()).resource_templates
     current = {
-        "tools": {tool.name: tool.input_schema for tool in sorted(tools, key=lambda tool: tool.name)},
+        "tools": {
+            tool.name: _without_generated_titles(tool.input_schema)
+            for tool in sorted(tools, key=lambda tool: tool.name)
+        },
         "resource_templates": [template.uri_template for template in templates],
     }
     expected = msgspec.json.decode(SNAPSHOT.read_bytes())

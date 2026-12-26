@@ -39,7 +39,6 @@
           "additionalProperties": {
             "$ref": "#/$defs/JSONValue"
           },
-          "title": "Edit",
           "type": "object"
         },
         "expected_revision": {
@@ -51,11 +50,9 @@
               "type": "null"
             }
           ],
-          "default": null,
-          "title": "Expected Revision"
+          "default": null
         },
         "reason": {
-          "title": "Reason",
           "type": "string"
         }
       },
@@ -63,7 +60,6 @@
         "edit",
         "reason"
       ],
-      "title": "apply_editArguments",
       "type": "object"
     },
     "check_constraints": {
@@ -105,24 +101,20 @@
             },
             "type": "object"
           },
-          "title": "Constraints",
           "type": "array"
         },
         "revision": {
           "default": "current",
-          "title": "Revision",
           "type": "string"
         },
         "tolerance": {
           "default": 1e-09,
-          "title": "Tolerance",
           "type": "number"
         }
       },
       "required": [
         "constraints"
       ],
-      "title": "check_constraintsArguments",
       "type": "object"
     },
     "checkout_edit": {
@@ -136,18 +128,15 @@
               "type": "null"
             }
           ],
-          "default": null,
-          "title": "Expected Revision"
+          "default": null
         },
         "revision": {
-          "title": "Revision",
           "type": "string"
         }
       },
       "required": [
         "revision"
       ],
-      "title": "checkout_editArguments",
       "type": "object"
     },
     "describe_graph": {
@@ -159,7 +148,6 @@
             "vision",
             "mixed"
           ],
-          "title": "GraphMode",
           "type": "string"
         },
         "VisionFallback": {
@@ -168,7 +156,6 @@
             "text",
             "raise"
           ],
-          "title": "VisionFallback",
           "type": "string"
         }
       },
@@ -178,7 +165,6 @@
           "default": "text"
         },
         "term": {
-          "title": "Term",
           "type": "string"
         },
         "vision_fallback": {
@@ -189,7 +175,6 @@
       "required": [
         "term"
       ],
-      "title": "describe_graphArguments",
       "type": "object"
     },
     "describe_model": {
@@ -201,7 +186,6 @@
             "vision",
             "mixed"
           ],
-          "title": "GraphMode",
           "type": "string"
         },
         "VisionFallback": {
@@ -210,14 +194,12 @@
             "text",
             "raise"
           ],
-          "title": "VisionFallback",
           "type": "string"
         }
       },
       "properties": {
         "describe_pairs": {
           "default": false,
-          "title": "Describe Pairs",
           "type": "boolean"
         },
         "mode": {
@@ -229,7 +211,6 @@
           "default": "raise"
         }
       },
-      "title": "describe_modelArguments",
       "type": "object"
     },
     "explain_prediction": {
@@ -238,25 +219,21 @@
           "description": "The allowed values of one feature, as a tool takes them.\n\nGive ``levels`` for a nominal or ordinal feature. Give ``low``, ``high`` or both, and ``match``, for a continuous\nfeature. A missing end has no limit.",
           "properties": {
             "high": {
-              "title": "High",
               "type": "number"
             },
             "levels": {
               "items": {
                 "type": "string"
               },
-              "title": "Levels",
               "type": "array"
             },
             "low": {
-              "title": "Low",
               "type": "number"
             },
             "match": {
               "$ref": "#/$defs/RangeMatch"
             }
           },
-          "title": "AllowedValuesArgument",
           "type": "object"
         },
         "CostStrategyName": {
@@ -265,7 +242,6 @@
             "unit",
             "data"
           ],
-          "title": "CostStrategyName",
           "type": "string"
         },
         "FeatureValue": {
@@ -287,14 +263,12 @@
             "overlap",
             "inside"
           ],
-          "title": "RangeMatch",
           "type": "string"
         }
       },
       "properties": {
         "accepted_by_bags": {
           "default": false,
-          "title": "Accepted By Bags",
           "type": "boolean"
         },
         "allowed": {
@@ -309,12 +283,10 @@
               "type": "null"
             }
           ],
-          "default": null,
-          "title": "Allowed"
+          "default": null
         },
         "confidence_level": {
           "default": 0.95,
-          "title": "Confidence Level",
           "type": "number"
         },
         "cost_strategy": {
@@ -333,12 +305,10 @@
               "type": "null"
             }
           ],
-          "default": null,
-          "title": "Difficulty"
+          "default": null
         },
         "difficulty_from_model": {
           "default": false,
-          "title": "Difficulty From Model",
           "type": "boolean"
         },
         "immutable": {
@@ -346,7 +316,6 @@
           "items": {
             "type": "string"
           },
-          "title": "Immutable",
           "type": "array"
         },
         "instance": {
@@ -361,8 +330,7 @@
               "type": "null"
             }
           ],
-          "default": null,
-          "title": "Instance"
+          "default": null
         },
         "max_changes": {
           "anyOf": [
@@ -373,12 +341,10 @@
               "type": "null"
             }
           ],
-          "default": null,
-          "title": "Max Changes"
+          "default": null
         },
         "min_support": {
           "default": 0.01,
-          "title": "Min Support",
           "type": "number"
         },
         "missing_codes": {
@@ -403,17 +369,14 @@
               "type": "null"
             }
           ],
-          "default": null,
-          "title": "Missing Codes"
+          "default": null
         },
         "plans": {
           "default": 1,
-          "title": "Plans",
           "type": "integer"
         },
         "revision": {
           "default": "current",
-          "title": "Revision",
           "type": "string"
         },
         "row": {
@@ -425,29 +388,24 @@
               "type": "null"
             }
           ],
-          "default": null,
-          "title": "Row"
+          "default": null
         }
       },
-      "title": "explain_predictionArguments",
       "type": "object"
     },
     "get_affected_profile": {
       "properties": {
         "revision": {
           "default": "current",
-          "title": "Revision",
           "type": "string"
         }
       },
-      "title": "get_affected_profileArguments",
       "type": "object"
     },
     "get_edit_effect": {
       "properties": {
         "revision": {
           "default": "current",
-          "title": "Revision",
           "type": "string"
         },
         "subgroup_feature": {
@@ -459,8 +417,7 @@
               "type": "null"
             }
           ],
-          "default": null,
-          "title": "Subgroup Feature"
+          "default": null
         },
         "subgroup_value": {
           "anyOf": [
@@ -474,11 +431,9 @@
               "type": "null"
             }
           ],
-          "default": null,
-          "title": "Subgroup Value"
+          "default": null
         }
       },
-      "title": "get_edit_effectArguments",
       "type": "object"
     },
     "get_graph": {
@@ -490,7 +445,6 @@
             "min_max",
             "z_score"
           ],
-          "title": "Normalization",
           "type": "string"
         }
       },
@@ -504,8 +458,7 @@
               "type": "null"
             }
           ],
-          "default": null,
-          "title": "Max Tokens"
+          "default": null
         },
         "normalization": {
           "$ref": "#/$defs/Normalization",
@@ -513,11 +466,9 @@
         },
         "revision": {
           "default": "current",
-          "title": "Revision",
           "type": "string"
         },
         "term": {
-          "title": "Term",
           "type": "string"
         },
         "x_axis_precision": {
@@ -529,8 +480,7 @@
               "type": "null"
             }
           ],
-          "default": null,
-          "title": "X Axis Precision"
+          "default": null
         },
         "y_axis_precision": {
           "anyOf": [
@@ -541,14 +491,12 @@
               "type": "null"
             }
           ],
-          "default": null,
-          "title": "Y Axis Precision"
+          "default": null
         }
       },
       "required": [
         "term"
       ],
-      "title": "get_graphArguments",
       "type": "object"
     },
     "get_graph_image": {
@@ -560,7 +508,6 @@
             "min_max",
             "z_score"
           ],
-          "title": "Normalization",
           "type": "string"
         }
       },
@@ -571,29 +518,24 @@
         },
         "revision": {
           "default": "current",
-          "title": "Revision",
           "type": "string"
         },
         "term": {
-          "title": "Term",
           "type": "string"
         }
       },
       "required": [
         "term"
       ],
-      "title": "get_graph_imageArguments",
       "type": "object"
     },
     "get_model_summary": {
       "properties": {
         "revision": {
           "default": "current",
-          "title": "Revision",
           "type": "string"
         }
       },
-      "title": "get_model_summaryArguments",
       "type": "object"
     },
     "get_row_counts": {
@@ -602,7 +544,6 @@
           "description": "One condition on a row, as a tool takes it.\n\n``operator`` compares the value of the row in the column ``feature`` with ``value``. A column of texts takes\n``equals`` and ``not_equals`` only.",
           "properties": {
             "feature": {
-              "title": "Feature",
               "type": "string"
             },
             "operator": {
@@ -619,8 +560,7 @@
                 {
                   "type": "number"
                 }
-              ],
-              "title": "Value"
+              ]
             }
           },
           "required": [
@@ -628,7 +568,6 @@
             "operator",
             "value"
           ],
-          "title": "RowConditionArgument",
           "type": "object"
         },
         "RowOperator": {
@@ -641,7 +580,6 @@
             "greater_than",
             "at_least"
           ],
-          "title": "RowOperator",
           "type": "string"
         }
       },
@@ -651,56 +589,46 @@
           "items": {
             "$ref": "#/$defs/RowConditionArgument"
           },
-          "title": "Conditions",
           "type": "array"
         },
         "revision": {
           "default": "current",
-          "title": "Revision",
           "type": "string"
         }
       },
-      "title": "get_row_countsArguments",
       "type": "object"
     },
     "list_bins": {
       "properties": {
         "revision": {
           "default": "current",
-          "title": "Revision",
           "type": "string"
         },
         "term": {
-          "title": "Term",
           "type": "string"
         }
       },
       "required": [
         "term"
       ],
-      "title": "list_binsArguments",
       "type": "object"
     },
     "list_edits": {
       "properties": {
         "include_replay_json": {
           "default": false,
-          "title": "Include Replay Json",
           "type": "boolean"
         }
       },
-      "title": "list_editsArguments",
       "type": "object"
     },
     "list_features": {
       "properties": {
         "revision": {
           "default": "current",
-          "title": "Revision",
           "type": "string"
         }
       },
-      "title": "list_featuresArguments",
       "type": "object"
     },
     "preview_edit": {
@@ -739,19 +667,16 @@
           "additionalProperties": {
             "$ref": "#/$defs/JSONValue"
           },
-          "title": "Edit",
           "type": "object"
         },
         "revision": {
           "default": "current",
-          "title": "Revision",
           "type": "string"
         }
       },
       "required": [
         "edit"
       ],
-      "title": "preview_editArguments",
       "type": "object"
     },
     "propose_difficulties": {
@@ -762,7 +687,6 @@
             "unit",
             "data"
           ],
-          "title": "CostStrategyName",
           "type": "string"
         },
         "FeatureValue": {
@@ -796,8 +720,7 @@
               "type": "null"
             }
           ],
-          "default": null,
-          "title": "Instance"
+          "default": null
         },
         "row": {
           "anyOf": [
@@ -808,11 +731,9 @@
               "type": "null"
             }
           ],
-          "default": null,
-          "title": "Row"
+          "default": null
         }
       },
-      "title": "propose_difficultiesArguments",
       "type": "object"
     },
     "redo_edit": {
@@ -826,11 +747,9 @@
               "type": "null"
             }
           ],
-          "default": null,
-          "title": "Expected Revision"
+          "default": null
         }
       },
-      "title": "redo_editArguments",
       "type": "object"
     },
     "save_model": {
@@ -844,18 +763,15 @@
               "type": "null"
             }
           ],
-          "default": null,
-          "title": "Expected Revision"
+          "default": null
         },
         "message": {
-          "title": "Message",
           "type": "string"
         }
       },
       "required": [
         "message"
       ],
-      "title": "save_modelArguments",
       "type": "object"
     },
     "undo_edit": {
@@ -869,11 +785,9 @@
               "type": "null"
             }
           ],
-          "default": null,
-          "title": "Expected Revision"
+          "default": null
         }
       },
-      "title": "undo_editArguments",
       "type": "object"
     }
   }
