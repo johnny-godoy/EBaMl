@@ -259,11 +259,13 @@ def _solve(
         )
         raise SearchLimitError(msg)
     optimal = result.status is ModelStatus.OPTIMAL
+    # the objective of the solver has rounding errors, such as 0.9999999999999999 for one change
+    cost = sum(program.costs.get(variable, 0.0) for variable in result.picked)
     return _Solved(
         claim,
         program.layout.assignment(result.picked),
-        result.objective,
-        result.objective if optimal else (result.bound or 0.0),
+        cost,
+        cost if optimal else (result.bound or 0.0),
         optimal,
     )
 
