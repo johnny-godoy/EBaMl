@@ -7,6 +7,53 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!-- scriv-insert-here -->
 
+<a id='changelog-0.19.5'></a>
+## [0.19.5] - 2026-12-26
+
+### Added
+
+- `LocalFacts.fitted_sufficient_reason`: if no sufficient reason holds at `confidence_level`, the facts give the set that fixes the prediction of the model as it was fitted. The explanation in words gives both results, and says that the uncertainty of the model can change the second one.
+
+- The tool `get_row_counts` of `ebaml-mcp`: it counts the rows of `--data` that meet some conditions, with the predictions of the model for them. With `--labels`, it also gives the accuracy and the wrong rows. The chat (`ebaml-chat`) can now answer questions such as "how many people over 40 does the model reject?".
+
+- `explain_instance` checks that the counterfactual says how far each input must go. A text that leaves it out, or that shows the name of a field such as `is_optimal`, goes back to the LLM once. If the target is still missing, `ebaml` adds the computed values to the text and lists them in the new field `LocalExplanation.added_changes`.
+
+- `RecourseOptions.missing_codes` names the values that stand for a missing record, such as `-9`. A counterfactual never moves a feature to them. The tool `explain_prediction` of `ebaml-mcp` takes the same argument.
+
+- `ebaml-chat` and `ebaml-mcp` take `--min-support`, the share of the training data that a value needs to count as realistic. By default (0.01), the chat explains a prediction for the realistic values and says so. With `--min-support 0`, the explanation covers every value of the training data, the rare ones too.
+- The MCP tool `explain_prediction` takes `min_support` and `accepted_by_bags`.
+
+- `RecourseOptions(accepted_by_bags=True)` returns a plan that each outer bag of the EBM accepts too, so a model that is fitted again accepts it more often. This is an estimate, not a guarantee.
+
+- `MipCover(extra_cost=0.05)` is a shortcut for recourse plans with costs. The search may stop at a plan that costs at most this share more than the cheapest one, and `minimality` says `WITHIN_EXTRA_COST`. The default stays exact.
+
+### Changed
+
+- **BREAKING:** The keys of the fact texts that name the confidence say what the search asked for: `asked_for_a_flip_at_confidence` and `asked_for_a_guarantee_at_confidence` for a data scientist, and `asked_for_a_flip_even_if_the_model_is_somewhat_off` and `asked_for_a_guarantee_even_if_the_model_is_somewhat_off` for a layperson. A subclass of `Audience` that returns the names `flip_holds_...` or `guarantee_holds_...` must use these names.
+
+- The search for a plan with costs is faster, because the solver sees only the bins that a cheapest plan can need. The cost of the plan stays the lowest one.
+- Several plans with costs are found faster: the cost strategy runs once for all plans, and the solver starts at once on the small program.
+
+- Among plans of the same cost, `compute_local_facts` returns the one whose scores leave the most room for a new fit of the model. This applies to a plan with costs or with a target class. On the LendingClub data, 84 % of the new fits accept the plan, and 75 % accepted it without this choice.
+
+- `PairGraph.to_text` merges the bins of a pair term by up to 30 % of the range of the scores, so a large term gets a text at a small token budget. Above 10 %, the text says how far a score can be from the model.
+
+- The plans and the sufficient reasons of a model with pair terms are found faster. The solver sees only the bins that a cheapest plan can need, and the worst completion of a sufficient reason needs no solver when the pair terms form a small enough graph. The cost of the plan stays the lowest one.
+
+- The search for a cheapest plan of a target class is faster for a model with many bins.
+
+- Several plans of a model with many bins take less time. A plan of a binary model without pair terms and without a cap on the number of changes comes from an exact search of its own, and not from the MIP solver.
+
+### Fixed
+
+- The default solver of the counterfactuals and the sufficient reasons keeps its time limit. HiGHS could loop with no end in its presolve, most often for a plan that each outer bag must accept, and the call never returned.
+
+- The chat and `explain_with_mcp` give the sufficient reason of the model as fitted when no set has the confidence level, and they name its limit. They name one number when you ask for one new value of a plan, not a range.
+
+- The words of a counterfactual write a range as one value, such as "from 45 to a value between 20 and just below 30". They do not repeat "from" after "to".
+
+- The cost of a counterfactual of a model with pair terms is the exact sum of the costs of its changes. On some platforms, a plan with one change had the cost `0.9999999999999999`.
+
 <a id='changelog-0.19.4'></a>
 ## [0.19.4] - 2026-12-25
 
