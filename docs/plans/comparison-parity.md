@@ -24,31 +24,12 @@ Later papers rest on these reports. So a measured tie is a good result, and a cl
 </context>
 
 <gaps>
+No gap is open. EBaMl is at parity or ahead on each measure where the comparison is fair. The chat runs one free model on
+the questions that showed its faults, so new questions can score lower.
 
-| # | Measure | EBaMl | Best other tool | Step |
-| --- | --- | --- | --- | --- |
-| 1 | Chat: sufficient reasons | not scored since the second answer exists | TalkToModel has no such question | 1 |
-| 2 | Chat: questions that count rows | not scored since the tool exists | TalkToModel supports them | 1 |
-| 3 | Valid plans from the words, 36 people | not scored since the check of the text exists | 35, the LLM alone | 1 |
-
-EBaMl is at parity or ahead on the rest. Keep those results as they are. Rerun `recourse` and `editing` after a change of
-the solver or of the edits.
+Keep these results as they are. Rerun `recourse` and `editing` after a change of the solver or of the edits, and
+`conversation` and `advice` after a change of a prompt.
 </gaps>
-
-<parity>
-
-### 1. Measure the chat and the words
-
-The code of these three improvements has tests, but no run with an LLM has scored it.
-
-1. Run `benchmark/run.py comparison conversation advice`. The two suites need about 360 requests.
-2. Read each wrong answer, and write the result in `conversation.typ` and `graph-reading.typ`, also if it is not better.
-3. Delete the entries of the two suites in `results/pending.json`, and correct `docs/why-not.md`.
-
-Done when the chat answers 4 of 4 questions about sufficient reasons and at least 7 of the 8 that count rows, and when the
-other answers do not get worse.
-
-</parity>
 
 <not_planned>
 These gaps are choices of scope, not bugs. Ask the user before you work on them.
