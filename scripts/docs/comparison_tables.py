@@ -482,11 +482,15 @@ def pending_list(directory: Path = RESULTS_DIR) -> str:
     Returns
     -------
     str
-        A Markdown list, or a sentence if no suite is work in progress.
+        A Markdown list with its introduction, or a sentence if no suite is work in progress.
 
     """
     lines = [f"- **{entry.title}.** {entry.reason}\n" for _, entry in sorted(read_pending(directory).items())]
-    return "".join(lines) or "Each result is up to date.\n"
+    return (
+        "".join(["These results are work in progress:\n\n", *lines])
+        if lines
+        else "Each table of this page has a result.\n"
+    )
 
 
 # The name of each file, and the function that makes its text. Zensical makes a page of each ``.md`` file of ``docs/``,

@@ -110,7 +110,7 @@ def test_a_table_says_that_its_suite_is_work_in_progress(
 def test_a_suite_with_a_new_result_shows_no_note(results: Path) -> None:
     set_pending(results)
     assert "Work in progress" not in comparison_tables.advice_table(results)
-    assert comparison_tables.pending_list(results) == "Each result is up to date.\n"
+    assert comparison_tables.pending_list(results) == "Each table of this page has a result.\n"
 
 
 def test_the_descriptions_show_their_scores_after_the_suite_ran(results: Path) -> None:
