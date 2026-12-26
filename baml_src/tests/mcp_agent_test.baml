@@ -143,6 +143,30 @@ test "the agent keeps the realistic values and says so" {
     )
 }
 
+test "the agent gives the fitted set when no set has the confidence" {
+    //# The chat answered "cannot tell" while the facts held a set with a weaker guarantee.
+    assert.is_true(
+        mcp_tool_policy().includes(
+            "give the fitted set as your answer, and say that the uncertainty of the model can break it",
+        ),
+    );
+    assert.is_true(
+        mcp_tool_policy().includes("Say that no set was found only if both are null"),
+    )
+}
+
+test "the agent names one number inside the range of a plan" {
+    //# A range is not a value, so the chat gave no usable answer to a question about one new value.
+    assert.is_true(
+        mcp_tool_policy().includes(
+            "If the colleague asks for one value, name one number inside the range",
+        ),
+    );
+    assert.is_true(
+        mcp_tool_policy().includes("[20, 25), which contains 20 and not 25"),
+    )
+}
+
 test "the agent counts rows with a tool and does not guess" {
     assert.is_true(
         mcp_tool_policy().includes("call get_row_counts with the conditions of the group"),
