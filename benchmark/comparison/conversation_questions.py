@@ -40,8 +40,6 @@ KINDS = (
 )
 
 UNSUPPORTED: Mapping[str, str] = {
-    "count rows": "no tool counts the rows of the data",
-    "count predictions": "no tool counts the predictions",
     "accuracy": "the chat gets no labels",
 }
 
