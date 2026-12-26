@@ -197,8 +197,6 @@ Read the [report on accuracy (PDF)](reports/accuracy.pdf).
 
 ## What is not measured yet
 
-These results are work in progress:
-
 --8<-- "docs/generated/comparison-pending.txt"
 
 The comparison does not cover these points:
