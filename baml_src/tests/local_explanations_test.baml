@@ -262,6 +262,11 @@ test "the counterfactual names the target value of each change" {
         "name the input, the value that it has now and the new value that \"to\" gives",
     ));
     assert.is_true(question.includes("give both of its ends"));
+    //# The example was "from 20 to just below 30", so texts said "from 45 to from 20 to just below 30".
+    assert.is_true(
+        question.includes("from 45 to a value between 20 and just below 30"),
+    );
+    assert.is_true(!question.includes("from 20 to just below 30"));
     assert.is_true(question.includes(
         "the prediction now, and then the prediction after the changes",
     ))
