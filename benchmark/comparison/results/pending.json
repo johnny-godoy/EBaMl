@@ -1,12 +1,1 @@
-{
- "advice": {
-  "measured": true,
-  "reason": "EBaMl checks that each explanation names every target value. These scores do not include that check yet.",
-  "title": "Recourse in words"
- },
- "conversation": {
-  "measured": true,
-  "reason": "The chat can now count rows, and it gives a second answer if no sufficient reason has 95 % confidence. These scores do not include the two improvements yet.",
-  "title": "Answers of the chat"
- }
-}
+{}

@@ -7,6 +7,7 @@
    "kind": "predict",
    "question": "Which class does the model predict for row 0?",
    "right": true,
+   "right_if_realistic": null,
    "row": 0
   },
   {
@@ -16,6 +17,7 @@
    "kind": "likelihood",
    "question": "What probability of class 1 does the model give to row 0?",
    "right": true,
+   "right_if_realistic": null,
    "row": 0
   },
   {
@@ -25,6 +27,7 @@
    "kind": "important feature",
    "question": "Which feature is the most important one in the model?",
    "right": true,
+   "right_if_realistic": null,
    "row": 0
   },
   {
@@ -34,6 +37,7 @@
    "kind": "top features",
    "question": "Which three features are the most important ones in the model?",
    "right": true,
+   "right_if_realistic": null,
    "row": 0
   },
   {
@@ -43,6 +47,7 @@
    "kind": "compare features",
    "question": "Which feature is more important in the model: Pregnancies or Age?",
    "right": true,
+   "right_if_realistic": null,
    "row": 0
   },
   {
@@ -52,15 +57,17 @@
    "kind": "explain prediction",
    "question": "Which feature has the largest contribution to the prediction of row 0, in absolute score?",
    "right": true,
+   "right_if_realistic": null,
    "row": 0
   },
   {
    "abstained": false,
-   "answer": "{\"BMI\": 46.7}",
+   "answer": "{\"BMI\": \"[46.6, 46.75)\"}",
    "dataset": "diabetes",
    "kind": "change prediction",
    "question": "What is a smallest set of changes that flips the predicted class of row 0?",
-   "right": true,
+   "right": false,
+   "right_if_realistic": null,
    "row": 0
   },
   {
@@ -70,15 +77,17 @@
    "kind": "what if",
    "question": "If Glucose of row 0 had the value 180.3 and nothing else changed, which class would the model predict?",
    "right": true,
+   "right_if_realistic": null,
    "row": 0
   },
   {
-   "abstained": true,
-   "answer": "cannot tell",
+   "abstained": false,
+   "answer": "BMI, DiabetesPedigreeFunction, Glucose, BloodPressure",
    "dataset": "diabetes",
    "kind": "sufficient reason",
    "question": "Which features of row 0 are enough to fix its predicted class, whatever the values of the other features are?",
    "right": false,
+   "right_if_realistic": true,
    "row": 0
   },
   {
@@ -88,24 +97,27 @@
    "kind": "interactions",
    "question": "Does the model have pair terms, that is, interactions between two features?",
    "right": true,
+   "right_if_realistic": null,
    "row": 0
   },
   {
-   "abstained": true,
-   "answer": "cannot tell",
+   "abstained": false,
+   "answer": "49",
    "dataset": "diabetes",
    "kind": "count rows",
    "question": "How many rows of the data have Glucose above 124?",
-   "right": false,
+   "right": true,
+   "right_if_realistic": null,
    "row": 0
   },
   {
-   "abstained": true,
-   "answer": "cannot tell",
+   "abstained": false,
+   "answer": "22",
    "dataset": "diabetes",
    "kind": "count predictions",
    "question": "For how many rows of the data with Glucose above 124 does the model predict class 1?",
-   "right": false,
+   "right": true,
+   "right_if_realistic": null,
    "row": 0
   },
   {
@@ -115,6 +127,7 @@
    "kind": "accuracy",
    "question": "What share of the rows of the data does the model predict correctly?",
    "right": true,
+   "right_if_realistic": null,
    "row": 0
   },
   {
@@ -124,15 +137,17 @@
    "kind": "predict",
    "question": "Which class does the model predict for row 1?",
    "right": true,
+   "right_if_realistic": null,
    "row": 1
   },
   {
    "abstained": false,
-   "answer": "0.793",
+   "answer": "0.207",
    "dataset": "diabetes",
    "kind": "likelihood",
    "question": "What probability of class 1 does the model give to row 1?",
-   "right": false,
+   "right": true,
+   "right_if_realistic": null,
    "row": 1
   },
   {
@@ -142,6 +157,7 @@
    "kind": "important feature",
    "question": "Which feature is the most important one in the model?",
    "right": true,
+   "right_if_realistic": null,
    "row": 1
   },
   {
@@ -151,6 +167,7 @@
    "kind": "top features",
    "question": "Which three features are the most important ones in the model?",
    "right": true,
+   "right_if_realistic": null,
    "row": 1
   },
   {
@@ -160,6 +177,7 @@
    "kind": "compare features",
    "question": "Which feature is more important in the model: Pregnancies or Age?",
    "right": true,
+   "right_if_realistic": null,
    "row": 1
   },
   {
@@ -169,15 +187,17 @@
    "kind": "explain prediction",
    "question": "Which feature has the largest contribution to the prediction of row 1, in absolute score?",
    "right": true,
+   "right_if_realistic": null,
    "row": 1
   },
   {
    "abstained": false,
-   "answer": "{\"Glucose\": 60}",
+   "answer": "{\"Glucose\": \"[59, 61.5)\"}",
    "dataset": "diabetes",
    "kind": "change prediction",
    "question": "What is a smallest set of changes that flips the predicted class of row 1?",
-   "right": true,
+   "right": false,
+   "right_if_realistic": null,
    "row": 1
   },
   {
@@ -187,15 +207,17 @@
    "kind": "what if",
    "question": "If Glucose of row 1 had the value 155 and nothing else changed, which class would the model predict?",
    "right": true,
+   "right_if_realistic": null,
    "row": 1
   },
   {
-   "abstained": true,
-   "answer": "cannot tell",
+   "abstained": false,
+   "answer": "Glucose, BMI, Age",
    "dataset": "diabetes",
    "kind": "sufficient reason",
    "question": "Which features of row 1 are enough to fix its predicted class, whatever the values of the other features are?",
    "right": false,
+   "right_if_realistic": true,
    "row": 1
   },
   {
@@ -205,24 +227,27 @@
    "kind": "interactions",
    "question": "Does the model have pair terms, that is, interactions between two features?",
    "right": true,
+   "right_if_realistic": null,
    "row": 1
   },
   {
    "abstained": false,
-   "answer": "",
+   "answer": "49",
    "dataset": "diabetes",
    "kind": "count rows",
    "question": "How many rows of the data have Glucose above 124?",
-   "right": false,
+   "right": true,
+   "right_if_realistic": null,
    "row": 1
   },
   {
-   "abstained": true,
-   "answer": "cannot tell",
+   "abstained": false,
+   "answer": "22",
    "dataset": "diabetes",
    "kind": "count predictions",
    "question": "For how many rows of the data with Glucose above 124 does the model predict class 1?",
-   "right": false,
+   "right": true,
+   "right_if_realistic": null,
    "row": 1
   },
   {
@@ -232,6 +257,7 @@
    "kind": "accuracy",
    "question": "What share of the rows of the data does the model predict correctly?",
    "right": true,
+   "right_if_realistic": null,
    "row": 1
   },
   {
@@ -241,6 +267,7 @@
    "kind": "predict",
    "question": "Which class does the model predict for row 0?",
    "right": true,
+   "right_if_realistic": null,
    "row": 0
   },
   {
@@ -250,6 +277,7 @@
    "kind": "likelihood",
    "question": "What probability of class 1 does the model give to row 0?",
    "right": true,
+   "right_if_realistic": null,
    "row": 0
   },
   {
@@ -259,6 +287,7 @@
    "kind": "important feature",
    "question": "Which feature is the most important one in the model?",
    "right": true,
+   "right_if_realistic": null,
    "row": 0
   },
   {
@@ -268,6 +297,7 @@
    "kind": "top features",
    "question": "Which three features are the most important ones in the model?",
    "right": true,
+   "right_if_realistic": null,
    "row": 0
   },
   {
@@ -277,6 +307,7 @@
    "kind": "compare features",
    "question": "Which feature is more important in the model: savings or credit_amount?",
    "right": true,
+   "right_if_realistic": null,
    "row": 0
   },
   {
@@ -286,6 +317,7 @@
    "kind": "explain prediction",
    "question": "Which feature has the largest contribution to the prediction of row 0, in absolute score?",
    "right": true,
+   "right_if_realistic": null,
    "row": 0
   },
   {
@@ -295,6 +327,7 @@
    "kind": "change prediction",
    "question": "What is a smallest set of changes that flips the predicted class of row 0?",
    "right": true,
+   "right_if_realistic": null,
    "row": 0
   },
   {
@@ -304,15 +337,17 @@
    "kind": "what if",
    "question": "If duration of row 0 had the value 6 and nothing else changed, which class would the model predict?",
    "right": true,
+   "right_if_realistic": null,
    "row": 0
   },
   {
-   "abstained": false,
-   "answer": "credit_amount, checking_account, other_installments, duration",
+   "abstained": true,
+   "answer": "cannot tell",
    "dataset": "german",
    "kind": "sufficient reason",
    "question": "Which features of row 0 are enough to fix its predicted class, whatever the values of the other features are?",
    "right": false,
+   "right_if_realistic": false,
    "row": 0
   },
   {
@@ -322,24 +357,27 @@
    "kind": "interactions",
    "question": "Does the model have pair terms, that is, interactions between two features?",
    "right": true,
+   "right_if_realistic": null,
    "row": 0
   },
   {
-   "abstained": true,
-   "answer": "cannot tell",
+   "abstained": false,
+   "answer": "50",
    "dataset": "german",
    "kind": "count rows",
    "question": "How many rows of the data have duration above 16.5?",
-   "right": false,
+   "right": true,
+   "right_if_realistic": null,
    "row": 0
   },
   {
-   "abstained": true,
-   "answer": "cannot tell",
+   "abstained": false,
+   "answer": "41",
    "dataset": "german",
    "kind": "count predictions",
    "question": "For how many rows of the data with duration above 16.5 does the model predict class 1?",
-   "right": false,
+   "right": true,
+   "right_if_realistic": null,
    "row": 0
   },
   {
@@ -349,6 +387,7 @@
    "kind": "accuracy",
    "question": "What share of the rows of the data does the model predict correctly?",
    "right": true,
+   "right_if_realistic": null,
    "row": 0
   },
   {
@@ -358,6 +397,7 @@
    "kind": "predict",
    "question": "Which class does the model predict for row 1?",
    "right": true,
+   "right_if_realistic": null,
    "row": 1
   },
   {
@@ -367,6 +407,7 @@
    "kind": "likelihood",
    "question": "What probability of class 1 does the model give to row 1?",
    "right": true,
+   "right_if_realistic": null,
    "row": 1
   },
   {
@@ -376,6 +417,7 @@
    "kind": "important feature",
    "question": "Which feature is the most important one in the model?",
    "right": true,
+   "right_if_realistic": null,
    "row": 1
   },
   {
@@ -385,6 +427,7 @@
    "kind": "top features",
    "question": "Which three features are the most important ones in the model?",
    "right": true,
+   "right_if_realistic": null,
    "row": 1
   },
   {
@@ -394,6 +437,7 @@
    "kind": "compare features",
    "question": "Which feature is more important in the model: savings or credit_amount?",
    "right": true,
+   "right_if_realistic": null,
    "row": 1
   },
   {
@@ -403,6 +447,7 @@
    "kind": "explain prediction",
    "question": "Which feature has the largest contribution to the prediction of row 1, in absolute score?",
    "right": true,
+   "right_if_realistic": null,
    "row": 1
   },
   {
@@ -412,6 +457,7 @@
    "kind": "change prediction",
    "question": "What is a smallest set of changes that flips the predicted class of row 1?",
    "right": false,
+   "right_if_realistic": null,
    "row": 1
   },
   {
@@ -421,6 +467,7 @@
    "kind": "what if",
    "question": "If duration of row 1 had the value 6 and nothing else changed, which class would the model predict?",
    "right": true,
+   "right_if_realistic": null,
    "row": 1
   },
   {
@@ -430,6 +477,7 @@
    "kind": "sufficient reason",
    "question": "Which features of row 1 are enough to fix its predicted class, whatever the values of the other features are?",
    "right": false,
+   "right_if_realistic": false,
    "row": 1
   },
   {
@@ -439,24 +487,27 @@
    "kind": "interactions",
    "question": "Does the model have pair terms, that is, interactions between two features?",
    "right": true,
+   "right_if_realistic": null,
    "row": 1
   },
   {
-   "abstained": true,
-   "answer": "cannot tell",
+   "abstained": false,
+   "answer": "50",
    "dataset": "german",
    "kind": "count rows",
    "question": "How many rows of the data have duration above 16.5?",
-   "right": false,
+   "right": true,
+   "right_if_realistic": null,
    "row": 1
   },
   {
-   "abstained": true,
-   "answer": "cannot tell",
+   "abstained": false,
+   "answer": "41",
    "dataset": "german",
    "kind": "count predictions",
    "question": "For how many rows of the data with duration above 16.5 does the model predict class 1?",
-   "right": false,
+   "right": true,
+   "right_if_realistic": null,
    "row": 1
   },
   {
@@ -466,20 +517,63 @@
    "kind": "accuracy",
    "question": "What share of the rows of the data does the model predict correctly?",
    "right": true,
+   "right_if_realistic": null,
+   "row": 1
+  }
+ ],
+ "every_value": [
+  {
+   "abstained": false,
+   "answer": "BMI, Glucose, DiabetesPedigreeFunction, BloodPressure, Pregnancies",
+   "dataset": "diabetes",
+   "kind": "sufficient reason",
+   "question": "Which features of row 0 are enough to fix its predicted class, whatever the values of the other features are?",
+   "right": true,
+   "right_if_realistic": true,
+   "row": 0
+  },
+  {
+   "abstained": false,
+   "answer": "Glucose, BMI, Age, Insulin",
+   "dataset": "diabetes",
+   "kind": "sufficient reason",
+   "question": "Which features of row 1 are enough to fix its predicted class, whatever the values of the other features are?",
+   "right": true,
+   "right_if_realistic": true,
+   "row": 1
+  },
+  {
+   "abstained": false,
+   "answer": "checking_account, credit_amount, duration, other_installments, credit_history, purpose, existing_credits, savings",
+   "dataset": "german",
+   "kind": "sufficient reason",
+   "question": "Which features of row 0 are enough to fix its predicted class, whatever the values of the other features are?",
+   "right": true,
+   "right_if_realistic": true,
+   "row": 0
+  },
+  {
+   "abstained": false,
+   "answer": "checking_account, purpose, credit_amount, duration, other_installments",
+   "dataset": "german",
+   "kind": "sufficient reason",
+   "question": "Which features of row 1 are enough to fix its predicted class, whatever the values of the other features are?",
+   "right": true,
+   "right_if_realistic": true,
    "row": 1
   }
  ],
  "right": {
   "count": 52,
-  "high": 0.84615,
-  "low": 0.61538,
-  "mean": 0.73077
+  "high": 0.94231,
+  "low": 0.76923,
+  "mean": 0.86538
  },
  "right_supported": {
   "count": 40,
-  "high": 0.95,
-  "low": 0.725,
-  "mean": 0.85
+  "high": 0.925,
+  "low": 0.7,
+  "mean": 0.825
  },
  "summaries": [
   {
@@ -492,7 +586,7 @@
    "abstained": 0,
    "asked": 4,
    "kind": "likelihood",
-   "right": 3
+   "right": 4
   },
   {
    "abstained": 0,
@@ -522,7 +616,7 @@
    "abstained": 0,
    "asked": 4,
    "kind": "change prediction",
-   "right": 3
+   "right": 1
   },
   {
    "abstained": 0,
@@ -531,7 +625,7 @@
    "right": 4
   },
   {
-   "abstained": 3,
+   "abstained": 2,
    "asked": 4,
    "kind": "sufficient reason",
    "right": 0
@@ -543,16 +637,16 @@
    "right": 4
   },
   {
-   "abstained": 3,
+   "abstained": 0,
    "asked": 4,
    "kind": "count rows",
-   "right": 0
+   "right": 4
   },
   {
-   "abstained": 4,
+   "abstained": 0,
    "asked": 4,
    "kind": "count predictions",
-   "right": 0
+   "right": 4
   },
   {
    "abstained": 4,
