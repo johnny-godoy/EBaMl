@@ -161,7 +161,7 @@ term. The LLM also reads the graphs in the text format of EBaMl.
 *The words keep the facts.* The computed changes flip the class with the fewest changes for #people("ebaml-facts", "smallest") of #everybody people, and the reader finds a valid plan in the texts of #people("ebaml", "flips").
 
 *The wrong classes are errors of the reader.* The reader gives the wrong class for #(everybody - people("ebaml", "decision_right")) of #everybody texts. We read each of these texts, and each one says that the model predicts class 0 now. The reader answers
-with class 1, the class after the change. The score counts these answers against EBaMl. In an earlier run, with other texts, the reader made this error once.
+with class 1, the class after the change. The score counts these answers against EBaMl. In two earlier runs, with other texts, the reader made this error once and 6 times.
 
 *What the prompt decides.* A prompt that does not ask for the target of each change gives a valid plan to 29 of the same 36 people. In the 7 lost cases, the text names the
 right features and leaves out the target value. Both prompts have one run, so the difference holds for this writer and these people only.
@@ -169,7 +169,10 @@ right features and leaves out the target value. Both prompts have one run, so th
 *A check of each text.* EBaMl reads each text and compares it with the facts. If the value of a target is missing, it asks the LLM once more, and then it adds the computed changes itself. In a run without this check, 9 of the 36
 texts left out the value of a target, for example "Glucose from 158 to a lower level". In this run, each of the 36 texts names it, and no text holds the name of a field of the facts. One run of each kind does not show how much of this comes from the check.
 
-*What still reads badly.* 12 of the 36 texts of EBaMl put a range into a sentence that does not fit it, such as "change BMI from 34.2 to from 9.1 to just below 18.3". Some plans set a feature of HELOC to
+*A range as one value.* In the run before this one, 12 of the 36 texts of EBaMl put a range into a sentence that does not fit it, such as "change BMI from 34.2 to from 9.1 to just below 18.3". The example in
+the prompt had this form. With another example, the same writer and the same people, no text of this run has the error. As the prompt changed after we read the texts of these people, this is not a test on new people.
+
+*What still reads badly.* Some plans set a feature of HELOC to
 the code of a missing record, which no person can do. The option `missing_codes` prevents this, and this run did not use it.
 
 *The price of the LLM alone.* For 8 of the 12 people of HELOC, 8000 tokens were not enough for its reasoning. EBaMl computes the changes in less than a second, with a proof
