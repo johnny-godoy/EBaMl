@@ -16,15 +16,13 @@
 
 - *With the same number of real tokens, the graph texts of EBaMl and TalkToEBM have the same error.* The default options of EBaMl give a smaller error, because
   they allow longer texts. EBaMl also writes pair terms and multiclass terms, where TalkToEBM fails.
-- *The words of EBaMl and the LLM alone give correct recourse equally often:* #people("ebaml", "flips") and #people("llm-alone", "flips") of #everybody people. The facts that EBaMl
+- *The words of EBaMl and the LLM alone give correct recourse about equally often:* #people("ebaml", "flips") and #people("llm-alone", "flips") of #everybody people. The facts that EBaMl
   computes are right for all #people("ebaml-facts", "flips").
 - *Do not claim yet that an LLM needs computed facts.* On these additive models of 8 to 22 features, a free model that reasons did not need them.
 #if is-measured("descriptions") [
 - *The descriptions of the two tools are level.* A reader answers #percent(only(results("descriptions").summaries, source: "ebaml").correct.mean) of the questions from the text of EBaMl, and
   #percent(only(results("descriptions").summaries, source: "talktoebm").correct.mean) from the text of TalkToEBM. Almost no answer is wrong.
 ] else [- *The quality of the descriptions is not measured yet* (part 2).]
-
-#pending-note("advice")
 
 = The original method
 
@@ -160,16 +158,18 @@ The model then checks the changes of each way. An answer of the LLM alone can ha
 premise that an LLM cannot reason over the graphs of an EBM. The writer is a model that reasons before it answers, and the models have 8 to 22 features and no pair
 term. The LLM also reads the graphs in the text format of EBaMl.
 
-*The words keep the facts.* The computed changes flip the class with the fewest changes for #people("ebaml-facts", "smallest") of #everybody people, and the reader finds a valid plan in almost each text. The one lost plan is an error of the reader: the text says "from 92.5 to just below 93.5", and the reader takes 93.5. The one wrong class is also an error of the
-reader: the text gives class 0, and the reader answers 1.
+*The words keep the facts.* The computed changes flip the class with the fewest changes for #people("ebaml-facts", "smallest") of #everybody people, and the reader finds a valid plan in the texts of #people("ebaml", "flips").
+
+*The wrong classes are errors of the reader.* The reader gives the wrong class for #(everybody - people("ebaml", "decision_right")) of #everybody texts. We read each of these texts, and each one says that the model predicts class 0 now. The reader answers
+with class 1, the class after the change. The score counts these answers against EBaMl. In an earlier run, with other texts, the reader made this error once.
 
 *What the prompt decides.* A prompt that does not ask for the target of each change gives a valid plan to 29 of the same 36 people. In the 7 lost cases, the text names the
 right features and leaves out the target value. Both prompts have one run, so the difference holds for this writer and these people only.
 
-*A check of each text.* Also with the better prompt, 9 of the 36 texts leave out the value of a target, for example "Glucose from 158 to a lower level". EBaMl reads each text and compares it with the
-facts. If a target is missing, it asks the LLM once more, and then it adds the computed changes itself. This run did not have the check.
+*A check of each text.* EBaMl reads each text and compares it with the facts. If the value of a target is missing, it asks the LLM once more, and then it adds the computed changes itself. In a run without this check, 9 of the 36
+texts left out the value of a target, for example "Glucose from 158 to a lower level". In this run, each of the 36 texts names it, and no text holds the name of a field of the facts. One run of each kind does not show how much of this comes from the check.
 
-*What still reads badly.* Three of the 36 texts of EBaMl hold the name of a field of the facts, such as "because is_optimal is true". The same check finds them. Some plans set a feature of HELOC to
+*What still reads badly.* 12 of the 36 texts of EBaMl put a range into a sentence that does not fit it, such as "change BMI from 34.2 to from 9.1 to just below 18.3". Some plans set a feature of HELOC to
 the code of a missing record, which no person can do. The option `missing_codes` prevents this, and this run did not use it.
 
 *The price of the LLM alone.* For 8 of the 12 people of HELOC, 8000 tokens were not enough for its reasoning. EBaMl computes the changes in less than a second, with a proof

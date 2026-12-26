@@ -62,11 +62,11 @@
   },
   {
    "abstained": false,
-   "answer": "{\"BMI\": \"[46.6, 46.75)\"}",
+   "answer": "{\"BMI\": 46.6}",
    "dataset": "diabetes",
    "kind": "change prediction",
    "question": "What is a smallest set of changes that flips the predicted class of row 0?",
-   "right": false,
+   "right": true,
    "right_if_realistic": null,
    "row": 0
   },
@@ -142,11 +142,11 @@
   },
   {
    "abstained": false,
-   "answer": "0.207",
+   "answer": "0.793",
    "dataset": "diabetes",
    "kind": "likelihood",
    "question": "What probability of class 1 does the model give to row 1?",
-   "right": true,
+   "right": false,
    "right_if_realistic": null,
    "row": 1
   },
@@ -192,11 +192,11 @@
   },
   {
    "abstained": false,
-   "answer": "{\"Glucose\": \"[59, 61.5)\"}",
+   "answer": "{\"Glucose\": 60}",
    "dataset": "diabetes",
    "kind": "change prediction",
    "question": "What is a smallest set of changes that flips the predicted class of row 1?",
-   "right": false,
+   "right": true,
    "right_if_realistic": null,
    "row": 1
   },
@@ -341,13 +341,13 @@
    "row": 0
   },
   {
-   "abstained": true,
-   "answer": "cannot tell",
+   "abstained": false,
+   "answer": "checking_account, credit_amount, duration, other_installments, credit_history, purpose",
    "dataset": "german",
    "kind": "sufficient reason",
    "question": "Which features of row 0 are enough to fix its predicted class, whatever the values of the other features are?",
    "right": false,
-   "right_if_realistic": false,
+   "right_if_realistic": true,
    "row": 0
   },
   {
@@ -452,11 +452,11 @@
   },
   {
    "abstained": false,
-   "answer": "{\"checking_account\": \"A11\", \"purpose\": \"A40\", \"duration\": \"[57, 66)\"}",
+   "answer": "{\"checking_account\": \"A11\", \"purpose\": \"A40\", \"duration\": 57}",
    "dataset": "german",
    "kind": "change prediction",
    "question": "What is a smallest set of changes that flips the predicted class of row 1?",
-   "right": false,
+   "right": true,
    "right_if_realistic": null,
    "row": 1
   },
@@ -471,13 +471,13 @@
    "row": 1
   },
   {
-   "abstained": true,
-   "answer": "cannot tell",
+   "abstained": false,
+   "answer": "checking_account, purpose, credit_amount, duration, other_installments",
    "dataset": "german",
    "kind": "sufficient reason",
    "question": "Which features of row 1 are enough to fix its predicted class, whatever the values of the other features are?",
-   "right": false,
-   "right_if_realistic": false,
+   "right": true,
+   "right_if_realistic": true,
    "row": 1
   },
   {
@@ -565,15 +565,15 @@
  ],
  "right": {
   "count": 52,
-  "high": 0.94231,
-  "low": 0.76923,
-  "mean": 0.86538
+  "high": 0.98077,
+  "low": 0.84615,
+  "mean": 0.92308
  },
  "right_supported": {
   "count": 40,
-  "high": 0.925,
-  "low": 0.7,
-  "mean": 0.825
+  "high": 0.975,
+  "low": 0.8,
+  "mean": 0.9
  },
  "summaries": [
   {
@@ -586,7 +586,7 @@
    "abstained": 0,
    "asked": 4,
    "kind": "likelihood",
-   "right": 4
+   "right": 3
   },
   {
    "abstained": 0,
@@ -616,7 +616,7 @@
    "abstained": 0,
    "asked": 4,
    "kind": "change prediction",
-   "right": 1
+   "right": 4
   },
   {
    "abstained": 0,
@@ -625,10 +625,10 @@
    "right": 4
   },
   {
-   "abstained": 2,
+   "abstained": 0,
    "asked": 4,
    "kind": "sufficient reason",
-   "right": 0
+   "right": 1
   },
   {
    "abstained": 0,

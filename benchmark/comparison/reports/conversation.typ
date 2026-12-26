@@ -3,6 +3,9 @@
 #let data = results("conversation")
 
 #let kind-of(name) = only(data.summaries, kind: name)
+#let reasons = where(data.answers, kind: "sufficient reason")
+// the chat has no labels, so only the question about the accuracy has no tool
+#let with-tool = data.answers.filter(answer => answer.kind != "accuracy")
 #let right-of(name) = [#kind-of(name).right of #kind-of(name).asked]
 
 #show: report.with(
@@ -12,13 +15,13 @@
 
 = Summary
 
-- The chat of EBaMl gives the right answer to #percent(data.right.mean) of all questions, and to #percent(data.right_supported.mean) of the questions that its
+- The chat of EBaMl gives the right answer to #percent(data.right.mean) of all questions, and to #with-tool.filter(answer => answer.right).len() of the #with-tool.len() questions that its
   tools support.
-- *Its weak point is the sufficient reason: #right-of("sufficient reason").* The facts were right, but the LLM turned "no set with 95 % confidence" into "no set".
-- *It could not count rows* in this run, and it mostly said so. The chat has a tool for it that this run does not score.
+- *It counts rows:* #right-of("count rows") questions about the rows of a group, and #right-of("count predictions") about their predictions.
+- *Its sufficient reasons hold for realistic values by default.* #reasons.filter(answer => answer.right_if_realistic).len() of #reasons.len() sets fix the class for these values, and #reasons.filter(answer => answer.right).len() for every value. With
+  `--min-support 0`, #data.every_value.filter(answer => answer.right).len() of #data.every_value.len() sets fix the class for every value.
+- *These scores come after a change that the errors of a first run on the same questions suggested.* The first run has 45 right answers. New questions can score lower.
 - This is one free model and #data.answers.len() questions. It is no evidence that one system is better than the other.
-
-#pending-note("conversation")
 
 = The original method
 
@@ -50,7 +53,8 @@ German Credit and two of Diabetes, which makes #data.answers.len() questions.
 *System.* The shipped command `ebaml-chat` with 100 test rows as its data and the free model #raw(data.writer). Each question starts a new conversation.
 
 *Score.* The model computes the right answer. A probability may differ by 0.02. A change must flip the class of the model, and a sufficient
-reason must fix the class in the worst case. The chat may answer "cannot tell". That counts as wrong, except for
+reason must fix the class in the worst case, for every value of the other features. The report also checks it for the realistic values, that is, the bins with at least 1 % of the training rows, because the
+chat uses these by default. The chat may answer "cannot tell". That counts as wrong, except for
 the accuracy, where the chat has no labels.
 
 = Results
@@ -63,21 +67,55 @@ the accuracy, where the chat has no labels.
     ..data.summaries.map(row => (upper(row.kind.first()) + row.kind.slice(1), str(row.asked), str(row.right), str(row.abstained))).flatten(),
     table.hline(),
     [All], str(data.answers.len()), share-interval(data.right), [],
-    [All, without the questions that no tool supports], str(data.right_supported.count), share-interval(data.right_supported), [],
+    [All, without the accuracy], str(with-tool.len()), str(with-tool.filter(answer => answer.right).len()), [],
     table.hline(),
   ),
 ) <answers>
 
-*Sufficient reasons.* The default options ask for 95 % confidence, and for three rows no set of features meets that. The chat then says that no set fixes the class.
-That is false for the model as it is: a set of four or five features exists for each of the three rows. For the fourth row, the chat reads a sampled share of 1.0
-as a guarantee, and names a set that does not fix the class. The facts name the confidence and the sample, and the tool takes another
-confidence as an argument, but the LLM uses neither. A stronger LLM may do better. The answer of the tool can also help: a second search
-without the confidence bands would tell "no set at 95 %" from "no set".
+#figure(
+  caption: [The sets of the chat for the four rows, with each setting of the realistic values.],
+  table(
+    columns: 3, align: (left, right, right),
+    table.hline(), table.header([Setting], [Fixes the class for realistic values], [Fixes the class for every value]), table.hline(),
+    ..(([Default (`--min-support 0.01`)], reasons), ([`--min-support 0`], data.every_value)).map(((label, answers)) => (
+      label, ..("right_if_realistic", "right").map(field => [#answers.filter(answer => answer.at(field)).len() of #answers.len()]),
+    )).flatten(),
+    table.hline(),
+  ),
+) <reasons>
 
-*The two other errors.* For one row, the chat gives the probability of the predicted class 0 as that of class 1. For another row, it names the right
-changes, but it gives a range of values where the question asks for one number. The rule of the score was fixed before the run, so this answer counts as wrong.
+*Sufficient reasons.* The question asks for a set that holds "whatever the values of the other features are", and the score of @answers takes this literally. The default of the chat leaves out rare values, so its sets are smaller and hold
+for realistic values only. The four texts say that rare values were left out. This is a choice: a person rarely needs a guarantee for a
+person who does not exist. No set has 95 % confidence for any of these rows, so the chat gives the set of the model as fitted and says that the uncertainty of the
+model can break it.
 
-*Counting.* The run had no tool that counts. One of the questions about a count ended with no answer, because the LLM reached its token limit. The chat answered "cannot tell" to the others.
+*The other error.* For one row, the chat gives the probability of the predicted class 0 as that of class 1. The tool returns the probability of the predicted class, and the LLM does not
+subtract it from 1. The first run has the right answer to this question, so the error comes and goes.
+
+= Two runs
+
+The first run found two faults, and a change of the prompt of the chat repairs them. The second run asks the same questions again.
+
+#figure(
+  caption: [The right answers of the two runs, for the kinds that differ. The other kinds have the same score in both runs.],
+  table(
+    columns: 3, align: (left, right, right),
+    table.hline(), table.header([Question], [First run], [This run]), table.hline(),
+    [Change prediction], [1 of 4], [#right-of("change prediction")],
+    [Sufficient reason, for every value], [0 of 4], [#right-of("sufficient reason")],
+    [Sufficient reason, for realistic values], [2 of 4], [#reasons.filter(answer => answer.right_if_realistic).len() of #reasons.len()],
+    [Likelihood], [4 of 4], [#right-of("likelihood")],
+    table.hline(),
+    [All], [45 of 52], [#data.answers.filter(answer => answer.right).len() of #data.answers.len()],
+    table.hline(),
+  ),
+) <runs>
+
+- _A range in place of a value._ The first run names the right features three times, but it answers with a range such as "[46.6, 46.75)" where the question asks for one value. The prompt
+  explains the range, and asks for one number inside it.
+- _"Cannot tell" with an answer at hand._ For two rows, the text of the first run names the set of the model as fitted, and the answer is "cannot tell". The prompt asks for that set, with its limit.
+
+The two changes are rules for every chat, and they name no question of this suite. The questions are still the ones that showed the faults, so the second score is not a test on new data.
 
 = What each system covers
 
