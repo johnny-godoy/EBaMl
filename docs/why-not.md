@@ -50,11 +50,12 @@ We know of no other tool that does all of the following in one package:
 
 ### Planned for the next version
 
-Another tool does better on this point. The next version aims to close the gap.
+The next version aims to improve these points.
 
 | Point | Result | Planned improvement |
 | --- | --- | --- |
 | Time of a plan | GAM Coach is faster for most models with pair terms, and for five plans at once on data with many bins. | Faster plans for models with pair terms. |
+| Sufficient reasons in the chat | The set of features covers the common values of the other features, and the chat does not say so. | An answer that names the values it covers, and an option for every value. |
 
 The next version does not add a study with people. TalkToModel, GAM Changer and GAM Coach each have one, and EBaMl has none.
 
