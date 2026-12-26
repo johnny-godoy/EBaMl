@@ -570,10 +570,10 @@
   "mean": 0.92308
  },
  "right_supported": {
-  "count": 40,
-  "high": 0.975,
-  "low": 0.8,
-  "mean": 0.9
+  "count": 48,
+  "high": 0.97917,
+  "low": 0.83333,
+  "mean": 0.91667
  },
  "summaries": [
   {
