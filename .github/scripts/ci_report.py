@@ -110,6 +110,7 @@ GATES = [
     Gate("verus", "verus", "Verus proofs of the binding checks", "some"),
     Gate("nagini", "nagini", "Nagini proofs of the Python contracts", "some"),
     Gate("wheels", "wheels", "platform wheels with the Rust kernels", "some"),
+    Gate("comparison", "comparison rerun", "comparison benchmark (second run against the results)", "some"),
     Gate("performance", "performance", "performance (base against head)", "pull_request"),
 ]
 

@@ -1,0 +1,52 @@
+name: Comparison rerun
+
+# A result of the comparison benchmark is a file in git, and a person or an agent can write any number into it. So this
+# workflow runs the quick suites again and compares each score with the committed file (scripts/evidence/rerun.py). It
+# also finds a new version of a compared package that breaks a method. comparison-weekly.yml runs every suite with no LLM.
+on:
+  pull_request:
+    paths:
+      - "benchmark/comparison/**"
+      - "benchmark/run.py"
+      - "src/ebaml/core/**"
+      - "src/ebaml/graphs/**"
+      - "src/ebaml/local/**"
+      - "rust/**"
+      - "uv.lock"
+      - "scripts/evidence/**"
+      - ".github/workflows/comparison-rerun.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: comparison-rerun-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  rerun:
+    name: comparison rerun
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Cache the datasets
+        # Each file has a fixed SHA-256, and the models are fitted again, because a cached model hides a changed fit.
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: benchmark/comparison/.data
+          key: comparison-data-${{ hashFiles('benchmark/comparison/datasets.py') }}
+      - name: Run the quick suites again
+        run: >
+          uv run --frozen --group comparison python benchmark/run.py comparison
+          graph_texts reasons model_kinds --workers 4 --no-progress
+      - name: Compare the scores with the committed results
+        run: uv run --frozen python -m scripts.evidence.rerun graph_texts reasons reason_example model_kinds
