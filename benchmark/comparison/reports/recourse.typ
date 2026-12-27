@@ -16,6 +16,8 @@
 #let ratios(method) = datasets.map(((key, _)) => row-of(key, method).distance.mean / row-of(key, "ebaml").distance.mean)
 #let late(row) = row.errors.at("TimeLimitError", default: 0)
 #let five-plans-times = datasets.map(((key, _)) => row-of(key, "ebaml", scenario: "five-plans").median_seconds / row-of(key, "gam-coach", scenario: "five-plans").median_seconds)
+// how much longer the mean plan of the shortcut is than that of the exact robust setting, as a share
+#let extra-of-shortcut(scenario) = calc.max(..datasets.map(((key, _)) => row-of(key, "ebaml-robust-shortcut", scenario: scenario).distance.mean / row-of(key, "ebaml-robust", scenario: scenario).distance.mean - 1))
 #let refit(dataset, method, scenario: "one-plan") = percent(row-of(dataset, method, scenario: scenario).refit_share.mean)
 
 #show: report.with(
@@ -25,17 +27,16 @@
 
 = Summary
 
-- *EBaMl and GAM Coach find equally short plans.* Each one solves all #total("ebaml", "people") people of the main scenario. EBaMl is never more than 1 % longer than
-  another method, and GAM Coach is longer for #(total("gam-coach", "people") - total("gam-coach", "shortest")) people. A paper cannot claim shorter plans than GAM Coach on additive models.
+- *EBaMl and GAM Coach find equally short plans.* Each one solves all #total("ebaml", "people") people of the main scenario. No other method finds a plan that is more than 1 % shorter than that of EBaMl, and GAM Coach is longer for #(total("gam-coach", "people") - total("gam-coach", "shortest")) people. A paper cannot claim shorter plans than GAM Coach on additive models.
 - *Both are far ahead of DiCE.* The mean distance of its genetic method is #fixed(calc.min(..ratios("dice-genetic")), 0) to #fixed(calc.max(..ratios("dice-genetic")), 0) times that of EBaMl. This repeats the result of the
   paper of GAM Coach on three more datasets.
 - *One plan takes about as long with both tools:* at most #duration(calc.max(..where(rows, scenario: "one-plan", method: "ebaml").map(row => row.median_seconds))) with EBaMl and #duration(calc.max(..where(rows, scenario: "one-plan", method: "gam-coach").map(row => row.median_seconds))) with GAM Coach (medians), and EBaMl computes more facts in that time. For five
-  plans, EBaMl is faster on #five-plans-times.filter(ratio => ratio < 1).len() of the 6 datasets, and it takes at most #fixed(calc.max(..five-plans-times), 1) times as long on the rest.
+  plans, EBaMl is faster on #five-plans-times.filter(ratio => ratio < 1).len() of the #datasets.len() datasets, and it takes at most #fixed(calc.max(..five-plans-times), 1) times as long on the rest.
 - *A shortest plan is fragile, for both tools.* Between #percent(1 - calc.max(..datasets.map(((key, _)) => row-of(key, "ebaml").refit_share.mean))) and #percent(1 - calc.min(..datasets.map(((key, _)) => row-of(key, "ebaml").refit_share.mean))) of the refitted models reject the plan of EBaMl. The plans of GAM Coach hold
   about as often. The robust setting of EBaMl raises this share on every dataset, for a longer plan.
 - *A shortcut with a stated bound saves time where the exact search is slow.* The robust setting on Taiwan takes #duration(row-of("taiwan", "ebaml-robust").median_seconds) with the exact search
   and #duration(row-of("taiwan", "ebaml-robust-shortcut").median_seconds) with a shortcut of 5 % (medians). On the datasets where the exact search is fast, the shortcut saves almost nothing.
-- *A plan can move a feature to a code of a missing record.* On HELOC, #row-of("heloc", "ebaml").to_missing of 100 people get such a plan from EBaMl, and #row-of("heloc", "gam-coach").to_missing from GAM Coach. Each tool has an option that prevents it.
+- *A plan can move a feature to a code of a missing record.* On HELOC, #row-of("heloc", "ebaml").to_missing of #row-of("heloc", "ebaml").people people get such a plan from EBaMl, and #row-of("heloc", "gam-coach").to_missing from GAM Coach. Each tool has an option that prevents it.
 - *EBaMl covers more models.* It gives a valid plan for every row of three regressors and of a multiclass classifier. GAM Coach has no
   multiclass models, and DiCE returns invalid plans.
 
@@ -71,7 +72,7 @@ method explains the same model.
 
 - _EBaMl_ minimizes the distance of GAM Coach on the model as it is. This is the like-for-like comparison.
 - _EBaMl, fewest changes_ minimizes the number of changed features.
-- _EBaMl, robust_ minimizes the distance, but each of the 14 outer bags of the EBM must accept the plan too
+- _EBaMl, robust_ minimizes the distance, but each outer bag of the EBM must accept the plan too
   (`accepted_by_bags`), and it uses only bins with at least 1 % of the training rows.
 - _EBaMl, robust, shortcut_ is the robust setting with `MipCover(extra_cost=0.05)`: the solver stops when it proves that the plan
   costs at most 5 % more than the cheapest one. It runs in the scenarios with one plan and with five plans, and @shortcut has its results.
@@ -140,10 +141,9 @@ number becomes huge. GAM Coach and DiCE use the same rule. A distance on Adult t
 the boundary by more. Among equally short plans, EBaMl takes the one with the most room for a change of the scores. On LendingClub, #refit("lending-club", "ebaml") of the refitted models accept its
 plans, and #refit("lending-club", "gam-coach") accept those of GAM Coach. The robust setting
 raises the share on Adult to #refit("adult", "ebaml-robust") and on COMPAS to #refit("compas", "ebaml-robust"), for a longer distance. On HELOC the gain is small: #refit("heloc", "ebaml-robust") against #refit("heloc", "ebaml"). An outer bag is a whole model, so
-it moves all scores together, as a refit does. The confidence bands of the graphs describe each score alone. A plan that holds for the 95 % bands
-of HELOC survives fewer refits than the plain plan (70 %, measured on the same people), although it is longer.
+it moves all scores together, as a refit does. The confidence bands of the graphs describe each score alone.
 The robust setting costs time and some plans. With the immutable features of COMPAS locked, it gives a plan to #row-of("compas", "ebaml-robust", scenario: "limits").solved of #row-of("compas", "ebaml-robust", scenario: "limits").people people, and the plain setting to
-#row-of("compas", "ebaml", scenario: "limits").solved. On Taiwan, one robust plan takes #duration(row-of("taiwan", "ebaml-robust").median_seconds), and #row-of("taiwan", "ebaml-robust", scenario: "five-plans").solved of 100 people get five robust plans inside the time limit.
+#row-of("compas", "ebaml", scenario: "limits").solved. On Taiwan, one robust plan takes #duration(row-of("taiwan", "ebaml-robust").median_seconds), and #row-of("taiwan", "ebaml-robust", scenario: "five-plans").solved of #row-of("taiwan", "ebaml-robust", scenario: "five-plans").people people get five robust plans inside the time limit.
 
 = Features that a person cannot change
 
@@ -233,7 +233,7 @@ person.
 = An exact search or a shortcut
 
 The searches of EBaMl are exact by default. A model of one margin, which is the main scenario, needs no shortcut: its search is as fast as that of GAM Coach.
-The robust setting is harder, because each of the 14 bags adds a margin. There `MipCover(extra_cost=0.05)` lets the solver stop early. GAM Coach takes a
+The robust setting is harder, because each outer bag adds a margin. There `MipCover(extra_cost=0.05)` lets the solver stop early. GAM Coach takes a
 shortcut too, but it gives no bound and does not mark the plan. EBaMl marks the plan with `WITHIN_EXTRA_COST`, and a text for the
 person does not call it the cheapest.
 
@@ -260,13 +260,12 @@ person does not call it the cheapest.
 *What the shortcut saves.* For one plan, it matters on Taiwan. On Adult and HELOC it saves about a fifth of the median time. On the other datasets it saves none.
 For five plans, it saves the most on HELOC, and it solves #row-of("taiwan", "ebaml-robust-shortcut", scenario: "five-plans").solved people of Taiwan in place of #row-of("taiwan", "ebaml-robust", scenario: "five-plans").solved.
 
-*What it costs.* The mean plan is at most about 1 % longer than that of the exact setting. This compares the plans that each setting returns. The solver has 5 seconds for one robust plan, and about half
+*What it costs.* The mean plan is at most #percent(extra-of-shortcut("one-plan"), digits: 1) longer than that of the exact setting for one plan, and #percent(extra-of-shortcut("five-plans"), digits: 1) for the shortest of five plans. This compares the plans that each setting returns. The solver has half of the time limit for one robust plan, and about half
 of the people of Taiwan reach that limit with the exact setting, so some of its plans can be longer than the shortest one. The shares of the refits that accept the plan differ by at most
 #calc.round(100 * calc.max(..datasets.map(((key, _)) => calc.abs(row-of(key, "ebaml-robust").refit_share.mean - row-of(key, "ebaml-robust-shortcut").refit_share.mean)))) percentage points for one plan.
 
-*What it does not do.* The bound holds only if the solver proves it inside the time limit. On Taiwan, two of 100 plans of the shortcut are 13 % and 17 % longer than those of the
-exact setting. In a second run of these two people, both settings reached the time limit, and both marked their plan as `UNPROVED`. For the hardest people, the shortcut
-therefore saves no time. With a limit of 60 seconds, the solver proved the plan of one of the two people, in about 16 seconds with each setting. It proved no plan of the other person with the exact setting.
+*What it does not do.* The bound holds only if the solver proves it inside the time limit. For the hardest people of Taiwan,
+both settings can reach the time limit. Both then mark their plan as `UNPROVED`, and the plan of the shortcut can be longer than its bound.
 
 = Models with pair terms
 
@@ -291,11 +290,10 @@ scenario on models with five pair terms, with #only(rows, dataset: "german", sce
   ),
 ) <pair-terms>
 
-EBaMl finds the shortest plan for every person. GAM Coach misses it for #(where(rows, scenario: "pair-terms", method: "gam-coach").map(row => row.people - row.shortest).sum()) of 60 people, and #late(row-of("diabetes", "gam-coach", scenario: "pair-terms")) of them reached the limit of 120 seconds, so its mean
+EBaMl finds the shortest plan for every person. GAM Coach misses it for #(where(rows, scenario: "pair-terms", method: "gam-coach").map(row => row.people - row.shortest).sum()) of #where(rows, scenario: "pair-terms", method: "gam-coach").map(row => row.people).sum() people, and #late(row-of("diabetes", "gam-coach", scenario: "pair-terms")) of them reached the limit of 120 seconds, so its mean
 distance on Diabetes leaves out that hard case. EBaMl is faster on all three datasets.
 
-*The default limit is enough here.* The solver of EBaMl stops after 10 seconds by default. A separate run of the same 60 people with that default gives the same plans as the run with 120 seconds, and the solver proves
-each one. The slowest person takes 1.5 seconds, on Diabetes. A larger model can still reach the limit. Its plan then has the mark `UNPROVED`, and the texts for the person do not call it the
+*The limit of this scenario is longer than the default.* The solver of EBaMl stops after 10 seconds by default. A larger model can reach that limit. Its plan then has the mark `UNPROVED`, and the texts for the person do not call it the
 cheapest. `MipCover(time_limit=...)` raises the limit.
 
 = Regressors and multiclass classifiers
@@ -321,13 +319,13 @@ paper of GAM Coach describes an extension to multiclass models, but its package 
   ),
 ) <kinds>
 
-EBaMl and GAM Coach agree on most rows of the regressors too. The genetic method of DiCE gives #where(kinds, dataset: "reg_num/abalone", method: "dice-genetic").first().invalid of 50 people of Abalone a row whose prediction is not in the asked
+EBaMl and GAM Coach agree on most rows of the regressors too. The genetic method of DiCE gives #where(kinds, dataset: "reg_num/abalone", method: "dice-genetic").first().invalid of #where(kinds, dataset: "reg_num/abalone", method: "dice-genetic").first().people people of Abalone a row whose prediction is not in the asked
 range. EBaMl and GAM Coach return no such row. On the wines, only EBaMl and DiCE apply.
 
 = Limits
 
 - The rows of LendingClub are a balanced sample of a public copy of the data. A model of the unbalanced rows rejects
-  almost nobody: 8 of 5455 test rows.
+  almost nobody.
 - The refits are bootstrap samples of the same data. A lender that fits on new data can move its model more.
 - The time of EBaMl covers every local fact, with the sufficient reason. The time of the other tools covers the plan only.
 - The robust setting asks the outer bags, which are samples of the training rows. The refits are bootstrap samples of the same rows, so they

@@ -6,6 +6,9 @@
 #let reasons = where(data.answers, kind: "sufficient reason")
 // the chat has no labels, so only the question about the accuracy has no tool
 #let with-tool = data.answers.filter(answer => answer.kind != "accuracy")
+#let first-run = results("earlier/conversation")
+#let first-right-of(name) = [#only(first-run.summaries, kind: name).right of #only(first-run.summaries, kind: name).asked]
+#let first-reasons = where(first-run.answers, kind: "sufficient reason")
 #let right-of(name) = [#kind-of(name).right of #kind-of(name).asked]
 
 #show: report.with(
@@ -20,7 +23,7 @@
 - *It counts rows:* #right-of("count rows") questions about the rows of a group, and #right-of("count predictions") about their predictions.
 - *Its sufficient reasons hold for realistic values by default.* #reasons.filter(answer => answer.right_if_realistic).len() of #reasons.len() sets fix the class for these values, and #reasons.filter(answer => answer.right).len() for every value. With
   `--min-support 0`, #data.every_value.filter(answer => answer.right).len() of #data.every_value.len() sets fix the class for every value.
-- *These scores come after a change that the errors of a first run on the same questions suggested.* The first run has 45 right answers. New questions can score lower.
+- *These scores come after a change that the errors of a first run on the same questions suggested.* The first run has #first-run.answers.filter(answer => answer.right).len() right answers. New questions can score lower.
 - This is one free model and #data.answers.len() questions. It is no evidence that one system is better than the other.
 
 = The original method
@@ -85,35 +88,37 @@ the accuracy, where the chat has no labels.
 ) <reasons>
 
 *Sufficient reasons.* The question asks for a set that holds "whatever the values of the other features are", and the score of @answers takes this literally. The default of the chat leaves out rare values, so its sets are smaller and hold
-for realistic values only. The four texts say that rare values were left out. This is a choice: a person rarely needs a guarantee for a
+for realistic values only. This is a choice: a person rarely needs a guarantee for a
 person who does not exist. No set has 95 % confidence for any of these rows, so the chat gives the set of the model as fitted and says that the uncertainty of the
 model can break it.
 
-*The other error.* For one row, the chat gives the probability of the predicted class 0 as that of class 1. The tool returns the probability of the predicted class, and the LLM does not
-subtract it from 1. The first run has the right answer to this question, so the error comes and goes.
+*A lost answer.* With `--min-support 0`, the chat answers "cannot tell" for #data.every_value.filter(answer => answer.abstained).len() of the #data.every_value.len() rows. Its text names the set of the model as fitted, and
+the last line does not repeat it. The prompt asks for that set, and the LLM does not always follow it.
 
 = Two runs
 
-The first run found two faults, and a change of the prompt of the chat repairs them. The second run asks the same questions again.
+The first run found two faults, and a change of the prompt of the chat asks the LLM to avoid them. A later run asks the same questions again. The LLM answers
+differently each time, so a kind can win or lose an answer with no change of the chat.
 
 #figure(
   caption: [The right answers of the two runs, for the kinds that differ. The other kinds have the same score in both runs.],
   table(
     columns: 3, align: (left, right, right),
     table.hline(), table.header([Question], [First run], [This run]), table.hline(),
-    [Change prediction], [1 of 4], [#right-of("change prediction")],
-    [Sufficient reason, for every value], [0 of 4], [#right-of("sufficient reason")],
-    [Sufficient reason, for realistic values], [2 of 4], [#reasons.filter(answer => answer.right_if_realistic).len() of #reasons.len()],
-    [Likelihood], [4 of 4], [#right-of("likelihood")],
+    ..data.summaries.filter(row => row.right != only(first-run.summaries, kind: row.kind).right).map(row => (
+      upper(row.kind.first()) + row.kind.slice(1) + if row.kind == "sufficient reason" { ", for every value" }, first-right-of(row.kind), right-of(row.kind),
+    )).flatten(),
+    [Sufficient reason, for realistic values], [#first-reasons.filter(answer => answer.right_if_realistic).len() of #first-reasons.len()], [#reasons.filter(answer => answer.right_if_realistic).len() of #reasons.len()],
     table.hline(),
-    [All], [45 of 52], [#data.answers.filter(answer => answer.right).len() of #data.answers.len()],
+    [All], [#first-run.answers.filter(answer => answer.right).len() of #first-run.answers.len()], [#data.answers.filter(answer => answer.right).len() of #data.answers.len()],
     table.hline(),
   ),
 ) <runs>
 
 - _A range in place of a value._ The first run names the right features three times, but it answers with a range such as "[46.6, 46.75)" where the question asks for one value. The prompt
-  explains the range, and asks for one number inside it.
-- _"Cannot tell" with an answer at hand._ For two rows, the text of the first run names the set of the model as fitted, and the answer is "cannot tell". The prompt asks for that set, with its limit.
+  explains the range, and asks for one number inside it. In this run, #data.answers.filter(answer => answer.kind == "change prediction" and not answer.right).len() answer of this kind is wrong, and it gives a range again.
+- _"Cannot tell" with an answer at hand._ For two rows, the text of the first run names the set of the model as fitted, and the answer is "cannot tell". The prompt asks for that set, with its limit. In this run, this
+  happens only with `--min-support 0`.
 
 The two changes are rules for every chat, and they name no question of this suite. The questions are still the ones that showed the faults, so the second score is not a test on new data.
 
