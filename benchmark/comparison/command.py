@@ -57,7 +57,7 @@ def run(
     *suites: Annotated[Suite, cyclopts.Parameter(show_choices=True)],
     workers: int = 4,
     progress: bool = True,
-    replay: bool = False,
+    replay: Annotated[bool, cyclopts.Parameter(negative="")] = False,
 ) -> int:
     """Run the suites, and write their results.
 
