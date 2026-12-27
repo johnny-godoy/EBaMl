@@ -50,12 +50,14 @@ jobs:
         run: >
           uv run --frozen --group comparison python benchmark/run.py comparison
           graph_texts reasons model_kinds --workers 4 --no-progress
+      - name: Compare the scores with the committed results
+        run: uv run --frozen python -m scripts.evidence.rerun graph_texts reasons reason_example model_kinds
       - name: Make the results of the LLM suites again from their saved replies
         # no key and no request: a missing reply fails the step
         run: >
           uv run --frozen --group comparison python benchmark/run.py comparison
           advice conversation descriptions --replay --no-progress
-      - name: Compare the scores with the committed results
+      - name: Compare the scores and the replies with the committed ones
         run: >
-          uv run --frozen python -m scripts.evidence.rerun graph_texts reasons reason_example model_kinds
+          uv run --frozen python -m scripts.evidence.rerun
           advice conversation descriptions replies/advice replies/conversation replies/descriptions
