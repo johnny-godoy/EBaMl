@@ -1,12 +1,12 @@
 {
  "advice": {
-  "commit": "30cf962f7b842710aa50215b92b8e602c107cb83",
+  "commit": "6bba59afe163a9d58e231bf5d6a24f58483783c3",
   "day": "2026-12-27",
-  "digest": "e7fe4f20c4cdff6ef181d2b6b51ab2897dd34038f119cd85db5b3aed7357a85a",
+  "digest": "ad1ae7c840115d1ee10b1ea0d0b3d207f08292a3608fdfab820aabc95c6d4648",
   "packages": {
    "interpret-core": "0.7.8"
   },
-  "replies": "",
+  "replies": "9a752531ee9c7219d564960270a1055a2475a722d1858c3876af874f334edc79",
   "sources": "0fe4d7412fdf"
  },
  "conversation": {
