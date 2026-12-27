@@ -16,7 +16,7 @@ from typing import override
 import attrs
 import numpy as np
 
-from benchmark.comparison.chat_client import READER, WRITER, ask, cached_text, run_replies
+from benchmark.comparison.chat_client import PAID_READER, PAID_WRITER, ask, cached_text, run_replies
 from benchmark.comparison.datasets import load
 from benchmark.comparison.jobs import run_threads, write_results
 from benchmark.comparison.models import fitted
@@ -76,7 +76,7 @@ class _Writer(AbstractChatModel):
 
         """
         plain = [{"role": message["role"], "content": message["content"]} for message in messages]
-        return ask(WRITER, plain, temperature=temperature, repeat=self.repeat)
+        return ask(PAID_WRITER, plain, temperature=temperature, repeat=self.repeat)
 
 
 def quiz(model: ExplainableBoostingClassifier, training: Table, feature: str) -> list[QuizQuestion]:
@@ -130,7 +130,7 @@ def _text(source: str, model: ExplainableBoostingClassifier, position: int, repe
         case "talktoebm":
             return t2ebm.describe_graph(_Writer(repeat), model, position)
         case "ebaml":
-            options = ModelOptions.parse(f"openrouter/{WRITER}")
+            options = ModelOptions.parse(f"openrouter/{PAID_WRITER}")
             return describe_graph(DescribeGraphRequest(model, position, model=options))
         case "graph text":
             return EBMGraph.from_ebm(model, position).to_text(check_budget=check_token_budget)
@@ -159,7 +159,7 @@ def _answer(feature: str, text: str, question: QuizQuestion) -> str:
         f' question, answer "{CANNOT_TELL}". Reply with one of these options and nothing else:'
         f" {', '.join([*question.options, CANNOT_TELL])}"
     )
-    return parse_answer(ask(READER, [{"role": "user", "content": prompt}]), question)
+    return parse_answer(ask(PAID_READER, [{"role": "user", "content": prompt}]), question)
 
 
 def _reply(job: tuple[str, str, str, int]) -> Reply:
@@ -172,7 +172,7 @@ def _reply(job: tuple[str, str, str, int]) -> Reply:
     text = cached_text(
         name,
         lambda: _text(source, model, position, repeat),
-        model=WRITER,
+        model=PAID_WRITER,
         sources=MAKERS.get(source, ()),
     )
     answers = [_answer(feature, text, question) for question in questions]
@@ -198,7 +198,7 @@ class Results:
 
 
 def run(*, workers: int = 4, progress: bool = True) -> None:
-    """Run the suite, and write its results. It needs ``OPENROUTER_API_KEY`` and uses free models only.
+    """Run the suite, and write its results. It needs ``OPENROUTER_API_KEY`` and costs less than a dollar.
 
     Parameters
     ----------
@@ -216,5 +216,5 @@ def run(*, workers: int = 4, progress: bool = True) -> None:
         if repeat == 0 or source in {"talktoebm", "ebaml"}
     ]
     replies = run_threads(_reply, jobs, threads=workers, progress=progress)
-    results = Results(WRITER, READER, [summarize(source, replies) for source in SOURCES], replies)
+    results = Results(PAID_WRITER, PAID_READER, [summarize(source, replies) for source in SOURCES], replies)
     write_results("descriptions", results, replies=run_replies())

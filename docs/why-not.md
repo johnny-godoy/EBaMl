@@ -202,7 +202,7 @@ Read the [report on accuracy (PDF)](reports/accuracy.pdf).
 The comparison does not cover these points:
 
 - **People.** No study shows that an explanation of EBaMl helps a person.
-- **A strong LLM.** Each result with an LLM uses free models.
+- **A strong LLM.** Each result with an LLM uses small open models.
 - **TalkToModel itself.** The benchmark asks the questions of its paper, but only EBaMl answers them.
 - **Completions, audiences, languages and the description of a whole model.** They have tests and no comparison.
 
