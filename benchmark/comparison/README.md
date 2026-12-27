@@ -62,6 +62,22 @@ documentation show that reason as work in progress. A suite removes its own entr
 change what a suite measures, such as a prompt, and you do not run it again, add an entry. Write the title and the reason
 for a user of EBaMl: say what the result covers, and not how a run went.
 
+### How the results stay honest
+
+| Check | What it finds | When it runs |
+| --- | --- | --- |
+| `scripts/evidence/rerun.py` | A score that a second run does not repeat. It leaves out the times and the methods of `UNSTABLE`. | On each pull request for `graph_texts`, `reasons` and `model_kinds`, and once a week for every suite with no real requests. |
+| `check_refusals` and `attempt` of `jobs.py` | A compared package that is broken in this environment. The suite stops and writes no score. | In each run. |
+| `scripts/evidence/results.py` | A result that somebody edited, or that is older than its prompts or its packages. | In `prek`. |
+| `scripts/evidence/numbers.py` | A number that somebody typed into a report with no source. | In `prek`. |
+
+A suite writes how it ran to `results/provenance.json`: the commit, the day, the versions of the compared packages, a
+fingerprint of the prompts and the hash of the result. Only a second run proves a score. The suites with an LLM have no
+such proof, because the LLM answers differently each time. `results/earlier/` holds the earlier runs that a report cites.
+
+A report reads each measured number from a result. If you type another number, such as a setting or a number of a paper,
+name its source in `reports/numbers.yml`. If a run has no result file, do not report its numbers.
+
 | Report | Question |
 | --- | --- |
 | `capabilities.typ` | Which capability has a rival, which report measures it, and what is missing for a paper? |
@@ -84,5 +100,5 @@ typst compile --root . benchmark/comparison/reports/recourse.typ
 - A method is a row of the table of its suite (`METHODS` of `recourse_methods.py`, `SET_METHODS` and `RANKING_METHODS` of
   `reason_methods.py`). It returns whole rows or positions of features, and the suite scores them against the model.
 - A dataset is a row of `DATASETS` in `datasets.py`, with its address, its SHA-256 and its parser.
-- Add the package of a method to the group `comparison` in `pyproject.toml`.
+- Add the package of a method to the group `comparison` in `pyproject.toml`, and to `PACKAGES` in `provenance.py`.
 <!-- --8<-- [end:details] -->

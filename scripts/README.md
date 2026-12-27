@@ -8,6 +8,7 @@ Repository maintenance scripts. Run them from the repo root with `uv run python 
 | `ignores/` | The workarounds that silence a tool, and the reason next to each. |
 | `release/` | The changelog, the version, the public API, the BAML toolchain pin and the installed package. |
 | `ci/` | The ruleset, the report gates, the cooldown exemptions and the commits. |
+| `evidence/` | The checks of the comparison benchmark: the age of each result, a second run, and the numbers in the reports. |
 | `mutation/` | Mutation testing with cosmic-ray. |
 | `dev/` | The tasks of the development loop: command groups that run in one call and report in one table. |
 | `docs/` | The build of the documentation site. |
@@ -28,6 +29,10 @@ Repository maintenance scripts. Run them from the repo root with `uv run python 
 | `ci/ruleset.py` | Fails if a required check of `.github/rulesets/main.json` is not a job that runs on every pull request. |
 | `dev/tasks.py` | Runs a named group of commands (`check`, `unit`, `rust`, ...), keeps going after a failure, and prints one table with the status and time of each step, the tail of each failed step and a log file for each step. `list` shows the tasks. |
 | `docs/build.py` | Exports the marimo notebooks and compiles the proof papers, builds or serves the docs with Zensical (`zensical.toml`), and fails on a docstring warning. |
+| `evidence/numbers.py` | Fails when a number that is typed into a comparison report has no source in `benchmark/comparison/reports/numbers.yml`, or when the source does not hold the number. |
+| `evidence/rerun.py` | Fails when a second run of a comparison suite gives other scores than the committed result. CI runs it. |
+| `evidence/results.py` | Fails when a comparison result is not the file that its run wrote, or when a prompt or a compared package changed after the run. |
+| `evidence/typst_text.py` | Finds the numbers in the text of a Typst file, and leaves out its code. `evidence/numbers.py` uses it. |
 | `ignores/check.py` | Fails unless every lint/type/coverage/test workaround has a written reason next to it. |
 | `ignores/repeats.py` | Fails when one ignore rule has more than 5 sites outside the files that hold the shared fix. |
 | `ignores/report.py` | Compiles every workaround and its reason into one Markdown report to audit. |

@@ -20,7 +20,8 @@ Later papers rest on these reports. So a measured tie is a good result, and a cl
 - Each number below comes from those results. "Refit" is the share of 10 bootstrap refits that accept a plan.
 - The suites with an LLM use free models, with 1000 requests a day for the account. Ask the user before you use a paid
   model.
-- `cached_text` makes a text again when the code or the prompt behind it changes. Name those files in `sources`.
+- `cached_text` makes a text again when the code or the prompt behind it changes. Name those files in `SOURCES` of
+  `provenance.py`.
 </context>
 
 <gaps>

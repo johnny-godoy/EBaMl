@@ -1,0 +1,73 @@
+name: Comparison rerun (weekly)
+
+# Runs every comparison suite with no LLM again, once a week, and compares each score with the committed file
+# (scripts/evidence/rerun.py). The slow suites take too long for a pull request (comparison-rerun.yml has the quick
+# ones). It opens an issue when a score differs, and it adds a comment to that issue while it stays open.
+on:
+  schedule:
+    - cron: "17 3 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  rerun:
+    name: rerun ${{ matrix.suite }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [graph_texts, reasons, model_kinds, editing, recourse, fit_quality]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Cache the datasets
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: benchmark/comparison/.data
+          key: comparison-data-${{ hashFiles('benchmark/comparison/datasets.py') }}
+      - name: Install Chromium for the page of GAM Changer
+        if: matrix.suite == 'editing'
+        run: uv run --frozen --group comparison playwright install --with-deps chromium
+      - name: Run the suite again
+        env:
+          SUITE: ${{ matrix.suite }}
+        run: >
+          uv run --frozen --group comparison python benchmark/run.py comparison "$SUITE" --workers 4 --no-progress
+      - name: Compare the scores with the committed results
+        env:
+          SUITE: ${{ matrix.suite }}
+        run: uv run --frozen python -m scripts.evidence.rerun "$SUITE"
+
+  report:
+    name: report
+    needs: [rerun]
+    if: failure()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Open an issue, or comment on the open one
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          echo "A second run of the comparison benchmark gives other scores than the committed results. Run: $run_url" > /tmp/issue.md
+          open=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search 'in:title "Comparison rerun"' \
+            --json number --jq '.[0].number // empty')
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --repo "$GITHUB_REPOSITORY" --body-file /tmp/issue.md
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "Comparison rerun differs ($(date -u +%F))" \
+              --body-file /tmp/issue.md
+          fi
