@@ -260,7 +260,7 @@ person does not call it the cheapest.
 *What the shortcut saves.* For one plan, it matters on Taiwan. On Adult and HELOC it saves about a fifth of the median time. On the other datasets it saves none.
 For five plans, it saves the most on HELOC, and it solves #row-of("taiwan", "ebaml-robust-shortcut", scenario: "five-plans").solved people of Taiwan in place of #row-of("taiwan", "ebaml-robust", scenario: "five-plans").solved.
 
-*What it costs.* The mean plan is at most #percent(extra-of-shortcut("one-plan"), digits: 1) longer than that of the exact setting for one plan, and #percent(extra-of-shortcut("five-plans"), digits: 1) for the shortest of five plans. This compares the plans that each setting returns. The solver has half of the time limit for one robust plan, and about half
+*What it costs.* The mean plan is at most #percent(extra-of-shortcut("one-plan"), digits: 1) longer than that of the exact setting for one plan, and #percent(extra-of-shortcut("five-plans"), digits: 1) for the shortest of five plans. This compares the plans that each setting returns. The solver has half of the time limit for one robust plan, and many
 of the people of Taiwan reach that limit with the exact setting, so some of its plans can be longer than the shortest one. The shares of the refits that accept the plan differ by at most
 #calc.round(100 * calc.max(..datasets.map(((key, _)) => calc.abs(row-of(key, "ebaml-robust").refit_share.mean - row-of(key, "ebaml-robust-shortcut").refit_share.mean)))) percentage points for one plan.
 
@@ -331,6 +331,8 @@ range. EBaMl and GAM Coach return no such row. On the wines, only EBaMl and DiCE
 - The robust setting asks the outer bags, which are samples of the training rows. The refits are bootstrap samples of the same rows, so they
   measure something close to it. The other methods
   do not aim at this score.
+- *The robust scores for five plans, and those on LendingClub and Taiwan, depend on the speed of the machine.* The solver returns its best plan when its
+  time ends, so a faster machine can find shorter plans and solve more people. A second run repeats the other robust scores.
 - DiCE is model-agnostic. It works for any classifier, and an additive model gives EBaMl and GAM Coach an advantage that
   DiCE cannot use. Its genetic method draws at random, and each person gets one run.
 - EBaMl proves that a plan is the cheapest only in some cases, and its result says so (`minimality`). This report

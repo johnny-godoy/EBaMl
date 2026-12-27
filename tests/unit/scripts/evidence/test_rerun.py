@@ -23,6 +23,27 @@ def test_the_time_and_the_unstable_methods_do_not_count() -> None:
 
 
 @pytest.mark.parametrize(
+    ("scenario", "dataset", "method", "checked"),
+    [
+        ("one-plan", "adult", "ebaml-robust", True),
+        ("one-plan", "taiwan", "ebaml-robust", False),
+        ("five-plans", "adult", "ebaml-robust-shortcut", False),
+        ("five-plans", "taiwan", "ebaml", True),
+    ],
+)
+def test_only_the_robust_rows_that_reach_the_time_limit_do_not_count(
+    scenario: str,
+    dataset: str,
+    method: str,
+    *,
+    checked: bool,
+) -> None:
+    committed: rerun.Value = {"scenario": scenario, "dataset": dataset, "method": method, "solved": 74}
+    again: rerun.Value = {"scenario": scenario, "dataset": dataset, "method": method, "solved": 95}
+    assert bool(rerun.differences(committed, again)) is checked
+
+
+@pytest.mark.parametrize(
     ("committed", "again", "same"),
     [
         (0.12345, 0.12346, True),

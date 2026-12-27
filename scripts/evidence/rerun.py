@@ -11,8 +11,8 @@ compares each file with its version in git:
 
 A suite with an LLM makes its result again from the saved replies (``--replay``), so its scores must be equal too.
 
-Some values change from run to run, so the check leaves them out: each time in seconds, and the scores of the methods
-of ``UNSTABLE``.
+Some values change from run to run, so the check leaves them out: each time in seconds, the scores of the methods of
+``UNSTABLE``, and the rows of the robust setting that reach the time limit of the solver (``_reaches_the_limit``).
 """
 
 import sys
@@ -34,11 +34,21 @@ UNSTABLE: Mapping[str, str] = {
     "dice-genetic": "DiCE draws at random with no seed, and some calls reach the time limit",
     "dice-kdtree": "many calls reach the time limit, and their number depends on the speed of the machine",
 }
+# The solver returns its best plan when its time ends, so a faster machine finds other plans in the rows below. A second
+# run of the whole suite repeated every other row of the robust setting, so the check still covers those.
+ROBUST = frozenset({"ebaml-robust", "ebaml-robust-shortcut"})
+SLOW_SCENARIO = "five-plans"
+SLOW_DATASETS = frozenset({"lending-club", "taiwan"})
 SHOWN = 20
 
 type Value = float | str | list[Value] | dict[str, Value] | None
 
 app: cyclopts.App = cyclopts.App(name="rerun", help=__doc__.splitlines()[0], result_action="return_value")
+
+
+def _reaches_the_limit(row: Mapping[str, Value]) -> bool:
+    slow = row.get("scenario") == SLOW_SCENARIO or row.get("dataset") in SLOW_DATASETS
+    return row.get("method") in ROBUST and slow
 
 
 def stable_values(value: Value, place: str = "") -> Iterator[tuple[str, float | str | None]]:
@@ -59,7 +69,7 @@ def stable_values(value: Value, place: str = "") -> Iterator[tuple[str, float | 
     """
     match value:
         case dict():
-            if value.get("method") in UNSTABLE:
+            if value.get("method") in UNSTABLE or _reaches_the_limit(value):
                 return
             for key, item in value.items():
                 if TIME not in key:
