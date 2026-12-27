@@ -7,6 +7,10 @@ updates:
     groups:
       python-dependencies:
         patterns: ["*"]
+    # gamcoach 0.1.4, a method of the comparison benchmark, calls arguments that pulp 4 renamed (pyproject.toml).
+    ignore:
+      - dependency-name: pulp
+        versions: [">=3"]
     cooldown:
       default-days: 7
     # conventional commits (.claude/rules/commits-and-prs.md): "build(deps): bump ..." or "build(deps-dev): bump ..."

@@ -2,6 +2,7 @@
 
 import sys
 import time
+import tomllib
 from pathlib import Path
 
 import msgspec
@@ -67,3 +68,10 @@ def test_a_suite_is_unmeasured_exactly_when_it_has_no_results_file() -> None:
     """A wrong flag makes a report read a file that is missing, or hide a result that exists."""
     unmeasured = {suite for suite, entry in jobs.read_pending().items() if not entry.measured}
     assert unmeasured == {suite for suite in MODULES if not (jobs.RESULTS_DIR / f"{suite}.json").exists()}
+
+
+def test_pulp_stays_below_the_version_that_breaks_gam_coach() -> None:
+    """With pulp 4, each call of gamcoach 0.1.4 raises a ``TypeError``, and GAM Coach scores 0 of 50."""
+    lock = tomllib.loads((jobs.RESULTS_DIR.parents[2] / "uv.lock").read_text(encoding="utf-8"))
+    versions = {package["name"]: package.get("version", "") for package in lock["package"]}
+    assert int(versions["pulp"].split(".")[0]) < 3
