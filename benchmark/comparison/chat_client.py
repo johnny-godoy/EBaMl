@@ -25,6 +25,7 @@ from ebaml import LLMReplyError, LLMRequestError
 WRITER = "nvidia/nemotron-3.5-super-vl:free"
 # another model reads the texts, so that no model grades its own words
 READER = "nvidia/nemotron-3.5-lightning:free"
+FREE = ":free"
 BASE_URL = "https://openrouter.ai/api/v1"
 # A model that reasons can spend a small limit before it writes a word, and that is no failure of its answer. So a
 # reply that ends at the first limit gets a second request with the larger one.
@@ -53,9 +54,11 @@ class OutOfTokensError(RuntimeError):
     """The model reached the largest token limit before it finished its reply."""
 
 
-def _wait_for_turn() -> None:
-    with _gate:
-        time.sleep(SECONDS_BETWEEN_REQUESTS)
+def _wait_for_turn(model: str) -> None:
+    # a paid model has no such limit
+    if model.endswith(FREE):
+        with _gate:
+            time.sleep(SECONDS_BETWEEN_REQUESTS)
 
 
 @attrs.frozen
@@ -164,7 +167,7 @@ def ask(model: str, messages: Sequence[Message], *, temperature: float = 0.0, re
         return _keep(key, path.read_text())
     limits = list(TOKEN_LIMITS)
     for attempt in range(ATTEMPTS):
-        _wait_for_turn()
+        _wait_for_turn(model)
         try:
             reply = _send(model, messages, temperature, limits[0])
         except (httpx2.HTTPError, msgspec.DecodeError):
@@ -216,7 +219,7 @@ def answered(printed: str) -> str:
     return printed
 
 
-def cached_text(name: str, make: Callable[[], str], *, sources: Sequence[Path] = ()) -> str:
+def cached_text(name: str, make: Callable[[], str], *, model: str, sources: Sequence[Path] = ()) -> str:
     """Make a text whose requests do not pass ``ask``, such as a description of EBaMl, and keep it in a file.
 
     Parameters
@@ -225,6 +228,8 @@ def cached_text(name: str, make: Callable[[], str], *, sources: Sequence[Path] =
         The name of the file in the cache.
     make: Callable[[], str]
         The function that sends the requests.
+    model: str
+        The model that writes the text. Another model writes another text, so each one has its own file.
     sources: Sequence[Path]
         The files and directories of the prompts and the code that make the text. A change of one of them makes the
         text again, so that no run scores the words of an earlier version.
@@ -242,11 +247,12 @@ def cached_text(name: str, make: Callable[[], str], *, sources: Sequence[Path] =
     """
     if _evidence.replay:
         return _evidence.saved(name) or ""
-    path = CACHE_DIR / (f"{name}-{fingerprint(sources)}.txt" if sources else f"{name}.txt")
+    version = f"-{fingerprint(sources)}" if sources else ""
+    path = CACHE_DIR / f"{name}-{model.replace('/', '-').replace(':', '-')}{version}.txt"
     if path.exists():
         return _keep(name, path.read_text())
     for attempt in range(ATTEMPTS):
-        _wait_for_turn()
+        _wait_for_turn(model)
         try:
             text = make()
         except (LLMRequestError, LLMReplyError, NoReplyError):

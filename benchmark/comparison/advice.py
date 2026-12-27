@@ -123,7 +123,7 @@ def _computed(key: str, model: ExplainableBoostingClassifier, names: Sequence[st
         )
         return explain_instance(request).counterfactual
 
-    words = cached_text(f"advice-{key}", make, sources=SOURCES["advice"])
+    words = cached_text(f"advice-{key}", make, model=WRITER, sources=SOURCES["advice"])
     prompt = (
         f"<text>\n{words}\n</text>\n\n<person>\n{_values(names, person)}\n</person>\n\nThe text explains the decision"
         " of a model about this person: class 0 or class 1. Read the text, and use nothing else. Reply with one JSON"

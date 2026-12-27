@@ -90,7 +90,7 @@ def test_a_changed_source_makes_the_text_again(monkeypatch: pytest.MonkeyPatch, 
     texts = iter(["old words", "new words"])
 
     def words() -> str:
-        return cached_text("advice", lambda: next(texts), sources=[prompt.parent])
+        return cached_text("advice", lambda: next(texts), model="m", sources=[prompt.parent])
 
     prompt.write_text("old prompt")
     assert [words(), words()] == ["old words", "old words"]
