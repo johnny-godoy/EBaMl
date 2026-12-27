@@ -85,6 +85,15 @@ class Attempt[Result]:
     seconds: float
 
 
+class BrokenMethodError(RuntimeError):
+    """A compared method is broken in this environment, so its score would not measure the method."""
+
+
+# Python raises these for a call that does not fit the installed version of a package, such as an argument that a new
+# release renamed. A method that refuses an input raises an error of its own or a ``ValueError``.
+BROKEN_CALLS = (TypeError, AttributeError, ImportError, NameError)
+
+
 class TimeLimitError(Exception):
     """A compared method reached the time limit of a call."""
 
@@ -111,8 +120,15 @@ def _time_limit(seconds: float | None) -> Generator[None]:
         signal.signal(signal.SIGALRM, earlier)
 
 
-def attempt[Result](function: Callable[[], Result], *, limit_seconds: float | None = None) -> Attempt[Result]:
+def attempt[Result](
+    function: Callable[[], Result],
+    *,
+    limit_seconds: float | None = None,
+    known_failures: tuple[type[Exception], ...] = (),
+) -> Attempt[Result]:
     """Call a compared method, and keep its failure as a result.
+
+    A failure counts against the method, so a method that does not work with the installed packages must stop the suite.
 
     Parameters
     ----------
@@ -120,11 +136,18 @@ def attempt[Result](function: Callable[[], Result], *, limit_seconds: float | No
         The call. Its output to the console is dropped, because the methods and their solvers write there.
     limit_seconds: float, optional
         The time limit. A call that reaches it is a failure with the name ``TimeLimitError``. The default has no limit.
+    known_failures: tuple[type[Exception], ...]
+        The classes of ``BROKEN_CALLS`` that this method also raises where it works. Give the reason at the call.
 
     Returns
     -------
     Attempt[Result]
         The result or the exception, and the time.
+
+    Raises
+    ------
+    BrokenMethodError
+        If the call raises one of ``BROKEN_CALLS``.
 
     """
     start = time.perf_counter()
@@ -135,9 +158,40 @@ def attempt[Result](function: Callable[[], Result], *, limit_seconds: float | No
             _time_limit(limit_seconds),
         ):
             result = function()
-    except Exception as failure:  # ruff: ignore[catch-exception-or-base-exception] -- any error of a compared method is a result to count
+    except Exception as failure:
+        if isinstance(failure, BROKEN_CALLS) and not isinstance(failure, known_failures):
+            msg = (
+                f"A compared method raised {type(failure).__name__}: {failure}. Its package does not fit the installed "
+                "versions, so its score would be false. Find the version that works, and pin it in pyproject.toml."
+            )
+            raise BrokenMethodError(msg) from failure
         return Attempt(None, type(failure).__name__, str(failure), time.perf_counter() - start)
     return Attempt(result, "", "", time.perf_counter() - start)
+
+
+def check_refusals(method: str, errors: Sequence[str]) -> None:
+    """Stop a suite if a method fails for everybody with one error.
+
+    A method that refuses each person says nothing about its quality. The cause is the environment or the call of this
+    benchmark. A time limit is no such cause, because the reports name it.
+
+    Parameters
+    ----------
+    method: str
+        The method and its dataset, for the message.
+    errors: Sequence[str]
+        The name of the error for each person, or an empty text.
+
+    Raises
+    ------
+    BrokenMethodError
+        If each person has the same error, and it is not the time limit.
+
+    """
+    names = set(errors)
+    if len(names) == 1 and not names & {"", TimeLimitError.__name__}:
+        msg = f"{method} raised {errors[0]} for each of {len(errors)} people. Read the error before you count it."
+        raise BrokenMethodError(msg)
 
 
 def run_jobs[Job, Result](

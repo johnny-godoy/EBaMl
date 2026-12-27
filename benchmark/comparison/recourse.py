@@ -13,7 +13,7 @@ from collections.abc import Mapping
 import attrs
 
 from benchmark.comparison.datasets import LEAST_REAL_VALUE, load
-from benchmark.comparison.jobs import run_jobs, write_results
+from benchmark.comparison.jobs import check_refusals, run_jobs, write_results
 from benchmark.comparison.models import fit_job, fit_jobs, fitted
 from benchmark.comparison.recourse_methods import METHODS, Task, deviations
 from benchmark.comparison.recourse_scores import Judge, MethodRun, Ruler, summarize
@@ -152,6 +152,8 @@ def run(*, workers: int = 4, progress: bool = True) -> None:
         for dataset in scenario.datasets
     ]
     runs = run_jobs(run_job, jobs, workers=workers, progress=progress)
+    for found in runs:
+        check_refusals(f"{found.method} on {found.dataset}", [answer.error for answer in found.answers])
     summaries = [
         summarize(run, [rival for rival in runs if (rival.dataset, rival.scenario) == (run.dataset, run.scenario)])
         for run in runs

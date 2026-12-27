@@ -17,7 +17,7 @@ import attrs
 import numpy as np
 
 from benchmark.comparison.datasets import load
-from benchmark.comparison.jobs import attempt, run_jobs, write_results
+from benchmark.comparison.jobs import attempt, check_refusals, run_jobs, write_results
 from benchmark.comparison.models import fit_job, fit_jobs, fitted
 from benchmark.comparison.reason_methods import RANKING_METHODS, SET_METHODS, Explainer, Question, codes_of
 from benchmark.comparison.reason_scores import Bounds, Extremes, PersonScore, Row, Scorer, summarize
@@ -207,6 +207,8 @@ def run(*, people: int = PEOPLE, workers: int = 4, progress: bool = True) -> Non
     run_jobs(fit_job, fit_jobs(DATASETS), workers=workers, progress=progress)
     pairs = list(itertools.product(DATASETS, [*SET_METHODS, *RANKING_METHODS]))
     answers = run_jobs(run_job, [(*pair, people) for pair in pairs], workers=workers, progress=progress)
+    for (name, method), scores in zip(pairs, answers, strict=True):
+        check_refusals(f"{method} on {name}", [score.error for score in scores])
     widths = {name: len(load(name).names) for name in DATASETS}
     summaries = [
         summarize(name, method, widths[name], scores) for (name, method), scores in zip(pairs, answers, strict=True)
