@@ -10,6 +10,7 @@ run that gives the same numbers (``scripts/evidence/rerun.py``).
 
 import datetime as dt
 import hashlib
+import importlib
 import importlib.metadata
 import itertools
 from collections.abc import Mapping, Sequence
@@ -50,6 +51,10 @@ PACKAGES: Mapping[str, Sequence[str]] = {
     "advice": (_MODELS,),
     "conversation": (_MODELS,),
 }
+
+
+class StaleSDKError(RuntimeError):
+    """The generated ``baml_sdk`` holds other prompts than ``baml_src``, so a run would measure the wrong prompts."""
 
 
 @attrs.frozen
@@ -97,6 +102,46 @@ def fingerprint(sources: Sequence[Path]) -> str:
         for source in sources
     )
     return hashlib.sha256(b"".join(path.read_bytes() for path in files)).hexdigest()[:12]
+
+
+def check_sdk(embedded: Mapping[str, str], sources: Path = _BAML) -> None:
+    """Stop a suite with an LLM if it would send other prompts than those of the repository.
+
+    ``baml_sdk`` is generated and stays out of git, so it can come from an older ``baml_src``. The fingerprint reads
+    ``baml_src``, so the record of such a run would name prompts that the LLM never saw.
+
+    Parameters
+    ----------
+    embedded: Mapping[str, str]
+        The BAML files that ``baml_sdk`` holds.
+    sources: Path
+        The directory of the BAML files.
+
+    Raises
+    ------
+    StaleSDKError
+        If a file differs or is missing.
+
+    """
+    current = {
+        path.relative_to(sources).as_posix(): path.read_text(encoding="utf-8") for path in sources.rglob("*.baml")
+    }
+    if current != dict(embedded):
+        msg = "baml_sdk does not match baml_src. Run `baml generate`, and delete the replies in .raw/replies."
+        raise StaleSDKError(msg)
+
+
+def installed_prompts() -> dict[str, str]:
+    """Read the BAML files that the installed ``baml_sdk`` holds.
+
+    Returns
+    -------
+    dict[str, str]
+        The text of each file by its path.
+
+    """
+    files: dict[str, str] = importlib.import_module("baml_sdk._baml_sources").FILES
+    return files
 
 
 def source_fingerprint(suite: str) -> str:

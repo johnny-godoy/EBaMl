@@ -39,3 +39,12 @@ def test_each_suite_names_its_packages() -> None:
 
 def test_each_named_source_exists() -> None:
     assert all(path.exists() for sources in provenance.SOURCES.values() for path in sources)
+
+
+def test_a_run_with_the_prompts_of_an_older_sdk_stops(tmp_path: Path) -> None:
+    """A rerun with a stale SDK measured the old prompts, and its record named the current ones."""
+    (tmp_path / "chat.baml").write_text("new prompt", encoding="utf-8")
+    provenance.check_sdk({"chat.baml": "new prompt"}, tmp_path)
+    for embedded in ({"chat.baml": "old prompt"}, {"other.baml": "new prompt"}):
+        with pytest.raises(provenance.StaleSDKError, match="baml generate"):
+            provenance.check_sdk(embedded, tmp_path)
