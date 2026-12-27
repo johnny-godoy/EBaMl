@@ -179,7 +179,7 @@
   {
    "changes": 1,
    "dataset": "diabetes",
-   "decision_right": true,
+   "decision_right": false,
    "fewest": 1,
    "flips": true,
    "method": "ebaml",
@@ -537,105 +537,6 @@
    "method": "llm-alone",
    "out_of_tokens": false,
    "person": 4,
-   "unreadable": false
-  },
-  {
-   "changes": 1,
-   "dataset": "german",
-   "decision_right": true,
-   "fewest": 1,
-   "flips": true,
-   "method": "ebaml",
-   "out_of_tokens": false,
-   "person": 4,
-   "unreadable": false
-  },
-  {
-   "changes": 1,
-   "dataset": "german",
-   "decision_right": true,
-   "fewest": 1,
-   "flips": true,
-   "method": "ebaml-facts",
-   "out_of_tokens": false,
-   "person": 4,
-   "unreadable": false
-  },
-  {
-   "changes": 1,
-   "dataset": "german",
-   "decision_right": true,
-   "fewest": 1,
-   "flips": true,
-   "method": "llm-alone",
-   "out_of_tokens": false,
-   "person": 5,
-   "unreadable": false
-  },
-  {
-   "changes": 1,
-   "dataset": "german",
-   "decision_right": true,
-   "fewest": 1,
-   "flips": true,
-   "method": "ebaml",
-   "out_of_tokens": false,
-   "person": 5,
-   "unreadable": false
-  },
-  {
-   "changes": 1,
-   "dataset": "german",
-   "decision_right": true,
-   "fewest": 1,
-   "flips": true,
-   "method": "ebaml-facts",
-   "out_of_tokens": false,
-   "person": 5,
-   "unreadable": false
-  },
-  {
-   "changes": 1,
-   "dataset": "german",
-   "decision_right": true,
-   "fewest": 1,
-   "flips": true,
-   "method": "llm-alone",
-   "out_of_tokens": false,
-   "person": 6,
-   "unreadable": false
-  },
-  {
-   "changes": 1,
-   "dataset": "german",
-   "decision_right": true,
-   "fewest": 1,
-   "flips": true,
-   "method": "ebaml",
-   "out_of_tokens": false,
-   "person": 6,
-   "unreadable": false
-  },
-  {
-   "changes": 1,
-   "dataset": "german",
-   "decision_right": true,
-   "fewest": 1,
-   "flips": true,
-   "method": "ebaml-facts",
-   "out_of_tokens": false,
-   "person": 6,
-   "unreadable": false
-  },
-  {
-   "changes": 1,
-   "dataset": "german",
-   "decision_right": true,
-   "fewest": 1,
-   "flips": true,
-   "method": "llm-alone",
-   "out_of_tokens": false,
-   "person": 7,
    "unreadable": false
   },
   {
@@ -646,6 +547,105 @@
    "flips": true,
    "method": "ebaml",
    "out_of_tokens": false,
+   "person": 4,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "german",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": true,
+   "method": "ebaml-facts",
+   "out_of_tokens": false,
+   "person": 4,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "german",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": true,
+   "method": "llm-alone",
+   "out_of_tokens": false,
+   "person": 5,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "german",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": true,
+   "method": "ebaml",
+   "out_of_tokens": false,
+   "person": 5,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "german",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": true,
+   "method": "ebaml-facts",
+   "out_of_tokens": false,
+   "person": 5,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "german",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": true,
+   "method": "llm-alone",
+   "out_of_tokens": false,
+   "person": 6,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "german",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": true,
+   "method": "ebaml",
+   "out_of_tokens": false,
+   "person": 6,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "german",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": true,
+   "method": "ebaml-facts",
+   "out_of_tokens": false,
+   "person": 6,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "german",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": true,
+   "method": "llm-alone",
+   "out_of_tokens": false,
+   "person": 7,
+   "unreadable": false
+  },
+  {
+   "changes": 1,
+   "dataset": "german",
+   "decision_right": true,
+   "fewest": 1,
+   "flips": true,
+   "method": "ebaml",
+   "out_of_tokens": false,
    "person": 7,
    "unreadable": false
   },
@@ -740,7 +740,7 @@
   {
    "changes": 2,
    "dataset": "german",
-   "decision_right": true,
+   "decision_right": false,
    "fewest": 2,
    "flips": true,
    "method": "ebaml",
@@ -773,7 +773,7 @@
   {
    "changes": 1,
    "dataset": "german",
-   "decision_right": true,
+   "decision_right": false,
    "fewest": 1,
    "flips": true,
    "method": "ebaml",
@@ -872,7 +872,7 @@
   {
    "changes": 2,
    "dataset": "heloc",
-   "decision_right": false,
+   "decision_right": true,
    "fewest": 2,
    "flips": true,
    "method": "ebaml",
@@ -905,7 +905,7 @@
   {
    "changes": 2,
    "dataset": "heloc",
-   "decision_right": false,
+   "decision_right": true,
    "fewest": 2,
    "flips": true,
    "method": "ebaml",
@@ -1037,7 +1037,7 @@
   {
    "changes": 2,
    "dataset": "heloc",
-   "decision_right": false,
+   "decision_right": true,
    "fewest": 2,
    "flips": true,
    "method": "ebaml",
@@ -1136,7 +1136,7 @@
   {
    "changes": 2,
    "dataset": "heloc",
-   "decision_right": false,
+   "decision_right": true,
    "fewest": 2,
    "flips": true,
    "method": "ebaml",
@@ -1169,7 +1169,7 @@
   {
    "changes": 2,
    "dataset": "heloc",
-   "decision_right": true,
+   "decision_right": false,
    "fewest": 2,
    "flips": true,
    "method": "ebaml",
@@ -1233,8 +1233,8 @@
    "decision_right": {
     "count": 12,
     "high": 1.0,
-    "low": 1.0,
-    "mean": 1.0
+    "low": 0.75,
+    "mean": 0.91667
    },
    "flips": {
     "count": 12,
@@ -1326,8 +1326,8 @@
    "decision_right": {
     "count": 12,
     "high": 1.0,
-    "low": 0.75,
-    "mean": 0.91667
+    "low": 0.5,
+    "mean": 0.75
    },
    "flips": {
     "count": 12,
@@ -1418,9 +1418,9 @@
    "dataset": "heloc",
    "decision_right": {
     "count": 12,
-    "high": 0.91667,
-    "low": 0.41667,
-    "mean": 0.66667
+    "high": 1.0,
+    "low": 0.75,
+    "mean": 0.91667
    },
    "flips": {
     "count": 12,

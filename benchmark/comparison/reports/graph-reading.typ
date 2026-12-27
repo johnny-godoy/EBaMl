@@ -170,8 +170,7 @@ does not show how much the check adds.
 
 *The prompt fits these people.* We changed the example in the prompt after we read earlier texts about the same people. So this is not a test on new people.
 
-*What reads badly.* Many texts put a range into a sentence that does not fit it, in the form "change it from one value to from the start of the range to just below its end". The
-reader still finds the changes. Some plans set a feature of HELOC to
+*What reads badly.* Some plans set a feature of HELOC to
 the code of a missing record, which no person can do. The option `missing_codes` prevents this, and this run did not use it.
 
 *The price of the LLM alone.* The LLM alone reasons over every graph before it answers. EBaMl computes the changes in less than a second, with a proof
