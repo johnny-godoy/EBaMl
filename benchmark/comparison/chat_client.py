@@ -6,7 +6,6 @@ picks another model for each request.
 """
 
 import hashlib
-import itertools
 import os
 import threading
 import time
@@ -18,6 +17,7 @@ import httpx2
 import msgspec
 
 from benchmark.comparison.jobs import RAW_DIR
+from benchmark.comparison.provenance import fingerprint
 from ebaml import LLMReplyError, LLMRequestError
 
 # the model that writes the texts of every tool
@@ -36,7 +36,6 @@ SECONDS_BETWEEN_REQUESTS = 3.2
 CACHE_DIR = RAW_DIR / "replies"
 # how ``chat_loop`` of ``baml_src/mcp_agent.baml`` starts the report of a turn that ended with an error
 FAILED_TURN = "This turn failed:"
-ROOT = Path(__file__).resolve().parents[2]
 
 type Message = Mapping[str, str]
 
@@ -176,27 +175,6 @@ def answered(printed: str) -> str:
     if failed:
         raise NoReplyError(error[:200])
     return printed
-
-
-def fingerprint(sources: Sequence[Path]) -> str:
-    """Name the current version of the code that makes a text.
-
-    Parameters
-    ----------
-    sources: Sequence[Path]
-        The files, and the directories whose Python and BAML files count.
-
-    Returns
-    -------
-    str
-        A short hash of the files.
-
-    """
-    files = itertools.chain.from_iterable(
-        [source] if source.is_file() else sorted(source.rglob("*.py")) + sorted(source.rglob("*.baml"))
-        for source in sources
-    )
-    return hashlib.sha256(b"".join(path.read_bytes() for path in files)).hexdigest()[:12]
 
 
 def cached_text(name: str, make: Callable[[], str], *, sources: Sequence[Path] = ()) -> str:

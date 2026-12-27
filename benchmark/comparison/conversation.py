@@ -24,7 +24,7 @@ import numpy as np
 import polars as pl
 from scripts.fixed_command import run_with_input
 
-from benchmark.comparison.chat_client import ROOT, WRITER, NoReplyError, answered, cached_text
+from benchmark.comparison.chat_client import WRITER, NoReplyError, answered, cached_text
 from benchmark.comparison.conversation_questions import (
     CANNOT_TELL,
     KINDS,
@@ -37,18 +37,13 @@ from benchmark.comparison.conversation_questions import (
 from benchmark.comparison.datasets import load
 from benchmark.comparison.jobs import Estimate, estimate, run_threads, write_results
 from benchmark.comparison.models import fitted, model_path
+from benchmark.comparison.provenance import SOURCES
 from benchmark.comparison.tables import SEED, split
 
 DATASETS = ("diabetes", "german")
 ROWS_PER_QUESTION = 2
 DATA_ROWS = 100
 TIMEOUT_SECONDS = 420
-# what decides the answers of the chat: its prompt, its tools and the facts that they return
-SOURCES = (
-    ROOT / "baml_src" / "mcp_agent.baml",
-    ROOT / "src" / "ebaml" / "mcp",
-    ROOT / "src" / "ebaml" / "local",
-)
 
 
 @attrs.frozen
@@ -111,7 +106,7 @@ def _answer(job: _Job) -> Answered:
         reply = cached_text(
             f"chat-{dataset}-{row}-{question.kind.replace(' ', '-')}{'-every-value' if job.every_value else ''}",
             lambda: _chat(model_path(dataset, pairs=0, refit=0), path, question, every_value=job.every_value),
-            sources=SOURCES,
+            sources=SOURCES["conversation"],
         )
     lines = re.findall(r"ANSWER:\s*(.+)", reply.replace("**", ""))
     answer = lines[-1].strip() if lines else ""

@@ -1,0 +1,110 @@
+{
+ "advice": {
+  "commit": "30cf962f7b842710aa50215b92b8e602c107cb83",
+  "day": "2026-12-27",
+  "digest": "e7fe4f20c4cdff6ef181d2b6b51ab2897dd34038f119cd85db5b3aed7357a85a",
+  "packages": {
+   "interpret-core": "0.7.8"
+  },
+  "sources": "0fe4d7412fdf"
+ },
+ "conversation": {
+  "commit": "30cf962f7b842710aa50215b92b8e602c107cb83",
+  "day": "2026-12-27",
+  "digest": "7612aaec4964858d0f92cbe780c3fde62428bff42ada8431202b54c4206e6a66",
+  "packages": {
+   "interpret-core": "0.7.8"
+  },
+  "sources": "5c66bd9631c3"
+ },
+ "descriptions": {
+  "commit": "88bae2c82244143944acb0d250dbe2c8e5456ca7",
+  "day": "2026-12-25",
+  "digest": "21002d2f0b322e6589f8e9d2802125a43e598f2a43fbed66324478e9c54ebf8d",
+  "packages": {
+   "interpret-core": "0.7.8",
+   "t2ebm": "0.1.2"
+  },
+  "sources": "8b7d72d2b49e"
+ },
+ "editing": {
+  "commit": "f22e774b4fa87a486e431dd9f499836916741f9d",
+  "day": "2026-12-26",
+  "digest": "93de31c010596f1a83dd228d7ee2d18d15b9e702f6a0d3ab171dcdc5bdf9c69f",
+  "packages": {
+   "interpret-core": "0.7.8",
+   "gamchanger": "0.1.13"
+  },
+  "sources": ""
+ },
+ "fit_quality": {
+  "commit": "88bae2c82244143944acb0d250dbe2c8e5456ca7",
+  "day": "2026-12-25",
+  "digest": "7ebf3f2c5e212da84baa51a22ef0fb0e9c4971b9e7cd39db590e3a19438a95ff",
+  "packages": {
+   "interpret-core": "0.7.8",
+   "xgboost": "3.4.1",
+   "scikit-learn": "1.10.0"
+  },
+  "sources": ""
+ },
+ "graph_texts": {
+  "commit": "c91ef1b1c6f76e45a82c6db70f21e8982031f126",
+  "day": "2026-12-25",
+  "digest": "2e1c672208a2d6cb6b66954c14a0c7823b6eca4503386aa78749639d9180445a",
+  "packages": {
+   "interpret-core": "0.7.8",
+   "t2ebm": "0.1.2",
+   "tiktoken": "0.14.0"
+  },
+  "sources": ""
+ },
+ "model_kinds": {
+  "commit": "cc9ead6cd4afdaffdd7fa9e29ea7367bd35e8a7b",
+  "day": "2026-12-26",
+  "digest": "e63a3be45a3d6472f5f252bb0a7995e3dbca65ecac4546e8fa41f6ea4c63d341",
+  "packages": {
+   "interpret-core": "0.7.8",
+   "gamcoach": "0.1.4",
+   "pulp": "2.9.0",
+   "dice-ml": "0.12"
+  },
+  "sources": ""
+ },
+ "reason_example": {
+  "commit": "88bae2c82244143944acb0d250dbe2c8e5456ca7",
+  "day": "2026-12-25",
+  "digest": "275fa3129881048e7413bf0ba2b937cbf5d8c88283c3859da844caca3ab05309",
+  "packages": {
+   "interpret-core": "0.7.8",
+   "anchor-exp": "0.0.2.0",
+   "shap": "0.54.1",
+   "lime": "0.2.0.1"
+  },
+  "sources": ""
+ },
+ "reasons": {
+  "commit": "88bae2c82244143944acb0d250dbe2c8e5456ca7",
+  "day": "2026-12-25",
+  "digest": "8041eeac36f287d1487635ea17da682f46361bb8475d476201454f57f5f9708c",
+  "packages": {
+   "interpret-core": "0.7.8",
+   "anchor-exp": "0.0.2.0",
+   "shap": "0.54.1",
+   "lime": "0.2.0.1"
+  },
+  "sources": ""
+ },
+ "recourse": {
+  "commit": "cc9ead6cd4afdaffdd7fa9e29ea7367bd35e8a7b",
+  "day": "2026-12-26",
+  "digest": "0d5f324fa78f6728a9ad4ec7be18ecb64f7cc9980fcbee323ec94ff240c41e5a",
+  "packages": {
+   "interpret-core": "0.7.8",
+   "gamcoach": "0.1.4",
+   "pulp": "2.9.0",
+   "dice-ml": "0.12"
+  },
+  "sources": ""
+ }
+}

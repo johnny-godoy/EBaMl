@@ -8,7 +8,6 @@ from benchmark.comparison import chat_client
 from benchmark.comparison.chat_client import (
     ATTEMPTS,
     FAILED_TURN,
-    ROOT,
     TOKEN_LIMITS,
     NoReplyError,
     OutOfTokensError,
@@ -16,6 +15,7 @@ from benchmark.comparison.chat_client import (
     ask,
     cached_text,
 )
+from benchmark.comparison.provenance import ROOT
 
 from tests.conftest import FakeLLM, Reply
 

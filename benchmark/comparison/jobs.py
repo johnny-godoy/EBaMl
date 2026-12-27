@@ -18,6 +18,7 @@ import numpy as np
 import numpy.typing as npt
 import progressbar
 
+from benchmark.comparison.provenance import record
 from benchmark.comparison.tables import SEED
 
 RESULTS_DIR = Path(__file__).resolve().parent / "results"
@@ -330,7 +331,7 @@ def write_results(suite: str, results: object, *, raw: object | None = None) -> 
     """Write the summary of a suite, which git tracks, and its raw answers, which git ignores.
 
     A suite with a new result is no longer work in progress, so its entry leaves ``pending.json``. The reports and the
-    documentation then drop their note.
+    documentation then drop their note. ``provenance.json`` gets the record of how the result was made.
 
     Parameters
     ----------
@@ -353,6 +354,7 @@ def write_results(suite: str, results: object, *, raw: object | None = None) -> 
     if raw is not None:
         RAW_DIR.mkdir(exist_ok=True)
         (RAW_DIR / f"{suite}.json").write_bytes(msgspec.json.encode(raw))
+    record(path)
     _finish(suite)
     return path
 

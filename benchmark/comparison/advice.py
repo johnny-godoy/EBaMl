@@ -15,10 +15,11 @@ import attrs
 import msgspec
 import numpy as np
 
-from benchmark.comparison.chat_client import READER, ROOT, WRITER, OutOfTokensError, ask, cached_text
+from benchmark.comparison.chat_client import READER, WRITER, OutOfTokensError, ask, cached_text
 from benchmark.comparison.datasets import load
 from benchmark.comparison.jobs import Estimate, estimate, run_threads, write_results
 from benchmark.comparison.models import fitted
+from benchmark.comparison.provenance import SOURCES
 from benchmark.comparison.replies import Row, apply_changes, read_json
 from benchmark.comparison.tables import Split, split
 from ebaml import (
@@ -37,8 +38,6 @@ GROUPS: Mapping[str, int] = {"diabetes": 1, "german": 1, "heloc": 2}
 PEOPLE = 12
 # the facts of EBaMl with no LLM show whether the computation or the words lose a plan
 METHODS = ("llm-alone", "ebaml", "ebaml-facts")
-# what decides the words of EBaMl
-SOURCES = (ROOT / "baml_src" / "local_explanations.baml", ROOT / "src" / "ebaml" / "local")
 # the smallest change of the model itself, with no confidence margin, because the LLM alone is asked for the same
 OPTIONS = LocalOptions(confidence_level=0.0, min_support=0.0, max_steps=3)
 
@@ -124,7 +123,7 @@ def _computed(key: str, model: ExplainableBoostingClassifier, names: Sequence[st
         )
         return explain_instance(request).counterfactual
 
-    words = cached_text(f"advice-{key}", make, sources=SOURCES)
+    words = cached_text(f"advice-{key}", make, sources=SOURCES["advice"])
     prompt = (
         f"<text>\n{words}\n</text>\n\n<person>\n{_values(names, person)}\n</person>\n\nThe text explains the decision"
         " of a model about this person: class 0 or class 1. Read the text, and use nothing else. Reply with one JSON"
