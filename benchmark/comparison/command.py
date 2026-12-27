@@ -11,6 +11,8 @@ from typing import Annotated, Literal
 
 import cyclopts
 
+from benchmark.comparison.provenance import SOURCES, check_sdk, installed_prompts
+
 type Suite = Literal[
     "recourse",
     "model_kinds",
@@ -63,6 +65,8 @@ def run(
         The exit code, 0.
 
     """
+    if SOURCES.keys() & set(suites):
+        check_sdk(installed_prompts())
     for suite in suites or OFFLINE_SUITES:
         # a suite imports the methods that it compares, which only the group comparison installs
         # nosemgrep: non-literal-import -- the name comes from the fixed table MODULES
