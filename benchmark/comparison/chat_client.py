@@ -25,6 +25,9 @@ from ebaml import LLMReplyError, LLMRequestError
 WRITER = "nvidia/nemotron-3.5-super-vl:free"
 # another model reads the texts, so that no model grades its own words
 READER = "nvidia/nemotron-3.5-lightning:free"
+# the paid versions of the same models, for a suite that needs more requests than the free ones allow for each day
+PAID_WRITER = "nvidia/nemotron-3.5-super-vl"
+PAID_READER = "nvidia/nemotron-3.5-lightning"
 FREE = ":free"
 BASE_URL = "https://openrouter.ai/api/v1"
 # A model that reasons can spend a small limit before it writes a word, and that is no failure of its answer. So a

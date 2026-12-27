@@ -69,7 +69,7 @@ The regressors show the same pattern.
 
 = Part 2: what a description holds
 
-*Protocol.* The same LLM (#raw(advice.writer)) writes the description of #described-graphs graphs with each tool, twice. A second LLM (#raw(advice.reader))
+*Protocol.* The same LLM (#if is-measured("descriptions") { raw(results("descriptions").writer) }) writes the description of #described-graphs graphs with each tool, twice. A second LLM (#if is-measured("descriptions") { raw(results("descriptions").reader) })
 reads one description and answers up to ten questions about the graph, one at a time: which of two values has the higher
 score, and whether a value raises or lowers the prediction. The model gives the right answers. The reader can answer
 "cannot tell". Two controls bound the score: _no description_ gives the reader only the name of the feature, and _graph
@@ -115,14 +115,15 @@ texts that hold the answers, so such a score measures the reader and not the des
   }
   let graphs = replies.map(reply => (reply.dataset, reply.feature)).dedup()
   let differences = graphs.map(graph => mean(graph, "ebaml") - mean(graph, "talktoebm"))
+  let words(source) = only(results("descriptions").summaries, source: source).words
   [
     *The two tools are level.* EBaMl has the higher score on #differences.filter(value => value > 0.0001).len() of the #graphs.len() graphs, and TalkToEBM on
-    #differences.filter(value => value < -0.0001).len(). The intervals overlap, so this sample shows no winner. The text of EBaMl is about a fifth longer.
+    #differences.filter(value => value < -0.0001).len(). The intervals overlap, so this sample shows no winner. The text of EBaMl is #percent(words("ebaml") / words("talktoebm") - 1) longer.
 
     *The controls hold.* With no description, the reader mostly answers "cannot tell". So it seldom guesses, and a right answer comes from the text. The
     graph text gives the highest score, because it holds each value.
 
-    *The errors are gaps and not false statements.* Almost every lost answer is "cannot tell". Some texts give a turning point as a decade and not as a
+    *Most errors are gaps and not false statements.* Most lost answers are "cannot tell". Some texts give a turning point as a decade and not as a
     number. In other cases the text holds the answer and the reader misses it. So the scores are too low for both tools, and a stronger reader would raise them.
   ]
 }
@@ -178,7 +179,8 @@ of the size for this kind of model.
 
 = Limits
 
-- Both LLMs are free models. The paper of TalkToEBM uses GPT-4, and a stronger model can read a graph better. Repeat parts 2 and
+- Both LLMs are small open models. Part 2 uses their paid versions, and OpenRouter chooses a provider for each request, so two texts can come from servers with
+  different compressions of a model. Part 3 uses the free versions, which have one provider. The paper of TalkToEBM uses GPT-4, and a stronger model can read a graph better. Repeat parts 2 and
   3 with a stronger model before a paper uses them.
 - The sample of part 3 is small: #everybody people. The intervals show it.
 - We changed part 3 after a first run, because the first version measured the wrong thing. The reader's spelling "checking account" did not match `checking_account`, and the LLM alone
@@ -194,6 +196,6 @@ of the size for this kind of model.
 ```bash
 uv sync --group comparison
 uv run --group comparison python benchmark/run.py comparison graph_texts
-# real requests to free models; needs OPENROUTER_API_KEY
+# real requests; needs OPENROUTER_API_KEY, and descriptions costs money
 uv run --group comparison python benchmark/run.py comparison descriptions advice
 ```

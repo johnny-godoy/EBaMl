@@ -87,7 +87,7 @@ a baseline of its own for each.
 
 + *People.* TalkToModel and GAM Coach rest on studies with people. EBaMl has none, so no report can say that its
   explanations help a person.
-+ *A strong LLM.* The reports with an LLM use free models. The results of a paper need at least one strong model, and
++ *A strong LLM.* The reports with an LLM use small open models. The results of a paper need at least one strong model, and
   several models to show that the result does not depend on one.
 + *Tuned models* for the comparison of accuracy.
 + *A TalkToModel system* that runs on the same questions.

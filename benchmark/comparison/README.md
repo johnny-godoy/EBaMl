@@ -27,12 +27,13 @@ of the paper of the other project where the paper has one, and it adds the score
 uv sync --group comparison                                    # the packages of the other projects
 uv run --group comparison python benchmark/run.py comparison  # every suite that sends no real request
 uv run --group comparison python benchmark/run.py comparison recourse reasons --workers 2
-uv run --group comparison python benchmark/run.py comparison descriptions advice conversation   # needs OPENROUTER_API_KEY
+uv run --group comparison python benchmark/run.py comparison descriptions advice conversation   # needs OPENROUTER_API_KEY; descriptions costs money
 ```
 
-The suites with real requests use free models with fixed names (`chat_client.py`). They keep each reply on disk, so a
-second run asks only for the missing replies. A change of the prompts or the code behind a text of EBaMl makes that text
-again. `editing` needs the Chromium of Playwright. Run
+`advice` and `conversation` use free models with fixed names (`chat_client.py`). `descriptions` uses the paid versions of
+the same models and costs less than a dollar, because it needs more requests than the free ones allow for each day. The
+suites keep each reply on disk, so a second run asks only for the missing replies. A change of the model, the prompts or
+the code behind a text of EBaMl makes that text again. `editing` needs the Chromium of Playwright. Run
 `uv run --group comparison playwright install chromium` once, or set `CHROMIUM_PATH` to another browser.
 
 The first run downloads each dataset, checks its SHA-256 and fits the models. On four cores, the fits take about 40
