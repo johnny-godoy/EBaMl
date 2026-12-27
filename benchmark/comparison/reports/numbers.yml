@@ -45,6 +45,8 @@
   source: src/ebaml/local/fact_types.py::confidence_level
 - text: range such as "[46.6, 46.75)"
   source: benchmark/comparison/results/earlier/conversation.json
+- text: subtract it from 1
+  source: benchmark/comparison/conversation_questions.py
 
 # editing.typ
 - text: "value < 0.0001 [< 0.0001]"

@@ -66,15 +66,25 @@ for a user of EBaMl: say what the result covers, and not how a run went.
 
 | Check | What it finds | When it runs |
 | --- | --- | --- |
-| `scripts/evidence/rerun.py` | A score that a second run does not repeat. It leaves out the times and the methods of `UNSTABLE`. | On each pull request for `graph_texts`, `reasons` and `model_kinds`, and once a week for every suite with no real requests. |
+| `scripts/evidence/rerun.py` | A score that a second run does not repeat. It leaves out the times and the methods of `UNSTABLE`. | On each pull request for `graph_texts`, `reasons`, `model_kinds` and the replays of the suites with an LLM, and once a week for every suite with no real requests. |
 | `check_refusals` and `attempt` of `jobs.py` | A compared package that is broken in this environment. The suite stops and writes no score. | In each run. |
 | `check_sdk` of `provenance.py` | A `baml_sdk` with other prompts than `baml_src`. A suite with an LLM does not start with it. | In each run with an LLM. |
 | `scripts/evidence/results.py` | A result that somebody edited, or that is older than its prompts or its packages. | In `prek`. |
 | `scripts/evidence/numbers.py` | A number that somebody typed into a report with no source. | In `prek`. |
 
 A suite writes how it ran to `results/provenance.json`: the commit, the day, the versions of the compared packages, a
-fingerprint of the prompts and the hash of the result. Only a second run proves a score. The suites with an LLM have no
-such proof, because the LLM answers differently each time. `results/earlier/` holds the earlier runs that a report cites.
+fingerprint of the prompts and the hash of the result. Only a second run proves a score.
+
+An LLM answers differently each time, so no second run can prove its scores. A suite with an LLM saves the replies that
+it used in `results/replies/<suite>.json`, and `--replay` makes the result again from them with no key and no request:
+
+```bash
+uv run --group comparison python benchmark/run.py comparison advice conversation descriptions --replay
+```
+
+The replies prove that the score follows from the texts. They do not prove that the LLM wrote the texts. The suites with
+no LLM save no raw answers in git, because a second run gives them again. A reply names some values of a person, such as
+"Glucose from 140", and never a whole row. `results/earlier/` holds the earlier runs that a report cites.
 
 A report reads each measured number from a result. If you type another number, such as a setting or a number of a paper,
 name its source in `reports/numbers.yml`. If a run has no result file, do not report its numbers.

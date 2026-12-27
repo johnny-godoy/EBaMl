@@ -33,6 +33,17 @@ def test_a_new_run_keeps_the_records_of_the_other_suites(tmp_path: Path) -> None
     assert set(provenance.read_provenance(tmp_path)) == {"one", "two"}
 
 
+def test_a_replay_keeps_the_record_of_its_run(tmp_path: Path) -> None:
+    result = tmp_path / "advice.json"
+    result.write_bytes(b"[]")
+    provenance.record(result)
+    path = tmp_path / provenance.PROVENANCE_FILE
+    older = path.read_text().replace(provenance.read_provenance(tmp_path)["advice"].day, "2020-01-01")
+    path.write_text(older)
+    provenance.record(result)
+    assert provenance.read_provenance(tmp_path)["advice"].day == "2020-01-01"
+
+
 def test_each_suite_names_its_packages() -> None:
     assert set(MODULES) <= set(provenance.PACKAGES)
 

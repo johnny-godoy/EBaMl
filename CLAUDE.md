@@ -158,7 +158,7 @@ Rules in `.claude/rules/` load automatically. Follow them, and keep these points
   (`MipCover(extra_cost=...)`), give it a stated bound where one exists, and let the result name the weaker guarantee
   (`MinimalityStatus`), so that no reader takes a shortcut for the optimum. Measure the time and the loss of each
   shortcut in `benchmark/comparison/`, because the papers report that tradeoff.
-- Give each number of a comparison report a source that a check can open: a result file that the suite wrote, or an entry
+- Give each number of a comparison report a source that a check can open: a result file that the suite wrote, with the replies of its LLM, or an entry
   of `benchmark/comparison/reports/numbers.yml` for a setting or a published number. Never edit a result by hand, and
   never report a run that has no result file, because no rerun can find a wrong number there. When a rerun contradicts
   the text, keep the new result and change the text (`benchmark/comparison/README.md`, "How the results stay honest").

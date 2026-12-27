@@ -24,7 +24,7 @@ import numpy as np
 import polars as pl
 from scripts.fixed_command import run_with_input
 
-from benchmark.comparison.chat_client import WRITER, NoReplyError, answered, cached_text
+from benchmark.comparison.chat_client import WRITER, NoReplyError, answered, cached_text, run_replies
 from benchmark.comparison.conversation_questions import (
     CANNOT_TELL,
     KINDS,
@@ -194,4 +194,4 @@ def run(*, workers: int = 4, progress: bool = True) -> None:
     jobs = [_Job(dataset, row, kind) for (dataset, row), kind in itertools.product(people, KINDS)]
     strict = [_Job(dataset, row, REASON_KIND, every_value=True) for dataset, row in people]
     answers = run_threads(_answer, jobs + strict, threads=workers, progress=progress)
-    write_results("conversation", summarize(answers[: len(jobs)], answers[len(jobs) :]))
+    write_results("conversation", summarize(answers[: len(jobs)], answers[len(jobs) :]), replies=run_replies())

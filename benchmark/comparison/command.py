@@ -11,6 +11,8 @@ from typing import Annotated, Literal
 
 import cyclopts
 
+from benchmark.comparison.evidence import Evidence, read_replies, replies_path
+from benchmark.comparison.jobs import RESULTS_DIR
 from benchmark.comparison.provenance import SOURCES, check_sdk, installed_prompts
 
 type Suite = Literal[
@@ -39,6 +41,14 @@ MODULES: Mapping[Suite, str] = {
     "conversation": "benchmark.comparison.conversation",
 }
 
+
+def _begin(suite: Suite, *, replay: bool) -> None:
+    # chat_client imports ebaml, which the suites with no LLM do not need for this
+    client = importlib.import_module("benchmark.comparison.chat_client")
+    saved = read_replies(replies_path(RESULTS_DIR, suite)) if replay else {}
+    client.begin_run(Evidence(source=saved, replay=replay))
+
+
 app: cyclopts.App = cyclopts.App(name="comparison", help=__doc__.splitlines()[0], result_action="return_value")
 
 
@@ -47,6 +57,7 @@ def run(
     *suites: Annotated[Suite, cyclopts.Parameter(show_choices=True)],
     workers: int = 4,
     progress: bool = True,
+    replay: bool = False,
 ) -> int:
     """Run the suites, and write their results.
 
@@ -59,15 +70,21 @@ def run(
     progress: bool
         Show a progress bar on the error stream. Use ``--no-progress`` to turn it off.
 
+    replay: bool
+        Make the result of a suite with an LLM again from its saved replies, and send no request.
+
     Returns
     -------
     int
         The exit code, 0.
 
     """
-    if SOURCES.keys() & set(suites):
+    if SOURCES.keys() & set(suites) and not replay:
         check_sdk(installed_prompts())
     for suite in suites or OFFLINE_SUITES:
+        # the suites with no LLM never read the replies
+        if suite in SOURCES:
+            _begin(suite, replay=replay)
         # a suite imports the methods that it compares, which only the group comparison installs
         # nosemgrep: non-literal-import -- the name comes from the fixed table MODULES
         importlib.import_module(MODULES[suite]).run(workers=workers, progress=progress)

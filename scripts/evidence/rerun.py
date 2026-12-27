@@ -9,6 +9,8 @@ compares each file with its version in git:
     uv run --group comparison python benchmark/run.py comparison graph_texts reasons model_kinds
     uv run python -m scripts.evidence.rerun graph_texts reasons reason_example model_kinds
 
+A suite with an LLM makes its result again from the saved replies (``--replay``), so its scores must be equal too.
+
 Some values change from run to run, so the check leaves them out: each time in seconds, and the scores of the methods
 of ``UNSTABLE``.
 """
