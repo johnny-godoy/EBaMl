@@ -4,7 +4,7 @@ The reports and the documentation read their numbers from ``benchmark/comparison
 was made in ``provenance.json`` of that directory. This check fails when:
 
 - a result has no record, or a record has no result,
-- a result file is not the file that its run wrote,
+- a result file, or the file with the replies of its LLM, is not the file that its run wrote,
 - ``uv.lock`` names another version of a compared package than the run used,
 - a prompt or the code behind a text of an LLM changed after the run.
 
@@ -20,11 +20,13 @@ import tomllib
 from collections.abc import Mapping
 from pathlib import Path
 
+from benchmark.comparison.evidence import replies_path
 from benchmark.comparison.jobs import PENDING_FILE, RESULTS_DIR, read_pending
 from benchmark.comparison.provenance import (
     PACKAGES,
     PROVENANCE_FILE,
     ROOT,
+    SOURCES,
     Provenance,
     file_digest,
     read_provenance,
@@ -107,6 +109,9 @@ def result_problems(directory: Path, locked: Mapping[str, str]) -> list[str]:
             problems.append(
                 f"{suite}: the file is not the one that its run wrote. Do not edit a result: run the suite.",
             )
+        replies = replies_path(directory, suite)
+        if suite in SOURCES and (not replies.exists() or records[suite].replies != file_digest(replies)):
+            problems.append(f"{suite}: the replies of its run are missing or edited. Run the suite again.")
         if suite not in pending:
             problems += age_problems(suite, records[suite], locked)
     return sorted(problems)

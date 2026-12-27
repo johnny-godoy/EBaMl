@@ -6,6 +6,7 @@ import attrs
 import msgspec
 import pytest
 from benchmark.comparison import provenance
+from benchmark.comparison.evidence import replies_path, write_replies
 from benchmark.comparison.jobs import PENDING_FILE, Pending
 from benchmark.comparison.provenance import PROVENANCE_FILE, Provenance
 from scripts.evidence import results
@@ -29,12 +30,15 @@ def current(tmp_path: Path) -> Provenance:
     """
     path = tmp_path / "advice.json"
     path.write_bytes(b"[]")
+    replies = replies_path(tmp_path, "advice")
+    write_replies(replies, {"words": "text"})
     made = Provenance(
         "abc",
         "2026-12-27",
         dict(LOCKED),
         provenance.source_fingerprint("advice"),
         provenance.file_digest(path),
+        provenance.file_digest(replies),
     )
     save(tmp_path, {"advice": made})
     (tmp_path / PENDING_FILE).write_bytes(b"{}")
@@ -82,6 +86,13 @@ def test_a_result_needs_a_record_and_a_record_needs_a_result(tmp_path: Path, cur
     without_record, without_result = results.result_problems(tmp_path, LOCKED)
     assert "advice: provenance.json has no record" in without_record
     assert "gone: provenance.json has a record" in without_result
+
+
+@pytest.mark.usefixtures("current")
+def test_an_edited_reply_fails(tmp_path: Path) -> None:
+    write_replies(replies_path(tmp_path, "advice"), {"words": "a better text"})
+    (problem,) = results.result_problems(tmp_path, LOCKED)
+    assert "the replies of its run are missing or edited" in problem
 
 
 def test_the_versions_come_from_the_lock_file() -> None:
