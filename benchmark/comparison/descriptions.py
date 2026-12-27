@@ -16,10 +16,11 @@ from typing import override
 import attrs
 import numpy as np
 
-from benchmark.comparison.chat_client import READER, ROOT, WRITER, ask, cached_text
+from benchmark.comparison.chat_client import READER, WRITER, ask, cached_text
 from benchmark.comparison.datasets import load
 from benchmark.comparison.jobs import run_threads, write_results
 from benchmark.comparison.models import fitted
+from benchmark.comparison.provenance import DESCRIPTION_SOURCES, GRAPH_SOURCES
 from benchmark.comparison.quiz_scores import CANNOT_TELL, QuizQuestion, Reply, Summary, parse_answer, summarize
 from benchmark.comparison.tables import Table, split
 from ebaml import DescribeGraphRequest, EBMGraph, ModelOptions, check_token_budget, describe_graph
@@ -46,10 +47,9 @@ GRAPHS: Sequence[tuple[str, str]] = (
 )
 SOURCES = ("nothing", "talktoebm", "ebaml", "graph text")
 # what decides each text of EBaMl
-_GRAPH_CODE = ROOT / "src" / "ebaml" / "graphs"
 MAKERS: Mapping[str, Sequence[Path]] = {
-    "ebaml": (ROOT / "baml_src" / "talk_to_ebm.baml", _GRAPH_CODE),
-    "graph text": (_GRAPH_CODE,),
+    "ebaml": DESCRIPTION_SOURCES,
+    "graph text": GRAPH_SOURCES,
 }
 REPEATS = 2
 # the shares of the people whose value lies below each probe
