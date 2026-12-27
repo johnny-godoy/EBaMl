@@ -11,6 +11,7 @@
 #let dataset-count = edits.map(edit => edit.dataset).dedup().len()
 #let small(value) = if value < 0.0001 [< 0.0001] else { fixed(value, 4) }
 #let most-of(rows, field) = calc.max(..rows.map(row => row.at(field)).filter(value => value != none))
+#let largest-change-of-auc = calc.max(..data.repairs.map(repair => calc.abs(repair.auc - only(data.repairs, dataset: repair.dataset, method: "original").auc)))
 #let heloc(method) = only(data.repairs, dataset: "heloc", method: method)
 
 #show: report.with(
@@ -26,7 +27,7 @@
   neighbor outside the selection. With the same bins, the results differ by up to #fixed(most-of(done, "same_selection_difference"), 2).
 - *A repair by EBaMl keeps the missing records of HELOC in place.* It moves the class of #percent(heloc("ebaml").flipped, digits: 1) of the people, and
   `monotonize` moves #percent(heloc("interpretml-monotonize").flipped, digits: 1). On the three other datasets, the two repairs give the same model.
-- *A repair is cheap.* The AUC changes by less than 0.01 for each way and each dataset.
+- *A repair is cheap.* The AUC changes by at most #fixed(largest-change-of-auc, 4) for each way and each dataset.
 
 = The original method
 

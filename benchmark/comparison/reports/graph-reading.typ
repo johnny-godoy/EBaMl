@@ -5,6 +5,9 @@
 
 #let terms(kind, tool) = only(texts.summaries, kind: kind, tool: tool)
 #let people(method, field) = where(advice.summaries, method: method).map(row => calc.round(row.at(field).mean * row.people)).sum()
+// the models of part 3 have one graph for each feature, and this counts the graphs
+#let feature-counts = ("diabetes", "german", "heloc").map(key => where(texts.terms, model: key, tool: "ebaml", kind: "binary").len())
+#let described-graphs = if is-measured("descriptions") { results("descriptions").replies.map(reply => (reply.dataset, reply.feature)).dedup().len() }
 #let everybody = where(advice.summaries, method: "ebaml").map(row => row.people).sum()
 
 #show: report.with(
@@ -18,7 +21,7 @@
   they allow longer texts. EBaMl also writes pair terms and multiclass terms, where TalkToEBM fails.
 - *The words of EBaMl and the LLM alone give correct recourse about equally often:* #people("ebaml", "flips") and #people("llm-alone", "flips") of #everybody people. The facts that EBaMl
   computes are right for all #people("ebaml-facts", "flips").
-- *Do not claim yet that an LLM needs computed facts.* On these additive models of 8 to 22 features, a free model that reasons did not need them.
+- *Do not claim yet that an LLM needs computed facts.* On these additive models of #calc.min(..feature-counts) to #calc.max(..feature-counts) features, a free model that reasons did not need them.
 #if is-measured("descriptions") [
 - *The descriptions of the two tools are level.* A reader answers #percent(only(results("descriptions").summaries, source: "ebaml").correct.mean) of the questions from the text of EBaMl, and
   #percent(only(results("descriptions").summaries, source: "talktoebm").correct.mean) from the text of TalkToEBM. Almost no answer is wrong.
@@ -62,11 +65,11 @@ this difference: it has a margin for safety, so the text stops before the budget
 The regressors show the same pattern.
 
 *Other terms.* TalkToEBM raises an exception for each pair term and each multiclass term of this suite, and EBaMl with its default options writes all of them. The largest pair term has
-62 times 50 bins. Its bins merge by more than 10 % of the range of the scores, and the text then says how far a score can be from the model. With a strict budget, one multiclass term does not fit.
+#calc.max(..where(texts.terms, kind: "pair", tool: "ebaml").map(term => term.bins)) bins. Its bins merge, and the text then says how far a score can be from the model. With a strict budget, one multiclass term does not fit.
 
 = Part 2: what a description holds
 
-*Protocol.* The same LLM (#raw(advice.writer)) writes the description of 12 graphs with each tool, twice. A second LLM (#raw(advice.reader))
+*Protocol.* The same LLM (#raw(advice.writer)) writes the description of #described-graphs graphs with each tool, twice. A second LLM (#raw(advice.reader))
 reads one description and answers up to ten questions about the graph, one at a time: which of two values has the higher
 score, and whether a value raises or lowers the prediction. The model gives the right answers. The reader can answer
 "cannot tell". Two controls bound the score: _no description_ gives the reader only the name of the feature, and _graph
@@ -119,16 +122,15 @@ texts that hold the answers, so such a score measures the reader and not the des
     *The controls hold.* With no description, the reader mostly answers "cannot tell". So it seldom guesses, and a right answer comes from the text. The
     graph text gives the highest score, because it holds each value.
 
-    *The errors are gaps and not false statements.* Almost every lost answer is "cannot tell". Some texts give a turning point as "the high 30s" and not as a
-    number. In other cases the text holds the answer and the reader misses it: one text says that the effect is negative from the 40s through the 70s, and the
-    reader cannot tell the side of 57. So the scores are too low for both tools, and a stronger reader would raise them.
+    *The errors are gaps and not false statements.* Almost every lost answer is "cannot tell". Some texts give a turning point as a decade and not as a
+    number. In other cases the text holds the answer and the reader misses it. So the scores are too low for both tools, and a stronger reader would raise them.
   ]
 }
 
 = Part 3: recourse in words
 
 *Protocol.* TalkToEBM leaves the reasoning to the LLM. EBaMl computes each fact in Python, and the LLM only writes the words. This
-part measures the difference for one task. For 12 rejected people of each of three
+part measures the difference for one task. For #advice.summaries.first().people rejected people of each of three
 datasets. The people of HELOC need two or more changes, and one change is enough for almost everybody else:
 
 - _The LLM alone_ gets the text of every graph, the intercept and the values of the person. It gives the class and the
@@ -137,7 +139,7 @@ datasets. The people of HELOC need two or more changes, and one change is enough
   these words and lists the changes in them, so an error of the words counts against EBaMl.
 - _EBaMl, facts only_ checks the computed changes with no LLM. It shows whether the facts or the words lose a plan.
 
-The model then checks the changes of each way. An answer of the LLM alone can have 32,000 tokens. Each group has 12 people.
+The model then checks the changes of each way. An answer of the LLM alone can have 32,000 tokens. Each group has #advice.summaries.first().people people.
 
 #figure(
   caption: [The changes that each way gives, checked by the model. _Fewest_ is the share of people with a valid plan of the smallest size.],
@@ -155,27 +157,24 @@ The model then checks the changes of each way. An answer of the LLM alone can ha
 ) <advice>
 
 *The two ways are level.* The words of EBaMl give a valid plan to #people("ebaml", "flips") of #everybody people, and the LLM alone to #people("llm-alone", "flips"). This is against the
-premise that an LLM cannot reason over the graphs of an EBM. The writer is a model that reasons before it answers, and the models have 8 to 22 features and no pair
+premise that an LLM cannot reason over the graphs of an EBM. The writer is a model that reasons before it answers, and the models have #calc.min(..feature-counts) to #calc.max(..feature-counts) features and no pair
 term. The LLM also reads the graphs in the text format of EBaMl.
 
 *The words keep the facts.* The computed changes flip the class with the fewest changes for #people("ebaml-facts", "smallest") of #everybody people, and the reader finds a valid plan in the texts of #people("ebaml", "flips").
 
 *The wrong classes are errors of the reader.* The reader gives the wrong class for #(everybody - people("ebaml", "decision_right")) of #everybody texts. We read each of these texts, and each one says that the model predicts class 0 now. The reader answers
-with class 1, the class after the change. The score counts these answers against EBaMl. In two earlier runs, with other texts, the reader made this error once and 6 times.
+with class 1, the class after the change. The score counts these answers against EBaMl.
 
-*What the prompt decides.* A prompt that does not ask for the target of each change gives a valid plan to 29 of the same 36 people. In the 7 lost cases, the text names the
-right features and leaves out the target value. Both prompts have one run, so the difference holds for this writer and these people only.
+*A check of each text.* EBaMl reads each text and compares it with the facts. If the value of a target is missing, it asks the LLM once more, and then it adds the computed changes itself. This report has no run without the check, so it
+does not show how much the check adds.
 
-*A check of each text.* EBaMl reads each text and compares it with the facts. If the value of a target is missing, it asks the LLM once more, and then it adds the computed changes itself. In a run without this check, 9 of the 36
-texts left out the value of a target, for example "Glucose from 158 to a lower level". In this run, each of the 36 texts names it, and no text holds the name of a field of the facts. One run of each kind does not show how much of this comes from the check.
+*The prompt fits these people.* We changed the example in the prompt after we read earlier texts about the same people. So this is not a test on new people.
 
-*A range as one value.* In the run before this one, 12 of the 36 texts of EBaMl put a range into a sentence that does not fit it, such as "change BMI from 34.2 to from 9.1 to just below 18.3". The example in
-the prompt had this form. With another example, the same writer and the same people, no text of this run has the error. As the prompt changed after we read the texts of these people, this is not a test on new people.
-
-*What still reads badly.* Some plans set a feature of HELOC to
+*What reads badly.* Many texts put a range into a sentence that does not fit it, in the form "change it from one value to from the start of the range to just below its end". The
+reader still finds the changes. Some plans set a feature of HELOC to
 the code of a missing record, which no person can do. The option `missing_codes` prevents this, and this run did not use it.
 
-*The price of the LLM alone.* For 8 of the 12 people of HELOC, 8000 tokens were not enough for its reasoning. EBaMl computes the changes in less than a second, with a proof
+*The price of the LLM alone.* The LLM alone reasons over every graph before it answers. EBaMl computes the changes in less than a second, with a proof
 of the size for this kind of model.
 
 = Limits
@@ -184,7 +183,7 @@ of the size for this kind of model.
   3 with a stronger model before a paper uses them.
 - The sample of part 3 is small: #everybody people. The intervals show it.
 - We changed part 3 after a first run, because the first version measured the wrong thing. The reader's spelling "checking account" did not match `checking_account`, and the LLM alone
-  had 8000 tokens. Each change applies to every method.
+  had too few tokens for its reasoning. Each change applies to every method.
 - The plans of part 3 can be impossible for a person. Some of them set a feature of HELOC to the code of a missing record.
 - The quiz asks for directions and orders. It does not score whether a description names a surprise, which is the main
   claim of the paper of TalkToEBM.
