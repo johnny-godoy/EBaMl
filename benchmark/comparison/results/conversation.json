@@ -62,7 +62,7 @@
   },
   {
    "abstained": false,
-   "answer": "{\"BMI\": 46.6}",
+   "answer": "{\"BMI\": 46.7}",
    "dataset": "diabetes",
    "kind": "change prediction",
    "question": "What is a smallest set of changes that flips the predicted class of row 0?",
@@ -142,11 +142,11 @@
   },
   {
    "abstained": false,
-   "answer": "0.207",
+   "answer": "0.793",
    "dataset": "diabetes",
    "kind": "likelihood",
    "question": "What probability of class 1 does the model give to row 1?",
-   "right": true,
+   "right": false,
    "right_if_realistic": null,
    "row": 1
   },
@@ -452,11 +452,11 @@
   },
   {
    "abstained": false,
-   "answer": "{\"checking_account\": \"A11\", \"purpose\": \"A40\", \"duration\": \"[57, 66)\"}",
+   "answer": "{\"checking_account\": \"A11\", \"purpose\": \"A40\", \"duration\": 57}",
    "dataset": "german",
    "kind": "change prediction",
    "question": "What is a smallest set of changes that flips the predicted class of row 1?",
-   "right": false,
+   "right": true,
    "right_if_realistic": null,
    "row": 1
   },
@@ -543,23 +543,23 @@
    "row": 1
   },
   {
-   "abstained": true,
-   "answer": "cannot tell",
+   "abstained": false,
+   "answer": "checking_account, credit_amount, duration, other_installments, credit_history, purpose, existing_credits, savings",
    "dataset": "german",
    "kind": "sufficient reason",
    "question": "Which features of row 0 are enough to fix its predicted class, whatever the values of the other features are?",
-   "right": false,
-   "right_if_realistic": false,
+   "right": true,
+   "right_if_realistic": true,
    "row": 0
   },
   {
-   "abstained": true,
-   "answer": "cannot tell",
+   "abstained": false,
+   "answer": "checking_account, purpose, credit_amount, duration, other_installments",
    "dataset": "german",
    "kind": "sufficient reason",
    "question": "Which features of row 1 are enough to fix its predicted class, whatever the values of the other features are?",
-   "right": false,
-   "right_if_realistic": false,
+   "right": true,
+   "right_if_realistic": true,
    "row": 1
   }
  ],
@@ -586,7 +586,7 @@
    "abstained": 0,
    "asked": 4,
    "kind": "likelihood",
-   "right": 4
+   "right": 3
   },
   {
    "abstained": 0,
@@ -616,7 +616,7 @@
    "abstained": 0,
    "asked": 4,
    "kind": "change prediction",
-   "right": 3
+   "right": 4
   },
   {
    "abstained": 0,

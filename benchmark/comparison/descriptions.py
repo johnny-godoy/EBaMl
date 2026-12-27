@@ -16,7 +16,7 @@ from typing import override
 import attrs
 import numpy as np
 
-from benchmark.comparison.chat_client import READER, WRITER, ask, cached_text
+from benchmark.comparison.chat_client import READER, WRITER, ask, cached_text, run_replies
 from benchmark.comparison.datasets import load
 from benchmark.comparison.jobs import run_threads, write_results
 from benchmark.comparison.models import fitted
@@ -211,4 +211,5 @@ def run(*, workers: int = 4, progress: bool = True) -> None:
         if repeat == 0 or source in {"talktoebm", "ebaml"}
     ]
     replies = run_threads(_reply, jobs, threads=workers, progress=progress)
-    write_results("descriptions", Results(WRITER, READER, [summarize(source, replies) for source in SOURCES], replies))
+    results = Results(WRITER, READER, [summarize(source, replies) for source in SOURCES], replies)
+    write_results("descriptions", results, replies=run_replies())

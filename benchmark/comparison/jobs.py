@@ -18,6 +18,7 @@ import numpy as np
 import numpy.typing as npt
 import progressbar
 
+from benchmark.comparison.evidence import replies_path, write_replies
 from benchmark.comparison.provenance import record
 from benchmark.comparison.tables import SEED
 
@@ -327,7 +328,13 @@ def _finish(suite: str) -> None:
     (RESULTS_DIR / PENDING_FILE).write_bytes(text + b"\n")
 
 
-def write_results(suite: str, results: object, *, raw: object | None = None) -> Path:
+def write_results(
+    suite: str,
+    results: object,
+    *,
+    raw: object | None = None,
+    replies: dict[str, str | None] | None = None,
+) -> Path:
     """Write the summary of a suite, which git tracks, and its raw answers, which git ignores.
 
     A suite with a new result is no longer work in progress, so its entry leaves ``pending.json``. The reports and the
@@ -341,6 +348,8 @@ def write_results(suite: str, results: object, *, raw: object | None = None) -> 
         The summary, as attrs classes, lists and mappings.
     raw: object | None
         The answers behind the summary.
+    replies: dict[str, str | None] | None
+        The replies of the LLM behind the summary, which git tracks too, because no second run repeats them.
 
     Returns
     -------
@@ -354,6 +363,8 @@ def write_results(suite: str, results: object, *, raw: object | None = None) -> 
     if raw is not None:
         RAW_DIR.mkdir(exist_ok=True)
         (RAW_DIR / f"{suite}.json").write_bytes(msgspec.json.encode(raw))
+    if replies is not None:
+        write_replies(replies_path(RESULTS_DIR, suite), replies)
     record(path)
     _finish(suite)
     return path

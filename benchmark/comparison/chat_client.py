@@ -16,6 +16,7 @@ import attrs
 import httpx2
 import msgspec
 
+from benchmark.comparison.evidence import Evidence
 from benchmark.comparison.jobs import RAW_DIR
 from benchmark.comparison.provenance import fingerprint
 from ebaml import LLMReplyError, LLMRequestError
@@ -40,6 +41,8 @@ FAILED_TURN = "This turn failed:"
 type Message = Mapping[str, str]
 
 _gate = threading.Lock()
+# the replies of the current run; begin_run replaces it before the threads start
+_evidence = Evidence()
 
 
 class NoReplyError(RuntimeError):
@@ -98,6 +101,31 @@ def _send(model: str, messages: Sequence[Message], temperature: float, max_token
     return next(iter(msgspec.json.decode(response.content, type=_Completion).choices), _Choice())
 
 
+def begin_run(evidence: Evidence) -> None:
+    """Collect each reply from now on in ``evidence``, or read each reply from it in a replay.
+
+    Parameters
+    ----------
+    evidence: Evidence
+        The replies of the run.
+
+    """
+    global _evidence  # ruff: ignore[global-statement] -- the threads of a suite share the run, as they share the gate
+    _evidence = evidence
+
+
+def run_replies() -> dict[str, str | None]:
+    """Give the replies that the current run used.
+
+    Returns
+    -------
+    dict[str, str | None]
+        The replies by their key.
+
+    """
+    return _evidence.replies
+
+
 def ask(model: str, messages: Sequence[Message], *, temperature: float = 0.0, repeat: int = 0) -> str:
     """Send a conversation, or read its reply from the cache.
 
@@ -126,9 +154,14 @@ def ask(model: str, messages: Sequence[Message], *, temperature: float = 0.0, re
 
     """
     key = hashlib.sha256(msgspec.json.encode([model, list(messages), temperature, repeat])).hexdigest()
+    if _evidence.replay:
+        reply_text = _evidence.saved(key)
+        if reply_text is None:
+            raise OutOfTokensError(model)
+        return reply_text
     path = CACHE_DIR / f"{key}.txt"
     if path.exists():
-        return path.read_text()
+        return _keep(key, path.read_text())
     limits = list(TOKEN_LIMITS)
     for attempt in range(ATTEMPTS):
         _wait_for_turn()
@@ -140,13 +173,19 @@ def ask(model: str, messages: Sequence[Message], *, temperature: float = 0.0, re
         if reply.finish_reason == "length":
             limits.pop(0)
             if not limits:
+                _evidence.replies[key] = None
                 raise OutOfTokensError(model)
             continue
         if reply.message.content:
             CACHE_DIR.mkdir(parents=True, exist_ok=True)
             path.write_text(reply.message.content)
-            return reply.message.content
+            return _keep(key, reply.message.content)
     raise NoReplyError(model)
+
+
+def _keep(key: str, text: str) -> str:
+    _evidence.replies[key] = text
+    return text
 
 
 def answered(printed: str) -> str:
@@ -201,9 +240,11 @@ def cached_text(name: str, make: Callable[[], str], *, sources: Sequence[Path] =
         If each attempt fails.
 
     """
+    if _evidence.replay:
+        return _evidence.saved(name) or ""
     path = CACHE_DIR / (f"{name}-{fingerprint(sources)}.txt" if sources else f"{name}.txt")
     if path.exists():
-        return path.read_text()
+        return _keep(name, path.read_text())
     for attempt in range(ATTEMPTS):
         _wait_for_turn()
         try:
@@ -213,5 +254,5 @@ def cached_text(name: str, make: Callable[[], str], *, sources: Sequence[Path] =
             continue
         CACHE_DIR.mkdir(parents=True, exist_ok=True)
         path.write_text(text)
-        return text
+        return _keep(name, text)
     raise NoReplyError(name)

@@ -6,15 +6,17 @@
   "packages": {
    "interpret-core": "0.7.8"
   },
+  "replies": "",
   "sources": "0fe4d7412fdf"
  },
  "conversation": {
-  "commit": "30cf962f7b842710aa50215b92b8e602c107cb83",
+  "commit": "97f6d44c67bbaffc1ad3839406c042586a01dbbe",
   "day": "2026-12-27",
-  "digest": "7612aaec4964858d0f92cbe780c3fde62428bff42ada8431202b54c4206e6a66",
+  "digest": "38f2aaf3f1bf09c23c3d24419b5cd5c82618c4e94fed05dd92dd5ebbf7a2f804",
   "packages": {
    "interpret-core": "0.7.8"
   },
+  "replies": "4834ab966419dbed67eaa0f8db978ac536aa572afb84bbcde37a0d98ccce4190",
   "sources": "5c66bd9631c3"
  },
  "descriptions": {
@@ -25,6 +27,7 @@
    "interpret-core": "0.7.8",
    "t2ebm": "0.1.2"
   },
+  "replies": "",
   "sources": "8b7d72d2b49e"
  },
  "editing": {
@@ -35,6 +38,7 @@
    "interpret-core": "0.7.8",
    "gamchanger": "0.1.13"
   },
+  "replies": "",
   "sources": ""
  },
  "fit_quality": {
@@ -46,6 +50,7 @@
    "xgboost": "3.4.1",
    "scikit-learn": "1.10.0"
   },
+  "replies": "",
   "sources": ""
  },
  "graph_texts": {
@@ -57,6 +62,7 @@
    "t2ebm": "0.1.2",
    "tiktoken": "0.14.0"
   },
+  "replies": "",
   "sources": ""
  },
  "model_kinds": {
@@ -69,6 +75,7 @@
    "pulp": "2.9.0",
    "dice-ml": "0.12"
   },
+  "replies": "",
   "sources": ""
  },
  "reason_example": {
@@ -81,6 +88,7 @@
    "shap": "0.54.1",
    "lime": "0.2.0.1"
   },
+  "replies": "",
   "sources": ""
  },
  "reasons": {
@@ -93,6 +101,7 @@
    "shap": "0.54.1",
    "lime": "0.2.0.1"
   },
+  "replies": "",
   "sources": ""
  },
  "recourse": {
@@ -105,6 +114,7 @@
    "pulp": "2.9.0",
    "dice-ml": "0.12"
   },
+  "replies": "",
   "sources": ""
  }
 }

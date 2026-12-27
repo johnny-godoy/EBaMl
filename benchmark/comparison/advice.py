@@ -15,7 +15,7 @@ import attrs
 import msgspec
 import numpy as np
 
-from benchmark.comparison.chat_client import READER, WRITER, OutOfTokensError, ask, cached_text
+from benchmark.comparison.chat_client import READER, WRITER, OutOfTokensError, ask, cached_text, run_replies
 from benchmark.comparison.datasets import load
 from benchmark.comparison.jobs import Estimate, estimate, run_threads, write_results
 from benchmark.comparison.models import fitted
@@ -304,4 +304,4 @@ def run(*, workers: int = 4, progress: bool = True) -> None:
     jobs = list(itertools.product(GROUPS, range(PEOPLE), METHODS))
     advice = run_threads(_advise, jobs, threads=workers, progress=progress)
     summaries = [summarize(dataset, method, advice) for dataset, method in itertools.product(GROUPS, METHODS)]
-    write_results("advice", Results(WRITER, READER, summaries, advice))
+    write_results("advice", Results(WRITER, READER, summaries, advice), replies=run_replies())

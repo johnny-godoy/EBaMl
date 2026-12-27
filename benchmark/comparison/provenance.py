@@ -20,6 +20,8 @@ import attrs
 import msgspec
 from scripts.fixed_command import run_fixed
 
+from benchmark.comparison.evidence import replies_path
+
 ROOT = Path(__file__).resolve().parents[2]
 PROVENANCE_FILE = "provenance.json"
 _BAML = ROOT / "baml_src"
@@ -73,6 +75,8 @@ class Provenance:
         The fingerprint of ``SOURCES``, or an empty text for a suite with no LLM.
     digest: str
         The SHA-256 of the result file.
+    replies: str
+        The SHA-256 of the file with the replies, or an empty text for a suite with no LLM.
 
     """
 
@@ -81,6 +85,7 @@ class Provenance:
     packages: dict[str, str]
     sources: str
     digest: str
+    replies: str = ""
 
 
 def fingerprint(sources: Sequence[Path]) -> str:
@@ -206,13 +211,20 @@ def record(result: Path) -> None:
 
     """
     suite = result.stem
+    replies = replies_path(result.parent, suite)
     made = Provenance(
         commit=run_fixed(["git", "rev-parse", "HEAD"], cwd=ROOT, check=True).stdout.strip(),
         day=dt.datetime.now(dt.UTC).date().isoformat(),
         packages={name: importlib.metadata.version(name) for name in PACKAGES.get(suite, ())},
         sources=source_fingerprint(suite),
         digest=file_digest(result),
+        replies=file_digest(replies) if suite in SOURCES and replies.exists() else "",
     )
-    records = {**read_provenance(result.parent), suite: made}
+    records = read_provenance(result.parent)
+    before = records.get(suite)
+    # a replay gives the same files, and it is no new run
+    if before is not None and attrs.evolve(made, commit=before.commit, day=before.day) == before:
+        return
+    records[suite] = made
     text = msgspec.json.format(msgspec.json.encode(dict(sorted(records.items()))), indent=1)
     (result.parent / PROVENANCE_FILE).write_bytes(text + b"\n")

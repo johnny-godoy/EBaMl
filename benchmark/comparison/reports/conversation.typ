@@ -92,8 +92,8 @@ for realistic values only. This is a choice: a person rarely needs a guarantee f
 person who does not exist. No set has 95 % confidence for any of these rows, so the chat gives the set of the model as fitted and says that the uncertainty of the
 model can break it.
 
-*A lost answer.* With `--min-support 0`, the chat answers "cannot tell" for #data.every_value.filter(answer => answer.abstained).len() of the #data.every_value.len() rows. Its text names the set of the model as fitted, and
-the last line does not repeat it. The prompt asks for that set, and the LLM does not always follow it.
+*The other error.* For one row, the chat gives the probability of the predicted class 0 as that of class 1. The tool returns the probability of the predicted class, and the LLM does not
+subtract it from 1. The first run has the right answer to this question, so the error comes and goes.
 
 = Two runs
 
@@ -116,9 +116,8 @@ differently each time, so a kind can win or lose an answer with no change of the
 ) <runs>
 
 - _A range in place of a value._ The first run names the right features three times, but it answers with a range such as "[46.6, 46.75)" where the question asks for one value. The prompt
-  explains the range, and asks for one number inside it. In this run, #data.answers.filter(answer => answer.kind == "change prediction" and not answer.right).len() answer of this kind is wrong, and it gives a range again.
-- _"Cannot tell" with an answer at hand._ For two rows, the text of the first run names the set of the model as fitted, and the answer is "cannot tell". The prompt asks for that set, with its limit. In this run, this
-  happens only with `--min-support 0`.
+  explains the range, and asks for one number inside it.
+- _"Cannot tell" with an answer at hand._ For two rows, the text of the first run names the set of the model as fitted, and the answer is "cannot tell". The prompt asks for that set, with its limit.
 
 The two changes are rules for every chat, and they name no question of this suite. The questions are still the ones that showed the faults, so the second score is not a test on new data.
 
