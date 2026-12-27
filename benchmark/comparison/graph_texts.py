@@ -161,7 +161,10 @@ def _measure(name: str, kind: str, model: Model, term: int, tool: str) -> TermTe
     kind = "pair" if len(model.term_features_[term]) > 1 else kind
     scores = model.term_scores_[term]
     bins = int(np.prod([size - 2 for size in model.bin_weights_[term].shape]))
-    written = attempt(lambda: _write(tool, model, term))
+    # t2ebm converts each score to one number, and a multiclass term has one score for each class. So its TypeError
+    # there is a limit of the tool, with each version of numpy.
+    known = (TypeError,) if (kind, tool) == ("multiclass", "talktoebm") else ()
+    written = attempt(lambda: _write(tool, model, term), known_failures=known)
     if written.result is None:
         return TermText(name, kind, label, bins, tool, error=f"{written.error}: {written.detail}"[:160])
     text = written.result

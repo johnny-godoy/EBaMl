@@ -42,6 +42,29 @@ def test_an_attempt_keeps_the_exception_of_a_method_as_its_result() -> None:
     assert (found.result, found.error) == (None, "ZeroDivisionError")
 
 
+@pytest.mark.parametrize("failure", [TypeError, AttributeError, ImportError, NameError])
+def test_a_call_that_does_not_fit_the_installed_package_stops_the_suite(failure: type[Exception]) -> None:
+    """GAM Coach raised a ``TypeError`` for each person with pulp 4, and the suite counted 0 of 50 as its score."""
+
+    def broken() -> None:
+        msg = "got an unexpected keyword argument 'lowBound'"
+        raise failure(msg)
+
+    with pytest.raises(jobs.BrokenMethodError, match="lowBound"):
+        jobs.attempt(broken)
+    assert jobs.attempt(broken, known_failures=(failure,)).error == failure.__name__
+
+
+def test_a_method_that_refuses_everybody_with_one_error_stops_the_suite() -> None:
+    with pytest.raises(jobs.BrokenMethodError, match="coach on german raised ValueError for each of 3 people"):
+        jobs.check_refusals("coach on german", ["ValueError"] * 3)
+
+
+@pytest.mark.parametrize("errors", [[], ["ValueError", ""], ["ValueError", "KeyError"], ["TimeLimitError"] * 2])
+def test_a_method_that_fails_for_other_reasons_keeps_its_score(errors: list[str]) -> None:
+    jobs.check_refusals("coach on german", errors)
+
+
 def test_an_attempt_drops_the_console_output_of_a_method(capsys: pytest.CaptureFixture[str]) -> None:
     assert jobs.attempt(lambda: sys.stdout.write("noise")).result == 5
     assert not capsys.readouterr().out

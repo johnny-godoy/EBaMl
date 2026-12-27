@@ -18,7 +18,7 @@ import polars as pl
 from gamcoach.gamcoach import GAMCoach
 
 from benchmark.comparison.fit_quality import read_task
-from benchmark.comparison.jobs import run_jobs, write_results
+from benchmark.comparison.jobs import check_refusals, run_jobs, write_results
 from benchmark.comparison.recourse_methods import FramePredictor, Model, NearestValueCost, deviations, planner
 from benchmark.comparison.recourse_scores import Judge, Method, MethodRun, Row, Ruler, summarize
 from benchmark.comparison.tables import SEED, Table
@@ -219,5 +219,7 @@ def run(*, workers: int = 4, progress: bool = True) -> None:
         (MULTICLASS_TASK, "dice-genetic"),
     ]
     runs = run_jobs(run_job, jobs, workers=workers, progress=progress)
+    for found in runs:
+        check_refusals(f"{found.method} on {found.dataset}", [answer.error for answer in found.answers])
     summaries = [summarize(run, [rival for rival in runs if rival.dataset == run.dataset]) for run in runs]
     write_results("model_kinds", summaries, raw=runs)
