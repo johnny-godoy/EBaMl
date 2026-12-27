@@ -66,7 +66,7 @@ for a user of EBaMl: say what the result covers, and not how a run went.
 
 | Check | What it finds | When it runs |
 | --- | --- | --- |
-| `scripts/evidence/rerun.py` | A score that a second run does not repeat. It leaves out the times and the methods of `UNSTABLE`. | On each pull request for `graph_texts`, `reasons`, `model_kinds` and the replays of the suites with an LLM, and once a week for every suite with no real requests. |
+| `scripts/evidence/rerun.py` | A score that a second run does not repeat. It leaves out the times, the methods of `UNSTABLE`, and the robust rows of `recourse` whose solver reaches its time limit. | On each pull request for `graph_texts`, `reasons`, `model_kinds` and the replays of the suites with an LLM, and once a week for every suite with no real requests. |
 | `check_refusals` and `attempt` of `jobs.py` | A compared package that is broken in this environment. The suite stops and writes no score. | In each run. |
 | `check_sdk` of `provenance.py` | A `baml_sdk` with other prompts than `baml_src`. A suite with an LLM does not start with it. | In each run with an LLM. |
 | `scripts/evidence/results.py` | A result that somebody edited, or that is older than its prompts or its packages. | In `prek`. |
