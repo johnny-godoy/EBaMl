@@ -169,7 +169,12 @@ def _reply(job: tuple[str, str, str, int]) -> Reply:
     questions = quiz(model, data.training, feature)
     position = data.training.names.index(feature)
     name = f"description-{dataset}-{feature}-{source.replace(' ', '-')}-{repeat}"
-    text = cached_text(name, lambda: _text(source, model, position, repeat), sources=MAKERS.get(source, ()))
+    text = cached_text(
+        name,
+        lambda: _text(source, model, position, repeat),
+        model=WRITER,
+        sources=MAKERS.get(source, ()),
+    )
     answers = [_answer(feature, text, question) for question in questions]
     return Reply(
         dataset,

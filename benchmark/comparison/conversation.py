@@ -106,6 +106,7 @@ def _answer(job: _Job) -> Answered:
         reply = cached_text(
             f"chat-{dataset}-{row}-{question.kind.replace(' ', '-')}{'-every-value' if job.every_value else ''}",
             lambda: _chat(model_path(dataset, pairs=0, refit=0), path, question, every_value=job.every_value),
+            model=WRITER,
             sources=SOURCES["conversation"],
         )
     lines = re.findall(r"ANSWER:\s*(.+)", reply.replace("**", ""))
