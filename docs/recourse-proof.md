@@ -32,6 +32,9 @@ any number of margins.
   for each rival class. Its valid plans are exactly the changes after which the chosen class beats every rival, so the
   statements above hold for it. Every instance of Set Cover is such a counterfactual, with any positive costs, so it
   is NP-hard for the fewest changes and for the cheapest plan, and it has the hardness of approximation of Set Cover.
+- **Every bin of a feature counts.** For a chosen class, the bin with the largest sum of gains over the rival classes
+  can need two changes where another bin needs one. The paper has an example with its numbers, so the search keeps
+  every bin of a feature.
 - **The lower bound of the cost.** `Counterfactual.cost_lower_bound` is at most the cost of every valid plan. It is a
   number of changes that every valid plan needs, times the cheapest cost of a change. The Rust function `cost_bound`
   (kernel K10) computes the product in floating point. A Lean proof shows that the result is within one rounding of
