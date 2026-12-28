@@ -161,6 +161,38 @@ def set_cover_problem(sets: Sequence[frozenset[int]]) -> CoveringProblem:
     )
 
 
+def partition_problem(numbers: Sequence[int], signs: Sequence[int]) -> CoveringProblem:
+    """Build the problem of the reduction of Theorem 33 of ``proofs/EBaMlProofs/LocalExplanations/FixedMargins.lean``.
+
+    Each margin has a sign, and each number has two groups: one with the number, and one with zero. A sufficient set of
+    at most ``len(numbers)`` groups exists iff some of the numbers add up to half of the sum, if the sum is even.
+
+    Returns
+    -------
+    CoveringProblem
+        The problem.
+
+    """
+    count, bound, half = len(numbers), max(1, *numbers), sum(numbers) // 2
+    return CoveringProblem(
+        [0.5 - (count * bound + sign * half) for sign in signs],
+        [[[float(bound + sign * number) for sign in signs]] for number in [*numbers, *[0] * count]],
+    )
+
+
+def has_half(numbers: Sequence[int]) -> bool:
+    """Search for some of the numbers that add up to half of the sum, by brute force.
+
+    Returns
+    -------
+    bool
+        True if such numbers exist.
+
+    """
+    subsets = itertools.chain.from_iterable(itertools.combinations(numbers, size) for size in range(len(numbers) + 1))
+    return any(2 * sum(chosen) == sum(numbers) for chosen in subsets)
+
+
 def smallest_cover(sets: Sequence[frozenset[int]]) -> int | None:
     """Return the fewest sets that cover every element, by brute force.
 

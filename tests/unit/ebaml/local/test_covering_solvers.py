@@ -31,7 +31,9 @@ from tests.unit.ebaml.local.conftest import (
     ProblemParts,
     ScriptedBackend,
     check_result,
+    has_half,
     oracle_size,
+    partition_problem,
     problem_parts,
     random_problem,
     set_cover_problem,
@@ -399,6 +401,28 @@ def test_the_mip_solves_set_cover_through_the_reduction_of_the_proof(
         assert result is not None
         assert len(result.choices) == smallest
         assert result.minimality.is_optimal
+
+
+@settings(max_examples=40, deadline=None)
+@example(numbers=[3, 1, 1, 1], signs=[1, -1])
+@example(numbers=[4, 1, 1], signs=[1, -1])
+@given(
+    numbers=st.lists(st.integers(min_value=0, max_value=20), min_size=1, max_size=5).filter(
+        lambda numbers: sum(numbers) % 2 == 0,
+    ),
+    signs=st.sampled_from([[1, -1], [1, -1, -1]]),
+)
+@pytest.mark.parametrize("solver", PROVING_SOLVERS, ids=repr)
+def test_the_mip_decides_the_partition_problem_through_two_margins(
+    solver: CoveringSolver,
+    numbers: Sequence[int],
+    signs: Sequence[int],
+) -> None:
+    # Theorem 33 of proofs/EBaMlProofs/LocalExplanations/FixedMargins.lean links the code to the partition problem
+    result = solver.solve(partition_problem(numbers, signs), seed=0)
+    assert result is not None  # the set of all features is sufficient
+    assert result.minimality.is_optimal
+    assert (len(result.choices) <= len(numbers)) == has_half(numbers)
 
 
 def test_the_local_search_stops_and_proves_the_set_that_reaches_the_lp_bound() -> None:
