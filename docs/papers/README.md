@@ -5,12 +5,19 @@ for the authors, so the documentation site does not publish them.
 
 | Review | Question of the paper | Main result of the review |
 | --- | --- | --- |
-| [verified-explainer.md](verified-explainer.md) | Can a proof reach the code that runs? | The sorting algorithm is known. The multiclass hardness and the proof of the kernels with rounding were not found elsewhere. |
-| [robust-recourse.md](robust-recourse.md) | Do the bags of an EBM make a plan robust? | GAM Coach has the integer program. The use of the bags is the open part, and it needs a comparison at equal distance. |
-| [computed-facts.md](computed-facts.md) | When does an LLM need computed facts? | No direct comparison was found. The pilot shows no advantage for easy tasks. |
+| [verified-explainer.typ](verified-explainer.typ) | Can a proof reach the code that runs? | The sorting algorithm is known. The multiclass hardness and the proof of the kernels with rounding were not found elsewhere. |
+| [robust-recourse.typ](robust-recourse.typ) | Do the bags of an EBM make a plan robust? | GAM Coach has the integer program. The use of the bags is the open part, and it needs a comparison at equal distance. |
+| [computed-facts.typ](computed-facts.typ) | When does an LLM need computed facts? | No direct comparison was found. The pilot shows no advantage for easy tasks. |
 
-`references.bib` holds the cited works. A key such as `[@wang2023gamcoach]` names its entry. Start with the verified
+`references.bib` holds the cited works. A key such as `@wang2023gamcoach` names its entry. Start with the verified
 explainer, because it needs no participants and no LLM.
+
+The reviews are Typst files with the style of the proof papers. To make a PDF, run this command from the root of the
+repository:
+
+```bash
+typst compile --root . docs/papers/verified-explainer.typ
+```
 
 ## How we checked the sources
 
