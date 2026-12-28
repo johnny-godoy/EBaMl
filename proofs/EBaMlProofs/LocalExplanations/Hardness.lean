@@ -15,7 +15,9 @@ the polynomial size of the reduction are in the paper, and the NP-completeness o
 * `IsOptimum` and `IsApprox` define the smallest size of a set and a `ρ`-approximate set for any property of sets.
   `SetCover.isOptimum_iff` and `SetCover.isApprox_iff` are Theorem 9: the two properties "sufficient" and "cover" give
   the same optimum and the same approximate sets.
-* `multiclass` is a multiclass classifier with one rival class for each element.
+* `classifier` is a multiclass classifier with one rival class for each margin of a covering problem, and
+  `classifier_sufficient_iff` says that its sufficient reason is that problem.
+* `multiclass` is the classifier of an instance of Set Cover, with one rival class for each element.
   `sufficient_reason_iff_cover` is Theorem 8: its sufficient reason is the problem of the reduction.
   `multiclass_isOptimum_iff` and `multiclass_isApprox_iff` are Theorem 9 for the classifier.
 -/
@@ -118,17 +120,17 @@ section Shape
 
 variable [Fintype ι] [DecidableEq ι]
 
-/-- A binary model of the shape of the reduction has a sufficient set `F` iff the gains of `F` pass `1/2`. The
-model has two bins for each feature. The bin of the instance scores `a i`, the other bin scores `0`, and the
-intercept is `-1/2`. -/
-theorem sufficient_of_shape (m : Model ι fun _ => Bool) (a : ι → ℝ) (ha : ∀ i, 0 ≤ a i)
-    (hb : m.b = -1 / 2) (hweight : m.deviationWeight = 0) (hP : ∀ i, m.P i = Finset.univ) (hc : ∀ i, m.c i = true)
-    (hs1 : ∀ i, m.s i true = a i) (hs0 : ∀ i, m.s i false = 0) (hpos : 1 / 2 < ∑ i, a i) (F : Finset ι) :
-    m.Sufficient F ↔ (1 / 2 : ℝ) < ∑ i ∈ F, a i := by
+/-- Lemma 14. A binary model of the shape of the reduction has a sufficient set `F` iff the gains of `F` raise the
+intercept `worst` above zero. The model has two bins for each feature. The bin of the instance scores `a i`, and the
+other bin scores `0`. -/
+theorem sufficient_of_shape (m : Model ι fun _ => Bool) (worst : ℝ) (a : ι → ℝ) (ha : ∀ i, 0 ≤ a i)
+    (hb : m.b = worst) (hweight : m.deviationWeight = 0) (hP : ∀ i, m.P i = Finset.univ) (hc : ∀ i, m.c i = true)
+    (hs1 : ∀ i, m.s i true = a i) (hs0 : ∀ i, m.s i false = 0) (hpos : 0 < worst + ∑ i, a i) (F : Finset ι) :
+    m.Sufficient F ↔ 0 < worst + ∑ i ∈ F, a i := by
   have hlogit : 0 < m.logit := by
     unfold Model.logit
     simp only [hb, hc, hs1]
-    linarith
+    exact hpos
   have heps : m.eps = 1 := by simp [Model.eps, hlogit]
   have hg : ∀ i v, m.g i v = m.s i v := by
     intro i v
@@ -149,20 +151,21 @@ theorem sufficient_of_shape (m : Model ι fun _ => Bool) (a : ι → ℝ) (ha : 
   have hgain : ∀ i, m.gain i = a i := by
     intro i
     simp [Model.gain, hpmin, hg, hc, hs1]
-  have hworst : m.worst ∅ = -1 / 2 := by
+  have hworst : m.worst ∅ = worst := by
     simp [Model.worst, hpmin, heps, hb]
   rw [Model.sufficient_iff, hworst]
-  simp only [hgain]
-  constructor <;> intro h <;> linarith
+  simp only [hgain, neg_lt_iff_pos_add']
 
-/-- The multiclass classifier of an instance of Set Cover. The classes are the predicted class `none` and one rival
-`some k` for each element `k`. The margin of the predicted class against the rival `some k` has the intercept `-1/2`,
-and the feature `i` raises it by `1` if the set `i` holds `k`. The deviations are zero. -/
-noncomputable def multiclass (I : SetCover ι κ) : Multiclass ι (fun _ => Bool) (Option κ) where
+omit [Fintype ι] [DecidableEq ι] [DecidableEq κ] in
+/-- The multiclass classifier of a covering problem. The classes are the predicted class `none` and one rival `some k`
+for each margin `k`. Each feature has two bins, and the instance has the bin `true`. The margin of the predicted class
+against `some k` has the intercept `worst k`, and the bin `true` of the feature `i` raises it by `gain k i`. The
+deviations are zero. -/
+noncomputable def classifier (P : Covering.Problem ι κ) : Multiclass ι (fun _ => Bool) (Option κ) where
   w := none
-  b j := j.elim 0 fun _ => 1 / 2
+  b j := j.elim 0 fun k => -P.worst k
   deviationWeight := 0
-  s j i v := j.elim 0 fun k => if v then -I.gain k i else 0
+  s j i v := j.elim 0 fun k => if v then -P.gain k i else 0
   sd _ _ _ := 0
   P _ := Finset.univ
   c _ := true
@@ -170,28 +173,21 @@ noncomputable def multiclass (I : SetCover ι κ) : Multiclass ι (fun _ => Bool
   sd_nonneg _ _ _ := le_rfl
   c_mem _ := Finset.mem_univ _
 
-/-- Theorem 8. Let every element lie in a set, so that the predicted class `none` wins. Then a set of features is
-sufficient for the predicted class of `multiclass I` iff the matching sets cover every element. So the sufficient reason
-of a multiclass classifier contains Set Cover. -/
-theorem sufficient_reason_iff_cover (I : SetCover ι κ) (hcov : ∀ k, ∃ i, k ∈ I.sets i) (F : Finset ι) :
-    (multiclass I).problem.Sufficient F ↔ I.IsCover F := by
+omit [DecidableEq κ] in
+/-- Lemma 28. A covering problem is the sufficient reason of its classifier. The set of all features must be
+sufficient, so that the predicted class `none` wins. -/
+theorem classifier_sufficient_iff (P : Covering.Problem ι κ) (hall : P.Sufficient Finset.univ) (F : Finset ι) :
+    (classifier P).problem.Sufficient F ↔ P.Sufficient F := by
   rw [Multiclass.sufficient_class_iff]
-  have hmargin : ∀ k, ((multiclass I).marginModel (some k)).Sufficient F ↔ ∃ i ∈ F, k ∈ I.sets i := by
+  have hmargin : ∀ k, ((classifier P).marginModel (some k)).Sufficient F ↔ 0 < P.worst k + ∑ i ∈ F, P.gain k i := by
     intro k
-    rw [← SetCover.half_lt_sum_iff]
-    refine sufficient_of_shape ((multiclass I).marginModel (some k)) (I.gain k) (I.gain_nonneg k)
-      ?_ rfl (fun _ => rfl) (fun _ => rfl) ?_ ?_ ?_ F
-    · simp [Multiclass.marginModel, multiclass]
-      norm_num
+    refine sufficient_of_shape ((classifier P).marginModel (some k)) (P.worst k) (P.gain k) (P.gain_nonneg k)
+      ?_ rfl (fun _ => rfl) (fun _ => rfl) ?_ ?_ (hall k) F
+    · simp [Multiclass.marginModel, classifier]
     · intro i
-      simp [Multiclass.marginModel, multiclass]
+      simp [Multiclass.marginModel, classifier]
     · intro i
-      simp [Multiclass.marginModel, multiclass]
-    · obtain ⟨i, hi⟩ := hcov k
-      have hone : I.gain k i = 1 := by simp [SetCover.gain, hi]
-      have hle : I.gain k i ≤ ∑ j, I.gain k j :=
-        Finset.single_le_sum (fun j _ => I.gain_nonneg k j) (Finset.mem_univ i)
-      linarith
+      simp [Multiclass.marginModel, classifier]
   constructor
   · intro h k
     exact (hmargin k).1 (h (some k) (Option.some_ne_none k))
@@ -199,6 +195,19 @@ theorem sufficient_reason_iff_cover (I : SetCover ι κ) (hcov : ∀ k, ∃ i, k
     cases j with
     | none => exact absurd rfl hj
     | some k => exact (hmargin k).2 (h k)
+
+/-- The multiclass classifier of an instance of Set Cover: the classifier of the problem of the reduction, with one
+rival for each element. -/
+noncomputable def multiclass (I : SetCover ι κ) : Multiclass ι (fun _ => Bool) (Option κ) := classifier I.problem
+
+/-- Theorem 8. Let every element lie in a set, so that the predicted class `none` wins. Then a set of features is
+sufficient for the predicted class of `multiclass I` iff the matching sets cover every element. So the sufficient reason
+of a multiclass classifier contains Set Cover. -/
+theorem sufficient_reason_iff_cover (I : SetCover ι κ) (hcov : ∀ k, ∃ i, k ∈ I.sets i) (F : Finset ι) :
+    (multiclass I).problem.Sufficient F ↔ I.IsCover F := by
+  have hall : I.problem.Sufficient Finset.univ :=
+    (SetCover.sufficient_iff_cover I _).2 fun k => (hcov k).imp fun i hi => ⟨Finset.mem_univ i, hi⟩
+  rw [multiclass, classifier_sufficient_iff I.problem hall, SetCover.sufficient_iff_cover]
 
 /-- The sufficient sets of `multiclass I` are the covers, as one property of sets. -/
 theorem multiclass_sufficient_eq_cover (I : SetCover ι κ) (hcov : ∀ k, ∃ i, k ∈ I.sets i) :
