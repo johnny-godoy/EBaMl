@@ -24,15 +24,19 @@ Kolliopoulos and Young.
   two problems have the same optimum and the same `ρ`-approximate sets.
 - `proofs/EBaMlProofs/LocalExplanations/Covering.lean` holds the covering problem (`Problem`, `Sufficient`), and
   `Multiclass.lean` holds the margin models of a multiclass classifier.
+- `EfficientFunctions.lean` holds an abstract class of functions between encoded types (`EfficientFunctions`), and
+  `HardnessPremises.lean` proves the hardness of Corollaries 3, 4 and 11 for it. The premises are `karp_set_cover`,
+  `karp_partition`, `dinur_steurer` and the running time of each reduction (`reduction_efficient`,
+  `classifier_efficient`). The reductions are plain functions on rational tables (`coverTable`, `partitionTable`,
+  `CoveringTable.classifier`).
 - The paper argues these points in prose, and Lean does not check them. Its section "Limits" lists each one:
   1. Corollary 3: the decision problem is in NP, and the reduction runs in polynomial time. The reduction to the
      counterfactual of a chosen class (Theorem 8 of the recourse paper) has the same limit on its running time.
-  2. Corollary 4: the logic that carries the hardness of approximation of Dinur and Steurer to the sufficient reason.
-  3. The reading of the size `n` in Corollary 1.5 of Dinur and Steurer as the number of elements.
-  4. Corollary 11, for a fixed number of margins: the running time of the reduction, the membership in NP, and the two
+  2. The reading of the size `n` in Corollary 1.5 of Dinur and Steurer as the number of elements.
+  3. Corollary 11, for a fixed number of margins: the running time of the reduction, the membership in NP, and the two
      easier cases (small integers, and a set with at most `m - 1` features too many). `FixedMargins.lean` proves the
      reduction from the partition problem (Theorems 32 and 33).
-  5. The upper bound of the approximation ratio, which the paper cites and the code does not implement.
+  4. The upper bound of the approximation ratio, which the paper cites and the code does not implement.
 - Mathlib has `TM2ComputableInPolyTime` in `Mathlib/Computability/TuringMachine/Computable.lean` and `Encoding` in
   `Mathlib/Computability/Encoding.lean`. It proves only that the identity is computable in polynomial time
   (`idComputableInPolyTime`). It has no class NP, no polynomial-time reduction, no composition lemma for
@@ -41,39 +45,27 @@ Kolliopoulos and Young.
 </context>
 
 <stages>
-Do the stages in this order, because each one uses the one before it. Ask the user before you start stage 3, because
+Do the stages in this order, because each one uses the one before it. Ask the user before you start stage 2, because
 it is large.
 
-1. **The logic of Corollaries 3, 4 and 11, with an abstract class of efficient functions.**
-   - Define a structure for a class of functions between encoded types: it holds the identity and is closed under
-     composition. Do not fix the model of computation, so that the stage is small.
-   - Define a `ρ`-approximation algorithm for a property of sets as a function in the class that returns a
-     `ρ`-approximate set (`IsApprox`) whenever a set with the property exists.
-   - Prove: if the reduction map is in the class, and no function in the class is a `ρ`-approximation for Set Cover,
-     then no function in the class is a `ρ`-approximation for the sufficient reason. Prove the same for the classifier
-     of Theorem 8. The proof composes the reduction with the algorithm and uses Theorem 9.
-   - Prove the same pattern for Corollaries 3 and 11: with an abstract notion of reduction, NP-hardness of the source
-     (Set Cover or the partition problem) and a reduction in the class give NP-hardness of the covering problem.
-   - Name each premise after its source (`dinur_steurer`, `karp_set_cover`), so that the signature shows what the
-     conclusion trusts. The reason: a premise that is stated wrongly, for example without a time bound, can be false,
-     and then the theorem says nothing. A reader must be able to find and check each premise.
-2. **The meaning of the size in Dinur and Steurer.** Read Corollary 1.5 and its proof in Section 6.2 of the paper
+1. **The meaning of the size in Dinur and Steurer.** Read Corollary 1.5 and its proof in Section 6.2 of the paper
    (arXiv:1305.1979). Fix one encoding of a Set Cover instance, and write in the paper how `ln n` for that encoding
    relates to `ln` of the number of elements. If the two differ by more than the factor `1 - α` absorbs, state the
    hardness of Corollary 4 in the size that Dinur and Steurer use, and correct Claim 7 and the docs page.
-3. **Instantiate the class with polynomial time.** This stage is large: a proof of running time on a Turing machine
+2. **Instantiate the class with polynomial time.** This stage is large: a proof of running time on a Turing machine
    usually takes far more lines than the idea.
    - Prove that the functions of `TM2ComputableInPolyTime` are closed under composition, if Mathlib still lacks it.
-   - Fix the encodings of a Set Cover instance and of a covering problem with rational numbers.
-   - Prove that the reduction of Theorem 7 is computable in polynomial time, and that the check of a certificate (a set
-     of features) is computable in polynomial time. The second fact is the membership in NP.
+     This gives an instance of `EfficientFunctions`.
+   - Fix a `Code` for each instance type of `HardnessPremises.lean`.
+   - Prove the premises `reduction_efficient` and `classifier_efficient` for this class, and that the check
+     of a certificate (a set of features) is computable in polynomial time. The second fact is the membership in NP.
    - If a library of polynomial-time reductions exists for Lean 4 and Mathlib at the pinned version, prefer it, and
      ask the user before you add a dependency.
-4. **The easier side of a fixed number of margins.** `FixedMargins.lean` proves the reduction for two margins, so the
+3. **The easier side of a fixed number of margins.** `FixedMargins.lean` proves the reduction for two margins, so the
    problem is NP-hard. Prove the bound of the section "A fixed number of margins" of the paper: a vertex of the linear
    program gives a set with at most `m - 1` features more than a smallest set. Ask the user whether the code should use
    it, because it gives a guarantee in polynomial time for classifiers with few classes.
-5. **The upper bound.** The solver `GreedyCover` (`greedy_cover` in `covering_greedy.py`) is the greedy rule by marginal
+4. **The upper bound.** The solver `GreedyCover` (`greedy_cover` in `covering_greedy.py`) is the greedy rule by marginal
    coverage, with lazy evaluation and a removal pass. Read the paper of Wolsey first, and check its statement against
    the code: the coverage `_coverage_gain`, the deficits with `ε`, the removal pass, and the problems with one
    alternative for each group. Then prove its ratio (the bound of Wolsey for submodular cover) for gains that are
@@ -86,7 +78,7 @@ it is large.
   `Quot.sound` for each theorem that it prints. Add a `#print axioms` line for each new main theorem.
 - Each published result is a hypothesis, never an `axiom`. A search for `axiom` in `proofs/EBaMlProofs` finds only the
   `#print axioms` lines.
-- For stage 5, the tests of `tests/unit/ebaml/local/test_covering_greedy.py` compare the greedy with a brute-force oracle
+- For stage 4, the tests of `tests/unit/ebaml/local/test_covering_greedy.py` compare the greedy with a brute-force oracle
   on small instances. Add a check of the proved ratio there.
 </tests>
 
@@ -102,7 +94,7 @@ it is large.
 
 <release>
 A stage that changes only `proofs/` and the docs has no user-visible change, so it needs no changelog fragment. A stage
-that changes `src/ebaml/` (stage 5) adds a fragment if the behavior of `GreedyCover` changes. Give each stage its own pull
+that changes `src/ebaml/` (stage 4) adds a fragment if the behavior of `GreedyCover` changes. Give each stage its own pull
 request, because each one is reviewed on its own.
 </release>
 
