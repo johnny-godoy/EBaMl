@@ -268,7 +268,7 @@ bin $v$ for the rival $j$ that is the term of $v$ minus the term of $c_i$.
 
 The decision problem of Set Cover is NP-complete @karp1972, so the counterfactual of a chosen class is NP-hard for
 the fewest changes and for the cheapest plan. The hardness of approximation that the local-explanations paper carries
-from Set Cover to the sufficient reason (its Corollary 5) carries to this problem by Theorem 8 in the same way.
+from Set Cover to the sufficient reason (its Corollary 4) carries to this problem by Theorem 8 in the same way.
 
 The rule for one margin moves each feature to its best bin (Theorem 4). With several margins, no bin of a feature has
 to be the best for every margin. The next example shows that the sum of the gains over the margins does not choose the
