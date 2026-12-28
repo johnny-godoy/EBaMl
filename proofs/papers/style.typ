@@ -47,6 +47,7 @@
 #let lemma(name, body, lean: none) = stmt("Lemma", name, body, lean: lean)
 #let theorem(name, body, lean: none) = stmt("Theorem", name, body, lean: lean)
 #let corollary(name, body, lean: none) = stmt("Corollary", name, body, lean: lean)
+#let example(name, body, lean: none) = stmt("Example", name, body, lean: lean, italic: false)
 
 // ---- Lamport-style hierarchical proofs ------------------------------------------------------------------------
 
