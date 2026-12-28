@@ -2325,7 +2325,7 @@ The proof does not cover the following points.
 - *The class $j$ as target.* The Lean model of this paper covers the counterfactual "the predicted class is no longer
   $w$". The recourse paper models the counterfactual of a chosen class $j$ in Lean (`Recourse/Target.lean`): its valid
   plans are exactly the changes that make every margin of $j$ positive. Its problem is a `Recourse.Problem`, so the
-  Lean statements of Lemmas 15 to 17 and Corollary 5 apply to it, and Theorem 7 of the recourse paper checks the
+  Lean statements of Lemmas 15 to 17 and Corollary 5 apply to it, and Theorem 8 of the recourse paper checks the
   reduction from Set Cover to it (`Recourse/TargetHardness.lean`). The code solves
   it as a problem of @sec-solvers with one alternative for each plausible bin (`_target_counterfactual`), so the search
   runs over every choice of bins. Lemmas 15 to 17 apply to it. Theorems 4 and 12 model one alternative for each feature
