@@ -1,5 +1,6 @@
 import EBaMlProofs.LocalExplanations.EfficientFunctions
 import EBaMlProofs.LocalExplanations.FixedMargins
+import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Data.Rat.BigOperators
 import Mathlib.Data.Rat.Cast.Order
 import Mathlib.Logic.Equiv.Fin.Basic
@@ -7,10 +8,10 @@ import Mathlib.Logic.Equiv.Fin.Basic
 /-!
 # The hardness of the sufficient reason, with each trusted result as a premise
 
-This file proves Corollaries 3 and 11 of the paper for an abstract class of efficient functions
-(`EfficientFunctions.lean`). The published results enter as hypotheses with the name of their source: `karp_set_cover`
-and `karp_partition`. The running time of each reduction enters as a hypothesis too. The signature of a theorem
-therefore shows everything that its conclusion trusts.
+This file proves Corollaries 3, 4 and 11 of the paper for an abstract class of efficient functions
+(`EfficientFunctions.lean`). The published results enter as hypotheses with the name of their source: `karp_set_cover`,
+`karp_partition` and `dinur_steurer`. The running time of each reduction enters as a hypothesis too. The signature of a
+theorem therefore shows everything that its conclusion trusts.
 
 * `CoveringTable` is a covering problem with rational numbers, and `ClassifierTable` is a multiclass classifier with two
   bins for each feature and rational numbers. An instance is a table with its two sizes.
@@ -18,6 +19,8 @@ therefore shows everything that its conclusion trusts.
   later proof can bound their running time.
 * `covering_hard` and `classifier_hard` are the hardness of Corollary 3. `fixed_covering_hard` and
   `fixed_classifier_hard` are the hardness of Corollary 11. The membership in NP is not in this file.
+* `covering_approximation` and `classifier_approximation` are the first part of Corollary 4, for every ratio.
+  `covering_hard_to_approximate` and `classifier_hard_to_approximate` are the second part, for `logRatio`.
 -/
 
 open Finset
@@ -354,5 +357,84 @@ theorem fixed_classifier_hard (others : ℕ) {partitionCode : Code (Σ count : �
   exact exists_congr fun F => and_congr_right fun _ => (classifier_reason_iff x.1.2 F).symm
 
 end Decision
+
+/-! ### Corollary 4: the approximation -/
+
+/-- A property of sets of the numbers below `count`, as a property of sets of natural numbers. -/
+def onNumbers {count : ℕ} (ok : Finset (Fin count) → Prop) (answer : Finset ℕ) : Prop :=
+  ∃ F, answer = F.map Fin.valEmbedding ∧ ok F
+
+/-- Set Cover as a search problem. The size is the number of elements. -/
+def coverSearch : SearchProblem where
+  Instance := CoverInstance
+  size x := x.2.1
+  Answer x := onNumbers x.2.2.IsCover
+
+/-- The smallest sufficient set of a covering problem. The size is the number of margins. -/
+def coveringSearch : SearchProblem where
+  Instance := CoveringInstance
+  size x := x.2.1
+  Answer x := onNumbers x.2.2.problem.Sufficient
+
+/-- The smallest sufficient reason of a classifier. The size is the number of rival classes. -/
+def classifierSearch : SearchProblem where
+  Instance := ClassifierInstance
+  size x := x.2.1
+  Answer x := onNumbers x.2.2.Reason
+
+theorem coveringSearch_answer (x : CoverInstance) :
+    coveringSearch.Answer (coverToCovering x) = coverSearch.Answer x := by
+  change onNumbers (coverTable x.2.2).problem.Sufficient = onNumbers x.2.2.IsCover
+  rw [coverTable_problem, SetCover.problem_sufficient_eq_cover]
+
+theorem classifierSearch_answer (x : CoveringInstance) :
+    classifierSearch.Answer (coveringToClassifier x) = coveringSearch.Answer x := by
+  change onNumbers x.2.2.classifier.Reason = onNumbers x.2.2.problem.Sufficient
+  rw [funext fun F => propext (classifier_reason_iff x.2.2 F)]
+
+/-- The ratio `(1 - loss) ln m`, and `1` where this number is below `1`. No algorithm meets a ratio below `1`
+(`not_isApprox_of_ratio_lt_one`), so without the maximum the hardness would hold for a trivial reason. -/
+noncomputable def logRatio (loss : ℝ) (size : ℕ) : ℝ := max 1 ((1 - loss) * Real.log size)
+
+section Approximation
+
+variable {C : EfficientFunctions} {NP : Set Question} {bool : Code Bool} {answers : Code (Finset ℕ)}
+  {coverCode : Code CoverInstance} {coveringCode : Code CoveringInstance} {classifierCode : Code ClassifierInstance}
+
+/-- Corollary 4, part 1, for covering problems. An approximation algorithm for the smallest sufficient set gives one for
+Set Cover with the same ratio. -/
+theorem covering_approximation (reduction_efficient : C.Efficient coverCode coveringCode coverToCovering)
+    {ratio : ℕ → ℝ} (happrox : C.Approximable coveringSearch coveringCode answers ratio) :
+    C.Approximable coverSearch coverCode answers ratio :=
+  EfficientFunctions.approximable_of_map (first := coverSearch) (second := coveringSearch) reduction_efficient
+    (fun _ => rfl) (fun x _ => coveringSearch_answer x) happrox
+
+/-- Corollary 4, part 1, for classifiers. -/
+theorem classifier_approximation (reduction_efficient : C.Efficient coverCode coveringCode coverToCovering)
+    (classifier_efficient : C.Efficient coveringCode classifierCode coveringToClassifier) {ratio : ℕ → ℝ}
+    (happrox : C.Approximable classifierSearch classifierCode answers ratio) :
+    C.Approximable coverSearch coverCode answers ratio :=
+  covering_approximation reduction_efficient <|
+    EfficientFunctions.approximable_of_map (first := coveringSearch) (second := classifierSearch)
+      classifier_efficient (fun _ => rfl) (fun x _ => classifierSearch_answer x) happrox
+
+/-- Corollary 4, part 2, for covering problems. The premises are Corollary 1.5 of Dinur and Steurer, with the number of
+elements as the size of an instance, and the running time of the reduction. -/
+theorem covering_hard_to_approximate
+    (dinur_steurer : ∀ loss > 0, C.HardToApproximate NP bool coverSearch coverCode answers (logRatio loss))
+    (reduction_efficient : C.Efficient coverCode coveringCode coverToCovering) :
+    ∀ loss > 0, C.HardToApproximate NP bool coveringSearch coveringCode answers (logRatio loss) :=
+  fun loss hloss happrox => dinur_steurer loss hloss (covering_approximation reduction_efficient happrox)
+
+/-- Corollary 4, part 2, for classifiers. -/
+theorem classifier_hard_to_approximate
+    (dinur_steurer : ∀ loss > 0, C.HardToApproximate NP bool coverSearch coverCode answers (logRatio loss))
+    (reduction_efficient : C.Efficient coverCode coveringCode coverToCovering)
+    (classifier_efficient : C.Efficient coveringCode classifierCode coveringToClassifier) :
+    ∀ loss > 0, C.HardToApproximate NP bool classifierSearch classifierCode answers (logRatio loss) :=
+  fun loss hloss happrox =>
+    dinur_steurer loss hloss (classifier_approximation reduction_efficient classifier_efficient happrox)
+
+end Approximation
 
 end EBaMlProofs.LocalExplanations.Hardness
