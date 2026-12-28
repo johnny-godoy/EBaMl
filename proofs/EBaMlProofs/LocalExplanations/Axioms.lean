@@ -1,7 +1,7 @@
 import EBaMlProofs.LocalExplanations.Model
 import EBaMlProofs.LocalExplanations.Regressor
 import EBaMlProofs.LocalExplanations.Multiclass
-import EBaMlProofs.LocalExplanations.Hardness
+import EBaMlProofs.LocalExplanations.FixedMargins
 import EBaMlProofs.LocalExplanations.RobustScores
 
 /-!
@@ -73,3 +73,8 @@ The expected output for each is only `propext`, `Classical.choice` and `Quot.sou
 #print axioms EBaMlProofs.LocalExplanations.RobustScores.robustScore_float_value
 #print axioms EBaMlProofs.LocalExplanations.RobustScores.robustScore_float_error
 #print axioms EBaMlProofs.LocalExplanations.RobustScores.robustScore_float_mixed_error
+#print axioms EBaMlProofs.LocalExplanations.Hardness.classifier_sufficient_iff
+#print axioms EBaMlProofs.LocalExplanations.Hardness.Partition.sufficient_iff_half
+#print axioms EBaMlProofs.LocalExplanations.Hardness.Partition.small_sufficient_iff
+#print axioms EBaMlProofs.LocalExplanations.Hardness.Partition.all_sufficient
+#print axioms EBaMlProofs.LocalExplanations.Hardness.Partition.classifier_small_sufficient_iff
