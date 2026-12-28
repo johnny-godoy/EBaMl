@@ -10,8 +10,9 @@ extra_css = ["stylesheets/extra.css"]
 # a focus ring on an embedded notebook or paper (tests/site)
 extra_javascript = ["javascripts/frame-focus.js"]
 # The plans are handoff prompts for the agent that implements a feature, with XML tags that are not HTML, so the site
-# does not publish them.
+# does not publish them. The literature reviews of docs/papers/ are drafts for the authors of the papers.
 exclude_docs = """
+papers/
 plans/
 """
 # The order follows the path of a reader: the concepts, the first steps, the guides, then the pages to look up.
