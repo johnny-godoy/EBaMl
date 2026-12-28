@@ -2,7 +2,7 @@ import EBaMlProofs.LocalExplanations.Model
 import EBaMlProofs.LocalExplanations.Regressor
 import EBaMlProofs.LocalExplanations.Multiclass
 import EBaMlProofs.LocalExplanations.FixedMargins
-import EBaMlProofs.LocalExplanations.EfficientFunctions
+import EBaMlProofs.LocalExplanations.HardnessPremises
 import EBaMlProofs.LocalExplanations.RobustScores
 
 /-!
@@ -84,3 +84,11 @@ The expected output for each is only `propext`, `Classical.choice` and `Quot.sou
 #print axioms EBaMlProofs.LocalExplanations.Hardness.EfficientFunctions.Hard.of_reduces
 #print axioms EBaMlProofs.LocalExplanations.Hardness.EfficientFunctions.Hard.decides
 #print axioms EBaMlProofs.LocalExplanations.Hardness.EfficientFunctions.approximable_of_map
+#print axioms EBaMlProofs.LocalExplanations.Hardness.coverTable_problem
+#print axioms EBaMlProofs.LocalExplanations.Hardness.classifier_reason_iff
+#print axioms EBaMlProofs.LocalExplanations.Hardness.Partition.small_sufficient_iff_hasHalf
+#print axioms EBaMlProofs.LocalExplanations.Hardness.partitionTable_small_iff
+#print axioms EBaMlProofs.LocalExplanations.Hardness.covering_hard
+#print axioms EBaMlProofs.LocalExplanations.Hardness.classifier_hard
+#print axioms EBaMlProofs.LocalExplanations.Hardness.fixed_covering_hard
+#print axioms EBaMlProofs.LocalExplanations.Hardness.fixed_classifier_hard
