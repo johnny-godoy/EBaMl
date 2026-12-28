@@ -5,6 +5,7 @@ import EBaMlProofs.LocalExplanations.Regressor
 import EBaMlProofs.LocalExplanations.Multiclass
 import EBaMlProofs.LocalExplanations.Hardness
 import EBaMlProofs.LocalExplanations.FixedMargins
+import EBaMlProofs.LocalExplanations.EfficientFunctions
 import EBaMlProofs.LocalExplanations.RobustScores
 import EBaMlProofs.LocalExplanations.RoundedRun
 import EBaMlProofs.LocalExplanations.RoundedLowest
