@@ -80,38 +80,34 @@ _A smallest set is a different problem._ The sources disagree about it, or state
 Our reading of these sources is as follows. The maximum of the rivals is not a sum over the features, so the exchange
 argument of the sorting proof does not apply to it. Theorem 8 of `proofs/papers/local-explanations/paper.typ` maps each
 instance of Set Cover to a multiclass additive classifier with two bins for each feature. If the number of classes is
-part of the input, the smallest sufficient reason is therefore NP-hard. The statement of Appendix D then cannot hold for
-this query as a transfer of polynomial time, unless P = NP. The paper must say this with care, because the authors may
-have a fixed number of classes in mind.
+part of the input, the smallest sufficient reason is therefore NP-hard. The statement of Appendix D
+then cannot hold for this query as a transfer of polynomial time, unless P = NP. A fixed number of classes does not
+remove the conflict, because three classes are enough (@sec-two-margins). The paper must say this with care, because the
+authors may have another reading in mind.
 
 Theorem 9 of the same paper also keeps the approximation ratio. With the result of Dinur and Steurer, no
 polynomial-time algorithm has the ratio $(1 - alpha) ln m$ for $m$ rival classes, unless P = NP. We found no such
 bound for sufficient reasons in the sources.
 
-== Two margins
+== Two margins <sec-two-margins>
 
-A fixed number of margins that is larger than one is an open point of `docs/plans/hardness-proof-completion.md`. The
-closest source is the work on linear models with a reject option @fernandes2026reject. A rejected instance must stay
-between two thresholds, which gives two constraints. The authors solve an integer program, call the formulation
-"NP-hard in theory", and give no reduction.
+Two margins are enough for the hardness, so a classifier with three classes already has an NP-hard sufficient reason.
+Theorem 33 of `proofs/papers/local-explanations/paper.typ` reduces the partition problem to it, and Lean checks the
+reduction. The hardness holds for each fixed number of margins from two up. It is weak, because it needs large numbers
+in the scores.
 
-_The following argument is ours. Lean does not check it, and no reviewer has read it._ It suggests that two margins are
-already NP-hard when the scores are written in binary:
+_The general fact about knapsacks is known._ Two knapsack constraints with a question about the number of objects are
+NP-complete. Bampis et al. state this as Theorem 2, and they credit the book of Kellerer, Pferschy and Pisinger
+@bampis2022multistage. The covering problem with two margins is the same question about the features outside the set.
+The paper must cite this result. It can claim the link to the sufficient reason of a classifier and the machine-checked
+reduction.
 
-+ Take $2k$ natural numbers $x_i$ with the sum $2T$. The question whether $k$ of them have the sum $T$ is the partition
-   problem with equal sizes, which is NP-complete.
-+ Let $M$ be the largest $x_i$. Give feature $i$ the gains $M + x_i$ and $M - x_i$ for the two margins. Both are at
-   least zero.
-+ Let the two margins need gains of more than $k M + T - 1\/2$ and $k M - T - 1\/2$.
-+ A sufficient set with $f$ features has gains that add up to $2 f M$ over the two margins. The gains are integers, so
-   they must be at least $k M + T$ and $k M - T$, and $f >= k$ follows.
-+ If $f = k$, the first margin gives a sum of at least $T$, and the second one gives a sum of at most $T$. So a
-   sufficient set of at most $k$ features exists exactly when the partition exists.
+The closest source on explanations is the work on linear models with a reject option @fernandes2026reject. A rejected
+instance must stay between two thresholds, which gives two constraints. The authors solve an integer program, call the
+formulation "NP-hard in theory", and give no reduction.
 
-A classifier with three classes and two bins for each feature has these gains, by the construction of Theorem 8. We
-compared the claim with a full enumeration on 400 random classifiers with up to eight features, and the two agreed on
-each one. This is a test and not a proof. A dynamic program over the integer gains solves the problem in
-pseudo-polynomial time for a fixed number of margins, so the hardness here is weak.
+With few classes, the problem also has an easier side. A vertex of the linear program gives a set with at most one
+feature too many for three classes. Lean does not check this bound, and the code does not use it.
 
 = Explainers with a machine-checked proof
 
@@ -161,7 +157,10 @@ mean size is 8.8 of 20 features on German Credit and 13.9 of 22 on HELOC
   ["We mechanize a known algorithm in Lean 4 for binned additive models."],
   [The multiclass case is NP-hard],
   [Stated with no proof @boumazouza2026fame],
-  ["We prove the hardness that earlier work states or leaves open, and a bound on the approximation."],
+  [
+    "We prove in Lean the hardness that earlier work states with no proof, for three classes too, and a bound on the
+    approximation for many classes."
+  ],
   [The proof covers the code that runs, with rounding],
   [Not found for an explainer],
   [
@@ -176,7 +175,8 @@ Aeneas, the Rust compiler, PyO3 and the Lean model of binary64.
 = Work before a submission
 
 - Read the full texts of @hurault2023certified and @contet2025enumeration.
-- Prove the reduction for two margins in Lean, or leave it out.
+- Read the proof in the book of Kellerer, Pferschy and Pisinger, and compare the reductions.
+- Prove the bound of one extra feature for three classes in Lean, or leave it out.
 - Compare the kernels with an evaluator in exact rational arithmetic, and count the wrong and the uncertified answers.
 - Build EBMs with near ties on purpose, as Zombori et al. do for networks.
 - Compare the solver with the adaptive greedy rules of OPTIMUS-Prime and the greedy of FAME for several classes.
