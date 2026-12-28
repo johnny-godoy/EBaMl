@@ -307,8 +307,9 @@ def test_a_target_counterfactual_finds_one_change_where_the_bin_with_the_largest
     solver: OrToolsSolver,
 ) -> None:
     # Bin 1 of f0 alone makes c0 win against both rivals. Bin 2 of f0 has the larger sum of gains over the two margins
-    # (13 against 12), and it covers neither margin alone, so a search that keeps only that bin needs f1 as well. The
+    # (13 against 12), but alone it does not beat c1, so a search that keeps only that bin needs f1 as well. The
     # covering problem has every bin as an alternative, so the search finds the one change and proves it smallest.
+    # proofs/EBaMlProofs/Recourse/TargetExample.lean proves this example with the same numbers, so keep the two equal.
     features = [
         _target_feature("f0", [[0, 0, 0], [10, 0, 8], [6, 0, -1]]),
         _target_feature("f1", [[0, 0, 0], [4, 0, 4]]),
