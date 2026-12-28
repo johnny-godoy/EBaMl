@@ -2,6 +2,7 @@ import EBaMlProofs.Recourse.Plans
 import EBaMlProofs.Recourse.Counterfactual
 import EBaMlProofs.Recourse.Target
 import EBaMlProofs.Recourse.TargetHardness
+import EBaMlProofs.Recourse.TargetExample
 import EBaMlProofs.Recourse.Reduction
 import EBaMlProofs.Recourse.Bounds
 import EBaMlProofs.Recourse.CostReduction
@@ -57,3 +58,9 @@ The expected output for each is only `propext`, `Classical.choice` and `Quot.sou
 #print axioms EBaMlProofs.Recourse.Problem.price_bound
 #print axioms EBaMlProofs.Recourse.Problem.exists_cheapest_offered
 #print axioms EBaMlProofs.Recourse.Problem.offered_cheapest
+#print axioms EBaMlProofs.Recourse.Multiclass.predicted_example
+#print axioms EBaMlProofs.Recourse.Multiclass.gain_exampleProblem
+#print axioms EBaMlProofs.Recourse.Multiclass.largest_sum_example
+#print axioms EBaMlProofs.Recourse.Multiclass.one_change_example
+#print axioms EBaMlProofs.Recourse.Multiclass.largest_sum_needs_two
+#print axioms EBaMlProofs.Recourse.Multiclass.two_changes_example
