@@ -92,3 +92,7 @@ The expected output for each is only `propext`, `Classical.choice` and `Quot.sou
 #print axioms EBaMlProofs.LocalExplanations.Hardness.classifier_hard
 #print axioms EBaMlProofs.LocalExplanations.Hardness.fixed_covering_hard
 #print axioms EBaMlProofs.LocalExplanations.Hardness.fixed_classifier_hard
+#print axioms EBaMlProofs.LocalExplanations.Hardness.covering_approximation
+#print axioms EBaMlProofs.LocalExplanations.Hardness.classifier_approximation
+#print axioms EBaMlProofs.LocalExplanations.Hardness.covering_hard_to_approximate
+#print axioms EBaMlProofs.LocalExplanations.Hardness.classifier_hard_to_approximate
