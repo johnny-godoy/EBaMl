@@ -43,7 +43,9 @@ term per feature.
 - **The same approximability as Set Cover.** The sufficient sets of the reduction are exactly the covers. So the two
   problems have the same smallest size and the same approximate solutions for every ratio. Lean checks this. The
   hardness result of Dinur and Steurer for Set Cover then holds for the sufficient reason: for every `α > 0`, it is
-  NP-hard to find a sufficient set that is at most `(1 - α) ln m` times the smallest, with `m` margins.
+  NP-hard to find a sufficient set that is at most `max(1, (1 - α) ln m)` times the smallest, with `m` margins.
+- **What the hardness trusts.** Lean proves the three hardness results from named premises: the two results of Karp, the
+  result of Dinur and Steurer, and the running time of each reduction. The signature of each Lean theorem shows them.
 
 - **Three classes are enough.** The hardness needs no large number of classes. With two margins, the sufficient reason
   contains the partition problem: do some of the given numbers add up to half of their sum? So the decision problem is
@@ -157,13 +159,12 @@ the *gains*.
 - The running time of the reduction for the counterfactual with a chosen target class `j`. The Lean model of this page
   covers "the predicted class is no longer `c`". The [recourse proof](recourse-proof.md) models the target class in
   Lean and checks its reduction from Set Cover, and the Lean statements about the solvers apply to it.
-- The running time of the reduction, and the membership of the decision problem in NP. Lean checks that the reduction
-  is correct. The paper argues the running time and the membership in a few lines, and it cites Karp for the
-  NP-hardness of Set Cover.
+- The running time of the reductions, and the membership of the decision problems in NP. Lean checks that each reduction
+  is correct, and its running time is a premise of the hardness. The paper argues the running time and the membership in
+  a few lines, and it cites Karp for the NP-hardness of Set Cover and of the partition problem.
 - The hardness result of Dinur and Steurer and the algorithms of Chvátal and of Kolliopoulos and Young. The paper
   cites them as stated, and it proves none of them. `GreedyCover` is a greedy of the kind of Chvátal, with no proved ratio.
-- For a fixed number of margins, the running time of the reduction and the NP-completeness of the partition problem, which
-  the paper cites from Karp. The paper also sketches two easier cases, and Lean checks neither: an exact algorithm for
+- The two easier cases for a fixed number of margins that the paper sketches: an exact algorithm for
   small integer scores, and a set with at most one feature too many for three classes. The code uses neither of them.
 - The confidence level of the counterfactual. Only the features that the counterfactual changes move by
   `deviation_weight` standard deviations. The other features keep their mean scores, and the proof covers this behavior.
