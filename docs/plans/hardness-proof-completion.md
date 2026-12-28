@@ -17,21 +17,23 @@ Kolliopoulos and Young.
 </goal>
 
 <context>
-- `proofs/EBaMlProofs/LocalExplanations/Hardness.lean` holds the reduction from Set Cover. Theorem 8
+- `proofs/EBaMlProofs/LocalExplanations/Hardness.lean` holds the reduction from Set Cover. Theorem 7
   (`SetCover.sufficient_iff_cover`, `SetCover.min_size_iff`) says that the sufficient sets of the reduction are the
-  covers. Theorem 9 (`sufficient_reason_iff_cover`) builds a multiclass classifier with this problem as its sufficient
-  reason. Theorem 10 (`SetCover.isOptimum_iff`, `SetCover.isApprox_iff`, and the `multiclass_` versions) says that the
+  covers. Theorem 8 (`sufficient_reason_iff_cover`) builds a multiclass classifier with this problem as its sufficient
+  reason. Theorem 9 (`SetCover.isOptimum_iff`, `SetCover.isApprox_iff`, and the `multiclass_` versions) says that the
   two problems have the same optimum and the same `ρ`-approximate sets.
 - `proofs/EBaMlProofs/LocalExplanations/Covering.lean` holds the covering problem (`Problem`, `Sufficient`), and
   `Multiclass.lean` holds the margin models of a multiclass classifier.
 - The paper argues these points in prose, and Lean does not check them. Its section "Limits" lists each one:
-  1. Corollary 4: the decision problem is in NP, and the reduction runs in polynomial time.
-  2. Corollary 5: the logic that carries the hardness of approximation of Dinur and Steurer to the sufficient reason.
+  1. Corollary 3: the decision problem is in NP, and the reduction runs in polynomial time.
+  2. Corollary 4: the logic that carries the hardness of approximation of Dinur and Steurer to the sufficient reason.
   3. The reading of the size `n` in Corollary 1.5 of Dinur and Steurer as the number of elements.
   4. The counterexample of the counterfactual of a chosen class with its numbers. `Recourse/TargetHardness.lean`
      proves its reduction from Set Cover (Theorem 8 of the recourse paper), and `Recourse/Reduction.lean` and
-     `Recourse/Bounds.lean` prove Lemmas 15 to 17 and Corollary 6. The running time of the reduction is limit 1.
-  5. A fixed number of margins that is larger than one, about which the paper proves nothing.
+     `Recourse/Bounds.lean` prove Lemmas 15 to 17 and Corollary 5. The running time of the reduction is limit 1.
+  5. Corollary 11, for a fixed number of margins: the running time of the reduction, the membership in NP, and the two
+     easier cases (small integers, and a set with at most `m - 1` features too many). `FixedMargins.lean` proves the
+     reduction from the partition problem (Theorems 32 and 33).
   6. The upper bound of the approximation ratio, which the paper cites and the code does not implement.
 - Mathlib has `TM2ComputableInPolyTime` in `Mathlib/Computability/TuringMachine/Computable.lean` and `Encoding` in
   `Mathlib/Computability/Encoding.lean`. It proves only that the identity is computable in polynomial time
@@ -44,40 +46,40 @@ Kolliopoulos and Young.
 Do the stages in this order, because each one uses the one before it. Ask the user before you start stage 3, because
 it is large.
 
-1. **The logic of Corollaries 4 and 5, with an abstract class of efficient functions.**
+1. **The logic of Corollaries 3, 4 and 11, with an abstract class of efficient functions.**
    - Define a structure for a class of functions between encoded types: it holds the identity and is closed under
      composition. Do not fix the model of computation, so that the stage is small.
    - Define a `ρ`-approximation algorithm for a property of sets as a function in the class that returns a
      `ρ`-approximate set (`IsApprox`) whenever a set with the property exists.
    - Prove: if the reduction map is in the class, and no function in the class is a `ρ`-approximation for Set Cover,
      then no function in the class is a `ρ`-approximation for the sufficient reason. Prove the same for the classifier
-     of Theorem 9. The proof composes the reduction with the algorithm and uses Theorem 10.
-   - Prove the same pattern for Corollary 4: with an abstract notion of reduction, NP-hardness of Set Cover and a
-     reduction in the class give NP-hardness of the covering problem.
+     of Theorem 8. The proof composes the reduction with the algorithm and uses Theorem 9.
+   - Prove the same pattern for Corollaries 3 and 11: with an abstract notion of reduction, NP-hardness of the source
+     (Set Cover or the partition problem) and a reduction in the class give NP-hardness of the covering problem.
    - Name each premise after its source (`dinur_steurer`, `karp_set_cover`), so that the signature shows what the
      conclusion trusts. The reason: a premise that is stated wrongly, for example without a time bound, can be false,
      and then the theorem says nothing. A reader must be able to find and check each premise.
 2. **The meaning of the size in Dinur and Steurer.** Read Corollary 1.5 and its proof in Section 6.2 of the paper
    (arXiv:1305.1979). Fix one encoding of a Set Cover instance, and write in the paper how `ln n` for that encoding
    relates to `ln` of the number of elements. If the two differ by more than the factor `1 - α` absorbs, state the
-   hardness of Corollary 5 in the size that Dinur and Steurer use, and correct Claim 7 and the docs page.
+   hardness of Corollary 4 in the size that Dinur and Steurer use, and correct Claim 7 and the docs page.
 3. **Instantiate the class with polynomial time.** This stage is large: a proof of running time on a Turing machine
    usually takes far more lines than the idea.
    - Prove that the functions of `TM2ComputableInPolyTime` are closed under composition, if Mathlib still lacks it.
    - Fix the encodings of a Set Cover instance and of a covering problem with rational numbers.
-   - Prove that the reduction of Theorem 8 is computable in polynomial time, and that the check of a certificate (a set
+   - Prove that the reduction of Theorem 7 is computable in polynomial time, and that the check of a certificate (a set
      of features) is computable in polynomial time. The second fact is the membership in NP.
    - If a library of polynomial-time reductions exists for Lean 4 and Mathlib at the pinned version, prefer it, and
      ask the user before you add a dependency.
 4. **The counterexample of a chosen class.** `Recourse/TargetHardness.lean` holds the reduction from Set Cover, and
-   `Recourse/Reduction.lean` and `Recourse/Bounds.lean` hold Lemmas 15 to 17 and Corollary 6. State the counterexample
+   `Recourse/Reduction.lean` and `Recourse/Bounds.lean` hold Lemmas 15 to 17 and Corollary 5. State the counterexample
    of `test_a_target_counterfactual_finds_one_change_where_the_bin_with_the_largest_sum_needs_two` with its numbers as
    a `Recourse.Multiclass` model, and prove with `norm_num` or `decide` that one change is enough there. Build on
    `targetProblem`, and do not add a second model.
-5. **A fixed number of margins.** This is an open question for this project. Find out whether the covering problem
-   with two margins is NP-hard, or whether an algorithm in polynomial time solves it. Search the literature on
-   covering integer programs with a fixed number of constraints and a cardinality objective. Report the answer to
-   the user before you prove anything, because the answer decides whether a proof or an algorithm follows.
+5. **The easier side of a fixed number of margins.** `FixedMargins.lean` proves the reduction for two margins, so the
+   problem is NP-hard. Prove the bound of the section "A fixed number of margins" of the paper: a vertex of the linear
+   program gives a set with at most `m - 1` features more than a smallest set. Ask the user whether the code should use
+   it, because it gives a guarantee in polynomial time for classifiers with few classes.
 6. **The upper bound.** The solver `GreedyCover` (`greedy_cover` in `covering_greedy.py`) is the greedy rule by marginal
    coverage, with lazy evaluation and a removal pass. Read the paper of Wolsey first, and check its statement against
    the code: the coverage `_coverage_gain`, the deficits with `ε`, the removal pass, and the problems with one
