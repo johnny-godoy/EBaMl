@@ -33,6 +33,37 @@ karp1972:
     publisher: "Plenum Press"
   page-range: "85-103"
 
+bampis2022:
+  type: article
+  title: "Multistage Knapsack"
+  author: ["Bampis, Evripidis", "Escoffier, Bruno", "Teiller, Alexandre"]
+  date: 2022
+  parent:
+    type: periodical
+    title: "Journal of Computer and System Sciences"
+    volume: 126
+  page-range: "106-118"
+  url: https://arxiv.org/abs/1901.11260
+
+kellerer2004:
+  type: book
+  title: "Knapsack Problems"
+  author: ["Kellerer, Hans", "Pferschy, Ulrich", "Pisinger, David"]
+  date: 2004
+  publisher: Springer
+
+gurski2019:
+  type: article
+  title: "Knapsack Problems: A Parameterized Point of View"
+  author: ["Gurski, Frank", "Rehs, Carolin", "Rethmann, Jochen"]
+  date: 2019
+  parent:
+    type: periodical
+    title: "Theoretical Computer Science"
+    volume: 775
+  page-range: "93-108"
+  url: https://arxiv.org/abs/1611.07724
+
 dinur2014:
   type: article
   title: "Analytical Approach to Parallel Repetition"

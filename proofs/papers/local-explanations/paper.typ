@@ -25,9 +25,9 @@ one sort. This paper proves that the sort is optimal. A regressor reduces to the
 The counterfactual of two margins is the smaller of two exact answers. The sufficient reason of two margins is a
 covering problem. The code solves it with a MIP solver, a local search or a greedy, and the paper states what a result proves. A multiclass classifier has one margin for each rival
 class, so it uses the same results. The sufficient reason of several margins is NP-hard, because it contains Set Cover, and it has the same hardness of
-approximation.
-A Lean 4 file @lean4 checks every statement except two facts about running time and the certificates of the
-solvers (@sec-solvers, @sec-limits), and the appendix tells the reader how to repeat the check.
+approximation. It stays NP-hard with two margins only, so for three classes, because it contains the partition problem.
+Lean 4 @lean4 checks every statement except the facts about running time, two remarks on easier cases
+(@sec-fixed-margins) and the certificates of the solvers (@sec-solvers, @sec-limits), and the appendix tells the reader how to repeat the check.
 
 = Claims and scope <sec-claims>
 
@@ -71,7 +71,8 @@ rival class for each element has this problem as its sufficient reason (Theorem 
 (Corollary 3), so an algorithm that finds a smallest sufficient set in polynomial time exists only if P = NP. The
 reduction keeps the optimum and the approximation ratio (Theorem 9). So the hardness of approximation of Set Cover
 @dinur2014 holds for the sufficient reason (Corollary 4). The claim covers the gain table of the sufficient reason.
-It does not cover the counterfactual of a chosen class (@sec-limits).
+It does not cover the counterfactual of a chosen class (@sec-limits). The question stays NP-complete for each fixed number
+of margins from two up, so also for a classifier with three classes (Theorem 33, Corollary 11).
 
 *Claim 8 (allowed bins).* When the caller limits the bins that a feature may move to, and makes some features
 immutable, Claims 1, 4 and 6 hold for the changes that keep to these limits. The answer never changes an immutable
@@ -741,18 +742,18 @@ Theorem 7 is about an abstract table of gains. The next two statements show that
 of @sec-model produces this table. The first one is about a binary model with two bins for each feature.
 
 #lemma("a model of the shape of the reduction", [
-  Let $m$ be a binary model with $z = 0$, with the intercept $b = -1/2$, and with two bins for each feature, both
+  Let $m$ be a binary model with $z = 0$, with the intercept $b$, and with two bins for each feature, both
   plausible. Let the instance have the bin that scores $a_i >= 0$, and let the other bin score $0$. If
-  $sum_i a_i > 1/2$, then $F$ is sufficient iff $sum_(i in F) a_i > 1/2$.
+  $b + sum_i a_i > 0$, then $F$ is sufficient iff $b + sum_(i in F) a_i > 0$.
 ], lean: ("proofs/EBaMlProofs/LocalExplanations/Hardness.lean", "EBaMlProofs.LocalExplanations.Hardness.sufficient_of_shape"))
 
 #proof[
-  *ASSUME:* the model of the lemma. *PROVE:* $F$ is sufficient iff $sum_(i in F) a_i > 1/2$.
-  #step(1, "1", [The logit is $-1/2 + sum_i a_i > 0$, so $epsilon = 1$.])
+  *ASSUME:* the model of the lemma. *PROVE:* $F$ is sufficient iff $b + sum_(i in F) a_i > 0$.
+  #step(1, "1", [The logit is $b + sum_i a_i > 0$, so $epsilon = 1$.])
   #step(1, "2", [Because $z = 0$ and $epsilon = 1$, the guaranteed score $g_i(v)$ is the score $s_i(v)$.])
   #step(1, "3", [For each feature $i$, $min_(v in P_i) g_i(v) = min(a_i, 0) = 0$, because $a_i >= 0$.])
-  #step(1, "4", [Hence $W(emptyset) = epsilon b + sum_i 0 = -1/2$, and $h_i = g_i(c_i) - 0 = a_i$.])
-  #step(1, "5", [*Q.E.D.* Lemma 5 gives that $F$ is sufficient iff $1/2 < sum_(i in F) a_i$.])
+  #step(1, "4", [Hence $W(emptyset) = epsilon b + sum_i 0 = b$, and $h_i = g_i(c_i) - 0 = a_i$.])
+  #step(1, "5", [*Q.E.D.* Lemma 5 gives that $F$ is sufficient iff $b + sum_(i in F) a_i > 0$.])
 ]
 
 #theorem("a multiclass classifier with the problem of the reduction", [
@@ -769,7 +770,7 @@ of @sec-model produces this table. The first one is about a binary model with tw
   #step(1, "2", [The model $m_(j_k)$ has $z = 0$, the intercept $b_w - b_(j_k) = -1/2$ and the scores
     $s_(w,i) - s_(j_k,i)$. These scores are $h_(k,i)$ in the bin "yes" and $0$ in the bin "no".])
   #step(1, "3", [The sum $sum_i h_(k,i)$ counts the sets that hold $k$. It is at least $1$, because $k$ lies in a set.
-    So the condition $sum_i a_i > 1/2$ of Lemma 14 holds for $a_i = h_(k,i)$.])
+    So the condition of Lemma 14 holds for $b = -1/2$ and $a_i = h_(k,i)$.])
   #step(1, "4", [By Lemma 14, $F$ is sufficient for $m_(j_k)$ iff $sum_(i in F) h_(k,i) > 1/2$. By Lemma 13, this holds iff
     some $i in F$ has $k in S_i$.])
   #step(1, "5", [*Q.E.D.* By $chevron.l 1 chevron.r 1$ and $chevron.l 1 chevron.r 4$, $F$ is sufficient iff each element lies in
@@ -2108,6 +2109,127 @@ code (Theorem 27), so an error of the model can lose a set but cannot make a wro
   [$nu$, $t$], [`noise`, `threshold`], [`_NOISE`, `_PICKED`],
 ))
 
+= A fixed number of margins <sec-fixed-margins>
+
+The reduction of @sec-hardness needs one margin for each element, so it says nothing about a classifier with few
+classes. This section shows that two margins are enough. The sufficient reason is NP-hard for each fixed number $m >= 2$
+of margins, so also for a classifier with three classes. One margin is the case that sorting solves (Theorem 3).
+
+*What is known.* The covering problem with two margins is a knapsack question in another form. A set $F$ with at most
+$K$ features is sufficient iff the features outside $F$, at least $|I| - K$ of them, keep the sum of their gains below
+$W_k + sum_i h_(k,i)$ for each margin $k$. The question whether at least $K'$ objects fit into two knapsacks is known to
+be NP-complete: Bampis, Escoffier and Teiller state it as Theorem 2 of @bampis2022, and they credit the book of
+Kellerer, Pferschy and Pisinger @kellerer2004. The hardness of the covering problem is therefore not a new fact about
+knapsacks. This section gives a short reduction that Lean checks, and it shows that the sufficient reason of a
+classifier has this problem in it.
+
+*The source.* An instance of the _partition problem_ has natural numbers $x_1, ..., x_n$. The question is whether some
+$G subset.eq {1, ..., n}$ has $2 sum_(i in G) x_i = sum_i x_i$. Such a $G$ is a _half_. Karp @karp1972 proves that this
+question is NP-complete. If the sum of all numbers is odd, no half exists, so let the sum be $2 T$.
+
+*The reduction.* Let $C >= 1$ be a number with $x_i <= C$ for each $i$. The problem has $2 n$ features. The feature
+$i <= n$ has the number $y_i = x_i$, and the feature $n + i$ has the number $y_(n + i) = 0$. The zeros fill a set up to the
+size $n$. Each margin has a sign $e_k in {1, -1}$, and both signs occur. Let
+$ W_k = 1/2 - (n C + e_k T), quad h_(k,i) = C + e_k y_i. $
+The gains are not negative, because $y_i <= C$. A margin with $e_k = 1$ asks for a large sum of the numbers, and a margin
+with $e_k = -1$ asks for a small one. The term $C$ counts the features.
+
+#theorem("the sufficient sets of the reduction", [
+  Let the sum of the numbers be $2 T$, and let both signs occur. A set $F$ with at most $n$ features is sufficient iff
+  $|F| = n$ and $sum_(i in F) y_i = T$.
+], lean: ("proofs/EBaMlProofs/LocalExplanations/FixedMargins.lean", "EBaMlProofs.LocalExplanations.Hardness.Partition.sum_gain", "EBaMlProofs.LocalExplanations.Hardness.Partition.sufficient_iff_half"))
+
+#proof[
+  *ASSUME:* a set $F$ with $|F| <= n$. Let $Y = sum_(i in F) y_i$. *PROVE:* $F$ is sufficient iff $|F| = n$ and $Y = T$.
+  #step(1, "1", [The gains of $F$ for the margin $k$ have the sum $|F| C + e_k Y$. So the worst case of the margin $k$ with
+    $F$ fixed is $1/2 + (|F| - n) C + e_k (Y - T)$.])
+  #step(1, "2", [If $|F| = n$ and $Y = T$, this number is $1/2$ for each $k$, so $F$ is sufficient.])
+  #step(1, "3", [Let $F$ be sufficient. The numbers are integers, so $(|F| - n) C + e_k (Y - T) >= 0$ for each $k$. The sum of
+    the two inequalities for $e_k = 1$ and $e_k = -1$ is $2 (|F| - n) C >= 0$. Because $C >= 1$, $|F| >= n$, so $|F| = n$.])
+  #step(1, "4", [*Q.E.D.* With $|F| = n$, the two inequalities of $chevron.l 1 chevron.r 3$ are $Y - T >= 0$ and
+    $T - Y >= 0$, so $Y = T$.])
+]
+
+#lemma("a covering problem as a classifier", [
+  Take a covering problem for which the set of all features is sufficient. Let $M$ be the multiclass classifier with the
+  predicted class $w$ and one rival class $j_k$ for each margin $k$. Let it have $z = 0$, the intercepts $b_w = 0$ and
+  $b_(j_k) = -W_k$, two plausible bins for each feature with the instance in the bin "yes", $s_(w,i) = 0$,
+  $s_(j_k,i)("yes") = -h_(k,i)$ and $s_(j_k,i)("no") = 0$. Then $w$ wins, and a set is sufficient for $w$ iff it is
+  sufficient for the covering problem.
+], lean: ("proofs/EBaMlProofs/LocalExplanations/Hardness.lean", "EBaMlProofs.LocalExplanations.Hardness.classifier", "EBaMlProofs.LocalExplanations.Hardness.classifier_sufficient_iff"))
+
+#proof[
+  The margin model of the rival $j_k$ has the intercept $W_k$ and the scores $h_(k,i)$ in the bin "yes" and $0$ in the bin
+  "no". Its logit is $W_k + sum_i h_(k,i)$, which is positive because the set of all features is sufficient. So $w$ wins. By
+  Lemma 14, a set $F$ is sufficient for this model iff $W_k + sum_(i in F) h_(k,i) > 0$. Lemma 11 gives the statement for
+  all rivals.
+]
+
+#theorem("the partition problem in the sufficient reason", [
+  Let the sum of the numbers be even, and let both signs occur. A sufficient set of at most $n$ features exists iff the
+  numbers have a half. The same holds for the multiclass classifier of Lemma 28 for the problem of the reduction. With
+  one margin of each sign, this classifier has three classes.
+], lean: ("proofs/EBaMlProofs/LocalExplanations/FixedMargins.lean", "EBaMlProofs.LocalExplanations.Hardness.Partition.small_sufficient_iff", "EBaMlProofs.LocalExplanations.Hardness.Partition.all_sufficient", "EBaMlProofs.LocalExplanations.Hardness.Partition.classifier_small_sufficient_iff"))
+
+#proof[
+  *ASSUME:* numbers with the sum $2 T$. *PROVE:* a sufficient set of at most $n$ features exists iff a half exists.
+  #step(1, "1", [Let $F$ be sufficient with $|F| <= n$. By Theorem 32, its numbers have the sum $T$. The features above $n$
+    add zero, so the features of $F$ up to $n$ are a half.])
+  #step(1, "2", [Let $G$ be a half. Add $n - |G|$ features above $n$ to $G$. The result has $n$ features, and its numbers have
+    the sum $T$. By Theorem 32, it is sufficient.])
+  #step(1, "3", [The set of all features has the worst case $1/2 + n C + e_k T$ for the margin $k$. This is positive,
+    because $2 T = sum_i x_i <= n C$. So Lemma 28 applies.])
+  #step(1, "4", [*Q.E.D.* The first statement is $chevron.l 1 chevron.r 1$ and $chevron.l 1 chevron.r 2$. The second one
+    follows by $chevron.l 1 chevron.r 3$.])
+]
+
+#corollary("NP-completeness for a fixed number of margins", [
+  Let $m >= 2$ be fixed. The question "does a sufficient set of at most $K$ features exist" is NP-complete for a covering
+  problem with $m$ margins and rational numbers in binary notation. It is also NP-complete for a multiclass classifier
+  with $m + 1$ classes.
+])
+
+#proof[
+  The question is in NP, as in Corollary 3. If the sum of the numbers is odd, no half exists. Otherwise, take one margin with
+  the sign $1$ and $m - 1$ margins with the sign $-1$. The table has $2 n m$ entries, and each entry has a number of
+  digits that is linear in the size of the instance. So the reduction needs polynomial time. By Theorem 33, it maps the
+  partition problem @karp1972 to the question with $K = n$. Lean checks Theorem 33. It does not check the membership in NP,
+  the time of the reduction or Karp's theorem (@sec-limits).
+]
+
+*Why a fixed number of margins is easier than many.* The hardness of Corollary 11 comes from large numbers, and the
+hardness of Corollary 3 does not. The next two facts mark the difference. They follow from standard arguments, and
+Lean checks neither of them.
+
+- _Small numbers._ Let $m$ be fixed, and let the gains and the worst cases be integers. A dynamic program over the
+  features keeps, for each reachable vector of sums, the fewest features that reach it, and it cuts each sum at the number
+  that its margin needs. Its time is polynomial in the number of features and in the largest need. This is the known
+  algorithm for a knapsack with a fixed number of dimensions @gurski2019.
+- _A bound on the loss._ Write each condition as $W_k + sum_(i in F) h_(k,i) >= 1/q$, as in @sec-hardness. The linear program
+  with $0 <= x_i <= 1$ has an optimal vertex, and at most $m$ of its values are not integers. The features with a positive
+  value form a sufficient set. If a value is not an integer, this set has fewer than $m$ features more than the value of the
+  linear program. So it has at most $m - 1$ features more than a smallest set. For a classifier with three classes, this
+  is one feature. Corollary 4 excludes such a bound for a number of margins that grows, unless P = NP.
+
+*Meaning for the code.* The code uses the same solvers for each number of margins above one. Corollary 11 says that no
+sorting rule replaces them for three classes, unless P = NP. The code implements neither the dynamic program nor the
+rounding of the vertex, and it claims no bound from them. The test
+`test_the_mip_decides_the_partition_problem_through_two_margins` runs the reduction on small instances, and compares
+the answer of `MipCover` with a search for a half.
+
+*Correspondence of symbols to the code* for this section.
+
+#table(
+  columns: (auto, 1fr, auto),
+  stroke: 0.4pt + luma(160),
+  inset: 5pt,
+  [*Symbol*], [*Computed by*], [*Function*],
+  [$x_i$, $y_i$], [`numbers`, `[*numbers, *[0] * count]`], [`partition_problem` of the tests],
+  [$W_k$], [`0.5 - (count * bound + sign * half)`], [`partition_problem` of the tests],
+  [$h_(k,i)$], [`bound + sign * number`], [`partition_problem` of the tests],
+  [a half], [`any(2 * sum(chosen) == sum(numbers) ...)`], [`has_half` of the tests],
+)
+
 = Limits <sec-limits>
 
 The proof does not cover the following points.
@@ -2182,9 +2304,10 @@ The proof does not cover the following points.
 - *The upper bound.* The ratio $O(log m)$ of Kolliopoulos and Young @kolliopoulos2005 and the ratio $1 + ln m$ of
   Chvátal @chvatal1979 are citations. The paper proves neither. The code implements a greedy of the kind of Chvátal
   (`GreedyCover`), and it claims no ratio for it.
-- *The number of margins.* The reduction needs one margin for each element, so a classifier needs one rival class for
-  each element. A classifier with few classes has few margins. The paper proves nothing about a fixed number of margins
-  that is larger than one. One margin is the case that sorting solves exactly (Theorem 3).
+- *A fixed number of margins.* Lean checks Theorems 32 and 33 and Lemma 28. For Corollary 11, it does not check the
+  membership in NP, the running time of the reduction or the NP-completeness of the partition problem @karp1972. The
+  dynamic program for small numbers and the bound of $m - 1$ features in @sec-fixed-margins are not checked in Lean.
+  The hardness of approximation of Corollary 4 needs a number of margins that grows.
 - *The solvers.* A proved optimum rests on the certificate of HiGHS, SCIP or CP-SAT, which Lean does not check, and on
   their floating-point tolerances. A set whose smallest margin is positive but below $epsilon$ times the size of its
   numbers can be missed, so the status `minimality` can be wrong in that case (@sec-solvers). The lower bound depends on the
@@ -2232,6 +2355,7 @@ holds the model and the two theorems, the file `EBaMlProofs/LocalExplanations/Co
 margins, the file `EBaMlProofs/LocalExplanations/Regressor.lean` holds the shift and the answer "inside", and the file
 `EBaMlProofs/LocalExplanations/Multiclass.lean` holds the models of the rivals, and the file
 `EBaMlProofs/LocalExplanations/Hardness.lean` holds the reduction from Set Cover. The file
+`EBaMlProofs/LocalExplanations/FixedMargins.lean` holds the reduction of @sec-fixed-margins. The file
 `EBaMlProofs/LocalExplanations/RobustScores.lean` holds the robust scores at $RR$ and at `Float`, and the file
 `EBaMlProofs/Kernels/RobustScores.lean` holds the refinement of the Rust code of @sec-float, and the file
 `EBaMlProofs/Kernels/StableSort.lean` holds the stable sort of @sec-sort. The files `ThresholdGap.lean`, `RoundedRun.lean`
@@ -2276,7 +2400,7 @@ the versions, the expected output and a table from each statement to its Lean na
   inset: 5pt,
   [*Item*], [*Value*],
   [Repository], [`https://github.com/johnny-godoy/EBaMl`],
-  [Lean sources checked at commit], [`a9c2c33812d0e9984ad15993362347333109ca96`],
+  [Lean sources checked at commit], [`ea4ade51eaae620ae783a33d324ff36e6db97542`],
   [Lean], [`leanprover/lean4:v4.35.0` (commit `eb6cafb7290e`)],
   [Mathlib], [tag `v4.35.0` (commit `56a005855ea17e0b0958f73ec801ae140b0a1679`)],
   [Aeneas], [fork `michaeljancsy/aeneas`, commit `5433b0974205f917f8393ea8c03d9683d9e464e3`, Lean library vendored],
@@ -2303,7 +2427,7 @@ the Rust statements. The Rust kernels are in `rust/kernels/src/lib.rs`. The func
 # install elan, then restart the shell
 curl https://elan.lean-lang.org/elan-init.sh -sSf | sh
 git clone https://github.com/johnny-godoy/EBaMl && cd EBaMl
-git checkout a9c2c33812d0e9984ad15993362347333109ca96
+git checkout ea4ade51eaae620ae783a33d324ff36e6db97542
 cd proofs
 lake exe cache get        # download the compiled Mathlib
 lake build                # check every proof
@@ -2378,6 +2502,11 @@ info: EBaMlProofs/LocalExplanations/Axioms.lean:72:0: 'EBaMlProofs.LocalExplanat
 info: EBaMlProofs/LocalExplanations/Axioms.lean:73:0: 'EBaMlProofs.LocalExplanations.RobustScores.robustScore_float_value' depends on axioms: [propext, Classical.choice, Quot.sound]
 info: EBaMlProofs/LocalExplanations/Axioms.lean:74:0: 'EBaMlProofs.LocalExplanations.RobustScores.robustScore_float_error' depends on axioms: [propext, Classical.choice, Quot.sound]
 info: EBaMlProofs/LocalExplanations/Axioms.lean:75:0: 'EBaMlProofs.LocalExplanations.RobustScores.robustScore_float_mixed_error' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:76:0: 'EBaMlProofs.LocalExplanations.Hardness.classifier_sufficient_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:77:0: 'EBaMlProofs.LocalExplanations.Hardness.Partition.sufficient_iff_half' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:78:0: 'EBaMlProofs.LocalExplanations.Hardness.Partition.small_sufficient_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:79:0: 'EBaMlProofs.LocalExplanations.Hardness.Partition.all_sufficient' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:80:0: 'EBaMlProofs.LocalExplanations.Hardness.Partition.classifier_small_sufficient_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
 ```
 
 The file `Kernels/Axioms.lean` prints these lines for the Rust statements of @sec-float to @sec-mip-encoding, after
@@ -2658,4 +2787,11 @@ stands for a Lean namespace:
   [Theorem 31 (b), (d)], [`KMX.scaled_margin_iff`, `KMX.row_close`], [`Kernels/MipEncodingError.lean`],
   [Theorem 31 (c), (e)], [`KMX.agrees_quotient`, `KMX.coefficient_value`, `KMX.coefficient_error`,
     `KMX.rust_scaled_rows_value`, `KMX.rust_scaled_needs_value`, `KMX.rust_picked_eq`], [`Kernels/MipEncodingError.lean`],
+  [Theorem 32 (the sufficient sets)], [`HD.Partition`, `HD.Partition.problem`, `HD.Partition.sum_gain`,
+    `HD.Partition.sufficient_iff_half`], [`FixedMargins.lean`],
+  [Lemma 28 (a classifier)], [`HD.classifier`, `HD.classifier_sufficient_iff`], [`Hardness.lean`],
+  [Theorem 33 (the partition problem)], [`HD.Partition.HasHalf`, `HD.Partition.exists_padded`,
+    `HD.Partition.small_sufficient_iff`, `HD.Partition.all_sufficient`,
+    `HD.Partition.classifier_small_sufficient_iff`], [`FixedMargins.lean`],
+  [Corollary 11 (a fixed number of margins)], [Not checked in Lean (@sec-limits)], [none],
 )
