@@ -45,6 +45,11 @@ term per feature.
   hardness result of Dinur and Steurer for Set Cover then holds for the sufficient reason: for every `α > 0`, it is
   NP-hard to find a sufficient set that is at most `(1 - α) ln m` times the smallest, with `m` margins.
 
+- **Three classes are enough.** The hardness needs no large number of classes. With two margins, the sufficient reason
+  contains the partition problem: do some of the given numbers add up to half of their sum? So the decision problem is
+  NP-complete for each fixed number of margins from two up, and a classifier with three classes has two margins. Lean
+  checks the reduction. The general fact about two knapsacks is known, and the paper cites it.
+
 - **Allowed bins.** The model of the counterfactual also accepts limits on the bins that each feature may move to.
   An immutable feature may move to no bin. The minimum change, the answer "inside" and the change of the class keep
   their guarantees under such limits, and the counterfactual never changes an immutable feature. Fewer allowed bins
@@ -157,8 +162,9 @@ the *gains*.
   NP-hardness of Set Cover.
 - The hardness result of Dinur and Steurer and the algorithms of Chvátal and of Kolliopoulos and Young. The paper
   cites them as stated, and it proves none of them. `GreedyCover` is a greedy of the kind of Chvátal, with no proved ratio.
-- A fixed number of margins that is larger than one. The reduction needs one margin for each element, so a classifier
-  needs one rival class for each element.
+- For a fixed number of margins, the running time of the reduction and the NP-completeness of the partition problem, which
+  the paper cites from Karp. The paper also sketches two easier cases, and Lean checks neither: an exact algorithm for
+  small integer scores, and a set with at most one feature too many for three classes. The code uses neither of them.
 - The confidence level of the counterfactual. Only the features that the counterfactual changes move by
   `deviation_weight` standard deviations. The other features keep their mean scores, and the proof covers this behavior.
 
