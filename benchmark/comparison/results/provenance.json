@@ -105,9 +105,9 @@
   "sources": ""
  },
  "recourse": {
-  "commit": "cc9ead6cd4afdaffdd7fa9e29ea7367bd35e8a7b",
-  "day": "2026-12-26",
-  "digest": "0d5f324fa78f6728a9ad4ec7be18ecb64f7cc9980fcbee323ec94ff240c41e5a",
+  "commit": "ae3d52f8a96f6f29e7f807e20b598296c8de5043",
+  "day": "2026-12-29",
+  "digest": "42dd3c28f0840a5ebf2819e45dc5555d11c45141de1268ed3c75af20de26578b",
   "packages": {
    "interpret-core": "0.7.8",
    "gamcoach": "0.1.4",

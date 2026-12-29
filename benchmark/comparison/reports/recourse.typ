@@ -15,7 +15,16 @@
 #let total(method, field, scenario: "one-plan") = where(rows, method: method, scenario: scenario).map(row => row.at(field)).sum()
 #let ratios(method) = datasets.map(((key, _)) => row-of(key, method).distance.mean / row-of(key, "ebaml").distance.mean)
 #let late(row) = row.errors.at("TimeLimitError", default: 0)
-#let five-plans-times = datasets.map(((key, _)) => row-of(key, "ebaml", scenario: "five-plans").median_seconds / row-of(key, "gam-coach", scenario: "five-plans").median_seconds)
+// the time of EBaMl for five plans as a multiple of that of GAM Coach, in this run and in an earlier run of the same suite
+#let earlier-rows = results("earlier/recourse")
+#let five-plans-time(rows, dataset) = {
+  let seconds(method) = only(rows, dataset: dataset, scenario: "five-plans", method: method).median_seconds
+  seconds("ebaml") / seconds("gam-coach")
+}
+#let other-times = (rows, earlier-rows).map(run => datasets.filter(((key, _)) => key != "german").map(((key, _)) => five-plans-time(run, key))).flatten()
+#let german-times = (earlier-rows, rows).map(run => fixed(five-plans-time(run, "german"), 1))
+// the share of the median time of one robust plan that the shortcut saves
+#let saved-by-shortcut(dataset) = percent(1 - row-of(dataset, "ebaml-robust-shortcut").median_seconds / row-of(dataset, "ebaml-robust").median_seconds)
 // how much longer the mean plan of the shortcut is than that of the exact robust setting, as a share
 #let extra-of-shortcut(scenario) = calc.max(..datasets.map(((key, _)) => row-of(key, "ebaml-robust-shortcut", scenario: scenario).distance.mean / row-of(key, "ebaml-robust", scenario: scenario).distance.mean - 1))
 #let refit(dataset, method, scenario: "one-plan") = percent(row-of(dataset, method, scenario: scenario).refit_share.mean)
@@ -31,7 +40,7 @@
 - *Both are far ahead of DiCE.* The mean distance of its genetic method is #fixed(calc.min(..ratios("dice-genetic")), 0) to #fixed(calc.max(..ratios("dice-genetic")), 0) times that of EBaMl. This repeats the result of the
   paper of GAM Coach on three more datasets.
 - *One plan takes about as long with both tools:* at most #duration(calc.max(..where(rows, scenario: "one-plan", method: "ebaml").map(row => row.median_seconds))) with EBaMl and #duration(calc.max(..where(rows, scenario: "one-plan", method: "gam-coach").map(row => row.median_seconds))) with GAM Coach (medians), and EBaMl computes more facts in that time. For five
-  plans, EBaMl is faster on #five-plans-times.filter(ratio => ratio < 1).len() of the #datasets.len() datasets, and it takes at most #fixed(calc.max(..five-plans-times), 1) times as long on the rest.
+  plans, EBaMl takes #fixed(calc.min(..other-times), 1) to #fixed(calc.max(..other-times), 1) times as long as GAM Coach, and the two are level on German Credit.
 - *A shortest plan is fragile, for both tools.* Between #percent(1 - calc.max(..datasets.map(((key, _)) => row-of(key, "ebaml").refit_share.mean))) and #percent(1 - calc.min(..datasets.map(((key, _)) => row-of(key, "ebaml").refit_share.mean))) of the refitted models reject the plan of EBaMl. The plans of GAM Coach hold
   about as often. The robust setting of EBaMl raises this share on every dataset, for a longer plan.
 - *A shortcut with a stated bound saves time where the exact search is slow.* The robust setting on Taiwan takes #duration(row-of("taiwan", "ebaml-robust").median_seconds) with the exact search
@@ -227,8 +236,12 @@ plans can both be out of reach.
 ) <five-plans>
 
 No method returns an invalid plan in this scenario. EBaMl and GAM Coach give five plans to everybody. Their diversity is about equal. EBaMl is faster on every dataset except
-German Credit, where it takes #fixed(calc.max(..five-plans-times), 1) times as long. Its search is exact: a dynamic program finds the plans, and the solver takes over only if that program grows too large. The plans of DiCE are more diverse on most datasets, and also much farther from the
+German Credit in two runs of this suite. Its search is exact: a dynamic program finds the plans, and the solver takes over only if that program grows too large. The plans of DiCE are more diverse on most datasets, and also much farther from the
 person.
+
+*The time on German Credit is level.* EBaMl takes #german-times.first() times as long as GAM Coach in the earlier run, and #german-times.last() times as long in this one. The plans and their scores are the same in
+both runs, so the time varies more between runs than between the tools. Do not claim a faster or a slower tool from this dataset. EBaMl runs its search again
+for each plan, so its time grows with the number of plans.
 
 = An exact search or a shortcut
 
@@ -257,7 +270,7 @@ person does not call it the cheapest.
   ),
 ) <shortcut>
 
-*What the shortcut saves.* For one plan, it matters on Taiwan. On Adult and HELOC it saves about a fifth of the median time. On the other datasets it saves none.
+*What the shortcut saves.* For one plan, it matters on Taiwan. It saves #saved-by-shortcut("adult") of the median time on Adult and #saved-by-shortcut("heloc") on HELOC. On the other datasets it saves almost none.
 For five plans, it saves the most on HELOC, and it solves #row-of("taiwan", "ebaml-robust-shortcut", scenario: "five-plans").solved people of Taiwan in place of #row-of("taiwan", "ebaml-robust", scenario: "five-plans").solved.
 
 *What it costs.* The mean plan is at most #percent(extra-of-shortcut("one-plan"), digits: 1) longer than that of the exact setting for one plan, and #percent(extra-of-shortcut("five-plans"), digits: 1) for the shortest of five plans. This compares the plans that each setting returns. The solver has half of the time limit for one robust plan, and many
