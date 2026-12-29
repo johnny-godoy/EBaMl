@@ -521,7 +521,7 @@ prints the axioms of each main theorem. The Lean files of @sec-masks are `proofs
   inset: 5pt,
   [*Item*], [*Value*],
   [Repository], [`https://github.com/johnny-godoy/EBaMl`],
-  [Lean sources checked at commit], [`7a71bc291aa7aed1f6c2bb06aa642a89148dc18d`],
+  [Lean sources checked at commit], [`2c4ea39d9bd4feddb4c9819dec74d8a9e14f8d8c`],
   [Lean], [`leanprover/lean4:v4.35.0` (commit `eb6cafb7290e`)],
   [Mathlib], [tag `v4.35.0` (commit `56a005855ea17e0b0958f73ec801ae140b0a1679`)],
   [Aeneas], [fork `michaeljancsy/aeneas`, commit `5433b0974205f917f8393ea8c03d9683d9e464e3`, Lean library vendored],
@@ -536,7 +536,7 @@ The files in `proofs/EBaMlProofs/Recourse/`, `proofs/lakefile.toml`, `proofs/lea
 ```sh
 curl https://elan.lean-lang.org/elan-init.sh -sSf | sh
 git clone https://github.com/johnny-godoy/EBaMl && cd EBaMl
-git checkout 7a71bc291aa7aed1f6c2bb06aa642a89148dc18d
+git checkout 2c4ea39d9bd4feddb4c9819dec74d8a9e14f8d8c
 cd proofs
 lake exe cache get
 lake build
