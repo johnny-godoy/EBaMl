@@ -20,14 +20,14 @@
   "sources": "5c66bd9631c3"
  },
  "descriptions": {
-  "commit": "577b6fd1d2b1da70392d4c205b7503375998ec34",
+  "commit": "90236046957ff3e64d2d4699f765224325f9da6f",
   "day": "2026-12-29",
   "digest": "b3f0f86b093afdb626021e1dddf43f1d7d225b4cf21e3ab241123234b97b4fc3",
   "packages": {
    "interpret-core": "0.7.8",
    "t2ebm": "0.1.2"
   },
-  "replies": "4543cdd66a47c383a1e232660a0661aacd115748e6a1aa55f7340264b6a793e6",
+  "replies": "ca91301a687afc27b3751abe2a2f8b139c2971c66942ceff028844d440534c86",
   "sources": "8b7d72d2b49e"
  },
  "editing": {
