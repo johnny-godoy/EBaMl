@@ -77,6 +77,10 @@ that changes the code it measures, because then nobody can tell which change mov
 | `scripts/evidence/results.py` | A result that somebody edited, or that is older than its prompts or its packages. | In `prek`. |
 | `scripts/evidence/numbers.py` | A number that somebody typed into a report with no source. | In `prek`. |
 
+`tables.py` limits `interpret` to the AVX2 instructions of the processor, because AVX-512 rounds differently and gives other
+models. Each machine with AVX2 then fits the same models, and a second run can repeat the scores. Import `tables.py` in
+each module that fits a model.
+
 A suite writes how it ran to `results/provenance.json`: the commit, the day, the versions of the compared packages, a
 fingerprint of the prompts and the hash of the result. Only a second run proves a score.
 
