@@ -3,9 +3,16 @@
 import attrs
 import numpy as np
 import numpy.typing as npt
+from interpret import develop
 
 from ebaml.core.ebm_classes import ExplainableBoostingClassifier
 
+# The flag of AVX2 in ``Native.AccelerationFlags_AVX2`` of interpret, which is private.
+AVX2 = 2
+# interpret fits an EBM with the widest vector instructions of the processor. AVX-512 and AVX2 round differently, so two
+# machines fit two models, and a second run cannot repeat the scores. Each suite imports this module in each process, so
+# each fit of the comparison uses AVX2, which every x86-64 runner of CI has.
+develop.set_option("acceleration", AVX2)
 SEED = 0
 TEST_SHARE = 0.2
 # An EBM of 8000 rows fits in seconds, and the refits of the robustness check need many of them.
