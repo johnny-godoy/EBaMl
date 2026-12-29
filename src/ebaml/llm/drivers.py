@@ -108,8 +108,9 @@ class _SyncDriver:
 
         The method counts the graphs in the thread of the caller, in the order in which they finish, because the
         progress bar is not thread safe. It returns the outcomes in the order of the pipelines. A graph that fails with
-        an error of its feature only gives an outcome with the error. An error that stops the whole call cancels the
-        graphs that have not started, and the method raises it.
+        an error of its feature only gives an outcome with the error. After an error that stops the whole call, no
+        other graph starts, and the method raises that error. The thread of the failed graph records the error before
+        it takes the next graph, because the thread of the caller can see the error too late to cancel that graph.
 
         Parameters
         ----------
@@ -122,12 +123,23 @@ class _SyncDriver:
             The outcome of each graph, in the order of the pipelines.
 
         """
+        stopped: list[Exception] = []
+
+        def describe(pipeline: Generator[Step, SDKValue, Described]) -> TermOutcome:
+            if stopped:
+                raise stopped[0]
+            try:
+                return fan_out.term_outcome(Outcome.of(functools.partial(self.run, pipeline)))
+            except Exception as error:
+                stopped.append(error)
+                raise
+
         with ThreadPoolExecutor(max_workers=fan_out.max_concurrency) as pool:
-            futures: list[Future[Described]] = [pool.submit(self.run, pipeline) for pipeline in fan_out.pipelines]
-            outcomes: dict[Future[Described], TermOutcome] = {}
+            futures: list[Future[TermOutcome]] = [pool.submit(describe, pipeline) for pipeline in fan_out.pipelines]
+            outcomes: dict[Future[TermOutcome], TermOutcome] = {}
             try:
                 for finished in as_completed(futures):
-                    outcomes[finished] = fan_out.term_outcome(Outcome.of(finished.result))
+                    outcomes[finished] = finished.result()
                     fan_out.finish_step()
             except BaseException:
                 for future in futures:

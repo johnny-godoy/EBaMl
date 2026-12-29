@@ -11,6 +11,7 @@ from typing import Any
 import pytest
 
 import baml_sdk
+from ebaml.core.exceptions import LLMRequestError
 from ebaml.llm import drivers, ebm_description, pipelines
 from ebaml.llm.sdk_steps import Described, FanOut, LocalWork
 from tests.unit.ebaml.conftest import sdk_function_names, sdk_signature
@@ -67,16 +68,39 @@ def test_fan_out_returns_the_descriptions_in_the_order_of_the_pipelines() -> Non
     assert finished == [0, 1]
 
 
-def test_fan_out_cancels_the_graphs_that_have_not_started_after_a_failure() -> None:
+def test_fan_out_starts_no_graph_after_an_error_that_stops_the_call() -> None:
     started: list[str] = []
-    # the second graph runs while the driver cancels the third, which has not started
+
+    def settle_slowly(error: Exception) -> LLMRequestError:
+        # a driver that gives the thread back before it settles the error starts the next graph in this time
+        time.sleep(0.1)
+        return ebm_description.term_error(error)
+
     fan_out = FanOut(
-        [_described_after(text, 0.2, started) for text in ("fail", "b", "c")],
+        [_described_after(text, 0, started) for text in ("fail", "b", "c")],
         1,
         lambda: None,
-        ebm_description.term_error,
+        settle_slowly,
     )
     with pytest.raises(RuntimeError, match="first graph failed"):
+        drivers.run_sync(_yield_step(fan_out))
+    assert started == ["fail"]
+
+
+def test_fan_out_cancels_the_graphs_that_have_not_started_when_the_user_interrupts() -> None:
+    started: list[str] = []
+
+    def interrupt() -> None:
+        raise KeyboardInterrupt
+
+    # the second graph runs while the driver cancels the third, which has not started
+    fan_out = FanOut(
+        [_described_after(text, 0.2, started) for text in ("a", "b", "c")],
+        1,
+        interrupt,
+        ebm_description.term_error,
+    )
+    with pytest.raises(KeyboardInterrupt):
         drivers.run_sync(_yield_step(fan_out))
     assert "c" not in started
 
