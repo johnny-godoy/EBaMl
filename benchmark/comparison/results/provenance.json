@@ -54,9 +54,9 @@
   "sources": ""
  },
  "graph_texts": {
-  "commit": "c91ef1b1c6f76e45a82c6db70f21e8982031f126",
-  "day": "2026-12-25",
-  "digest": "2e1c672208a2d6cb6b66954c14a0c7823b6eca4503386aa78749639d9180445a",
+  "commit": "ea018d558e302f43148c0d75d8e061be32c82f2d",
+  "day": "2026-12-29",
+  "digest": "bc34cdf51af4e556938435f3a5bf3131508babbfc89eaa06d5bf08f0693bbb1a",
   "packages": {
    "interpret-core": "0.7.8",
    "t2ebm": "0.1.2",
@@ -66,9 +66,9 @@
   "sources": ""
  },
  "model_kinds": {
-  "commit": "cc9ead6cd4afdaffdd7fa9e29ea7367bd35e8a7b",
-  "day": "2026-12-26",
-  "digest": "e63a3be45a3d6472f5f252bb0a7995e3dbca65ecac4546e8fa41f6ea4c63d341",
+  "commit": "ea018d558e302f43148c0d75d8e061be32c82f2d",
+  "day": "2026-12-29",
+  "digest": "c5f3dac70c3d5d621afb03ebe0451558a71ea17b91487627abeee2b33caf2430",
   "packages": {
    "interpret-core": "0.7.8",
    "gamcoach": "0.1.4",
