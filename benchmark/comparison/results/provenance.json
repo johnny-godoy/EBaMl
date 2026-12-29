@@ -42,9 +42,9 @@
   "sources": ""
  },
  "fit_quality": {
-  "commit": "88bae2c82244143944acb0d250dbe2c8e5456ca7",
-  "day": "2026-12-25",
-  "digest": "7ebf3f2c5e212da84baa51a22ef0fb0e9c4971b9e7cd39db590e3a19438a95ff",
+  "commit": "a55922e1a779f5ef8e9710490783509e9c4b805f",
+  "day": "2026-12-29",
+  "digest": "7029a50b92961b76e47e6cc9e2b27e01d05ceac225f9c810ad107f47134a3f8a",
   "packages": {
    "interpret-core": "0.7.8",
    "xgboost": "3.4.1",
