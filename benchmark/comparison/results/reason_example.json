@@ -1,5 +1,5 @@
 {
- "agreeing": 2579,
+ "agreeing": 142,
  "names": [
   "age",
   "capital_gain",
@@ -15,14 +15,14 @@
   "native_country"
  ],
  "other": [
-  "44.0",
-  "14084.0",
+  "25.0",
+  "27828.0",
   "0.0",
-  "56.0",
+  "40.0",
   "Private",
-  "Masters",
+  "Assoc-voc",
   "Never-married",
-  "Exec-managerial",
+  "Sales",
   "Not-in-family",
   "White",
   "Male",
@@ -43,8 +43,8 @@
   "United-States"
  ],
  "probabilities": [
-  0.00567,
-  0.99987
+  0.00573,
+  0.92794
  ],
  "reason": [
   "capital_gain",
@@ -54,8 +54,9 @@
   "relationship",
   "hours_per_week"
  ],
- "refuting": 42,
+ "refuting": 2,
  "rule": [
+  "age",
   "marital_status"
  ]
 }
