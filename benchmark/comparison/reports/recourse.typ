@@ -15,7 +15,7 @@
 #let total(method, field, scenario: "one-plan") = where(rows, method: method, scenario: scenario).map(row => row.at(field)).sum()
 #let ratios(method) = datasets.map(((key, _)) => row-of(key, method).distance.mean / row-of(key, "ebaml").distance.mean)
 #let late(row) = row.errors.at("TimeLimitError", default: 0)
-// the time of EBaMl for five plans as a multiple of that of GAM Coach, in this run and in an earlier run of the same suite
+// the time of EBaMl for five plans as a multiple of that of GAM Coach, in this run and in an earlier run on slightly different models
 #let earlier-rows = results("earlier/recourse")
 #let five-plans-time(rows, dataset) = {
   let seconds(method) = only(rows, dataset: dataset, scenario: "five-plans", method: method).median_seconds
@@ -25,6 +25,8 @@
 #let german-times = (earlier-rows, rows).map(run => fixed(five-plans-time(run, "german"), 1))
 // the share of the median time of one robust plan that the shortcut saves
 #let saved-by-shortcut(dataset) = percent(1 - row-of(dataset, "ebaml-robust-shortcut").median_seconds / row-of(dataset, "ebaml-robust").median_seconds)
+// the most seconds that the shortcut saves for one robust plan outside Taiwan
+#let most-saved-elsewhere = calc.max(..datasets.filter(((key, _)) => key != "taiwan").map(((key, _)) => row-of(key, "ebaml-robust").median_seconds - row-of(key, "ebaml-robust-shortcut").median_seconds))
 // how much longer the mean plan of the shortcut is than that of the exact robust setting, as a share
 #let extra-of-shortcut(scenario) = calc.max(..datasets.map(((key, _)) => row-of(key, "ebaml-robust-shortcut", scenario: scenario).distance.mean / row-of(key, "ebaml-robust", scenario: scenario).distance.mean - 1))
 #let refit(dataset, method, scenario: "one-plan") = percent(row-of(dataset, method, scenario: scenario).refit_share.mean)
@@ -44,7 +46,7 @@
 - *A shortest plan is fragile, for both tools.* Between #percent(1 - calc.max(..datasets.map(((key, _)) => row-of(key, "ebaml").refit_share.mean))) and #percent(1 - calc.min(..datasets.map(((key, _)) => row-of(key, "ebaml").refit_share.mean))) of the refitted models reject the plan of EBaMl. The plans of GAM Coach hold
   about as often. The robust setting of EBaMl raises this share on every dataset, for a longer plan.
 - *A shortcut with a stated bound saves time where the exact search is slow.* The robust setting on Taiwan takes #duration(row-of("taiwan", "ebaml-robust").median_seconds) with the exact search
-  and #duration(row-of("taiwan", "ebaml-robust-shortcut").median_seconds) with a shortcut of 5 % (medians). On the datasets where the exact search is fast, the shortcut saves almost nothing.
+  and #duration(row-of("taiwan", "ebaml-robust-shortcut").median_seconds) with a shortcut of 5 % (medians). On each other dataset, the shortcut saves at most #duration(most-saved-elsewhere).
 - *A plan can move a feature to a code of a missing record.* On HELOC, #row-of("heloc", "ebaml").to_missing of #row-of("heloc", "ebaml").people people get such a plan from EBaMl, and #row-of("heloc", "gam-coach").to_missing from GAM Coach. Each tool has an option that prevents it.
 - *EBaMl covers more models.* It gives a valid plan for every row of three regressors and of a multiclass classifier. GAM Coach has no
   multiclass models, and DiCE returns invalid plans.
@@ -239,8 +241,8 @@ No method returns an invalid plan in this scenario. EBaMl and GAM Coach give fiv
 German Credit in two runs of this suite. Its search is exact: a dynamic program finds the plans, and the solver takes over only if that program grows too large. The plans of DiCE are more diverse on most datasets, and also much farther from the
 person.
 
-*The time on German Credit is level.* EBaMl takes #german-times.first() times as long as GAM Coach in the earlier run, and #german-times.last() times as long in this one. The plans and their scores are the same in
-both runs, so the time varies more between runs than between the tools. Do not claim a faster or a slower tool from this dataset. EBaMl runs its search again
+*The time on German Credit is level.* EBaMl takes #german-times.first() times as long as GAM Coach in the earlier run, and #german-times.last() times as long in this one. The earlier run
+fits the models with AVX-512 instructions, so its models differ slightly from those of this run. The order of the tools changes with the run. Do not claim a faster or a slower tool from this dataset. EBaMl runs its search again
 for each plan, so its time grows with the number of plans.
 
 = An exact search or a shortcut
@@ -270,8 +272,9 @@ person does not call it the cheapest.
   ),
 ) <shortcut>
 
-*What the shortcut saves.* For one plan, it matters on Taiwan. It saves #saved-by-shortcut("adult") of the median time on Adult and #saved-by-shortcut("heloc") on HELOC. On the other datasets it saves almost none.
-For five plans, it saves the most on HELOC, and it solves #row-of("taiwan", "ebaml-robust-shortcut", scenario: "five-plans").solved people of Taiwan in place of #row-of("taiwan", "ebaml-robust", scenario: "five-plans").solved.
+*What the shortcut saves.* For one plan, it matters on Taiwan, where it saves #saved-by-shortcut("taiwan") of the median time. It saves #saved-by-shortcut("heloc") on HELOC, #saved-by-shortcut("compas") on COMPAS and #saved-by-shortcut("lending-club") on LendingClub,
+but the exact search takes less than a second there. On German Credit and Adult it saves nothing.
+For five plans, it saves the largest share on HELOC. It does not help more people of Taiwan inside the time limit: it solves #row-of("taiwan", "ebaml-robust-shortcut", scenario: "five-plans").solved of them, and the exact search solves #row-of("taiwan", "ebaml-robust", scenario: "five-plans").solved.
 
 *What it costs.* The mean plan is at most #percent(extra-of-shortcut("one-plan"), digits: 1) longer than that of the exact setting for one plan, and #percent(extra-of-shortcut("five-plans"), digits: 1) for the shortest of five plans. This compares the plans that each setting returns. The solver has half of the time limit for one robust plan, and many
 of the people of Taiwan reach that limit with the exact setting, so some of its plans can be longer than the shortest one. The shares of the refits that accept the plan differ by at most
