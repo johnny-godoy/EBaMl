@@ -62,7 +62,7 @@
   },
   {
    "abstained": false,
-   "answer": "{\"BMI\": 46.7}",
+   "answer": "{\"BMI\": 46.6}",
    "dataset": "diabetes",
    "kind": "change prediction",
    "question": "What is a smallest set of changes that flips the predicted class of row 0?",
@@ -192,7 +192,7 @@
   },
   {
    "abstained": false,
-   "answer": "{\"Glucose\": 59}",
+   "answer": "{\"Glucose\": 60}",
    "dataset": "diabetes",
    "kind": "change prediction",
    "question": "What is a smallest set of changes that flips the predicted class of row 1?",
@@ -272,7 +272,7 @@
   },
   {
    "abstained": false,
-   "answer": "0.776",
+   "answer": "0.774",
    "dataset": "german",
    "kind": "likelihood",
    "question": "What probability of class 1 does the model give to row 0?",
@@ -292,7 +292,7 @@
   },
   {
    "abstained": false,
-   "answer": "checking_account, duration, credit_amount",
+   "answer": "checking_account, credit_amount, duration",
    "dataset": "german",
    "kind": "top features",
    "question": "Which three features are the most important ones in the model?",
@@ -302,10 +302,10 @@
   },
   {
    "abstained": false,
-   "answer": "credit_amount",
+   "answer": "duration",
    "dataset": "german",
    "kind": "compare features",
-   "question": "Which feature is more important in the model: savings or credit_amount?",
+   "question": "Which feature is more important in the model: savings or duration?",
    "right": true,
    "right_if_realistic": null,
    "row": 0
@@ -335,14 +335,14 @@
    "answer": "1",
    "dataset": "german",
    "kind": "what if",
-   "question": "If duration of row 0 had the value 6 and nothing else changed, which class would the model predict?",
+   "question": "If credit_amount of row 0 had the value 709 and nothing else changed, which class would the model predict?",
    "right": true,
    "right_if_realistic": null,
    "row": 0
   },
   {
    "abstained": false,
-   "answer": "checking_account, credit_amount, duration, other_installments, credit_history, purpose",
+   "answer": "checking_account, credit_amount, duration, other_installments, credit_history, purpose, property",
    "dataset": "german",
    "kind": "sufficient reason",
    "question": "Which features of row 0 are enough to fix its predicted class, whatever the values of the other features are?",
@@ -365,7 +365,7 @@
    "answer": "50",
    "dataset": "german",
    "kind": "count rows",
-   "question": "How many rows of the data have duration above 16.5?",
+   "question": "How many rows of the data have credit_amount above 2183.5?",
    "right": true,
    "right_if_realistic": null,
    "row": 0
@@ -375,7 +375,7 @@
    "answer": "41",
    "dataset": "german",
    "kind": "count predictions",
-   "question": "For how many rows of the data with duration above 16.5 does the model predict class 1?",
+   "question": "For how many rows of the data with credit_amount above 2183.5 does the model predict class 1?",
    "right": true,
    "right_if_realistic": null,
    "row": 0
@@ -402,7 +402,7 @@
   },
   {
    "abstained": false,
-   "answer": "0.907",
+   "answer": "0.903",
    "dataset": "german",
    "kind": "likelihood",
    "question": "What probability of class 1 does the model give to row 1?",
@@ -422,7 +422,7 @@
   },
   {
    "abstained": false,
-   "answer": "checking_account, duration, credit_amount",
+   "answer": "checking_account, credit_amount, duration",
    "dataset": "german",
    "kind": "top features",
    "question": "Which three features are the most important ones in the model?",
@@ -432,10 +432,10 @@
   },
   {
    "abstained": false,
-   "answer": "credit_amount",
+   "answer": "duration",
    "dataset": "german",
    "kind": "compare features",
-   "question": "Which feature is more important in the model: savings or credit_amount?",
+   "question": "Which feature is more important in the model: savings or duration?",
    "right": true,
    "right_if_realistic": null,
    "row": 1
@@ -452,7 +452,7 @@
   },
   {
    "abstained": false,
-   "answer": "{\"checking_account\": \"A11\", \"purpose\": \"A40\", \"duration\": 57}",
+   "answer": "{\"checking_account\": \"A11\", \"purpose\": \"A40\", \"duration\": 51}",
    "dataset": "german",
    "kind": "change prediction",
    "question": "What is a smallest set of changes that flips the predicted class of row 1?",
@@ -465,7 +465,7 @@
    "answer": "1",
    "dataset": "german",
    "kind": "what if",
-   "question": "If duration of row 1 had the value 6 and nothing else changed, which class would the model predict?",
+   "question": "If credit_amount of row 1 had the value 709 and nothing else changed, which class would the model predict?",
    "right": true,
    "right_if_realistic": null,
    "row": 1
@@ -476,7 +476,7 @@
    "dataset": "german",
    "kind": "sufficient reason",
    "question": "Which features of row 1 are enough to fix its predicted class, whatever the values of the other features are?",
-   "right": true,
+   "right": false,
    "right_if_realistic": true,
    "row": 1
   },
@@ -495,7 +495,7 @@
    "answer": "50",
    "dataset": "german",
    "kind": "count rows",
-   "question": "How many rows of the data have duration above 16.5?",
+   "question": "How many rows of the data have credit_amount above 2183.5?",
    "right": true,
    "right_if_realistic": null,
    "row": 1
@@ -505,7 +505,7 @@
    "answer": "41",
    "dataset": "german",
    "kind": "count predictions",
-   "question": "For how many rows of the data with duration above 16.5 does the model predict class 1?",
+   "question": "For how many rows of the data with credit_amount above 2183.5 does the model predict class 1?",
    "right": true,
    "right_if_realistic": null,
    "row": 1
@@ -544,7 +544,7 @@
   },
   {
    "abstained": false,
-   "answer": "checking_account, credit_amount, duration, other_installments, credit_history, purpose, existing_credits, savings",
+   "answer": "checking_account, credit_amount, duration, other_installments, credit_history, purpose, existing_credits, property",
    "dataset": "german",
    "kind": "sufficient reason",
    "question": "Which features of row 0 are enough to fix its predicted class, whatever the values of the other features are?",
@@ -554,7 +554,7 @@
   },
   {
    "abstained": false,
-   "answer": "checking_account, purpose, credit_amount, duration, other_installments",
+   "answer": "checking_account, purpose, credit_amount, duration, other_installments, credit_history",
    "dataset": "german",
    "kind": "sufficient reason",
    "question": "Which features of row 1 are enough to fix its predicted class, whatever the values of the other features are?",
@@ -566,14 +566,14 @@
  "right": {
   "count": 52,
   "high": 0.98077,
-  "low": 0.84615,
-  "mean": 0.92308
+  "low": 0.80769,
+  "mean": 0.90385
  },
  "right_supported": {
   "count": 48,
-  "high": 0.97917,
-  "low": 0.83333,
-  "mean": 0.91667
+  "high": 0.95833,
+  "low": 0.79167,
+  "mean": 0.89583
  },
  "summaries": [
   {
@@ -628,7 +628,7 @@
    "abstained": 0,
    "asked": 4,
    "kind": "sufficient reason",
-   "right": 1
+   "right": 0
   },
   {
    "abstained": 0,
