@@ -17,7 +17,7 @@
   block(fill: rgb("#fff6e5"), inset: 8pt, radius: 3pt, width: 100%)[*Work in progress.* #pending.at(suite).reason]
 }
 
-// What the plan docs/plans/comparison-parity.md improves about the results of a report.
+// The page of a report: its title, its question, the body and the references.
 #let report(title: none, question: none, body) = {
   show: paper.with(title: title)
   set table(stroke: none, inset: (x: 5pt, y: 3.6pt))

@@ -63,6 +63,10 @@ documentation show that reason as work in progress. A suite removes its own entr
 change what a suite measures, such as a prompt, and you do not run it again, add an entry. Write the title and the reason
 for a user of EBaMl: say what the result covers, and not how a run went.
 
+Run `recourse` and `model_kinds` again after a change of the solver, `editing` after a change of the edits, and `conversation`
+and `advice` after a change of a prompt. Do not change the score, the people or the questions of a suite in the pull request
+that changes the code it measures, because then nobody can tell which change moved the number.
+
 ### How the results stay honest
 
 | Check | What it finds | When it runs |
