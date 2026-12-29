@@ -83,6 +83,17 @@ a baseline of its own for each.
 - *Edits of pair terms and multiclass models.* GAM Changer shows main effects of binary classifiers and regressors only.
 - *Descriptions of a whole model* (`describe_ebm`). The paper of TalkToEBM evaluates them by expert reading.
 
+= What EBaMl leaves out on purpose
+
+These differences are choices of scope, and not gaps that EBaMl plans to close.
+
+- *Models that are not additive.* The exact facts of EBaMl need an additive model.
+- *A visual interface.* GAM Changer and GAM Coach have one. EBaMl gives its tools to code and to agents.
+- *Reasons as short as the rules of Anchors.* No smaller set has the guarantee of a sufficient reason, and the report `reasons`
+  shows a counterexample for each rule of Anchors that does not fix the class.
+- *A graph text with a smaller error than that of TalkToEBM at the same length.* With the same number of tokens, the two errors are equal (report
+  `graph-reading`).
+
 = What a paper still needs
 
 + *People.* TalkToModel and GAM Coach rest on studies with people. EBaMl has none, so no report can say that its
@@ -91,3 +102,4 @@ a baseline of its own for each.
   several models to show that the result does not depend on one.
 + *Tuned models* for the comparison of accuracy.
 + *A TalkToModel system* that runs on the same questions.
++ *The source of the monotone rules of HELOC*, which the report `editing` cites from memory.
