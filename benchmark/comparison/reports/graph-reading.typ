@@ -24,7 +24,7 @@
 - *Do not claim yet that an LLM needs computed facts.* On these additive models of #calc.min(..feature-counts) to #calc.max(..feature-counts) features, a free model that reasons did not need them.
 #if is-measured("descriptions") [
 - *The descriptions of the two tools are level.* A reader answers #percent(only(results("descriptions").summaries, source: "ebaml").correct.mean) of the questions from the text of EBaMl, and
-  #percent(only(results("descriptions").summaries, source: "talktoebm").correct.mean) from the text of TalkToEBM. Almost no answer is wrong.
+  #percent(only(results("descriptions").summaries, source: "talktoebm").correct.mean) from the text of TalkToEBM. Few answers are wrong: #percent(only(results("descriptions").summaries, source: "ebaml").wrong.mean) and #percent(only(results("descriptions").summaries, source: "talktoebm").wrong.mean).
 ] else [- *The quality of the descriptions is not measured yet* (part 2).]
 
 = The original method

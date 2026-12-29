@@ -174,9 +174,9 @@ features? The table asks that question of each tool. It is the aim of EBaMl and 
 A sufficient reason is longer than a rule of Anchors, because the short rule leaves out features that decide the class. A
 counterexample proves it: values of the other features that keep the rule and change the class. The benchmark finds one
 for each rule that does not fix the class. In the
-[Adult](https://archive.ics.uci.edu/dataset/2/adult) data, Anchors explains the low predicted income of one person with "never
-married". Another person of the data is also never married, has a capital gain of 14084, and gets the high income. No
-smaller set than the sufficient reason has the guarantee.
+[Adult](https://archive.ics.uci.edu/dataset/2/adult) data, Anchors explains the low predicted income of one person with the
+age and "never married". Another person of the data has the same age, 25, and is also never married. This person has a
+capital gain of 27828 and gets the high income. No smaller set than the sufficient reason has the guarantee.
 
 The top features of a ranking are a good summary for a typical person, and only the guarantee fails. By default,
 EBaMl asks for 95 % confidence first. If no set reaches it, EBaMl says so, and it gives the set that holds for the
