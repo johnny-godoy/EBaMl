@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!-- scriv-insert-here -->
 
+<a id='changelog-0.19.6'></a>
+## [0.19.6] - 2026-12-30
+
+### Fixed
+
+- `describe_ebm` starts no other graph after an error that stops the whole call, such as a missing or rejected API key. The sync form could send requests for more graphs after the first error.
+
 <a id='changelog-0.19.5'></a>
 ## [0.19.5] - 2026-12-26
 
