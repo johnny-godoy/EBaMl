@@ -2,7 +2,7 @@
 
 import numpy as np
 import pytest
-from benchmark.comparison.replies import Row, apply_changes, read_json
+from benchmark.comparison.replies import Row, UnblindedReaderError, apply_changes, blind, read_json
 from benchmark.comparison.tables import Table
 
 PERSON: Row = np.array([10.0, 40.0, "clerk"], dtype=object)
@@ -31,3 +31,9 @@ def test_the_changes_of_a_reply_keep_the_types_of_the_columns(table: Table) -> N
 @pytest.mark.parametrize("changes", [{"salary": 70}, {"job": "judge"}, {"income": "a lot"}])
 def test_a_change_that_the_table_does_not_know_is_unreadable(table: Table, changes: dict[str, float | str]) -> None:
     assert apply_changes(table, PERSON, changes) is None
+
+
+def test_a_reader_never_sees_which_tool_wrote_the_text() -> None:
+    assert blind("The text describes a graph.") == "The text describes a graph."
+    with pytest.raises(UnblindedReaderError, match="ebaml"):
+        blind("This text is from EBaMl.")

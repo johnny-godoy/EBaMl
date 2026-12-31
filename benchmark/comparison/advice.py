@@ -15,13 +15,21 @@ import attrs
 import msgspec
 import numpy as np
 
-from benchmark.comparison.chat_client import READER, WRITER, OutOfTokensError, ask, cached_text, run_replies
+from benchmark.comparison.chat_client import (
+    READER,
+    WRITER,
+    OutOfTokensError,
+    ask,
+    cached_text,
+    run_replies,
+    show_case,
+)
 from benchmark.comparison.datasets import load
 from benchmark.comparison.estimates import Estimate, estimate, share
 from benchmark.comparison.jobs import run_threads, write_results
 from benchmark.comparison.models import fitted
 from benchmark.comparison.provenance import SOURCES
-from benchmark.comparison.replies import Row, apply_changes, read_json
+from benchmark.comparison.replies import Row, apply_changes, blind, read_json
 from benchmark.comparison.tables import Split, split
 from ebaml import (
     EBMGraph,
@@ -131,7 +139,7 @@ def _computed(key: str, model: ExplainableBoostingClassifier, names: Sequence[st
         ' object with two keys. "decision": the class now, 0 or 1, as the text says. '
         f"{_CHANGE_FORMAT}. Give only the changes that the text says flip the decision together."
     )
-    return ask(READER, [{"role": "user", "content": prompt}])
+    return ask(READER, [{"role": "user", "content": blind(prompt)}])
 
 
 def _inside(target: str | tuple[float, float]) -> str | float:
@@ -188,6 +196,7 @@ def _advise(job: tuple[str, int, str]) -> Advice:
     data = split(load(dataset))
     model, names = fitted(dataset, data), data.training.names
     person, fewest = _find_person(dataset, number, data, model)
+    show_case(dataset, person)
     try:
         reply = _REPLIES[method](f"{dataset}-{number}", model, names, person)
     except OutOfTokensError:

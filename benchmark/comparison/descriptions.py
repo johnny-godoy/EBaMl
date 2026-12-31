@@ -31,6 +31,7 @@ from benchmark.comparison.quiz_scores import (
     parse_answer,
     summarize,
 )
+from benchmark.comparison.replies import blind
 from benchmark.comparison.tables import Table, split
 from ebaml import DescribeGraphRequest, EBMGraph, ModelOptions, check_token_budget, describe_graph
 from ebaml.core.ebm_classes import ExplainableBoostingClassifier
@@ -168,7 +169,7 @@ def _answer(feature: str, text: str, question: QuizQuestion) -> str:
         f' question, answer "{CANNOT_TELL}". Reply with one of these options and nothing else:'
         f" {', '.join([*question.options, CANNOT_TELL])}"
     )
-    return parse_answer(ask(PAID_READER, [{"role": "user", "content": prompt}]), question)
+    return parse_answer(ask(PAID_READER, [{"role": "user", "content": blind(prompt)}]), question)
 
 
 def _reply(job: tuple[str, str, str, int]) -> Reply:
@@ -211,7 +212,7 @@ class Results:
 
 
 def run(*, workers: int = 4, progress: bool = True) -> None:
-    """Run the suite, and write its results. It needs ``OPENROUTER_API_KEY`` and costs less than a dollar.
+    """Run the suite, and write its results. It costs money, so it needs a plan. A replay needs none.
 
     Parameters
     ----------

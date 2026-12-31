@@ -2,18 +2,27 @@
 
 Usage: ``uv run --group comparison python benchmark/run.py comparison [SUITE ...] [--workers N] [--no-progress]``.
 Each suite writes ``benchmark/comparison/results/<suite>.json``, which the reports in ``benchmark/comparison/reports/``
-read. The suites ``descriptions``, ``advice`` and ``conversation`` send real requests to free models.
+read. The suites ``descriptions``, ``advice`` and ``conversation`` send real requests. A run that costs money needs
+``--plan``.
 """
 
+import functools
 import importlib
-from collections.abc import Mapping
+import os
+import types
+from collections.abc import Callable, Mapping
 from typing import Annotated, Literal
 
 import cyclopts
 
+from benchmark.comparison.authorization import Permission, check_credit, permit
+from benchmark.comparison.cases import add_seen
+from benchmark.comparison.confirmation import confirm
 from benchmark.comparison.evidence import Evidence, read_replies, replies_path
-from benchmark.comparison.jobs import RESULTS_DIR
+from benchmark.comparison.jobs import RESULTS_DIR, write_results
+from benchmark.comparison.plans import PLANS_DIR, read_plan
 from benchmark.comparison.provenance import SOURCES, check_sdk, installed_prompts
+from benchmark.comparison.runs import fail, finish, read_log, start
 
 type Suite = Literal[
     "recourse",
@@ -40,11 +49,45 @@ MODULES: Mapping[Suite, str] = {
 }
 
 
-def _begin(suite: Suite, *, replay: bool) -> None:
+# The suites that run a plan, with a function collect(plan, workers, progress) that gives one Outcome for each case and
+# method. The command tests the outcomes, so a suite cannot choose the test.
+PLAN_SUITES: Mapping[str, str] = {}
+
+
+def _client() -> types.ModuleType:
     # chat_client imports ebaml, which the suites with no LLM do not need for this
-    client = importlib.import_module("benchmark.comparison.chat_client")
-    saved = read_replies(replies_path(RESULTS_DIR, suite)) if replay else {}
-    client.begin_run(Evidence(source=saved, replay=replay))
+    return importlib.import_module("benchmark.comparison.chat_client")
+
+
+def _logged(suite: str, make: Callable[[], None], permission: Permission) -> None:
+    """Run a suite with an LLM, and log its start and its end, also when it fails."""
+    evidence = Evidence()
+    _client().begin_run(evidence, permission)
+    started = start(RESULTS_DIR, suite, plan=permission.name, plan_digest=permission.digest)
+    try:
+        make()
+    except BaseException as error:
+        # an error or Ctrl+C after some replies is a run too
+        fail(RESULTS_DIR, started, error)
+        raise
+    finally:
+        add_seen(RESULTS_DIR, evidence.cases)
+    finish(RESULTS_DIR, started, evidence.served)
+
+
+def _run_plan(name: str, *, workers: int, progress: bool) -> None:
+    path = PLANS_DIR / f"{name}.yml"
+    plan = read_plan(path)
+    permission = permit(path, plan, list(PLAN_SUITES), read_log(RESULTS_DIR))
+    check_credit(os.environ["OPENROUTER_API_KEY"], plan.most_dollars)
+
+    def make() -> None:
+        # nosemgrep: non-literal-import -- the name comes from the fixed table PLAN_SUITES
+        module = importlib.import_module(PLAN_SUITES[plan.suite])
+        found = confirm(plan, module.collect(plan, workers=workers, progress=progress))
+        write_results(plan.suite, found, replies=_client().run_replies())
+
+    _logged(plan.suite, make, permission)
 
 
 app: cyclopts.App = cyclopts.App(name="comparison", help=__doc__.splitlines()[0], result_action="return_value")
@@ -56,6 +99,7 @@ def run(
     workers: int = 4,
     progress: bool = True,
     replay: Annotated[bool, cyclopts.Parameter(negative="")] = False,
+    plan: str = "",
 ) -> int:
     """Run the suites, and write their results.
 
@@ -67,23 +111,43 @@ def run(
         The number of processes, or of threads for a suite that waits for an LLM.
     progress: bool
         Show a progress bar on the error stream. Use ``--no-progress`` to turn it off.
-
     replay: bool
         Make the result of a suite with an LLM again from its saved replies, and send no request.
+    plan: str
+        The name of a plan of ``benchmark/comparison/plans/``, for a run that costs money. The plan names its suite.
 
     Returns
     -------
     int
         The exit code, 0.
 
+    Raises
+    ------
+    ValueError
+        If ``plan`` comes with a suite or a replay.
+
     """
-    if SOURCES.keys() & set(suites) and not replay:
+    if plan and (suites or replay):
+        msg = "a plan names its suite and needs new replies, so give --plan alone"
+        raise ValueError(msg)
+    if plan or (SOURCES.keys() & set(suites) and not replay):
         check_sdk(installed_prompts())
+    if plan:
+        _run_plan(plan, workers=workers, progress=progress)
+        return 0
     for suite in suites or OFFLINE_SUITES:
-        # the suites with no LLM never read the replies
-        if suite in SOURCES:
-            _begin(suite, replay=replay)
         # a suite imports the methods that it compares, which only the group comparison installs
         # nosemgrep: non-literal-import -- the name comes from the fixed table MODULES
-        importlib.import_module(MODULES[suite]).run(workers=workers, progress=progress)
+        module = importlib.import_module(MODULES[suite])
+        make = functools.partial(module.run, workers=workers, progress=progress)
+        if suite not in SOURCES:
+            # the suites with no LLM have fixed seeds, so a second run proves them and they need no log
+            make()
+        elif replay:
+            evidence = Evidence(source=read_replies(replies_path(RESULTS_DIR, suite)), replay=True)
+            _client().begin_run(evidence)
+            make()
+            add_seen(RESULTS_DIR, evidence.cases)
+        else:
+            _logged(suite, make, Permission())
     return 0

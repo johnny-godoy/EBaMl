@@ -24,7 +24,14 @@ import numpy as np
 import polars as pl
 from scripts.fixed_command import run_with_input
 
-from benchmark.comparison.chat_client import WRITER, NoReplyError, answered, cached_text, run_replies
+from benchmark.comparison.chat_client import (
+    WRITER,
+    NoReplyError,
+    answered,
+    cached_text,
+    run_replies,
+    show_case,
+)
 from benchmark.comparison.conversation_questions import (
     CANNOT_TELL,
     KINDS,
@@ -97,6 +104,7 @@ def _answer(job: _Job) -> Answered:
     model = fitted(dataset, data)
     rows = data.test.rows[np.random.default_rng(SEED).permutation(len(data.test.rows))[:DATA_ROWS]]
     question = questions(Case(model, data.training, rows, row))[KINDS.index(job.kind)]
+    show_case(dataset, rows[row])
     with tempfile.TemporaryDirectory() as folder:
         path = Path(folder) / "rows.parquet"
         frame = pl.DataFrame({
