@@ -239,7 +239,6 @@ comparison = [
     "pulp>=2.9,<3",
     "shap>=0.48",
     "t2ebm>=0.1.2",
-    "xgboost>=3.0",
 ]
 dev = [
     "cosmic-ray>=8.7.0",

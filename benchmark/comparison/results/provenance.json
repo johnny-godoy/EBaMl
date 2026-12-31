@@ -41,18 +41,6 @@
   "replies": "",
   "sources": ""
  },
- "fit_quality": {
-  "commit": "a55922e1a779f5ef8e9710490783509e9c4b805f",
-  "day": "2026-12-29",
-  "digest": "7029a50b92961b76e47e6cc9e2b27e01d05ceac225f9c810ad107f47134a3f8a",
-  "packages": {
-   "interpret-core": "0.7.8",
-   "xgboost": "3.4.1",
-   "scikit-learn": "1.10.0"
-  },
-  "replies": "",
-  "sources": ""
- },
  "graph_texts": {
   "commit": "ea018d558e302f43148c0d75d8e061be32c82f2d",
   "day": "2026-12-29",

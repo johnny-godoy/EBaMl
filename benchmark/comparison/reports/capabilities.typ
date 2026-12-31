@@ -64,7 +64,6 @@ GAM Changer @gamchanger and GAM Coach @gamcoach. _Part_ means that the tool cove
     [Descriptions of graphs], [TalkToEBM], [Report `graph-reading`, part 2#if not is-measured("descriptions") [, which has no result yet]],
     [Local explanations in words], [An LLM alone], [Report `graph-reading`, part 3],
     [Chat and MCP tools], [Published results of TalkToModel], [Report `conversation`],
-    [The model behind the tool], [XGBoost, random forest, linear model], [Report `accuracy`],
     [How well an LLM reads a graph, as text or as an image], [The tasks of TalkToEBM], [`benchmark/run.py accuracy`],
     [Time of the work around the LLM], [–], [`benchmark/run.py performance`],
     table.hline(),

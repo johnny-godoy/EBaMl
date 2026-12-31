@@ -5,20 +5,6 @@
 - text: 95 % bootstrap interval
   source: benchmark/comparison/jobs.py::CONFIDENCE
 
-# accuracy.typ
-- text: At most 5000 training rows
-  source: benchmark/comparison/fit_quality.py::TRAINING_ROWS
-- text: at most 5000 test rows
-  source: benchmark/comparison/fit_quality.py::TEST_ROWS
-- text: The paper trains on at most 10,000 rows
-  source: "@grinsztajn"
-  place: Section 3.2, the training set is truncated to 10,000 samples
-- text: random search of about 400 steps
-  source: "@grinsztajn"
-  place: Section 3.3, about 400 iterations of random search for each dataset
-- text: gives the best model of a task 1 and the worst one 0
-  source: benchmark/comparison/fit_quality.py
-
 # conversation.typ
 - text: German 63.5 %, COMPAS 66.4 %, Diabetes 76.8 %
   source: "@talktomodel"
