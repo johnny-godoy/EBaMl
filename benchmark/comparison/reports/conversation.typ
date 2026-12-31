@@ -116,6 +116,8 @@ differently each time, so a kind can win or lose an answer with no change of the
   ),
 ) <runs>
 
+#logged-runs("conversation", (right: [Right answers]))
+
 - _A range in place of a value._ The first run names the right features three times, but it answers with a range such as "[46.6, 46.75)" where the question asks for one value. The prompt
   explains the range, and asks for one number inside it.
 - _"Cannot tell" with an answer at hand._ For two rows, the text of the first run names the set of the model as fitted, and the answer is "cannot tell". The prompt asks for that set, with its limit.

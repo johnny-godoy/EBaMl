@@ -30,6 +30,8 @@
   align(center, text(fill: quiet)[Comparison report of EBaMl. This is a report of measurements, not a paper.])
   v(0.6em)
   block(fill: rgb("#f4f7fb"), inset: 10pt, radius: 3pt, width: 100%)[*Question.* #question]
+  block(inset: (x: 10pt), text(size: 9.5pt, fill: quiet)[*Exploratory.* No plan fixed the hypotheses or the sample size of this report before
+    its runs. Its results suggest hypotheses, and they confirm none.])
   body
   bibliography("references.yml", title: "References", style: "ieee")
 }
@@ -64,6 +66,27 @@
 // The rows of a list of records that hold each value of `keys`.
 #let where(rows, ..keys) = rows.filter(row => keys.named().pairs().all(((key, value)) => row.at(key) == value))
 #let only(rows, ..keys) = where(rows, ..keys).first()
+
+// Every run of a suite with an LLM, so that a reader sees the runs that the report does not use. `scores` maps a name of
+// the headline of the log to the label of its column.
+#let logged-runs(suite, scores) = {
+  let events = read("../results/runs.jsonl").trim().split("\n").map(line => json(bytes(line))).filter(event => event.suite == suite)
+  let names = events.map(event => event.run).dedup()
+  figure(
+    caption: [Every logged run of this suite, with its main scores. The report uses the last finished one.],
+    table(
+      columns: 2 + scores.len(), align: (left, left, ..scores.values().map(_ => right)),
+      table.hline(), table.header([Day], [End], ..scores.values()), table.hline(),
+      ..names.map(name => {
+        let last = events.filter(event => event.run == name).last()
+        (last.day, if last.event == "started" { "no end" } else { last.event }, ..scores.keys().map(key => {
+          if key in last.headline { percent(last.headline.at(key)) } else { [–] }
+        }))
+      }).flatten(),
+      table.hline(),
+    ),
+  )
+}
 
 // ---- Chart ------------------------------------------------------------------------------------------------------
 
