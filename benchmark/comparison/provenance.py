@@ -221,9 +221,10 @@ def record(result: Path) -> None:
     )
     records = read_provenance(result.parent)
     before = records.get(suite)
-    # a replay gives the same files, and it is no new run
-    if before is not None and attrs.evolve(made, commit=before.commit, day=before.day) == before:
-        return
+    if before is not None and made.replies and made.replies == before.replies:
+        # Equal replies come from a replay, which is no new run. The texts keep the prompts and the packages of their
+        # run, or a replay after a change of a prompt would make an old result look current.
+        made = attrs.evolve(before, digest=made.digest)
     records[suite] = made
     text = msgspec.json.format(msgspec.json.encode(dict(sorted(records.items()))), indent=1)
     (result.parent / PROVENANCE_FILE).write_bytes(text + b"\n")
