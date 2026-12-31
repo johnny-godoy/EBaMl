@@ -1,0 +1,68 @@
+# The plan of the experiment behind docs/papers/computed-facts.typ. It is a draft: each "open" comment names a choice
+# that must be made before the status becomes "ready". benchmark/comparison/README.md explains the fields.
+status: draft
+question: When does an LLM need computed facts to give correct recourse from an EBM?
+# open: no suite runs these conditions
+suite: computed_facts
+methods:
+  - graphs-only
+  - facts-only
+  - graphs-and-facts
+  # facts-only without the check that EBaMl makes of its text, so that the report shows what the check adds
+  - facts-only-unchecked
+# The conditions in which the literature review expects the LLM alone to fail. The pilot had none of them.
+# open: count the held-out cases of each condition, because a small dataset can have too few
+groups:
+  pair-terms: 40
+  many-features: 40
+  locked-features: 40
+  several-classes: 40
+  sufficient-reason: 40
+  margin-near-zero: 40
+hypotheses:
+  - name: facts help in the hard conditions
+    role: primary
+    claim: better
+    first: facts-only
+    second: graphs-only
+    score: valid
+    # open: is a gain of 10 points the smallest one that would change what a user does?
+    smallest_effect: 0.1
+  - name: facts help with pair terms
+    role: secondary
+    claim: better
+    first: facts-only
+    second: graphs-only
+    score: valid
+    smallest_effect: 0.25
+    groups: [pair-terms]
+  - name: facts help with many features
+    role: secondary
+    claim: better
+    first: facts-only
+    second: graphs-only
+    score: valid
+    smallest_effect: 0.25
+    groups: [many-features]
+  - name: the graphs add nothing to the facts
+    role: secondary
+    claim: equivalent
+    first: graphs-and-facts
+    second: facts-only
+    score: valid
+    smallest_effect: 0.1
+models:
+  # open: at least one strong model, and several models if the budget allows it
+  writers: []
+  # open: the reader and the provider
+  reader: ""
+  provider: ""
+power: 0.9
+# open: replace this guess with the spread of a rehearsal on development cases
+spread: 0.45
+spread_source: ""
+exclusions:
+  - A row that the model accepts already, because it needs no recourse.
+  - A row with no valid plan, which the exact solver shows before any request.
+# open: the budget, which is also the credit limit of the key
+most_dollars: 0
