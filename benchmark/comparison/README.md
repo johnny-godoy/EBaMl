@@ -16,7 +16,6 @@ of the paper of the other project where the paper has one, and it adds the score
 | `reasons` | Anchors, InterpretML, SHAP, LIME | Whether the named features fix the prediction. | No |
 | `editing` | GAM Changer, InterpretML | Whether an edit changes the model as the visual tool does, and what a repair costs. | No |
 | `graph_texts` | TalkToEBM | The tokens and the error of the text of a graph. | No |
-| `fit_quality` | XGBoost, random forest, linear model | The accuracy of an EBM. | No |
 | `descriptions` | TalkToEBM | What a reader learns from a description of a graph. | Yes |
 | `advice` | An LLM alone | Whether recourse in words is right. | Yes |
 | `conversation` | The published results of TalkToModel | The answers of `ebaml-chat` to questions with one right answer. | Yes |
@@ -48,7 +47,7 @@ the answer of each method for each person. They stay out of git.
 | LendingClub | A public copy on Hugging Face | GAM Coach |
 | COMPAS | ProPublica | TalkToModel |
 | Diabetes | The repository of TalkToModel | TalkToModel |
-| Taiwan credit default, HELOC, and twenty numeric tasks | The benchmark of Grinsztajn et al. and its sources | Grinsztajn et al. |
+| Taiwan credit default, HELOC, and four regression tasks | The benchmark of Grinsztajn et al. and its sources | Grinsztajn et al. |
 
 Check the license of a dataset before you publish its rows. The results hold scores only, with no row of a dataset.
 
@@ -106,7 +105,6 @@ name its source in `reports/numbers.yml`. If a run has no result file, do not re
 | `editing.typ` | Is an edit in code the same as the edit in the visual tool? |
 | `graph-reading.typ` | What does an LLM get, and what does its description hold? |
 | `conversation.typ` | Which questions does the chat answer? |
-| `accuracy.typ` | What does an EBM cost in accuracy? |
 
 Compile one report, or every report:
 

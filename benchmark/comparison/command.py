@@ -21,13 +21,12 @@ type Suite = Literal[
     "reasons",
     "editing",
     "graph_texts",
-    "fit_quality",
     "descriptions",
     "advice",
     "conversation",
 ]
 # the suites that send no request, and that run without a suite on the command line
-OFFLINE_SUITES: tuple[Suite, ...] = ("recourse", "model_kinds", "reasons", "editing", "graph_texts", "fit_quality")
+OFFLINE_SUITES: tuple[Suite, ...] = ("recourse", "model_kinds", "reasons", "editing", "graph_texts")
 # the module of each suite, with a function run(workers, progress)
 MODULES: Mapping[Suite, str] = {
     "recourse": "benchmark.comparison.recourse",
@@ -35,7 +34,6 @@ MODULES: Mapping[Suite, str] = {
     "reasons": "benchmark.comparison.reasons",
     "editing": "benchmark.comparison.editing",
     "graph_texts": "benchmark.comparison.graph_texts",
-    "fit_quality": "benchmark.comparison.fit_quality",
     "descriptions": "benchmark.comparison.descriptions",
     "advice": "benchmark.comparison.advice",
     "conversation": "benchmark.comparison.conversation",
