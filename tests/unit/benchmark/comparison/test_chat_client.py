@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 from benchmark.comparison import chat_client
+from benchmark.comparison.authorization import Permission, UnplannedCostError
 from benchmark.comparison.chat_client import (
     ATTEMPTS,
     FAILED_TURN,
@@ -15,9 +16,11 @@ from benchmark.comparison.chat_client import (
     ask,
     cached_text,
 )
+from benchmark.comparison.evidence import Evidence
 from benchmark.comparison.provenance import ROOT
 
 from tests.conftest import FakeLLM, Reply
+from tests.unit.benchmark.comparison.test_plans import PLAN
 
 MESSAGES = [{"role": "user", "content": "Which class?"}]
 CUT = Reply(text="", finish_reason="length")
@@ -52,7 +55,7 @@ def test_a_reply_that_reaches_the_first_token_limit_gets_a_larger_one(
     serve: Callable[[Sequence[Reply]], FakeLLM],
 ) -> None:
     server = serve([CUT, RIGHT])
-    assert ask("a-model", MESSAGES) == "class 1"
+    assert ask("a-model:free", MESSAGES) == "class 1"
     assert [request.body["max_tokens"] for request in server.requests] == list(TOKEN_LIMITS)
 
 
@@ -61,23 +64,23 @@ def test_a_reply_that_reaches_every_token_limit_is_no_silent_failure(
 ) -> None:
     serve([CUT] * len(TOKEN_LIMITS))
     with pytest.raises(OutOfTokensError):
-        ask("a-model", MESSAGES)
+        ask("a-model:free", MESSAGES)
 
 
 def test_a_rate_limit_is_tried_again(serve: Callable[[Sequence[Reply]], FakeLLM]) -> None:
     serve([Reply(status=429), RIGHT])
-    assert ask("a-model", MESSAGES) == "class 1"
+    assert ask("a-model:free", MESSAGES) == "class 1"
 
 
 def test_a_provider_that_never_answers_is_an_error(serve: Callable[[Sequence[Reply]], FakeLLM]) -> None:
     serve([Reply(status=429)] * ATTEMPTS)
     with pytest.raises(NoReplyError):
-        ask("a-model", MESSAGES)
+        ask("a-model:free", MESSAGES)
 
 
 def test_a_second_equal_request_reads_the_cache(serve: Callable[[Sequence[Reply]], FakeLLM]) -> None:
     server = serve([RIGHT])
-    assert [ask("a-model", MESSAGES), ask("a-model", MESSAGES)] == ["class 1", "class 1"]
+    assert [ask("a-model:free", MESSAGES), ask("a-model:free", MESSAGES)] == ["class 1", "class 1"]
     assert len(server.requests) == 1
 
 
@@ -90,7 +93,7 @@ def test_a_changed_source_makes_the_text_again(monkeypatch: pytest.MonkeyPatch, 
     texts = iter(["old words", "new words"])
 
     def words() -> str:
-        return cached_text("advice", lambda: next(texts), model="m", sources=[prompt.parent])
+        return cached_text("advice", lambda: next(texts), model="m:free", sources=[prompt.parent])
 
     prompt.write_text("old prompt")
     assert [words(), words()] == ["old words", "old words"]
@@ -107,3 +110,26 @@ def test_a_chat_turn_that_failed_is_no_answer() -> None:
 
 def test_the_words_of_a_failed_turn_are_those_of_the_chat() -> None:
     assert FAILED_TURN in (ROOT / "baml_src" / "mcp_agent.baml").read_text()
+
+
+def test_a_model_that_costs_money_gets_no_request_without_a_plan(serve: Callable[[Sequence[Reply]], FakeLLM]) -> None:
+    server = serve([RIGHT])
+    with pytest.raises(UnplannedCostError):
+        ask("lab/writer", MESSAGES)
+    with pytest.raises(UnplannedCostError):
+        cached_text("words", lambda: "a request", model="lab/writer")
+    assert not server.requests
+
+
+def test_a_planned_run_uses_one_provider_and_records_who_answered(
+    serve: Callable[[Sequence[Reply]], FakeLLM],
+) -> None:
+    server = serve([RIGHT])
+    evidence = Evidence()
+    chat_client.begin_run(evidence, Permission("plan", "", PLAN))
+    try:
+        ask("lab/writer", MESSAGES)
+    finally:
+        chat_client.begin_run(Evidence())
+    assert server.requests[0].body["provider"] == {"only": ["lab"], "allow_fallbacks": False}
+    assert evidence.served.total() == 1

@@ -31,20 +31,20 @@ def cache(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
 def test_a_replay_gives_the_replies_of_the_run_and_sends_no_request() -> None:
     run = Evidence()
     chat_client.begin_run(run)
-    assert chat_client.cached_text("words", lambda: "The class is 1.", model="m") == "The class is 1."
+    assert chat_client.cached_text("words", lambda: "The class is 1.", model="m:free") == "The class is 1."
 
     def request() -> str:
         pytest.fail("a replay sent a request")
 
     chat_client.begin_run(Evidence(source=run.replies, replay=True))
-    assert chat_client.cached_text("words", request, model="m") == "The class is 1."
+    assert chat_client.cached_text("words", request, model="m:free") == "The class is 1."
     assert chat_client.run_replies() == {"words": "The class is 1."}
 
 
 def test_a_reply_from_the_cache_is_part_of_the_evidence() -> None:
-    chat_client.cached_text("words", lambda: "text", model="m")
+    chat_client.cached_text("words", lambda: "text", model="m:free")
     chat_client.begin_run(Evidence())
-    chat_client.cached_text("words", lambda: "other", model="m")
+    chat_client.cached_text("words", lambda: "other", model="m:free")
     assert chat_client.run_replies() == {"words": "text"}
 
 
@@ -86,7 +86,7 @@ def test_the_command_replays_the_saved_replies(tmp_path: Path, monkeypatch: pyte
         def run(*, workers: int, progress: bool) -> None:
             """Read the reply."""
             del workers, progress
-            seen.append(chat_client.cached_text("words", lambda: "a request", model="m"))
+            seen.append(chat_client.cached_text("words", lambda: "a request", model="m:free"))
 
     monkeypatch.setitem(sys.modules, command.MODULES["advice"], Suite)
     command.run("advice", replay=True)
@@ -96,6 +96,7 @@ def test_the_command_replays_the_saved_replies(tmp_path: Path, monkeypatch: pyte
 def test_another_model_does_not_reuse_the_text_of_the_first() -> None:
     """A run on a paid model took the texts of the free one, and the result named the paid model."""
     texts = [
-        chat_client.cached_text("words", lambda name=name: name, model=name) for name in ("lab/model:free", "lab/model")
+        chat_client.cached_text("words", lambda name=name: name, model=name)
+        for name in ("lab/model:free", "lab/other:free")
     ]
-    assert texts == ["lab/model:free", "lab/model"]
+    assert texts == ["lab/model:free", "lab/other:free"]

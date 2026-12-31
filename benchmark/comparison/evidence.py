@@ -8,6 +8,7 @@ the scores (``scripts/evidence/rerun.py``).
 The replies show that a score follows from its texts. They cannot show that the LLM wrote the texts.
 """
 
+from collections import Counter
 from collections.abc import Mapping
 from pathlib import Path
 
@@ -33,12 +34,18 @@ class Evidence:
         The saved replies, for a replay.
     replay: bool
         Whether to read each reply from ``source`` and send no request.
+    served: Counter[str]
+        The number of new replies of each model and provider, as the provider names them.
+    cases: set[str]
+        The keys of the rows that the LLM answered about (``cases.py``).
 
     """
 
     replies: dict[str, str | None] = attrs.field(factory=dict)
     source: Mapping[str, str | None] = attrs.field(factory=dict)
     replay: bool = False
+    served: Counter[str] = attrs.field(factory=Counter)
+    cases: set[str] = attrs.field(factory=set)
 
     def saved(self, key: str) -> str | None:
         """Read a reply in a replay.

@@ -16,9 +16,13 @@ import attrs
 import httpx2
 import msgspec
 
+from benchmark.comparison.authorization import Permission
+from benchmark.comparison.cases import case_key
 from benchmark.comparison.evidence import Evidence
 from benchmark.comparison.jobs import RAW_DIR
+from benchmark.comparison.plans import FREE
 from benchmark.comparison.provenance import fingerprint
+from benchmark.comparison.replies import Row
 from ebaml import LLMReplyError, LLMRequestError
 
 # the model that writes the texts of every tool
@@ -28,7 +32,6 @@ READER = "nvidia/nemotron-3.5-lightning:free"
 # the paid versions of the same models, for a suite that needs more requests than the free ones allow for each day
 PAID_WRITER = "nvidia/nemotron-3.5-super-vl"
 PAID_READER = "nvidia/nemotron-3.5-lightning"
-FREE = ":free"
 BASE_URL = "https://openrouter.ai/api/v1"
 # A model that reasons can spend a small limit before it writes a word, and that is no failure of its answer. So a
 # reply that ends at the first limit gets a second request with the larger one.
@@ -47,6 +50,7 @@ type Message = Mapping[str, str]
 _gate = threading.Lock()
 # the replies of the current run; begin_run replaces it before the threads start
 _evidence = Evidence()
+_permission = Permission()
 
 
 class NoReplyError(RuntimeError):
@@ -81,6 +85,8 @@ class _Choice:
 class _Completion:
     # a provider that fails can answer with status 200 and an error in place of the choices
     choices: list[_Choice] = attrs.field(factory=list)
+    model: str = ""
+    provider: str = ""
 
 
 def _send(model: str, messages: Sequence[Message], temperature: float, max_tokens: int) -> _Choice:
@@ -92,6 +98,9 @@ def _send(model: str, messages: Sequence[Message], temperature: float, max_token
         The first reply. It is empty if the provider gives none.
 
     """
+    # one provider for the whole run, because two providers can serve different compressions of a model
+    provider = _permission.provider
+    routing = {"provider": {"only": [provider], "allow_fallbacks": False}} if provider else {}
     response = httpx2.post(
         f"{BASE_URL}/chat/completions",
         headers={"Authorization": f"Bearer {os.environ['OPENROUTER_API_KEY']}"},
@@ -100,24 +109,44 @@ def _send(model: str, messages: Sequence[Message], temperature: float, max_token
             "messages": [dict(message) for message in messages],
             "temperature": temperature,
             "max_tokens": max_tokens,
+            **routing,
         },
         timeout=TIMEOUT_SECONDS,
     )
     response.raise_for_status()
-    return next(iter(msgspec.json.decode(response.content, type=_Completion).choices), _Choice())
+    completion = msgspec.json.decode(response.content, type=_Completion)
+    _evidence.served[f"{completion.model} @ {completion.provider or 'unnamed provider'}"] += 1
+    return next(iter(completion.choices), _Choice())
 
 
-def begin_run(evidence: Evidence) -> None:
+def begin_run(evidence: Evidence, permission: Permission | None = None) -> None:
     """Collect each reply from now on in ``evidence``, or read each reply from it in a replay.
 
     Parameters
     ----------
     evidence: Evidence
         The replies of the run.
+    permission: Permission | None
+        The models that may cost money. The default allows free models only.
 
     """
-    global _evidence  # ruff: ignore[global-statement] -- the threads of a suite share the run, as they share the gate
+    global _evidence, _permission  # ruff: ignore[global-statement] -- the threads of a suite share the run, as they share the gate
     _evidence = evidence
+    _permission = permission or Permission()
+
+
+def show_case(dataset: str, row: Row) -> None:
+    """Note that the LLM answers about a row, so that no plan uses the row as a held-out case again.
+
+    Parameters
+    ----------
+    dataset: str
+        The dataset.
+    row: Row
+        The row.
+
+    """
+    _evidence.cases.add(case_key(dataset, row))
 
 
 def run_replies() -> dict[str, str | None]:
@@ -149,7 +178,7 @@ def ask(model: str, messages: Sequence[Message], *, temperature: float = 0.0, re
     Returns
     -------
     str
-        The text of the reply.
+        The text of the reply. A model that costs money raises an ``UnplannedCostError`` if no plan names it.
 
     Raises
     ------
@@ -168,6 +197,7 @@ def ask(model: str, messages: Sequence[Message], *, temperature: float = 0.0, re
     path = CACHE_DIR / f"{key}.txt"
     if path.exists():
         return _keep(key, path.read_text())
+    _permission.check(model)
     limits = list(TOKEN_LIMITS)
     for attempt in range(ATTEMPTS):
         _wait_for_turn(model)
@@ -254,6 +284,7 @@ def cached_text(name: str, make: Callable[[], str], *, model: str, sources: Sequ
     path = CACHE_DIR / f"{name}-{model.replace('/', '-').replace(':', '-')}{version}.txt"
     if path.exists():
         return _keep(name, path.read_text())
+    _permission.check(model)
     for attempt in range(ATTEMPTS):
         _wait_for_turn(model)
         try:

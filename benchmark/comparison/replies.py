@@ -9,6 +9,14 @@ import numpy.typing as npt
 
 from benchmark.comparison.tables import Table
 
+# a reader that knows the tool can favor it, so its prompt may hold none of these names
+TOOL_NAMES = ("ebaml", "talktoebm", "t2ebm")
+
+
+class UnblindedReaderError(ValueError):
+    """The prompt of a reader names the tool that wrote the text."""
+
+
 type Row = npt.NDArray[np.object_]
 type JSON = float | str | list[JSON] | dict[str, JSON] | None
 
@@ -35,6 +43,32 @@ def read_json(text: str) -> dict[str, JSON]:
             continue
         return value
     return {}
+
+
+def blind(prompt: str) -> str:
+    """Check that a reader cannot see which tool wrote a text.
+
+    Parameters
+    ----------
+    prompt: str
+        The prompt of the reader.
+
+    Returns
+    -------
+    str
+        The same prompt.
+
+    Raises
+    ------
+    UnblindedReaderError
+        If the prompt names a compared tool.
+
+    """
+    named = [name for name in TOOL_NAMES if name in prompt.lower()]
+    if named:
+        msg = f"the prompt of the reader names {', '.join(named)}"
+        raise UnblindedReaderError(msg)
+    return prompt
 
 
 def _plain(name: str) -> str:
