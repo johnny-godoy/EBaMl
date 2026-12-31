@@ -39,7 +39,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0 # the log of the runs is compared with the one of main
       - uses: ./.github/actions/setup
+      - name: Check that no logged run is lost, and that no plan changed after its run
+        run: uv run --frozen python -m scripts.evidence.experiments --base origin/main
       - name: Cache the datasets
         # Each file has a fixed SHA-256, and the models are fitted again, because a cached model hides a changed fit.
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
