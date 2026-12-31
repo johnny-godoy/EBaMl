@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 from benchmark.comparison import provenance
 from benchmark.comparison.command import MODULES
+from benchmark.comparison.evidence import replies_path, write_replies
 
 
 @pytest.mark.parametrize("name", ["prompt.baml", "code.py"])
@@ -33,15 +34,31 @@ def test_a_new_run_keeps_the_records_of_the_other_suites(tmp_path: Path) -> None
     assert set(provenance.read_provenance(tmp_path)) == {"one", "two"}
 
 
-def test_a_replay_keeps_the_record_of_its_run(tmp_path: Path) -> None:
+def test_a_replay_after_a_prompt_change_does_not_make_an_old_result_current(tmp_path: Path) -> None:
     result = tmp_path / "advice.json"
     result.write_bytes(b"[]")
+    write_replies(replies_path(tmp_path, "advice"), {"key": "text"})
     provenance.record(result)
     path = tmp_path / provenance.PROVENANCE_FILE
-    older = path.read_text().replace(provenance.read_provenance(tmp_path)["advice"].day, "2020-01-01")
-    path.write_text(older)
+    made = provenance.read_provenance(tmp_path)["advice"]
+    path.write_text(path.read_text().replace(made.sources, "older").replace(made.day, "2020-01-01"))
+    result.write_bytes(b"[1]")
     provenance.record(result)
-    assert provenance.read_provenance(tmp_path)["advice"].day == "2020-01-01"
+    again = provenance.read_provenance(tmp_path)["advice"]
+    assert (again.sources, again.day) == ("older", "2020-01-01")
+    assert again.digest == provenance.file_digest(result)
+
+
+def test_a_run_with_other_replies_is_a_new_run(tmp_path: Path) -> None:
+    result = tmp_path / "advice.json"
+    result.write_bytes(b"[]")
+    path = tmp_path / provenance.PROVENANCE_FILE
+    write_replies(replies_path(tmp_path, "advice"), {"key": "text"})
+    provenance.record(result)
+    path.write_text(path.read_text().replace(provenance.source_fingerprint("advice"), "older"))
+    write_replies(replies_path(tmp_path, "advice"), {"key": "another text"})
+    provenance.record(result)
+    assert provenance.read_provenance(tmp_path)["advice"].sources == provenance.source_fingerprint("advice")
 
 
 def test_each_suite_names_its_packages() -> None:
