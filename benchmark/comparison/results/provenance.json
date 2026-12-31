@@ -22,7 +22,7 @@
  "descriptions": {
   "commit": "90236046957ff3e64d2d4699f765224325f9da6f",
   "day": "2026-12-29",
-  "digest": "b3f0f86b093afdb626021e1dddf43f1d7d225b4cf21e3ab241123234b97b4fc3",
+  "digest": "29d0582d57637a5cfa8b3386b943fcfa3c4202633e65a8e9dffd257d05d9a8e7",
   "packages": {
    "interpret-core": "0.7.8",
    "t2ebm": "0.1.2"

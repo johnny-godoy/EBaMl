@@ -52,6 +52,11 @@
 #let share-interval(estimate) = if estimate == none { [–] } else {
   [#percent(estimate.mean) #text(size: 0.85em, fill: quiet)[\[#fixed(100 * estimate.low, 0), #fixed(100 * estimate.high, 0)\]]]
 }
+// The interval of a difference of two shares, in points of 100. The sign stays, so a reader sees the direction.
+#let points-interval(estimate) = {
+  let signed(value) = (if value > 0 { "+" } else if value < 0 { "−" } else { "" }) + fixed(100 * calc.abs(value), 1)
+  [#signed(estimate.mean) points \[#signed(estimate.low), #signed(estimate.high)\]]
+}
 #let duration(seconds) = if seconds < 0.001 { fixed(seconds * 1e6, 0) + " µs" } else if seconds < 1 {
   fixed(seconds * 1000, if seconds < 0.01 { 1 } else { 0 }) + " ms"
 } else { fixed(seconds, 1) + " s" }

@@ -94,6 +94,14 @@ The replies prove that the score follows from the texts. They do not prove that 
 no LLM save no raw answers in git, because a second run gives them again. A reply names some values of a person, such as
 "Glucose from 140", and never a whole row. `results/earlier/` holds the earlier runs that a report cites.
 
+Choose the function of `estimates.py` by what one value is:
+
+- `share` for a count of successes. Its interval is exact, because a bootstrap of 12 successes in 12 tries has no width.
+- `estimate` for a mean of independent people or graphs. Average the repeats of one graph first.
+- `paired_difference` for two methods on the same cases. Two intervals that overlap say nothing about the difference.
+
+Do not write that two tools are "level" or "equal" because no difference was found. A small sample hides a real gap.
+
 A report reads each measured number from a result. If you type another number, such as a setting or a number of a paper,
 name its source in `reports/numbers.yml`. If a run has no result file, do not report its numbers.
 

@@ -6,6 +6,10 @@
   source: benchmark/comparison/estimates.py::CONFIDENCE
 - text: a 95 % interval over the people
   source: benchmark/comparison/estimates.py::CONFIDENCE
+- text: the exact 95 % interval of a share
+  source: benchmark/comparison/estimates.py::CONFIDENCE
+- text: 12 right answers of 12 leave room for a true share far below 100 %
+  source: tests/unit/benchmark/comparison/test_estimates.py
 
 # conversation.typ
 - text: German 63.5 %, COMPAS 66.4 %, Diabetes 76.8 %
