@@ -26,11 +26,11 @@ of the paper of the other project where the paper has one, and it adds the score
 uv sync --group comparison                                    # the packages of the other projects
 uv run --group comparison python benchmark/run.py comparison  # every suite that sends no real request
 uv run --group comparison python benchmark/run.py comparison recourse reasons --workers 2
-uv run --group comparison python benchmark/run.py comparison descriptions advice conversation   # needs OPENROUTER_API_KEY; descriptions costs money
+uv run --group comparison python benchmark/run.py comparison descriptions advice conversation   # needs OPENROUTER_API_KEY; descriptions costs money and needs a plan
 ```
 
-`advice` and `conversation` use free models with fixed names (`chat_client.py`). `descriptions` uses the paid versions of
-the same models and costs less than a dollar, because it needs more requests than the free ones allow for each day. The
+`advice` and `conversation` use free models with fixed names (`chat_client.py`). `descriptions` names the paid versions of
+the same models. A run that costs money needs a plan, so `descriptions` can only replay its replies until it has one. The
 suites keep each reply on disk, so a second run asks only for the missing replies. A change of the model, the prompts or
 the code behind a text of EBaMl makes that text again. `editing` needs the Chromium of Playwright. Run
 `uv run --group comparison playwright install chromium` once, or set `CHROMIUM_PATH` to another browser.
@@ -74,6 +74,9 @@ that changes the code it measures, because then nobody can tell which change mov
 | `check_refusals` and `attempt` of `jobs.py` | A compared package that is broken in this environment. The suite stops and writes no score. | In each run. |
 | `check_sdk` of `provenance.py` | A `baml_sdk` with other prompts than `baml_src`. A suite with an LLM does not start with it. | In each run with an LLM. |
 | `scripts/evidence/results.py` | A result that somebody edited, or that is older than its prompts or its packages. | In `prek`. |
+| `scripts/evidence/experiments.py` | A run that vanished from the log, a result of a run that nobody logged, or a plan that changed after its run. | In `prek`, and against `main` on each pull request that changes the benchmark. |
+| `authorization.py` | A request that costs money with no merged plan. | In each run with an LLM. |
+| `blind` of `replies.py` | A prompt that tells the reader which tool wrote the text. | In each run with an LLM. |
 | `scripts/evidence/numbers.py` | A number that somebody typed into a report with no source. | In `prek`. |
 
 `tables.py` limits `interpret` to the AVX2 instructions of the processor, because AVX-512 rounds differently and gives other
@@ -120,6 +123,49 @@ Compile one report, or every report:
 uv run python -m benchmark.comparison.build_reports            # writes reports/*.pdf, which stay out of git
 typst compile --root . benchmark/comparison/reports/recourse.typ
 ```
+
+## Explore, or confirm
+
+A suite that runs often enough, or a result with enough scores to choose from, shows a winner by chance. So the benchmark
+keeps two kinds of result apart.
+
+| | Exploratory | Confirmatory |
+| --- | --- | --- |
+| It is for | Finding a hypothesis, and tuning a prompt. | Testing the hypothesis that a plan names. |
+| Cases | Development cases, as often as you like. | Held-out cases, once. |
+| Models | Free ones. | The ones of the plan, also paid ones. |
+| Tests | None. A report shows intervals and claims no winner. | The tests of the plan (`confirmation.py`). |
+
+The guards against a result that somebody chose:
+
+| Practice | Guard |
+| --- | --- |
+| A hypothesis or a score chosen after the run | The plan names one primary hypothesis. `confirmation.py` runs the tests of the plan only. |
+| A second run until the winner is right | `results/runs.jsonl` logs each run before its first request, and each report shows every run. A plan has one finished run. |
+| More cases until the result is significant | The plan fixes the number of cases, and `needed_cases` checks it against the power. |
+| A prompt tuned on the test cases | `cases.py` splits the rows, and `results/seen_cases.json` lists each row that an LLM answered about. |
+| Many tests, and a report of the best one | Holm corrects the secondary hypotheses. |
+| A dropped case | An incomplete run gives no result. A failure scores 0, and the result counts it. |
+| "Level" because no difference was found | The claim `equivalent` has a test of its own. |
+
+These guards find mistakes and shortcuts. They do not see a run on another machine that nobody commits, and they cannot
+judge if a hypothesis makes sense or if a baseline is fair. A reviewer reads the plan for that. The log starts with the
+runs whose results are in git, so earlier runs without a commit are missing from it.
+
+### A run that costs money
+
+1. Write `plans/<name>.yml` with `status: draft`. `plans.py` explains each field.
+2. Rehearse the suite on development cases with free models, and take the `spread` from the rehearsal.
+3. Set `status: ready`, and merge the plan together with the suite, the prompts and the text of the analysis.
+4. Create a key at OpenRouter whose credit limit is `most_dollars`. Save it as the secret `OPENROUTER_CONFIRM_KEY` of the
+   GitHub environment `paid-llm`, and give that environment a required reviewer and the branch `main` only.
+5. Start the workflow `Comparison confirm` with the name of the plan. It refuses a second finished run.
+6. Commit the results that the workflow saves, whatever they show. Then write the report.
+
+A suite can run a plan when `PLAN_SUITES` of `command.py` names a module with `collect(plan, workers, progress)`. That
+function returns one `Outcome` for each case and method, takes its cases from `cases.choose`, and calls `show_case` for
+each one. `ask` holds each request to the provider of the plan. The requests of EBaMl itself (`cached_text`) go through
+BAML, which cannot do that. So allow this provider only in the settings of the OpenRouter account of the key.
 
 ## Add a method or a dataset
 
