@@ -3,7 +3,9 @@
 
 # every report
 - text: 95 % bootstrap interval
-  source: benchmark/comparison/jobs.py::CONFIDENCE
+  source: benchmark/comparison/estimates.py::CONFIDENCE
+- text: a 95 % interval over the people
+  source: benchmark/comparison/estimates.py::CONFIDENCE
 
 # conversation.typ
 - text: German 63.5 %, COMPAS 66.4 %, Diabetes 76.8 %

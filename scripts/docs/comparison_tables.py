@@ -11,7 +11,8 @@ from pathlib import Path
 
 import attrs
 import msgspec
-from benchmark.comparison.jobs import RESULTS_DIR, Estimate, read_pending
+from benchmark.comparison.estimates import Estimate
+from benchmark.comparison.jobs import RESULTS_DIR, read_pending
 
 ROOT = Path(__file__).resolve().parents[2]
 OUTPUT_DIR = ROOT / "docs" / "generated"

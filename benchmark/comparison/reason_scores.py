@@ -9,7 +9,7 @@ import attrs
 import numpy as np
 import numpy.typing as npt
 
-from benchmark.comparison.jobs import Estimate, estimate
+from benchmark.comparison.estimates import Estimate, estimate, share
 from benchmark.comparison.tables import SEED, Table
 from ebaml.core.ebm_classes import ExplainableBoostingClassifier
 
@@ -375,14 +375,14 @@ def summarize(dataset: str, method: str, features: int, scores: Sequence[PersonS
         people=len(scores),
         features=features,
         size=estimate([answer.size for answer in answers]),
-        guaranteed=estimate([answer.guaranteed for answer in answers]),
-        refuted=estimate([answer.counterexample is not None for answer in answers]),
-        refuted_by_sample=estimate([answer.precision < 1 for answer in answers]),
+        guaranteed=share([answer.guaranteed for answer in answers]),
+        refuted=share([answer.counterexample is not None for answer in answers]),
+        refuted_by_sample=share([answer.precision < 1 for answer in answers]),
         precision=estimate([answer.precision for answer in answers]),
-        same_size_guaranteed=estimate([prefix.guaranteed for prefix in prefixes]),
+        same_size_guaranteed=share([prefix.guaranteed for prefix in prefixes]),
         same_size_precision=estimate([prefix.precision for prefix in prefixes]),
         faithfulness=estimate([score.faithfulness for score in scores if score.faithfulness is not None]),
-        stable=estimate([score.stable for score in scores if not score.error]),
+        stable=share([score.stable for score in scores if not score.error]),
         median_seconds=float(np.median([score.seconds for score in scores])),
         errors=sum(bool(score.error) for score in scores),
     )

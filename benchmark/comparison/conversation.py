@@ -35,7 +35,8 @@ from benchmark.comparison.conversation_questions import (
     questions,
 )
 from benchmark.comparison.datasets import load
-from benchmark.comparison.jobs import Estimate, estimate, run_threads, write_results
+from benchmark.comparison.estimates import Estimate, share
+from benchmark.comparison.jobs import run_threads, write_results
 from benchmark.comparison.models import fitted, model_path
 from benchmark.comparison.provenance import SOURCES
 from benchmark.comparison.tables import SEED, split
@@ -168,8 +169,8 @@ def summarize(answers: Sequence[Answered], every_value: Sequence[Answered] = ())
     groups = [[answer for answer in answers if answer.kind == kind] for kind in kinds]
     return Results(
         writer=WRITER,
-        right=estimate([answer.right for answer in answers]),
-        right_supported=estimate([answer.right for answer in answers if answer.kind not in UNSUPPORTED]),
+        right=share([answer.right for answer in answers]),
+        right_supported=share([answer.right for answer in answers if answer.kind not in UNSUPPORTED]),
         summaries=[
             Summary(kind, len(group), sum(item.right for item in group), sum(item.abstained for item in group))
             for kind, group in zip(kinds, groups, strict=True)

@@ -24,6 +24,7 @@
 - *Its sufficient reasons hold for realistic values by default.* #reasons.filter(answer => answer.right_if_realistic).len() of #reasons.len() sets fix the class for these values, and #reasons.filter(answer => answer.right).len() for every value. With
   `--min-support 0`, #data.every_value.filter(answer => answer.right).len() of #data.every_value.len() sets fix the class for every value.
 - *These scores come after a change that the errors of a first run on the same questions suggested.* The first run has #first-run.answers.filter(answer => answer.right).len() right answers. New questions can score lower.
+- The interval of the share counts each question as independent. The questions are about four rows, so the true doubt is larger.
 - This is one free model and #data.answers.len() questions. It is no evidence that one system is better than the other.
 
 = The original method

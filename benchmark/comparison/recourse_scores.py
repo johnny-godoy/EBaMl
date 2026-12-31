@@ -12,7 +12,8 @@ import attrs
 import numpy as np
 import numpy.typing as npt
 
-from benchmark.comparison.jobs import Estimate, attempt, estimate
+from benchmark.comparison.estimates import Estimate, estimate
+from benchmark.comparison.jobs import attempt
 
 # Two plans tie if their distances differ by less than this share. The packages take slightly different values inside
 # the same bin, such as its edge or its edge plus a small step, and that choice is not a better plan.
