@@ -20,6 +20,7 @@ import tomllib
 from collections.abc import Mapping
 from pathlib import Path
 
+from benchmark.comparison.cases import SEEN_FILE
 from benchmark.comparison.evidence import replies_path
 from benchmark.comparison.jobs import PENDING_FILE, RESULTS_DIR, read_pending
 from benchmark.comparison.provenance import (
@@ -99,7 +100,11 @@ def result_problems(directory: Path, locked: Mapping[str, str]) -> list[str]:
     """
     records = read_provenance(directory)
     pending = read_pending(directory)
-    results = {path.stem: path for path in directory.glob("*.json") if path.name not in {PENDING_FILE, PROVENANCE_FILE}}
+    results = {
+        path.stem: path
+        for path in directory.glob("*.json")
+        if path.name not in {PENDING_FILE, PROVENANCE_FILE, SEEN_FILE}
+    }
     problems = [f"{suite}: provenance.json has a record, but there is no result." for suite in records.keys() - results]
     for suite, path in results.items():
         if suite not in records:
