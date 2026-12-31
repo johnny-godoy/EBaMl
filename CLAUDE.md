@@ -162,6 +162,9 @@ Rules in `.claude/rules/` load automatically. Follow them, and keep these points
   of `benchmark/comparison/reports/numbers.yml` for a setting or a published number. Never edit a result by hand, and
   never report a run that has no result file, because no rerun can find a wrong number there. When a rerun contradicts
   the text, keep the new result and change the text (`benchmark/comparison/README.md`, "How the results stay honest").
+- Keep an exploratory result apart from a confirmatory one: a run that costs money needs a merged plan of
+  `benchmark/comparison/plans/`, and a report claims "better" or "equal" only from a test that a plan named before the run.
+  The reason: with many runs and many scores, chance alone gives a winner (`benchmark/comparison/README.md`, "Explore, or confirm").
 - Back each exact mathematical claim ("optimal", "minimal", "exact") with a Lean proof and a Typst paper in `proofs/`,
   and keep both true when the code changes (`.claude/rules/proofs.md`).
 - Leave `src/baml_sdk/` and `.pyi` files unedited. Regenerate them with `baml generate`.
