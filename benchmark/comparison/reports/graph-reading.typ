@@ -129,6 +129,11 @@ texts that hold the answers, so such a score measures the reader and not the des
   ]
 }
 
+#logged-runs("descriptions", (ebaml: [EBaMl], talktoebm: [TalkToEBM], "graph text": [Graph text], nothing: [No description]))
+
+The runs differ in more than chance: the first one uses the free versions of the models, and the last one has new fits of the EBMs. The order of the two tools
+changes, so no single run can name a winner.
+
 = Part 3: recourse in words
 
 *Protocol.* TalkToEBM leaves the reasoning to the LLM. EBaMl computes each fact in Python, and the LLM only writes the words. This
@@ -161,6 +166,8 @@ The model then checks the changes of each way. An answer of the LLM alone can ha
 *The task is too easy to separate the two ways.* The words of EBaMl give a valid plan to #people("ebaml", "flips") of #everybody people, and the LLM alone to #people("llm-alone", "flips"). This is against the
 premise that an LLM cannot reason over the graphs of an EBM. The writer is a model that reasons before it answers, and the models have #calc.min(..feature-counts) to #calc.max(..feature-counts) features and no pair
 term. The LLM also reads the graphs in the text format of EBaMl.
+
+#logged-runs("advice", (ebaml: [EBaMl], llm-alone: [LLM alone], ebaml-facts: [EBaMl, facts only]))
 
 *The words keep the facts.* The computed changes flip the class with the fewest changes for #people("ebaml-facts", "smallest") of #everybody people, and the reader finds a valid plan in the texts of #people("ebaml", "flips").
 
