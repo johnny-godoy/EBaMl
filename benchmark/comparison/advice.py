@@ -17,7 +17,8 @@ import numpy as np
 
 from benchmark.comparison.chat_client import READER, WRITER, OutOfTokensError, ask, cached_text, run_replies
 from benchmark.comparison.datasets import load
-from benchmark.comparison.jobs import Estimate, estimate, run_threads, write_results
+from benchmark.comparison.estimates import Estimate, estimate, share
+from benchmark.comparison.jobs import run_threads, write_results
 from benchmark.comparison.models import fitted
 from benchmark.comparison.provenance import SOURCES
 from benchmark.comparison.replies import Row, apply_changes, read_json
@@ -270,9 +271,9 @@ def summarize(dataset: str, method: str, advice: Sequence[Advice]) -> Summary:
         dataset=dataset,
         method=method,
         people=len(own),
-        decision_right=estimate([item.decision_right for item in own]),
-        flips=estimate([item.flips for item in own]),
-        smallest=estimate([item.flips and item.changes == item.fewest for item in own]),
+        decision_right=share([item.decision_right for item in own]),
+        flips=share([item.flips for item in own]),
+        smallest=share([item.flips and item.changes == item.fewest for item in own]),
         changes=estimate([item.changes for item in own if item.flips]),
         unreadable=sum(item.unreadable for item in own),
         out_of_tokens=sum(item.out_of_tokens for item in own),

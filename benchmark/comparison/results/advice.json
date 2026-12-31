@@ -1202,13 +1202,13 @@
    "decision_right": {
     "count": 12,
     "high": 1.0,
-    "low": 1.0,
+    "low": 0.73535,
     "mean": 1.0
    },
    "flips": {
     "count": 12,
     "high": 1.0,
-    "low": 1.0,
+    "low": 0.73535,
     "mean": 1.0
    },
    "method": "llm-alone",
@@ -1216,8 +1216,8 @@
    "people": 12,
    "smallest": {
     "count": 12,
-    "high": 1.0,
-    "low": 0.75,
+    "high": 0.99789,
+    "low": 0.6152,
     "mean": 0.91667
    },
    "unreadable": 0
@@ -1232,14 +1232,14 @@
    "dataset": "diabetes",
    "decision_right": {
     "count": 12,
-    "high": 1.0,
-    "low": 0.75,
+    "high": 0.99789,
+    "low": 0.6152,
     "mean": 0.91667
    },
    "flips": {
     "count": 12,
     "high": 1.0,
-    "low": 1.0,
+    "low": 0.73535,
     "mean": 1.0
    },
    "method": "ebaml",
@@ -1248,7 +1248,7 @@
    "smallest": {
     "count": 12,
     "high": 1.0,
-    "low": 1.0,
+    "low": 0.73535,
     "mean": 1.0
    },
    "unreadable": 0
@@ -1264,13 +1264,13 @@
    "decision_right": {
     "count": 12,
     "high": 1.0,
-    "low": 1.0,
+    "low": 0.73535,
     "mean": 1.0
    },
    "flips": {
     "count": 12,
     "high": 1.0,
-    "low": 1.0,
+    "low": 0.73535,
     "mean": 1.0
    },
    "method": "ebaml-facts",
@@ -1279,7 +1279,7 @@
    "smallest": {
     "count": 12,
     "high": 1.0,
-    "low": 1.0,
+    "low": 0.73535,
     "mean": 1.0
    },
    "unreadable": 0
@@ -1295,13 +1295,13 @@
    "decision_right": {
     "count": 12,
     "high": 1.0,
-    "low": 1.0,
+    "low": 0.73535,
     "mean": 1.0
    },
    "flips": {
     "count": 12,
     "high": 1.0,
-    "low": 1.0,
+    "low": 0.73535,
     "mean": 1.0
    },
    "method": "llm-alone",
@@ -1310,7 +1310,7 @@
    "smallest": {
     "count": 12,
     "high": 1.0,
-    "low": 1.0,
+    "low": 0.73535,
     "mean": 1.0
    },
    "unreadable": 0
@@ -1325,14 +1325,14 @@
    "dataset": "german",
    "decision_right": {
     "count": 12,
-    "high": 1.0,
-    "low": 0.75,
+    "high": 0.99789,
+    "low": 0.6152,
     "mean": 0.91667
    },
    "flips": {
     "count": 12,
     "high": 1.0,
-    "low": 1.0,
+    "low": 0.73535,
     "mean": 1.0
    },
    "method": "ebaml",
@@ -1341,7 +1341,7 @@
    "smallest": {
     "count": 12,
     "high": 1.0,
-    "low": 1.0,
+    "low": 0.73535,
     "mean": 1.0
    },
    "unreadable": 0
@@ -1357,13 +1357,13 @@
    "decision_right": {
     "count": 12,
     "high": 1.0,
-    "low": 1.0,
+    "low": 0.73535,
     "mean": 1.0
    },
    "flips": {
     "count": 12,
     "high": 1.0,
-    "low": 1.0,
+    "low": 0.73535,
     "mean": 1.0
    },
    "method": "ebaml-facts",
@@ -1372,7 +1372,7 @@
    "smallest": {
     "count": 12,
     "high": 1.0,
-    "low": 1.0,
+    "low": 0.73535,
     "mean": 1.0
    },
    "unreadable": 0
@@ -1388,13 +1388,13 @@
    "decision_right": {
     "count": 12,
     "high": 1.0,
-    "low": 1.0,
+    "low": 0.73535,
     "mean": 1.0
    },
    "flips": {
     "count": 12,
-    "high": 1.0,
-    "low": 0.75,
+    "high": 0.99789,
+    "low": 0.6152,
     "mean": 0.91667
    },
    "method": "llm-alone",
@@ -1402,8 +1402,8 @@
    "people": 12,
    "smallest": {
     "count": 12,
-    "high": 1.0,
-    "low": 0.75,
+    "high": 0.99789,
+    "low": 0.6152,
     "mean": 0.91667
    },
    "unreadable": 0
@@ -1418,14 +1418,14 @@
    "dataset": "heloc",
    "decision_right": {
     "count": 12,
-    "high": 1.0,
-    "low": 0.5,
+    "high": 0.94514,
+    "low": 0.42814,
     "mean": 0.75
    },
    "flips": {
     "count": 12,
     "high": 1.0,
-    "low": 1.0,
+    "low": 0.73535,
     "mean": 1.0
    },
    "method": "ebaml",
@@ -1434,7 +1434,7 @@
    "smallest": {
     "count": 12,
     "high": 1.0,
-    "low": 1.0,
+    "low": 0.73535,
     "mean": 1.0
    },
    "unreadable": 0
@@ -1450,13 +1450,13 @@
    "decision_right": {
     "count": 12,
     "high": 1.0,
-    "low": 1.0,
+    "low": 0.73535,
     "mean": 1.0
    },
    "flips": {
     "count": 12,
     "high": 1.0,
-    "low": 1.0,
+    "low": 0.73535,
     "mean": 1.0
    },
    "method": "ebaml-facts",
@@ -1465,7 +1465,7 @@
    "smallest": {
     "count": 12,
     "high": 1.0,
-    "low": 1.0,
+    "low": 0.73535,
     "mean": 1.0
    },
    "unreadable": 0

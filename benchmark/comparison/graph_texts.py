@@ -18,7 +18,8 @@ import numpy.typing as npt
 import tiktoken
 
 from benchmark.comparison.datasets import load, read_task
-from benchmark.comparison.jobs import Estimate, attempt, estimate, run_jobs, write_results
+from benchmark.comparison.estimates import Estimate, estimate
+from benchmark.comparison.jobs import attempt, run_jobs, write_results
 from benchmark.comparison.models import fit_job, fit_jobs, fitted
 from benchmark.comparison.tables import SEED, split
 from ebaml import EBMGraph, PairGraph, PairTextOptions, check_token_budget

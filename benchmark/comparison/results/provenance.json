@@ -2,7 +2,7 @@
  "advice": {
   "commit": "577b6fd1d2b1da70392d4c205b7503375998ec34",
   "day": "2026-12-29",
-  "digest": "3a32fccfa0e95f54e85d27a96f419cbfb019c9e483134d9163daa8cec679a507",
+  "digest": "7f528ada2624661730bd1800aa16bb20a6e88833e6d02675801b44a1880c8bd7",
   "packages": {
    "interpret-core": "0.7.8"
   },
@@ -12,7 +12,7 @@
  "conversation": {
   "commit": "577b6fd1d2b1da70392d4c205b7503375998ec34",
   "day": "2026-12-29",
-  "digest": "0c8439dd99eeddd8c479f3e29c8a1ba2edf8ed224e8c966009465fec7244b65b",
+  "digest": "1b6b6d9d940e815d8fed97db886fc4be16264fd01dfa79a65fd05a9d855568c3",
   "packages": {
    "interpret-core": "0.7.8"
   },
@@ -67,8 +67,8 @@
   "sources": ""
  },
  "reason_example": {
-  "commit": "577b6fd1d2b1da70392d4c205b7503375998ec34",
-  "day": "2026-12-29",
+  "commit": "683170352be8bd2042450508ff4e09d3a2d2d3a3",
+  "day": "2026-12-31",
   "digest": "17f7a09a271e0f9fbb0ce1b733df61f3359bd7e4783e4a937bfa5c9312567a04",
   "packages": {
    "interpret-core": "0.7.8",
@@ -80,9 +80,9 @@
   "sources": ""
  },
  "reasons": {
-  "commit": "577b6fd1d2b1da70392d4c205b7503375998ec34",
-  "day": "2026-12-29",
-  "digest": "abec77cfd897d7b2c2d7388e4900cc9e91729deae0d9f5fd1664eecaa1bbbef7",
+  "commit": "683170352be8bd2042450508ff4e09d3a2d2d3a3",
+  "day": "2026-12-31",
+  "digest": "c397b0e8c0f5c63653ec5543f50f9f6ebda57769cc511782df5c873f9253e87e",
   "packages": {
    "interpret-core": "0.7.8",
    "anchor-exp": "0.0.2.0",

@@ -565,14 +565,14 @@
  ],
  "right": {
   "count": 52,
-  "high": 0.98077,
-  "low": 0.80769,
+  "high": 0.96804,
+  "low": 0.7897,
   "mean": 0.90385
  },
  "right_supported": {
   "count": 48,
-  "high": 0.95833,
-  "low": 0.79167,
+  "high": 0.9653,
+  "low": 0.77342,
   "mean": 0.89583
  },
  "summaries": [

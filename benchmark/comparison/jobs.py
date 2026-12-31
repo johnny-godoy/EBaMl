@@ -14,54 +14,16 @@ from pathlib import Path
 
 import attrs
 import msgspec
-import numpy as np
-import numpy.typing as npt
 import progressbar
 
 from benchmark.comparison.evidence import replies_path, write_replies
 from benchmark.comparison.provenance import record
-from benchmark.comparison.tables import SEED
 
 RESULTS_DIR = Path(__file__).resolve().parent / "results"
 # the suites whose result is missing or old
 PENDING_FILE = "pending.json"
 RAW_DIR = Path(__file__).resolve().parent / ".raw"
-RESAMPLES = 2000
-CONFIDENCE = 0.95
 _THREADS = ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS")
-
-
-@attrs.frozen
-class Estimate:
-    """A mean over people or tasks, with its bootstrap interval."""
-
-    mean: float
-    low: float
-    high: float
-    count: int
-
-
-def estimate(values: Sequence[float]) -> Estimate | None:
-    """Compute a mean and its percentile bootstrap interval.
-
-    Parameters
-    ----------
-    values: Sequence[float]
-        One value for each person or task.
-
-    Returns
-    -------
-    Estimate | None
-        The mean with the interval of ``CONFIDENCE``, or ``None`` without values.
-
-    """
-    if not values:
-        return None
-    sample: npt.NDArray[np.float64] = np.asarray(values, dtype=float)
-    positions = np.random.default_rng(SEED).integers(0, len(sample), (RESAMPLES, len(sample)))
-    tail = (1 - CONFIDENCE) / 2
-    low, high = np.quantile(sample[positions].mean(axis=1), [tail, 1 - tail]).tolist()
-    return Estimate(float(sample.mean()), low, high, len(sample))
 
 
 @attrs.frozen

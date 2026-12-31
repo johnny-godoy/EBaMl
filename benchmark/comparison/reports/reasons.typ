@@ -77,7 +77,7 @@ For a ranking, the _same-size set_ is the top of the ranking with as many featur
 = Sets of features
 
 #figure(
-  caption: [The sets of EBaMl and of Anchors. The interval is a 95 % bootstrap interval over the people.],
+  caption: [The sets of EBaMl and of Anchors. The interval is a 95 % interval over the people: exact for a share, and a bootstrap interval for a mean.],
   table(
     columns: 8, align: (left, left, right, right, right, right, right, right),
     table.hline(), table.header([Dataset], [Method], [Features], [In the set], [Guaranteed], [Precision], [Stable], [Time]), table.hline(),

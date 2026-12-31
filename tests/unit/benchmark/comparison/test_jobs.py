@@ -1,4 +1,4 @@
-"""Tests of the estimates and of the result files."""
+"""Tests of the jobs and of the result files."""
 
 import sys
 import time
@@ -9,27 +9,12 @@ import msgspec
 import pytest
 from benchmark.comparison import jobs
 from benchmark.comparison.command import MODULES
-
-
-def test_an_estimate_of_no_values_is_none() -> None:
-    assert jobs.estimate([]) is None
-
-
-def test_the_interval_of_an_estimate_holds_its_mean() -> None:
-    found = jobs.estimate([0, 1, 1, 0, 1])
-    assert found is not None
-    assert found.mean == pytest.approx(0.6)
-    assert found.low < 0.6 < found.high
-    assert found.count == 5
-
-
-def test_equal_values_have_an_interval_of_no_width() -> None:
-    assert jobs.estimate([2.0, 2.0]) == jobs.Estimate(2.0, 2.0, 2.0, 2)
+from benchmark.comparison.estimates import Estimate
 
 
 def test_the_results_file_holds_the_fields_of_each_result(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(jobs, "RESULTS_DIR", tmp_path)
-    path = jobs.write_results("suite", [jobs.Estimate(0.5, 0.25, 0.75, 4)])
+    path = jobs.write_results("suite", [Estimate(0.5, 0.25, 0.75, 4)])
     assert msgspec.json.decode(path.read_bytes()) == [{"mean": 0.5, "low": 0.25, "high": 0.75, "count": 4}]
 
 

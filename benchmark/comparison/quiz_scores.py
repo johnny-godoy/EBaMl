@@ -8,7 +8,7 @@ from collections.abc import Sequence
 import attrs
 import numpy as np
 
-from benchmark.comparison.jobs import Estimate, estimate
+from benchmark.comparison.estimates import Estimate, estimate
 
 CANNOT_TELL = "cannot tell"
 

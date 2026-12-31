@@ -8,7 +8,8 @@ from pathlib import Path
 
 import msgspec
 import pytest
-from benchmark.comparison.jobs import PENDING_FILE, RESULTS_DIR, Estimate, Pending
+from benchmark.comparison.estimates import Estimate
+from benchmark.comparison.jobs import PENDING_FILE, RESULTS_DIR, Pending
 from scripts.docs import comparison_tables
 from scripts.docs.comparison_tables import TABLES, write_tables
 
