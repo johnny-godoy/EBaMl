@@ -13,12 +13,12 @@ methods:
 # The conditions in which the literature review expects the LLM alone to fail. The pilot had none of them.
 # open: count the held-out cases of each condition, because a small dataset can have too few
 groups:
-  pair-terms: 40
-  many-features: 40
-  locked-features: 40
-  several-classes: 40
-  sufficient-reason: 40
-  margin-near-zero: 40
+  pair-terms: 44
+  many-features: 44
+  locked-features: 44
+  several-classes: 44
+  sufficient-reason: 44
+  margin-near-zero: 44
 hypotheses:
   - name: facts help in the hard conditions
     role: primary
