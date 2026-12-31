@@ -118,13 +118,6 @@ class _Conversation:
     summaries: list[_ChatScore]
 
 
-@attrs.frozen
-class _Task:
-    task: str
-    scores: dict[str, float]
-    seconds: dict[str, float]
-
-
 def _read[Record](suite: str, record: type[Record], directory: Path) -> Record:
     return msgspec.json.decode((directory / f"{suite}.json").read_bytes(), type=record)
 
@@ -437,40 +430,6 @@ def conversation_table(directory: Path = RESULTS_DIR) -> str:
     return _with_status(_table(["Questions about", "Right answers"], lines), ["conversation"], directory)
 
 
-def accuracy_table(directory: Path = RESULTS_DIR) -> str:
-    """Compare the accuracy of an EBM with other models.
-
-    Parameters
-    ----------
-    directory: Path
-        The directory of the results.
-
-    Returns
-    -------
-    str
-        A Markdown table.
-
-    """
-    tasks = _read("fit_quality", list[_Task], directory)
-    labels = {"xgboost": "XGBoost", "random-forest": "Random forest", "linear": "Linear model"}
-    fit_seconds = sum(task.seconds["ebm"] for task in tasks)
-
-    def wins(model: str, other: str) -> str:
-        return f"{sum(task.scores[model] > task.scores[other] for task in tasks)} of {len(tasks)}"
-
-    lines = [
-        [
-            label,
-            wins("ebm", other),
-            wins("ebm-main-effects", other),
-            f"{fit_seconds / sum(task.seconds[other] for task in tasks):,.0f} times as long",
-        ]
-        for other, label in labels.items()
-    ]
-    header = ["Other model", "Tasks that the EBM wins", "... with main effects only", "Fit time of the EBM"]
-    return _table(header, lines)
-
-
 def pending_list(directory: Path = RESULTS_DIR) -> str:
     """List the suites that are work in progress.
 
@@ -503,7 +462,6 @@ TABLES: Mapping[str, Callable[[Path], str]] = {
     "comparison-descriptions.txt": descriptions_table,
     "comparison-advice.txt": advice_table,
     "comparison-conversation.txt": conversation_table,
-    "comparison-accuracy.txt": accuracy_table,
     "comparison-pending.txt": pending_list,
 }
 

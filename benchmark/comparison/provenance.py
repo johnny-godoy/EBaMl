@@ -48,7 +48,6 @@ PACKAGES: Mapping[str, Sequence[str]] = {
     "reason_example": _REASONS,
     "editing": (_MODELS, "gamchanger"),
     "graph_texts": (_MODELS, "t2ebm", "tiktoken"),
-    "fit_quality": (_MODELS, "xgboost", "scikit-learn"),
     "descriptions": (_MODELS, "t2ebm"),
     "advice": (_MODELS,),
     "conversation": (_MODELS,),

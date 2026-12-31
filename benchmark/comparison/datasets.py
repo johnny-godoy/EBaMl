@@ -30,6 +30,13 @@ TALK_TO_MODEL = "https://raw.githubusercontent.com/dylan-slack/TalkToModel/main/
 TABULAR_BENCHMARK = (
     "https://huggingface.co/datasets/inria-soda/tabular-benchmark/resolve/8d0ff9103525b7e3579b180230fddb3186258301"
 )
+# the regression tasks of that benchmark that the suites read, with the SHA-256 of each file
+TASKS: Mapping[str, str] = {
+    "reg_num/Bike_Sharing_Demand": "b2937bf530822ac4c64189e2e401e1e3dd11636243f7d971bac265f7402a9237",
+    "reg_num/abalone": "5c61a3fb40d36dc0f61a20ac84c1d03b4974ab29183ef16bfcaabc2b10bdcbbd",
+    "reg_num/house_sales": "4716a05f7dc26511d5a4675a467943e8dd67e547b64c4ac36b1b4dfbdb47ce00",
+    "reg_num/wine_quality": "676ad3f1ff02fa4dc26d43d4af84a6dc165fd1801742f7db1ec706fcaa77acb2",
+}
 
 
 class ChecksumError(RuntimeError):
@@ -382,3 +389,31 @@ def load(name: str) -> Table:
     """
     source = DATASETS[name]
     return source.parse(read_source(name, source.url, source.sha256, first_bytes=source.first_bytes))
+
+
+@attrs.frozen
+class Data:
+    """The numbers of a task."""
+
+    rows: npt.NDArray[np.float64]
+    target: npt.NDArray[np.float64]
+
+
+def read_task(task: str) -> Data:
+    """Read a regression file of the tabular benchmark. The last column is the target.
+
+    Parameters
+    ----------
+    task: str
+        A key of ``TASKS``.
+
+    Returns
+    -------
+    Data
+        The features and the target.
+
+    """
+    text = read_source(f"tabular-{task.replace('/', '-')}", f"{TABULAR_BENCHMARK}/{task}.csv", TASKS[task]).decode()
+    _, *lines = csv.reader(io.StringIO(text))
+    values = np.array(lines, dtype=float)
+    return Data(values[:, :-1], values[:, -1])

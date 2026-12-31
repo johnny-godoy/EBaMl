@@ -17,7 +17,7 @@ import numpy.typing as npt
 import polars as pl
 from gamcoach.gamcoach import GAMCoach
 
-from benchmark.comparison.fit_quality import read_task
+from benchmark.comparison.datasets import read_task
 from benchmark.comparison.jobs import check_refusals, run_jobs, write_results
 from benchmark.comparison.recourse_methods import FramePredictor, Model, NearestValueCost, deviations, planner
 from benchmark.comparison.recourse_scores import Judge, Method, MethodRun, Row, Ruler, summarize

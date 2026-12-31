@@ -1307,7 +1307,6 @@ comparison = [
     { name = "pulp" },
     { name = "shap" },
     { name = "t2ebm" },
-    { name = "xgboost" },
 ]
 dev = [
     { name = "commitizen" },
@@ -1402,7 +1401,6 @@ comparison = [
     { name = "pulp", specifier = ">=2.9,<3" },
     { name = "shap", specifier = ">=0.48" },
     { name = "t2ebm", specifier = ">=0.1.2" },
-    { name = "xgboost", specifier = ">=3.0" },
 ]
 dev = [
     { name = "commitizen", specifier = ">=4.19.3" },

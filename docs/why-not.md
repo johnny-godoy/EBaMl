@@ -188,13 +188,6 @@ A model of boosted trees is a black box. Tools such as SHAP estimate why it made
 the pattern that it learned. An EBM is as accurate as many black-box models, and each of its terms is a graph that
 a person can read and edit. [What is an EBM?](what-is-an-ebm.md) has the details and the sources.
 
-**The accuracy.** The table has 20 tabular tasks with numeric features. No model is tuned, and tuning helps XGBoost more
-than an EBM. So the table shows what a user gets without work, and not that an EBM beats a tuned XGBoost.
-
---8<-- "docs/generated/comparison-accuracy.txt"
-
-Read the [report on accuracy (PDF)](reports/accuracy.pdf).
-
 ## What is not measured yet
 
 --8<-- "docs/generated/comparison-pending.txt"
