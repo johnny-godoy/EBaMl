@@ -18,10 +18,19 @@ import numpy as np
 
 from benchmark.comparison.chat_client import PAID_READER, PAID_WRITER, ask, cached_text, run_replies
 from benchmark.comparison.datasets import load
+from benchmark.comparison.estimates import Estimate
 from benchmark.comparison.jobs import run_threads, write_results
 from benchmark.comparison.models import fitted
 from benchmark.comparison.provenance import DESCRIPTION_SOURCES, GRAPH_SOURCES
-from benchmark.comparison.quiz_scores import CANNOT_TELL, QuizQuestion, Reply, Summary, parse_answer, summarize
+from benchmark.comparison.quiz_scores import (
+    CANNOT_TELL,
+    QuizQuestion,
+    Reply,
+    Summary,
+    difference,
+    parse_answer,
+    summarize,
+)
 from benchmark.comparison.tables import Table, split
 from ebaml import DescribeGraphRequest, EBMGraph, ModelOptions, check_token_budget, describe_graph
 from ebaml.core.ebm_classes import ExplainableBoostingClassifier
@@ -189,11 +198,15 @@ def _reply(job: tuple[str, str, str, int]) -> Reply:
 
 @attrs.frozen
 class Results:
-    """The summaries, the models, and each reply."""
+    """The summaries, the models, and each reply.
+
+    ``advantage`` is the share of right answers from EBaMl minus that from TalkToEBM, over the same graphs.
+    """
 
     writer: str
     reader: str
     summaries: list[Summary]
+    advantage: Estimate | None
     replies: list[Reply]
 
 
@@ -216,5 +229,11 @@ def run(*, workers: int = 4, progress: bool = True) -> None:
         if repeat == 0 or source in {"talktoebm", "ebaml"}
     ]
     replies = run_threads(_reply, jobs, threads=workers, progress=progress)
-    results = Results(PAID_WRITER, PAID_READER, [summarize(source, replies) for source in SOURCES], replies)
+    results = Results(
+        writer=PAID_WRITER,
+        reader=PAID_READER,
+        summaries=[summarize(source, replies) for source in SOURCES],
+        advantage=difference("ebaml", "talktoebm", replies),
+        replies=replies,
+    )
     write_results("descriptions", results, replies=run_replies())

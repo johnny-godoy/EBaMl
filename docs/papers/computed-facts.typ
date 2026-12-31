@@ -63,6 +63,12 @@ We found no study with people that varies the size of a sufficient reason.
 
 = What the pilot of EBaMl shows
 
+// The numbers come from the result, so a new run of the suite changes this table.
+#let plans(method, field) = {
+  let rows = json("/benchmark/comparison/results/advice.json").summaries.filter(row => row.method == method)
+  [#rows.map(row => calc.round(row.at(field).mean * row.people)).sum() of #rows.map(row => row.people).sum()]
+}
+
 The suite `advice` compares two ways to give recourse in words, for 36 rejected rows of three datasets
 (`benchmark/comparison/results/advice.json`):
 
@@ -70,8 +76,8 @@ The suite `advice` compares two ways to give recourse in words, for 36 rejected 
   columns: (1fr, 1.1fr, 1.3fr),
   ..review-table,
   table.header([*Way*], [*Plan flips the class*], [*Plan has the fewest changes*]),
-  [The LLM alone, with every graph as text], [36 of 36], [35 of 36],
-  [EBaMl, computed facts that the LLM puts into words], [36 of 36], [36 of 36],
+  [The LLM alone, with every graph as text], plans("llm-alone", "flips"), plans("llm-alone", "smallest"),
+  [EBaMl, computed facts that the LLM puts into words], plans("ebaml", "flips"), plans("ebaml", "smallest"),
 )
 
 _The 36 are rows of the datasets and not participants._ No person took part. The pilot shows no advantage of computed

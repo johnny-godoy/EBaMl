@@ -40,10 +40,10 @@ We know of no other tool that does all of the following in one package:
 - Its recourse plans are much shorter than those of DiCE, and it plans for multiclass models, which GAM Coach does not.
 - Its repair of a broken domain rule leaves the codes of missing records almost in place.
 
-**EBaMl is level** in these cases:
+**No winner** in these cases. The samples are small, so a small gap can stay hidden:
 
-- Its descriptions of graphs answer about as many questions of a reader as those of TalkToEBM.
-- Its words give a valid plan as often as an LLM alone that reads every graph.
+- A reader answers a similar number of questions from its descriptions of graphs and from those of TalkToEBM.
+- Its words and an LLM alone that reads every graph both give a valid plan to almost everybody.
 - Its plans are as short as those of GAM Coach on almost every person, and a new fit of the model accepts them about as often.
 - Its time for a plan is close to that of GAM Coach, and shorter for models with pair terms. For five plans at once, it is shorter on five of six datasets and level on the sixth.
 - Its edits give the same scores as the same edits in GAM Changer.

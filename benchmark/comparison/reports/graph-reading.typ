@@ -19,12 +19,12 @@
 
 - *With the same number of real tokens, the graph texts of EBaMl and TalkToEBM have the same error.* The default options of EBaMl give a smaller error, because
   they allow longer texts. EBaMl also writes pair terms and multiclass terms, where TalkToEBM fails.
-- *The words of EBaMl and the LLM alone give correct recourse about equally often:* #people("ebaml", "flips") and #people("llm-alone", "flips") of #everybody people. The facts that EBaMl
+- *Almost every plan is correct, from the words of EBaMl and from the LLM alone:* #people("ebaml", "flips") and #people("llm-alone", "flips") of #everybody people. The facts that EBaMl
   computes are right for all #people("ebaml-facts", "flips").
 - *Do not claim yet that an LLM needs computed facts.* On these additive models of #calc.min(..feature-counts) to #calc.max(..feature-counts) features, a free model that reasons did not need them.
 #if is-measured("descriptions") [
-- *The descriptions of the two tools are level.* A reader answers #percent(only(results("descriptions").summaries, source: "ebaml").correct.mean) of the questions from the text of EBaMl, and
-  #percent(only(results("descriptions").summaries, source: "talktoebm").correct.mean) from the text of TalkToEBM. Few answers are wrong: #percent(only(results("descriptions").summaries, source: "ebaml").wrong.mean, digits: 1) and #percent(only(results("descriptions").summaries, source: "talktoebm").wrong.mean, digits: 1).
+- *No winner between the descriptions of the two tools.* A reader answers #percent(only(results("descriptions").summaries, source: "ebaml").correct.mean) of the questions from the text of EBaMl, and
+  #percent(only(results("descriptions").summaries, source: "talktoebm").correct.mean) from the text of TalkToEBM. The difference is #points-interval(results("descriptions").advantage), so a gap in either direction stays possible. Few answers are wrong: #percent(only(results("descriptions").summaries, source: "ebaml").wrong.mean, digits: 1) and #percent(only(results("descriptions").summaries, source: "talktoebm").wrong.mean, digits: 1).
 ] else [- *The quality of the descriptions is not measured yet* (part 2).]
 
 = The original method
@@ -89,7 +89,7 @@ texts that hold the answers, so such a score measures the reader and not the des
     ticks: (0, 0.5, 1), show-value: value => percent(value), label-width: 2.4cm,
   )
   figure(
-    caption: [The answers of the reader. The interval is a 95 % bootstrap interval over the descriptions.],
+    caption: [The answers of the reader. The interval is a 95 % bootstrap interval over the graphs. Two texts of one graph count once.],
     grid(columns: (1fr, 1fr), column-gutter: 14pt, chart("Right answers", "correct"), chart("Wrong answers", "wrong")),
   )
   figure(
@@ -117,8 +117,9 @@ texts that hold the answers, so such a score measures the reader and not the des
   let differences = graphs.map(graph => mean(graph, "ebaml") - mean(graph, "talktoebm"))
   let words(source) = only(results("descriptions").summaries, source: source).words
   [
-    *The two tools are level.* EBaMl has the higher score on #differences.filter(value => value > 0.0001).len() of the #graphs.len() graphs, and TalkToEBM on
-    #differences.filter(value => value < -0.0001).len(). The intervals overlap, so this sample shows no winner. The text of EBaMl is #percent(words("ebaml") / words("talktoebm") - 1) longer.
+    *This sample shows no winner.* EBaMl has the higher score on #differences.filter(value => value > 0.0001).len() of the #graphs.len() graphs, and TalkToEBM on
+    #differences.filter(value => value < -0.0001).len(). The mean difference, graph by graph, is #points-interval(results("descriptions").advantage), with the interval of a paired t-test. The interval holds zero, and it also
+    holds gaps that matter. So this report shows neither that one tool is better nor that the two are equal. Earlier runs on the same graphs put the other tool ahead. The text of EBaMl is #percent(words("ebaml") / words("talktoebm") - 1) longer.
 
     *The controls hold.* With no description, the reader mostly answers "cannot tell". So it seldom guesses, and a right answer comes from the text. The
     graph text gives the highest score, because it holds each value.
@@ -143,7 +144,7 @@ datasets. The people of HELOC need two or more changes, and one change is enough
 The model then checks the changes of each way. An answer of the LLM alone can have 32,000 tokens. Each group has #advice.summaries.first().people people.
 
 #figure(
-  caption: [The changes that each way gives, checked by the model. _Fewest_ is the share of people with a valid plan of the smallest size.],
+  caption: [The changes that each way gives, checked by the model. _Fewest_ is the share of people with a valid plan of the smallest size. Each interval is the exact 95 % interval of a share.],
   table(
     columns: 5, align: (left, left, right, right, right),
     table.hline(), table.header([Dataset], [Method], [Class right], [Plan flips the class], [Fewest]), table.hline(),
@@ -157,7 +158,7 @@ The model then checks the changes of each way. An answer of the LLM alone can ha
   ),
 ) <advice>
 
-*The two ways are level.* The words of EBaMl give a valid plan to #people("ebaml", "flips") of #everybody people, and the LLM alone to #people("llm-alone", "flips"). This is against the
+*The task is too easy to separate the two ways.* The words of EBaMl give a valid plan to #people("ebaml", "flips") of #everybody people, and the LLM alone to #people("llm-alone", "flips"). This is against the
 premise that an LLM cannot reason over the graphs of an EBM. The writer is a model that reasons before it answers, and the models have #calc.min(..feature-counts) to #calc.max(..feature-counts) features and no pair
 term. The LLM also reads the graphs in the text format of EBaMl.
 
@@ -182,7 +183,7 @@ of the size for this kind of model.
 - Both LLMs are small open models. Part 2 uses their paid versions, and OpenRouter chooses a provider for each request, so two texts can come from servers with
   different compressions of a model. Part 3 uses the free versions, which have one provider. The paper of TalkToEBM uses GPT-4, and a stronger model can read a graph better. Repeat parts 2 and
   3 with a stronger model before a paper uses them.
-- The sample of part 3 is small: #everybody people. The intervals show it.
+- The sample of part 3 is small: #everybody people. The exact intervals show it: 12 right answers of 12 leave room for a true share far below 100 %.
 - We changed part 3 after a first run, because the first version measured the wrong thing. The reader's spelling "checking account" did not match `checking_account`, and the LLM alone
   had too few tokens for its reasoning. Each change applies to every method.
 - The plans of part 3 can be impossible for a person. Some of them set a feature of HELOC to the code of a missing record.
