@@ -2,6 +2,7 @@ import EBaMlProofs.Recourse.Plans
 import EBaMlProofs.Recourse.Counterfactual
 import EBaMlProofs.Recourse.Target
 import EBaMlProofs.Recourse.TargetHardness
+import EBaMlProofs.Recourse.TargetNP
 import EBaMlProofs.Recourse.TargetExample
 import EBaMlProofs.Recourse.Reduction
 import EBaMlProofs.Recourse.Bounds
@@ -64,3 +65,5 @@ The expected output for each is only `propext`, `Classical.choice` and `Quot.sou
 #print axioms EBaMlProofs.Recourse.Multiclass.one_change_example
 #print axioms EBaMlProofs.Recourse.Multiclass.largest_sum_needs_two
 #print axioms EBaMlProofs.Recourse.Multiclass.two_changes_example
+#print axioms EBaMlProofs.Recourse.Multiclass.target_mem_NP
+#print axioms EBaMlProofs.Recourse.Multiclass.target_complete

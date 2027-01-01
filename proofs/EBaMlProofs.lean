@@ -39,6 +39,7 @@ import EBaMlProofs.Recourse.Plans
 import EBaMlProofs.Recourse.Counterfactual
 import EBaMlProofs.Recourse.Target
 import EBaMlProofs.Recourse.TargetHardness
+import EBaMlProofs.Recourse.TargetNP
 import EBaMlProofs.Recourse.TargetExample
 import EBaMlProofs.Recourse.Reduction
 import EBaMlProofs.Recourse.Bounds
