@@ -250,11 +250,12 @@ bin $v$ for the rival $j$ that is the term of $v$ minus the term of $c_i$.
   element $k$, no deviation, and the margin of $tau$ against $k$ equal to $-1/2$ plus $1$ for each changed feature $i$
   with $k in T_i$. Then, for any positive costs, (a) a plan is valid iff its changed features are a cover, and (b)
   the sets of changes of the valid plans are exactly the covers. So the fewest changes of a chosen class equal the
-  size of a smallest cover, and a $rho$-approximate set of changes is a $rho$-approximate cover.
-], lean: ("proofs/EBaMlProofs/Recourse/TargetHardness.lean", "EBaMlProofs.Recourse.Multiclass.target_valid_iff_cover", "EBaMlProofs.Recourse.Multiclass.target_changed_eq_cover", "EBaMlProofs.Recourse.Multiclass.target_isOptimum_iff", "EBaMlProofs.Recourse.Multiclass.target_isApprox_iff"))
+  size of a smallest cover, and a $rho$-approximate set of changes is a $rho$-approximate cover. (c) The question "does a
+  valid plan with at most $K$ changes reach $tau$" is NP-complete for classifiers with rational numbers.
+], lean: ("proofs/EBaMlProofs/Recourse/TargetHardness.lean and TargetNP.lean", "EBaMlProofs.Recourse.Multiclass.target_valid_iff_cover", "EBaMlProofs.Recourse.Multiclass.target_changed_eq_cover", "EBaMlProofs.Recourse.Multiclass.target_isOptimum_iff", "EBaMlProofs.Recourse.Multiclass.target_isApprox_iff", "EBaMlProofs.Recourse.Multiclass.target_complete"))
 
 #proof[
-  *ASSUME:* the classifier of the statement. *PROVE:* (a) and (b).
+  *ASSUME:* the classifier of the statement, and for (c) that Set Cover is NP-hard @karp1972. *PROVE:* (a), (b) and (c).
 
   #step(1, "1", [Each feature has one alternative, the bin `true`, so a changed feature of a plan takes it
     (`targetBins_cover`).])
@@ -262,12 +263,15 @@ bin $v$ for the rival $j$ that is the term of $v$ minus the term of $c_i$.
     (`rivalMargin_cover`). It is positive iff some $i in S$ has $k in T_i$, by Theorem 7 of @ebamllocal.])
   #step(1, "3", [(a) holds by $chevron.l 1 chevron.r 2$ and Lemma 3. For (b), the plan that changes exactly the
     features of a cover is valid by (a).])
-  #step(1, "4", [*Q.E.D.* The optimum and the approximate sets follow, because the two properties of sets are
-    equal.])
+  #step(1, "4", [The optimum and the approximate sets follow, because the two properties of sets are equal.])
+  #step(1, "5", [*Q.E.D.* (c) A certificate says which features change, and a check adds the terms of each margin in polynomial time
+    (`target_mem_NP`). A Turing machine writes the classifier of a Set Cover instance in polynomial time
+    (`coverToTarget_polyTime`), and by (a) the answers are equal. The local-explanations paper @ebamllocal gives the
+    definitions of polynomial time and of NP.])
 ]
 
-The decision problem of Set Cover is NP-complete @karp1972, so the counterfactual of a chosen class is NP-hard for
-the fewest changes and for the cheapest plan. The hardness of approximation that the local-explanations paper carries
+The Lean statement of (c) is about classifiers with two bins for each feature and no deviation. So the counterfactual of a
+chosen class is NP-hard for the fewest changes and for the cheapest plan. The result of Karp is the only premise of the theorem. The hardness of approximation that the local-explanations paper carries
 from Set Cover to the sufficient reason (its Corollary 4) carries to this problem by Theorem 8 in the same way.
 
 The rule for one margin moves each feature to its best bin (Theorem 4). With several margins, no bin of a feature has
@@ -489,8 +493,8 @@ beaten by one that stays, and Lemma 6 then applies to the rest. No Lean proof co
   `test_the_plan_inside_an_allowed_range_is_the_cheapest_of_the_oracle` and
   `test_a_cap_on_the_changes_leaves_the_cheapest_plan_within_the_cap_of_the_oracle`. They check the link on some inputs, and they are not a proof.
 - *Several margins.* The abstract results hold for any number of margins. @sec-application covers one margin, and
-  @sec-target covers the margins of a chosen class. Theorem 8 checks the reduction from Set Cover in Lean. Lean does
-  not check that the reduction runs in polynomial time, as for Theorem 5.
+  @sec-target covers the margins of a chosen class. Theorem 8 has the result of Karp on Set Cover @karp1972 as a
+  named premise. Its statement (c) covers classifiers with rational numbers, two bins for each feature and no deviation.
 - *The lower bound.* Lemmas 4 and 5 hold for any number $n$ that every valid plan needs. The number of the code
   comes from the optimum of the linear relaxation that GLOP returns (Lemma 17 of @ebamllocal), so it rests on the
   tolerances of GLOP. The paper proves no bound of a linear relaxation with costs. The code uses the bound
@@ -503,7 +507,7 @@ beaten by one that stays, and Lemma 6 then applies to the rest. No Lean proof co
 = Computer check <sec-computer>
 
 The Lean files are `proofs/EBaMlProofs/Recourse/Plans.lean`, `Counterfactual.lean`, `Target.lean`,
-`TargetHardness.lean`, `TargetExample.lean`, `Bounds.lean`, `Reduction.lean` and `CostReduction.lean`. `Axioms.lean`
+`TargetHardness.lean`, `TargetNP.lean`, `TargetExample.lean`, `Bounds.lean`, `Reduction.lean` and `CostReduction.lean`. `Axioms.lean`
 prints the axioms of each main theorem. The Lean files of @sec-masks are `proofs/kernels/EBaMlKernels/DiversePlans.lean`,
 `proofs/EBaMlProofs/Kernels/DiversePlans.lean`, `DiversePlansLimits.lean` and the translation `Rust.lean`, and
 `Kernels/Axioms.lean` prints the axioms of their theorems. The appendix gives the commands and the expected output.
@@ -521,7 +525,7 @@ prints the axioms of each main theorem. The Lean files of @sec-masks are `proofs
   inset: 5pt,
   [*Item*], [*Value*],
   [Repository], [`https://github.com/johnny-godoy/EBaMl`],
-  [Lean sources checked at commit], [`2c4ea39d9bd4feddb4c9819dec74d8a9e14f8d8c`],
+  [Lean sources checked at commit], [`72b96e8fd2317740af9e99f334e3e4030d6ae40a`],
   [Lean], [`leanprover/lean4:v4.35.0` (commit `eb6cafb7290e`)],
   [Mathlib], [tag `v4.35.0` (commit `56a005855ea17e0b0958f73ec801ae140b0a1679`)],
   [Aeneas], [fork `michaeljancsy/aeneas`, commit `5433b0974205f917f8393ea8c03d9683d9e464e3`, Lean library vendored],
@@ -536,7 +540,7 @@ The files in `proofs/EBaMlProofs/Recourse/`, `proofs/lakefile.toml`, `proofs/lea
 ```sh
 curl https://elan.lean-lang.org/elan-init.sh -sSf | sh
 git clone https://github.com/johnny-godoy/EBaMl && cd EBaMl
-git checkout 2c4ea39d9bd4feddb4c9819dec74d8a9e14f8d8c
+git checkout 72b96e8fd2317740af9e99f334e3e4030d6ae40a
 cd proofs
 lake exe cache get
 lake build
@@ -547,56 +551,58 @@ typst compile --root papers papers/recourse/paper.typ
 `error`. The file `Recourse/Axioms.lean` prints these lines:
 
 ```text
-info: EBaMlProofs/Recourse/Axioms.lean:17:0: 'EBaMlProofs.Recourse.Problem.ofPlan_feasible_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Recourse/Axioms.lean:18:0: 'EBaMlProofs.Recourse.Problem.objective_ofPlan' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Recourse/Axioms.lean:19:0: 'EBaMlProofs.Recourse.Problem.toPlan_valid' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Recourse/Axioms.lean:20:0: 'EBaMlProofs.Recourse.Problem.objective_toPlan' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Recourse/Axioms.lean:21:0: 'EBaMlProofs.Recourse.Problem.cheapest_of_optimum' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Recourse/Axioms.lean:22:0: 'EBaMlProofs.Recourse.Problem.cost_le_of_valid_imp' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Recourse/Axioms.lean:23:0: 'EBaMlProofs.Recourse.Problem.valid_of_gain_le' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Recourse/Axioms.lean:24:0: 'EBaMlProofs.Recourse.Problem.valid_of_limits_le' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Recourse/Axioms.lean:25:0: 'EBaMlProofs.Recourse.Problem.valid_excludeUsed_new' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Recourse/Axioms.lean:26:0: 'EBaMlProofs.Recourse.Problem.cost_mono_excludeUsed' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Recourse/Axioms.lean:27:0: 'EBaMlProofs.Recourse.margin_cfProblem' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Recourse/Axioms.lean:28:0: 'EBaMlProofs.Recourse.valid_cfProblem_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Recourse/Axioms.lean:29:0: 'EBaMlProofs.Recourse.sorting_cheapest' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Recourse/Axioms.lean:30:0: 'EBaMlProofs.Recourse.valid_of_higher_confidence' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Recourse/Axioms.lean:31:0: 'EBaMlProofs.Recourse.valid_embed' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Recourse/Axioms.lean:32:0: 'EBaMlProofs.Recourse.cost_embed' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Recourse/Axioms.lean:33:0: 'EBaMlProofs.Recourse.sorting_not_cheapest' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Recourse/Axioms.lean:34:0: 'EBaMlProofs.Recourse.knapsack_canFlipOn_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Recourse/Axioms.lean:35:0: 'EBaMlProofs.Recourse.Multiclass.margin_targetProblem' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Recourse/Axioms.lean:36:0: 'EBaMlProofs.Recourse.Multiclass.valid_targetProblem_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Recourse/Axioms.lean:37:0: 'EBaMlProofs.Recourse.Multiclass.reaches_of_valid' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Recourse/Axioms.lean:38:0: 'EBaMlProofs.Recourse.Multiclass.plan_of_reaching' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Recourse/Axioms.lean:39:0: 'EBaMlProofs.Recourse.Multiclass.exists_plan_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Recourse/Axioms.lean:40:0: 'EBaMlProofs.Recourse.Multiclass.smallest_plan_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Recourse/Axioms.lean:41:0: 'EBaMlProofs.Recourse.Problem.valid_erase' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Recourse/Axioms.lean:42:0: 'EBaMlProofs.Recourse.Problem.valid_swap' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Recourse/Axioms.lean:43:0: 'EBaMlProofs.Recourse.Problem.exists_kept' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Recourse/Axioms.lean:44:0: 'EBaMlProofs.Recourse.Problem.exists_kept_plan' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Recourse/Axioms.lean:45:0: 'EBaMlProofs.Recourse.Problem.exists_plan_iff_kept' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Recourse/Axioms.lean:46:0: 'EBaMlProofs.Recourse.Problem.smallest_plan_iff_kept' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Recourse/Axioms.lean:47:0: 'EBaMlProofs.Recourse.Problem.lp_lower_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Recourse/Axioms.lean:48:0: 'EBaMlProofs.Recourse.Problem.no_plan_of_relaxation_infeasible' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Recourse/Axioms.lean:49:0: 'EBaMlProofs.Recourse.Problem.card_mul_le_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Recourse/Axioms.lean:50:0: 'EBaMlProofs.Recourse.Problem.cost_lower_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Recourse/Axioms.lean:51:0: 'EBaMlProofs.Recourse.Problem.one_le_card' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Recourse/Axioms.lean:52:0: 'EBaMlProofs.Recourse.Multiclass.target_valid_iff_cover' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Recourse/Axioms.lean:53:0: 'EBaMlProofs.Recourse.Multiclass.target_changed_eq_cover' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Recourse/Axioms.lean:54:0: 'EBaMlProofs.Recourse.Multiclass.target_isOptimum_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Recourse/Axioms.lean:55:0: 'EBaMlProofs.Recourse.Multiclass.target_isApprox_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Recourse/Axioms.lean:56:0: 'EBaMlProofs.Recourse.Problem.exists_kept_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Recourse/Axioms.lean:57:0: 'EBaMlProofs.Recourse.Problem.exists_kept_cheaper' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Recourse/Axioms.lean:58:0: 'EBaMlProofs.Recourse.Problem.price_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Recourse/Axioms.lean:59:0: 'EBaMlProofs.Recourse.Problem.exists_cheapest_offered' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Recourse/Axioms.lean:60:0: 'EBaMlProofs.Recourse.Problem.offered_cheapest' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Recourse/Axioms.lean:61:0: 'EBaMlProofs.Recourse.Multiclass.predicted_example' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Recourse/Axioms.lean:62:0: 'EBaMlProofs.Recourse.Multiclass.gain_exampleProblem' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Recourse/Axioms.lean:63:0: 'EBaMlProofs.Recourse.Multiclass.largest_sum_example' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Recourse/Axioms.lean:64:0: 'EBaMlProofs.Recourse.Multiclass.one_change_example' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Recourse/Axioms.lean:65:0: 'EBaMlProofs.Recourse.Multiclass.largest_sum_needs_two' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/Recourse/Axioms.lean:66:0: 'EBaMlProofs.Recourse.Multiclass.two_changes_example' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Recourse/Axioms.lean:18:0: 'EBaMlProofs.Recourse.Problem.ofPlan_feasible_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Recourse/Axioms.lean:19:0: 'EBaMlProofs.Recourse.Problem.objective_ofPlan' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Recourse/Axioms.lean:20:0: 'EBaMlProofs.Recourse.Problem.toPlan_valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Recourse/Axioms.lean:21:0: 'EBaMlProofs.Recourse.Problem.objective_toPlan' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Recourse/Axioms.lean:22:0: 'EBaMlProofs.Recourse.Problem.cheapest_of_optimum' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Recourse/Axioms.lean:23:0: 'EBaMlProofs.Recourse.Problem.cost_le_of_valid_imp' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Recourse/Axioms.lean:24:0: 'EBaMlProofs.Recourse.Problem.valid_of_gain_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Recourse/Axioms.lean:25:0: 'EBaMlProofs.Recourse.Problem.valid_of_limits_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Recourse/Axioms.lean:26:0: 'EBaMlProofs.Recourse.Problem.valid_excludeUsed_new' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Recourse/Axioms.lean:27:0: 'EBaMlProofs.Recourse.Problem.cost_mono_excludeUsed' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Recourse/Axioms.lean:28:0: 'EBaMlProofs.Recourse.margin_cfProblem' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Recourse/Axioms.lean:29:0: 'EBaMlProofs.Recourse.valid_cfProblem_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Recourse/Axioms.lean:30:0: 'EBaMlProofs.Recourse.sorting_cheapest' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Recourse/Axioms.lean:31:0: 'EBaMlProofs.Recourse.valid_of_higher_confidence' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Recourse/Axioms.lean:32:0: 'EBaMlProofs.Recourse.valid_embed' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Recourse/Axioms.lean:33:0: 'EBaMlProofs.Recourse.cost_embed' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Recourse/Axioms.lean:34:0: 'EBaMlProofs.Recourse.sorting_not_cheapest' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Recourse/Axioms.lean:35:0: 'EBaMlProofs.Recourse.knapsack_canFlipOn_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Recourse/Axioms.lean:36:0: 'EBaMlProofs.Recourse.Multiclass.margin_targetProblem' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Recourse/Axioms.lean:37:0: 'EBaMlProofs.Recourse.Multiclass.valid_targetProblem_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Recourse/Axioms.lean:38:0: 'EBaMlProofs.Recourse.Multiclass.reaches_of_valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Recourse/Axioms.lean:39:0: 'EBaMlProofs.Recourse.Multiclass.plan_of_reaching' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Recourse/Axioms.lean:40:0: 'EBaMlProofs.Recourse.Multiclass.exists_plan_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Recourse/Axioms.lean:41:0: 'EBaMlProofs.Recourse.Multiclass.smallest_plan_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Recourse/Axioms.lean:42:0: 'EBaMlProofs.Recourse.Problem.valid_erase' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Recourse/Axioms.lean:43:0: 'EBaMlProofs.Recourse.Problem.valid_swap' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Recourse/Axioms.lean:44:0: 'EBaMlProofs.Recourse.Problem.exists_kept' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Recourse/Axioms.lean:45:0: 'EBaMlProofs.Recourse.Problem.exists_kept_plan' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Recourse/Axioms.lean:46:0: 'EBaMlProofs.Recourse.Problem.exists_plan_iff_kept' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Recourse/Axioms.lean:47:0: 'EBaMlProofs.Recourse.Problem.smallest_plan_iff_kept' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Recourse/Axioms.lean:48:0: 'EBaMlProofs.Recourse.Problem.lp_lower_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Recourse/Axioms.lean:49:0: 'EBaMlProofs.Recourse.Problem.no_plan_of_relaxation_infeasible' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Recourse/Axioms.lean:50:0: 'EBaMlProofs.Recourse.Problem.card_mul_le_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Recourse/Axioms.lean:51:0: 'EBaMlProofs.Recourse.Problem.cost_lower_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Recourse/Axioms.lean:52:0: 'EBaMlProofs.Recourse.Problem.one_le_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Recourse/Axioms.lean:53:0: 'EBaMlProofs.Recourse.Multiclass.target_valid_iff_cover' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Recourse/Axioms.lean:54:0: 'EBaMlProofs.Recourse.Multiclass.target_changed_eq_cover' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Recourse/Axioms.lean:55:0: 'EBaMlProofs.Recourse.Multiclass.target_isOptimum_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Recourse/Axioms.lean:56:0: 'EBaMlProofs.Recourse.Multiclass.target_isApprox_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Recourse/Axioms.lean:57:0: 'EBaMlProofs.Recourse.Problem.exists_kept_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Recourse/Axioms.lean:58:0: 'EBaMlProofs.Recourse.Problem.exists_kept_cheaper' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Recourse/Axioms.lean:59:0: 'EBaMlProofs.Recourse.Problem.price_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Recourse/Axioms.lean:60:0: 'EBaMlProofs.Recourse.Problem.exists_cheapest_offered' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Recourse/Axioms.lean:61:0: 'EBaMlProofs.Recourse.Problem.offered_cheapest' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Recourse/Axioms.lean:62:0: 'EBaMlProofs.Recourse.Multiclass.predicted_example' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Recourse/Axioms.lean:63:0: 'EBaMlProofs.Recourse.Multiclass.gain_exampleProblem' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Recourse/Axioms.lean:64:0: 'EBaMlProofs.Recourse.Multiclass.largest_sum_example' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Recourse/Axioms.lean:65:0: 'EBaMlProofs.Recourse.Multiclass.one_change_example' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Recourse/Axioms.lean:66:0: 'EBaMlProofs.Recourse.Multiclass.largest_sum_needs_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Recourse/Axioms.lean:67:0: 'EBaMlProofs.Recourse.Multiclass.two_changes_example' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Recourse/Axioms.lean:68:0: 'EBaMlProofs.Recourse.Multiclass.target_mem_NP' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/Recourse/Axioms.lean:69:0: 'EBaMlProofs.Recourse.Multiclass.target_complete' depends on axioms: [propext, Classical.choice, Quot.sound]
 ```
 
 The file `Kernels/Axioms.lean` prints these lines for Theorem 9:
@@ -629,8 +635,10 @@ for `EBaMlKernels.DiversePlans.` in `proofs/kernels/EBaMlKernels/`, `KDP.` for `
     `R.Multiclass.reaches_of_valid`], [`Target.lean`],
   [Theorem 7], [`R.Multiclass.plan_of_reaching`, `R.Multiclass.exists_plan_iff`, `R.Multiclass.smallest_plan_iff`],
     [`Target.lean`],
-  [Theorem 8], [`R.Multiclass.target_valid_iff_cover`, `R.Multiclass.target_changed_eq_cover`,
+  [Theorem 8 (a), (b)], [`R.Multiclass.target_valid_iff_cover`, `R.Multiclass.target_changed_eq_cover`,
     `R.Multiclass.target_isOptimum_iff`, `R.Multiclass.target_isApprox_iff`], [`TargetHardness.lean`],
+  [Theorem 8 (c)], [`R.Multiclass.target_complete`, `R.Multiclass.target_mem_NP`, `R.Multiclass.coverToTarget_polyTime`,
+    `R.Multiclass.cover_iff_target`], [`TargetNP.lean`],
   [Example 1], [`R.Multiclass.predicted_example`, `R.Multiclass.gain_exampleProblem`,
     `R.Multiclass.gains_example`, `R.Multiclass.valid_example_iff`, `R.Multiclass.largest_sum_example`,
     `R.Multiclass.one_change_example`, `R.Multiclass.largest_sum_needs_two`,
