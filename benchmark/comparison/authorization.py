@@ -67,10 +67,21 @@ class Permission:
             )
             raise UnplannedCostError(msg)
 
-    @property
-    def provider(self) -> str:
-        """The one provider that may serve the requests, or an empty text for any provider."""
-        return "" if self.plan is None else self.plan.models.provider
+    def provider(self, model: str) -> str:
+        """Name the one provider that may serve a model.
+
+        Parameters
+        ----------
+        model: str
+            The model.
+
+        Returns
+        -------
+        str
+            The provider, or an empty text for any provider.
+
+        """
+        return "" if self.plan is None else self.plan.models.providers.get(model, "")
 
 
 def _git(root: Path, *words: str) -> str:

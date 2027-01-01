@@ -24,7 +24,6 @@ from scipy import stats
 from benchmark.comparison.cases import Part
 from benchmark.comparison.chat_client import (
     READER,
-    TOKEN_LIMITS,
     WRITER,
     OutOfTokensError,
     ask,
@@ -46,6 +45,9 @@ from ebaml.llm.pipelines import explain_instance_pipeline
 from ebaml.llm.sdk_steps import SDKCall, SDKValue, Step
 
 METHODS = ("graphs-only", "facts-only", "graphs-and-facts", "facts-only-unchecked")
+# A writer that reasons over a whole model needs many tokens, so each method gets this limit. In the rehearsal, 32,000
+# tokens were too few for 4 of 60 cases of the LLM alone, and a low limit must not decide the comparison.
+WRITER_TOKENS = 64_000
 REHEARSAL = "computed_facts_rehearsal"
 REHEARSED_CASES = 10
 SENTENCES = 5
@@ -89,8 +91,7 @@ def _graphs_only(case: Case, writer: str) -> str:
         f"</task>\n\nExplain the answer to a person who knows nothing about machine learning, in at most {SENTENCES}"
         f" sentences of plain prose. Name {detail}, and copy the name of each feature exactly."
     )
-    # the writer may reason for as long as it needs, so the first limit is the largest one
-    return ask(writer, [{"role": "user", "content": prompt}], token_limits=TOKEN_LIMITS[-1:])
+    return ask(writer, [{"role": "user", "content": prompt}], token_limits=[WRITER_TOKENS])
 
 
 @attrs.define
@@ -156,7 +157,7 @@ def _explained(case: Case, writer: str, *, graphs: bool) -> Texts:
             num_sentences=SENTENCES,
             local=case.problem.options(case.locked),
             # the same settings as the requests of the other methods
-            model=ModelOptions("openrouter", writer, temperature=0.0, max_output_tokens=TOKEN_LIMITS[-1]),
+            model=ModelOptions("openrouter", writer, temperature=0.0, max_output_tokens=WRITER_TOKENS),
         )
         watch = _Watch(writer)
         field = "sufficient_reason" if case.asks_for_reason else "counterfactual"
@@ -403,7 +404,7 @@ def run(*, workers: int = 4, progress: bool = True) -> None:
     """
     # no list of seen cases, so that a later run never changes which cases the rehearsal has
     cases = all_cases(dict.fromkeys(GROUPS, REHEARSED_CASES), part=Part.DEVELOPMENT, seen=())
-    outcomes = _outcomes(cases, METHODS, Models([WRITER], READER, ""), workers=workers, progress=progress)
+    outcomes = _outcomes(cases, METHODS, Models([WRITER], READER, {}), workers=workers, progress=progress)
     summaries = []
     for group, method in itertools.product(GROUPS, METHODS):
         own = [item for item in outcomes if (item.group, item.method) == (group, method)]

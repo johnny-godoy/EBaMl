@@ -26,7 +26,7 @@ PLAN = Plan(
     methods=["ours", "theirs"],
     groups={"easy": 60, "hard": 60},
     hypotheses=[MAIN],
-    models=Models(["lab/writer"], "lab/reader", "lab"),
+    models=Models(["lab/writer"], "lab/reader", {"lab/writer": "lab", "lab/reader": "lab"}),
     power=0.9,
     spread=0.3,
     spread_source="a rehearsal",
@@ -54,10 +54,10 @@ def test_a_complete_plan_can_run() -> None:
         (attrs.evolve(PLAN, spread_source=" "), "the spread needs its source"),
         (attrs.evolve(PLAN, most_dollars=0), "a credit limit"),
         (attrs.evolve(PLAN, suite="t"), "no suite 't'"),
-        (attrs.evolve(PLAN, models=Models(["lab/a"], "lab/a", "lab")), "the reader must differ"),
-        (attrs.evolve(PLAN, models=Models([], "lab/a", "lab")), "at least one writer"),
-        (attrs.evolve(PLAN, models=Models(["lab/a"], "lab/b", "")), "one provider"),
-        (attrs.evolve(PLAN, models=Models(["openrouter/free"], "lab/b", "lab")), "not a router"),
+        (attrs.evolve(PLAN, models=Models(["lab/a"], "lab/a", {})), "the reader must differ"),
+        (attrs.evolve(PLAN, models=Models([], "lab/a", {})), "at least one writer"),
+        (attrs.evolve(PLAN, models=Models(["lab/a"], "lab/b", {"lab/a": "lab"})), "one provider for each model"),
+        (attrs.evolve(PLAN, models=Models(["openrouter/free"], "lab/b", {})), "not a router"),
     ],
 )
 def test_a_plan_with_an_open_choice_cannot_run(changed: Plan, problem: str) -> None:

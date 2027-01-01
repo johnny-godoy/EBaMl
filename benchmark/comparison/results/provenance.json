@@ -9,6 +9,16 @@
   "replies": "3ef11c0cb859558e89ab9b18bc1e2b15dd52b705752dcd95a65f0d6a9701abc6",
   "sources": "0fe4d7412fdf"
  },
+ "computed_facts_rehearsal": {
+  "commit": "a5aae3d09c0310fc803d1276eb3bf1e543d91aa4",
+  "day": "2027-01-01",
+  "digest": "1781a48d631a2b5b3c9827198099eab0549be94605cfea89444a3aaa2462be2a",
+  "packages": {
+   "interpret-core": "0.7.8"
+  },
+  "replies": "102ca49ee0ea7acf7962db3d55951987355a99b5dd1fd128f548b9441f00d2da",
+  "sources": "0fe4d7412fdf"
+ },
  "conversation": {
   "commit": "577b6fd1d2b1da70392d4c205b7503375998ec34",
   "day": "2026-12-29",
