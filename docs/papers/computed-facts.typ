@@ -84,6 +84,36 @@ _The 36 are rows of the datasets and not participants._ No person took part. The
 facts for these tasks: small models, no pair terms, and one or two changes for most rows. Two properties of the pilot
 limit it. The prompt was changed after a look at texts for the same rows, and one LLM wrote all the texts.
 
+= What the rehearsal shows
+
+// The numbers come from the result, so a new run of the suite changes this text.
+#let rehearsal = json("/benchmark/comparison/results/computed_facts_rehearsal.json")
+#let valid(method, group: none) = {
+  let rows = rehearsal.summaries.filter(row => row.method == method and (group == none or row.group == group))
+  [#rows.map(row => calc.round(row.valid.mean * row.valid.count)).sum() of #rows.map(row => row.valid.count).sum()]
+}
+#let unfinished = rehearsal.summaries.filter(row => row.method == "graphs-only").map(row => row.failures).sum()
+
+The suite `computed_facts` has one group for each condition below. The same reader reads the text of every method, so its
+errors do not favor one of them. The rehearsal ran it on development cases with a free model:
+
+#table(
+  columns: (1.4fr, 1fr, 1fr),
+  ..review-table,
+  table.header([*Group*], [*The LLM alone*], [*Computed facts*]),
+  ..rehearsal
+    .summaries
+    .map(row => row.group)
+    .dedup()
+    .map(group => ([#group], valid("graphs-only", group: group), valid("facts-only", group: group)))
+    .flatten(),
+  [All], valid("graphs-only"), valid("facts-only"),
+)
+
+The facts are ahead, but this is a result of an exploratory run, and it supports no claim. In #unfinished of the cases, the
+LLM alone reached its token limit. The plan gives it twice that limit. A stronger model can close the gap, and the plan
+has a test for that result too (`benchmark/comparison/plans/computed-facts.yml`).
+
 = Where computed facts can matter
 
 The sources and the structure of an additive model suggest conditions that the pilot did not test. These are hypotheses:

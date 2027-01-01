@@ -59,8 +59,9 @@ jobs:
         # no key and no request: a missing reply fails the step
         run: >
           uv run --frozen --group comparison python benchmark/run.py comparison
-          advice conversation descriptions --replay --no-progress
+          advice conversation descriptions computed_facts_rehearsal --replay --no-progress
       - name: Compare the scores and the replies with the committed ones
         run: >
           uv run --frozen python -m scripts.evidence.rerun
-          advice conversation descriptions replies/advice replies/conversation replies/descriptions
+          advice conversation descriptions computed_facts_rehearsal
+          replies/advice replies/conversation replies/descriptions replies/computed_facts_rehearsal
