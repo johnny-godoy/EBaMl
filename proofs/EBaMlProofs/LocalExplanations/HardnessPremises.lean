@@ -15,10 +15,10 @@ theorem therefore shows everything that its conclusion trusts.
 
 * `CoveringTable` is a covering problem with rational numbers, and `ClassifierTable` is a multiclass classifier with two
   bins for each feature and rational numbers. An instance is a table with its two sizes.
-* `coverTable`, `partitionTable` and `CoveringTable.classifier` are the three reductions. They are plain functions, so a
-  later proof can bound their running time.
+* `coverTable`, `partitionTable` and `CoveringTable.classifier` are the three reductions. They are plain functions, and
+  `HardnessCodes.lean` bounds their running time.
 * `covering_hard` and `classifier_hard` are the hardness of Corollary 3. `fixed_covering_hard` and
-  `fixed_classifier_hard` are the hardness of Corollary 11. The membership in NP is not in this file.
+  `fixed_classifier_hard` are the hardness of Corollary 11. The membership in NP is in `HardnessNP.lean`.
 * `covering_approximation` and `classifier_approximation` are the first part of Corollary 4, for every ratio.
   `covering_hard_to_approximate` and `classifier_hard_to_approximate` are the second part, for `logRatio`.
 -/
