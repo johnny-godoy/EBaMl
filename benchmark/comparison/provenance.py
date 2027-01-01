@@ -32,6 +32,8 @@ DESCRIPTION_SOURCES = (_BAML / "talk_to_ebm.baml", *GRAPH_SOURCES)
 # The prompts and the code that decide the texts of each suite with an LLM. No check can run these suites again and
 # expect equal numbers, so a change of these files makes the result old. The other suites run again in CI.
 SOURCES: Mapping[str, Sequence[Path]] = {
+    "computed_facts": (_BAML / "local_explanations.baml", _EBAML / "local"),
+    "computed_facts_rehearsal": (_BAML / "local_explanations.baml", _EBAML / "local"),
     "advice": (_BAML / "local_explanations.baml", _EBAML / "local"),
     "conversation": (_BAML / "mcp_agent.baml", _EBAML / "mcp", _EBAML / "local"),
     "descriptions": DESCRIPTION_SOURCES,
@@ -50,6 +52,8 @@ PACKAGES: Mapping[str, Sequence[str]] = {
     "graph_texts": (_MODELS, "t2ebm", "tiktoken"),
     "descriptions": (_MODELS, "t2ebm"),
     "advice": (_MODELS,),
+    "computed_facts": (_MODELS,),
+    "computed_facts_rehearsal": (_MODELS,),
     "conversation": (_MODELS,),
 }
 

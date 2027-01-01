@@ -6,6 +6,7 @@ from unittest import mock
 import msgspec
 import pytest
 from benchmark.comparison import command, runs
+from benchmark.comparison.command import PLAN_SUITES
 from benchmark.comparison.evidence import replies_path, write_replies
 from benchmark.comparison.jobs import RESULTS_DIR
 from benchmark.comparison.runs import HEADLINES, Event, read_log
@@ -34,7 +35,7 @@ def _write(directory: Path) -> None:
 def test_a_finished_run_keeps_its_result_after_the_next_run(results: Path) -> None:
     for _ in range(2):
         _write(results)
-        runs.finish(results, runs.start(results, "advice"), {"lab/model @ lab": 3})
+        runs.finish(results, runs.start(results, "advice"), {"lab/model @ lab": 3}, {"lab/model input": 9})
     events = read_log(results)
     assert [event.event for event in events] == [Event.STARTED, Event.FINISHED] * 2
     assert events[0].run == events[1].run != events[3].run
@@ -70,7 +71,8 @@ def test_a_run_of_github_names_its_address(results: Path, monkeypatch: pytest.Mo
 
 def test_the_last_logged_run_of_each_suite_has_the_scores_of_its_result() -> None:
     last = {event.suite: event for event in read_log(RESULTS_DIR) if event.event is Event.FINISHED}
-    assert set(last) == set(HEADLINES)
+    # the suite of a plan has its one run only after the plan is merged
+    assert set(HEADLINES) - set(PLAN_SUITES) <= set(last) <= set(HEADLINES)
     for suite, event in last.items():
         assert runs.headline(suite, (RESULTS_DIR / f"{suite}.json").read_bytes()) == event.headline
 

@@ -71,7 +71,20 @@ def blind(prompt: str) -> str:
     return prompt
 
 
-def _plain(name: str) -> str:
+def plain_name(name: str) -> str:
+    """Write the name of a feature in the form that two spellings of it share.
+
+    Parameters
+    ----------
+    name: str
+        The name.
+
+    Returns
+    -------
+    str
+        The name in lower case, with one space for each gap.
+
+    """
     # a text for a person writes "checking account" for the feature checking_account
     return re.sub(r"[\s_]+", " ", name).strip().lower()
 
@@ -95,9 +108,9 @@ def apply_changes(training: Table, person: Row, changes: Mapping[str, JSON]) -> 
 
     """
     row = person.copy()
-    positions = {_plain(name): position for position, name in enumerate(training.names)}
+    positions = {plain_name(name): position for position, name in enumerate(training.names)}
     for written, value in changes.items():
-        position = positions.get(_plain(written))
+        position = positions.get(plain_name(written))
         if position is None:
             return None
         name = training.names[position]

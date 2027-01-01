@@ -2,25 +2,26 @@
 
 Usage: ``uv run --group comparison python benchmark/run.py comparison [SUITE ...] [--workers N] [--no-progress]``.
 Each suite writes ``benchmark/comparison/results/<suite>.json``, which the reports in ``benchmark/comparison/reports/``
-read. The suites ``descriptions``, ``advice`` and ``conversation`` send real requests. A run that costs money needs
-``--plan``.
+read. The suites ``descriptions``, ``advice``, ``conversation`` and ``computed_facts_rehearsal`` send real requests. A
+run that costs money needs ``--plan``.
 """
 
 import functools
 import importlib
 import os
 import types
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Collection, Mapping
 from typing import Annotated, Literal
 
 import cyclopts
+import msgspec
 
 from benchmark.comparison.authorization import Permission, check_credit, permit
-from benchmark.comparison.cases import add_seen
-from benchmark.comparison.confirmation import confirm
+from benchmark.comparison.cases import add_seen, read_seen
+from benchmark.comparison.confirmation import Confirmation, confirm
 from benchmark.comparison.evidence import Evidence, read_replies, replies_path
 from benchmark.comparison.jobs import RESULTS_DIR, write_results
-from benchmark.comparison.plans import PLANS_DIR, read_plan
+from benchmark.comparison.plans import PLANS_DIR, Plan, read_plan
 from benchmark.comparison.provenance import SOURCES, check_sdk, installed_prompts
 from benchmark.comparison.runs import fail, finish, read_log, start
 
@@ -33,6 +34,7 @@ type Suite = Literal[
     "descriptions",
     "advice",
     "conversation",
+    "computed_facts_rehearsal",
 ]
 # the suites that send no request, and that run without a suite on the command line
 OFFLINE_SUITES: tuple[Suite, ...] = ("recourse", "model_kinds", "reasons", "editing", "graph_texts")
@@ -46,12 +48,13 @@ MODULES: Mapping[Suite, str] = {
     "descriptions": "benchmark.comparison.descriptions",
     "advice": "benchmark.comparison.advice",
     "conversation": "benchmark.comparison.conversation",
+    "computed_facts_rehearsal": "benchmark.comparison.computed_facts",
 }
 
 
-# The suites that run a plan, with a function collect(plan, workers, progress) that gives one Outcome for each case and
-# method. The command tests the outcomes, so a suite cannot choose the test.
-PLAN_SUITES: Mapping[str, str] = {}
+# The suites that run a plan, with a function collect(plan, seen, workers, progress) that gives one Outcome for each
+# case and method. The command tests the outcomes, so a suite cannot choose the test.
+PLAN_SUITES: Mapping[str, str] = {"computed_facts": "benchmark.comparison.computed_facts"}
 
 
 def _client() -> types.ModuleType:
@@ -72,7 +75,24 @@ def _logged(suite: str, make: Callable[[], None], permission: Permission) -> Non
         raise
     finally:
         add_seen(RESULTS_DIR, evidence.cases)
-    finish(RESULTS_DIR, started, evidence.served)
+    finish(RESULTS_DIR, started, evidence.served, evidence.tokens)
+
+
+def _confirm(plan: Plan, seen: Collection[str], *, workers: int, progress: bool) -> None:
+    # nosemgrep: non-literal-import -- the name comes from the fixed table PLAN_SUITES
+    module = importlib.import_module(PLAN_SUITES[plan.suite])
+    found = confirm(plan, module.collect(plan, seen, workers=workers, progress=progress))
+    write_results(plan.suite, found, replies=_client().run_replies())
+
+
+def _replay_plan(name: str, *, workers: int, progress: bool) -> None:
+    """Make the result of a plan again from its saved replies."""
+    plan = read_plan(PLANS_DIR / f"{name}.yml")
+    committed = msgspec.json.decode((RESULTS_DIR / f"{plan.suite}.json").read_bytes(), type=Confirmation)
+    # the run itself put its cases on the list, and at its start they were not there
+    seen = read_seen(RESULTS_DIR) - {outcome.case for outcome in committed.outcomes}
+    _client().begin_run(Evidence(source=read_replies(replies_path(RESULTS_DIR, plan.suite)), replay=True))
+    _confirm(plan, seen, workers=workers, progress=progress)
 
 
 def _run_plan(name: str, *, workers: int, progress: bool) -> None:
@@ -80,13 +100,8 @@ def _run_plan(name: str, *, workers: int, progress: bool) -> None:
     plan = read_plan(path)
     permission = permit(path, plan, list(PLAN_SUITES), read_log(RESULTS_DIR))
     check_credit(os.environ["OPENROUTER_API_KEY"], plan.most_dollars)
-
-    def make() -> None:
-        # nosemgrep: non-literal-import -- the name comes from the fixed table PLAN_SUITES
-        module = importlib.import_module(PLAN_SUITES[plan.suite])
-        found = confirm(plan, module.collect(plan, workers=workers, progress=progress))
-        write_results(plan.suite, found, replies=_client().run_replies())
-
+    seen = read_seen(RESULTS_DIR)
+    make = functools.partial(_confirm, plan, seen, workers=workers, progress=progress)
     _logged(plan.suite, make, permission)
 
 
@@ -112,7 +127,7 @@ def run(
     progress: bool
         Show a progress bar on the error stream. Use ``--no-progress`` to turn it off.
     replay: bool
-        Make the result of a suite with an LLM again from its saved replies, and send no request.
+        Make the result of a suite or of a plan again from its saved replies, and send no request.
     plan: str
         The name of a plan of ``benchmark/comparison/plans/``, for a run that costs money. The plan names its suite.
 
@@ -124,16 +139,16 @@ def run(
     Raises
     ------
     ValueError
-        If ``plan`` comes with a suite or a replay.
+        If ``plan`` comes with a suite.
 
     """
-    if plan and (suites or replay):
-        msg = "a plan names its suite and needs new replies, so give --plan alone"
+    if plan and suites:
+        msg = "a plan names its suite, so give --plan with no suite"
         raise ValueError(msg)
-    if plan or (SOURCES.keys() & set(suites) and not replay):
+    if not replay and (plan or SOURCES.keys() & set(suites)):
         check_sdk(installed_prompts())
     if plan:
-        _run_plan(plan, workers=workers, progress=progress)
+        (_replay_plan if replay else _run_plan)(plan, workers=workers, progress=progress)
         return 0
     for suite in suites or OFFLINE_SUITES:
         # a suite imports the methods that it compares, which only the group comparison installs

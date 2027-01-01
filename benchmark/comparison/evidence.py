@@ -36,6 +36,8 @@ class Evidence:
         Whether to read each reply from ``source`` and send no request.
     served: Counter[str]
         The number of new replies of each model and provider, as the provider names them.
+    tokens: Counter[str]
+        The number of tokens of the new replies, for each model and for the input and the output.
     cases: set[str]
         The keys of the rows that the LLM answered about (``cases.py``).
 
@@ -45,6 +47,7 @@ class Evidence:
     source: Mapping[str, str | None] = attrs.field(factory=dict)
     replay: bool = False
     served: Counter[str] = attrs.field(factory=Counter)
+    tokens: Counter[str] = attrs.field(factory=Counter)
     cases: set[str] = attrs.field(factory=set)
 
     def saved(self, key: str) -> str | None:

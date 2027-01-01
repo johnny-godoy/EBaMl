@@ -2,6 +2,7 @@
 
 import sys
 import types
+from collections.abc import Collection
 from pathlib import Path
 from typing import get_args
 from unittest import mock
@@ -11,6 +12,7 @@ import msgspec
 import pytest
 from benchmark.comparison import command, jobs
 from benchmark.comparison.authorization import Permission
+from benchmark.comparison.cases import add_seen
 from benchmark.comparison.command import MODULES, OFFLINE_SUITES, PLAN_SUITES, Suite
 from benchmark.comparison.confirmation import Outcome
 from benchmark.comparison.plans import Plan
@@ -25,7 +27,12 @@ def test_each_suite_that_the_command_accepts_has_a_module() -> None:
 
 
 def test_the_default_suites_send_no_request() -> None:
-    assert set(MODULES) - set(OFFLINE_SUITES) == {"descriptions", "advice", "conversation"}
+    assert set(MODULES) - set(OFFLINE_SUITES) == {
+        "descriptions",
+        "advice",
+        "conversation",
+        "computed_facts_rehearsal",
+    }
 
 
 def test_a_suite_with_an_llm_does_not_start_with_a_stale_sdk(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -35,7 +42,7 @@ def test_a_suite_with_an_llm_does_not_start_with_a_stale_sdk(monkeypatch: pytest
 
 
 def test_a_plan_chooses_its_suite() -> None:
-    with pytest.raises(ValueError, match="give --plan alone"):
+    with pytest.raises(ValueError, match="give --plan with no suite"):
         command.run("advice", plan="computed-facts")
 
 
@@ -43,8 +50,10 @@ def test_each_suite_of_a_plan_names_the_prompts_that_it_measures() -> None:
     assert set(PLAN_SUITES) <= set(SOURCES)
 
 
-def _collect(plan: Plan, *, workers: int, progress: bool) -> list[Outcome]:
+def _collect(plan: Plan, seen: Collection[str], *, workers: int, progress: bool) -> list[Outcome]:
     assert (workers, progress) == (4, True)
+    # a case of the run itself must not count as seen in a replay
+    assert not seen
     return [
         Outcome(group, str(case), method, {"valid": float(method == "ours")})
         for group, count in plan.groups.items()
@@ -81,3 +90,9 @@ def test_a_planned_run_writes_the_tests_of_the_plan_and_logs_the_run(
         (Event.STARTED, "facts"),
         (Event.FINISHED, "facts"),
     ]
+    add_seen(tmp_path, [outcome["case"] for outcome in written["outcomes"]])
+    (tmp_path / "advice.json").rename(tmp_path / "first.json")
+    (tmp_path / "advice.json").write_bytes((tmp_path / "first.json").read_bytes())
+    assert command.run(plan="facts", replay=True) == 0
+    assert (tmp_path / "advice.json").read_bytes() == (tmp_path / "first.json").read_bytes()
+    assert len(read_log(tmp_path)) == 2
