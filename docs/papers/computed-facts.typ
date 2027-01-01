@@ -111,7 +111,7 @@ errors do not favor one of them. The rehearsal ran it on development cases with 
 )
 
 The facts are ahead, but this is a result of an exploratory run, and it supports no claim. In #unfinished of the cases, the
-LLM alone reached its token limit. The plan gives it twice that limit. A stronger model can close the gap, and the plan
+LLM alone reached its token limit. The plan gives it four times that limit. A stronger model can close the gap, and the plan
 has a test for that result too (`benchmark/comparison/plans/computed-facts.yml`).
 
 = Where computed facts can matter

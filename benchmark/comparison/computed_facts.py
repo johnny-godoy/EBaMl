@@ -47,7 +47,7 @@ from ebaml.llm.sdk_steps import SDKCall, SDKValue, Step
 METHODS = ("graphs-only", "facts-only", "graphs-and-facts", "facts-only-unchecked")
 # A writer that reasons over a whole model needs many tokens, so each method gets this limit. In the rehearsal, 32,000
 # tokens were too few for 4 of 60 cases of the LLM alone, and a low limit must not decide the comparison.
-WRITER_TOKENS = 64_000
+WRITER_TOKENS = 128_000
 REHEARSAL = "computed_facts_rehearsal"
 REHEARSED_CASES = 10
 SENTENCES = 5
