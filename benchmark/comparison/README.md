@@ -18,6 +18,7 @@ of the paper of the other project where the paper has one, and it adds the score
 | `graph_texts` | TalkToEBM | The tokens and the error of the text of a graph. | No |
 | `descriptions` | TalkToEBM | What a reader learns from a description of a graph. | Yes |
 | `advice` | An LLM alone | Whether recourse in words is right. | Yes |
+| `computed_facts_rehearsal` | An LLM alone | The experiment of the plan `computed-facts`, on development cases. | Yes |
 | `conversation` | The published results of TalkToModel | The answers of `ebaml-chat` to questions with one right answer. | Yes |
 
 ## Run
@@ -29,8 +30,9 @@ uv run --group comparison python benchmark/run.py comparison recourse reasons --
 uv run --group comparison python benchmark/run.py comparison descriptions advice conversation   # needs OPENROUTER_API_KEY; descriptions costs money and needs a plan
 ```
 
-`advice` and `conversation` use free models with fixed names (`chat_client.py`). `descriptions` names the paid versions of
-the same models. A run that costs money needs a plan, so `descriptions` can only replay its replies until it has one. The
+`advice`, `conversation` and `computed_facts_rehearsal` use free models with fixed names (`chat_client.py`).
+`descriptions` names the paid versions of the same models. A run that costs money needs a plan, so `descriptions` can
+only replay its replies until it has one. The
 suites keep each reply on disk, so a second run asks only for the missing replies. A change of the model, the prompts or
 the code behind a text of EBaMl makes that text again. `editing` needs the Chromium of Playwright. Run
 `uv run --group comparison playwright install chromium` once, or set `CHROMIUM_PATH` to another browser.
@@ -155,17 +157,22 @@ runs whose results are in git, so earlier runs without a commit are missing from
 ### A run that costs money
 
 1. Write `plans/<name>.yml` with `status: draft`. `plans.py` explains each field.
-2. Rehearse the suite on development cases with free models, and take the `spread` from the rehearsal.
+2. Rehearse the suite on development cases with free models, and take the `spread` from the rehearsal. For the plan
+   `computed-facts`, run the suite `computed_facts_rehearsal`. Its result has the field `spread_for_plan`.
 3. Set `status: ready`, and merge the plan together with the suite, the prompts and the text of the analysis.
-4. Create a key at OpenRouter whose credit limit is `most_dollars`. Save it as the secret `OPENROUTER_CONFIRM_KEY` of the
-   GitHub environment `paid-llm`, and give that environment a required reviewer and the branch `main` only.
-5. Start the workflow `Comparison confirm` with the name of the plan. It refuses a second finished run.
-6. Commit the results that the workflow saves, whatever they show. Then write the report.
+4. At OpenRouter, create a key whose credit limit is `most_dollars`. Create a guardrail that allows only the
+   `providers` and the models of the plan, and assign it to the key. The requests of EBaMl itself go through BAML, which cannot name
+   a provider, so only the guardrail holds them to it.
+5. At GitHub, create the environment `paid-llm`. Give it a required reviewer and the branch `main` only, and save the key
+   as its secret `OPENROUTER_CONFIRM_KEY`.
+6. Start the workflow `Comparison confirm` with the name of the plan. It refuses a second finished run. If it fails in
+   the middle, start it again: it reads the replies that it paid for, and asks only for the missing ones.
+7. Commit the results that the workflow saves, whatever they show. Then write the report. `--plan <name> --replay` makes
+   the result again from the saved replies, with no request.
 
-A suite can run a plan when `PLAN_SUITES` of `command.py` names a module with `collect(plan, workers, progress)`. That
-function returns one `Outcome` for each case and method, takes its cases from `cases.choose`, and calls `show_case` for
-each one. `ask` holds each request to the provider of the plan. The requests of EBaMl itself (`cached_text`) go through
-BAML, which cannot do that. So allow this provider only in the settings of the OpenRouter account of the key.
+A suite can run a plan when `PLAN_SUITES` of `command.py` names a module with `collect(plan, seen, workers, progress)`.
+That function returns one `Outcome` for each case and method, takes its cases from `cases.choose`, and calls `show_case`
+for each one. `ask` holds each request to the provider of the plan.
 
 ## Add a method or a dataset
 
