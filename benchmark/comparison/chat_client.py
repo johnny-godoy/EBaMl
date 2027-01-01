@@ -233,6 +233,11 @@ def ask(
     path = CACHE_DIR / f"{key}.txt"
     if path.exists():
         return _keep(key, path.read_text())
+    unfinished = CACHE_DIR / f"{key}.unfinished"
+    if unfinished.exists():
+        # a second try of a reply that did not fit would be a second chance
+        _evidence.replies[key] = None
+        raise OutOfTokensError(model)
     _permission.check(model)
     limits = list(token_limits)
     for attempt in range(ATTEMPTS):
@@ -246,6 +251,8 @@ def ask(
             limits.pop(0)
             if not limits:
                 _evidence.replies[key] = None
+                CACHE_DIR.mkdir(parents=True, exist_ok=True)
+                unfinished.touch()
                 raise OutOfTokensError(model)
             continue
         if reply.message.content:
