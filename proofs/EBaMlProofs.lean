@@ -26,6 +26,7 @@ import EBaMlProofs.PolynomialTime.Trees
 import EBaMlProofs.PolynomialTime.Bounds
 import EBaMlProofs.PolynomialTime.Programs
 import EBaMlProofs.PolynomialTime.Functions
+import EBaMlProofs.PolynomialTime.Lists
 import EBaMlProofs.Recourse.Plans
 import EBaMlProofs.Recourse.Counterfactual
 import EBaMlProofs.Recourse.Target
