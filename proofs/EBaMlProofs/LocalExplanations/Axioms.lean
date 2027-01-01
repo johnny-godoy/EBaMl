@@ -2,6 +2,7 @@ import EBaMlProofs.LocalExplanations.Model
 import EBaMlProofs.LocalExplanations.Regressor
 import EBaMlProofs.LocalExplanations.Multiclass
 import EBaMlProofs.LocalExplanations.FixedMargins
+import EBaMlProofs.LocalExplanations.HardnessNP
 import EBaMlProofs.LocalExplanations.RobustScores
 
 /-!
@@ -95,3 +96,10 @@ The expected output for each is only `propext`, `Classical.choice` and `Quot.sou
 #print axioms EBaMlProofs.LocalExplanations.Hardness.classifier_approximation
 #print axioms EBaMlProofs.LocalExplanations.Hardness.covering_hard_to_approximate
 #print axioms EBaMlProofs.LocalExplanations.Hardness.classifier_hard_to_approximate
+#print axioms EBaMlProofs.LocalExplanations.Hardness.covering_complete
+#print axioms EBaMlProofs.LocalExplanations.Hardness.classifier_complete
+#print axioms EBaMlProofs.LocalExplanations.Hardness.fixed_covering_complete
+#print axioms EBaMlProofs.LocalExplanations.Hardness.fixed_classifier_complete
+#print axioms EBaMlProofs.LocalExplanations.Hardness.covering_ratio
+#print axioms EBaMlProofs.LocalExplanations.Hardness.classifier_ratio
+#print axioms EBaMlProofs.LocalExplanations.Hardness.elements_le_length
