@@ -34,6 +34,8 @@ REPORT_SCRIPT = ROOT / ".github" / "scripts" / "ci_report.py"
 NOT_GATES = {
     "changes": "decides which gates of ci.yml run, and has no check of its own to pass",
     "docs changes": "decides whether the docs build runs, and has no check of its own to pass",
+    "proof changes": "decides whether the Lean proofs run, and has no check of its own to pass",
+    "verification changes": "decides whether Verus and Nagini run, and has no check of its own to pass",
     "mutant plan": "splits the mutation run into parts, and the gate `mutation` sums up the result",
     "mutant part ${{ matrix.part }}": "one part of the mutation run, and the gate `mutation` sums up the parts",
     "pytest (Python ${{ matrix.python }})": "one Python version, and the gate `versions` sums up the versions",

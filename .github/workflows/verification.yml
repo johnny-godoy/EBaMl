@@ -16,14 +16,6 @@ on:
       - "uv.lock"
       - ".github/workflows/verification.yml"
   pull_request:
-    paths:
-      - "rust/guards/**"
-      - "Cargo.lock"
-      - "src/ebaml/**/*.py"
-      - "scripts/verification/**"
-      - "pyproject.toml"
-      - "uv.lock"
-      - ".github/workflows/verification.yml"
   workflow_dispatch:
 
 concurrency:
@@ -34,8 +26,39 @@ permissions:
   contents: read
 
 jobs:
+  changes:
+    name: verification changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    # The ruleset requires the jobs below on every pull request, so they are skipped with a job-level `if` and not
+    # removed with a workflow-level `paths:` filter, which would leave the checks pending forever. GitHub counts a
+    # skipped job as a pass. So the `if` skips a job only when the answer is "false": if this job fails, there is no
+    # answer, and the jobs run.
+    outputs:
+      verification: ${{ github.event_name != 'pull_request' && 'true' || steps.filter.outputs.verification }}
+    steps:
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        id: filter
+        if: github.event_name == 'pull_request'
+        with:
+          # The same paths as the trigger `push` above.
+          filters: |
+            verification:
+              - "rust/guards/**"
+              - "Cargo.lock"
+              - "src/ebaml/**/*.py"
+              - "scripts/verification/**"
+              - "pyproject.toml"
+              - "uv.lock"
+              - ".github/workflows/verification.yml"
+
   verus:
     name: verus
+    needs: [changes]
+    if: ${{ !cancelled() && needs.changes.outputs.verification != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -62,6 +85,8 @@ jobs:
 
   nagini:
     name: nagini
+    needs: [changes]
+    if: ${{ !cancelled() && needs.changes.outputs.verification != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

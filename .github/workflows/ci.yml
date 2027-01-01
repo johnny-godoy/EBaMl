@@ -39,7 +39,7 @@ env:
 #   report:  always runs after all of them, replaces that comment with what failed and how to fix it
 #
 # The progress comment and the report cover every workflow that runs on the pull request (docs, changelog, commits,
-# and the path-filtered prompt tests and proofs), not only the jobs of this file. They read the check runs of the
+# the proofs and the path-filtered prompt tests), not only the jobs of this file. They read the check runs of the
 # commit (`checks: read`). `scripts/ci/report_gates.py` fails when a job has no place in the report.
 #
 # Every gate tees its output to $CI_LOGS. A failed gate then runs `ci_report.py snippet <gate>`, which turns the logs
