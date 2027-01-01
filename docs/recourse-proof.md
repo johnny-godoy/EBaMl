@@ -69,8 +69,8 @@ any number of margins.
   oracle on small models.
 - The number of changes in the lower bound of the cost. It comes from the optimum of a linear relaxation that the LP
   solver returns, so it rests on the tolerances of that solver.
-- The running time of the reductions from the knapsack problem and from Set Cover. The NP-completeness of both problems
-  is a citation of Karp.
+- The running time of the reduction from the knapsack problem. The NP-completeness of the knapsack problem and of Set
+  Cover is a citation of Karp.
 
 ## How the proof is checked
 
