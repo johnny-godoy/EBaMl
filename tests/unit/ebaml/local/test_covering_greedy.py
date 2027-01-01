@@ -1,5 +1,9 @@
 """Tests for the greedy construction of a sufficient set."""
 
+import itertools
+import math
+from collections.abc import Sequence
+
 import pytest
 from hypothesis import given, settings
 
@@ -85,6 +89,55 @@ def test_the_greedy_on_set_cover_is_chvatals_greedy_within_its_bound(sets: list[
     assert [pick.group for pick in picks] == chosen
     harmonic = sum(1 / count for count in range(1, max(len(members) for members in sets) + 1))
     assert len(picks) <= harmonic * smallest
+
+
+def missing_coverage(problem: CoveringProblem, picks: list[Choice]) -> float:
+    """Return what a set lacks: the sum over the margins of the part of the deficit that the set does not cover.
+
+    Returns
+    -------
+    float
+        The value ``missing`` of ``proofs/EBaMlProofs/LocalExplanations/GreedyRatio.lean``.
+
+    """
+    deficits = greedy_module._deficits(problem)
+    covered = greedy_module._covered_by(problem, picks)
+    return sum(
+        max(deficit - margin_covered, 0.0) / deficit
+        for deficit, margin_covered in zip(deficits, covered, strict=True)
+        if deficit > 0
+    )
+
+
+def _keep_every_pick(_problem: CoveringProblem, choices: Sequence[Choice]) -> list[Choice]:
+    return list(choices)
+
+
+@settings(max_examples=150, deadline=None)
+@given(parts=problem_parts(max_groups=7, max_alternatives=1, signed=False))
+def test_the_greedy_meets_the_proved_bound_of_its_size(parts: ProblemParts) -> None:
+    problem = CoveringProblem(*parts)
+    picks = greedy_cover(problem)
+    choices = [Choice(group, 0) for group, _ in enumerate(problem.groups)]
+    subsets = [list(subset) for size in range(len(choices) + 1) for subset in itertools.combinations(choices, size)]
+    # the worst cases are not integers and the gains are, so a sufficient set also meets every need of the theorem
+    smallest = min((len(subset) for subset in subsets if problem.sufficient(subset)), default=None)
+    if smallest is None:
+        assert picks is None
+        return
+    assert picks is not None
+    if smallest == 0:
+        assert picks == []
+        return
+    with pytest.MonkeyPatch.context() as patch:
+        # the bound holds for the set of the search, and the removal pass would hide a bad order of the picks
+        patch.setattr(CoveringProblem, "prune", _keep_every_pick)
+        searched = greedy_cover(problem)
+    assert searched is not None
+    assert set(picks) <= set(searched)
+    # Theorem 34 (a): at most 1 + g ln(m / least) picks, where each set that is not sufficient lacks at least `least`
+    least = min(missing_coverage(problem, subset) for subset in subsets if not problem.sufficient(subset))
+    assert len(searched) <= 1 + smallest * math.log(len(problem.worst) / least) + 1e-9
 
 
 @settings(max_examples=60, deadline=None)
