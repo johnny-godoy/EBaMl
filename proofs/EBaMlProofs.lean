@@ -9,6 +9,8 @@ import EBaMlProofs.LocalExplanations.EfficientFunctions
 import EBaMlProofs.LocalExplanations.HardnessPremises
 import EBaMlProofs.LocalExplanations.HardnessCodes
 import EBaMlProofs.LocalExplanations.HardnessNP
+import EBaMlProofs.LocalExplanations.VertexRounding
+import EBaMlProofs.LocalExplanations.SmallNumbers
 import EBaMlProofs.LocalExplanations.RobustScores
 import EBaMlProofs.LocalExplanations.RoundedRun
 import EBaMlProofs.LocalExplanations.RoundedLowest
