@@ -3,6 +3,8 @@ import EBaMlProofs.LocalExplanations.Regressor
 import EBaMlProofs.LocalExplanations.Multiclass
 import EBaMlProofs.LocalExplanations.FixedMargins
 import EBaMlProofs.LocalExplanations.HardnessNP
+import EBaMlProofs.LocalExplanations.VertexRounding
+import EBaMlProofs.LocalExplanations.SmallNumbers
 import EBaMlProofs.LocalExplanations.RobustScores
 
 /-!
@@ -103,3 +105,10 @@ The expected output for each is only `propext`, `Classical.choice` and `Quot.sou
 #print axioms EBaMlProofs.LocalExplanations.Hardness.covering_ratio
 #print axioms EBaMlProofs.LocalExplanations.Hardness.classifier_ratio
 #print axioms EBaMlProofs.LocalExplanations.Hardness.elements_le_length
+#print axioms EBaMlProofs.LocalExplanations.Covering.Problem.card_fractional_le
+#print axioms EBaMlProofs.LocalExplanations.Covering.Problem.support_card_le
+#print axioms EBaMlProofs.LocalExplanations.Covering.Problem.exists_optimal_vertex
+#print axioms EBaMlProofs.LocalExplanations.Covering.Problem.meets_of_integers
+#print axioms EBaMlProofs.LocalExplanations.Covering.fewest_le_iff_sufficient
+#print axioms EBaMlProofs.LocalExplanations.Covering.sub_mem_remaining
+#print axioms EBaMlProofs.LocalExplanations.Covering.card_remaining
