@@ -160,19 +160,19 @@ runs whose results are in git, so earlier runs without a commit are missing from
 2. Rehearse the suite on development cases with free models, and take the `spread` from the rehearsal. For the plan
    `computed-facts`, run the suite `computed_facts_rehearsal`. Its result has the field `spread_for_plan`.
 3. Set `status: ready`, and merge the plan together with the suite, the prompts and the text of the analysis.
-4. At OpenRouter, create a key whose credit limit is `most_dollars`. Create a guardrail that allows only the
-   `providers` and the models of the plan, and assign it to the key. The requests of EBaMl itself go through BAML, which cannot name
-   a provider, so only the guardrail holds them to it.
-5. At GitHub, create the environment `paid-llm`. Give it a required reviewer and the branch `main` only, and save the key
-   as its secret `OPENROUTER_CONFIRM_KEY`.
-6. Start the workflow `Comparison confirm` with the name of the plan. It refuses a second finished run. If it fails in
-   the middle, start it again: it reads the replies that it paid for, and asks only for the missing ones.
-7. Commit the results that the workflow saves, whatever they show. Then write the report. `--plan <name> --replay` makes
+4. Check out `main`, set `OPENROUTER_API_KEY`, and run
+   `uv run --group comparison python benchmark/run.py comparison --plan <name> --workers 8`. A person starts the run, and it
+   refuses to start in CI.
+5. The run reads the bill of the key at OpenRouter and stops when all attempts of the plan have spent `most_dollars`. If it
+   fails in the middle, run the command again on the same machine. It takes the same cases, reads the replies that it paid
+   for from `.raw/`, and asks only for the missing ones. A finished plan does not run again.
+6. Commit the results, whatever they show. Then write the report. `--plan <name> --replay` makes
    the result again from the saved replies, with no request.
 
 A suite can run a plan when `PLAN_SUITES` of `command.py` names a module with `collect(plan, seen, workers, progress)`.
 That function returns one `Outcome` for each case and method, takes its cases from `cases.choose`, and calls `show_case`
-for each one. `ask` holds each request to the provider of the plan.
+for each one. `ask` holds each request to the provider of the plan. The requests of EBaMl itself go through BAML, which
+cannot name a provider. A guardrail of OpenRouter can hold the whole key to one.
 
 ## Add a method or a dataset
 

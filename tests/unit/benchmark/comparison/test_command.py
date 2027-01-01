@@ -80,7 +80,8 @@ def test_a_planned_run_writes_the_tests_of_the_plan_and_logs_the_run(
         "permit",
         mock.create_autospec(command.permit, return_value=Permission("facts", "digest", plan)),
     )
-    monkeypatch.setattr(command, "check_credit", mock.create_autospec(command.check_credit))
+    monkeypatch.setattr(command.Budget, "check", mock.create_autospec(command.Budget.check))
+    monkeypatch.setattr(command, "merged_seen", mock.create_autospec(command.merged_seen, return_value=set()))
     monkeypatch.setenv("OPENROUTER_API_KEY", "unused")
     monkeypatch.setattr("benchmark.comparison.runs.HEADLINES", {})
     assert command.run(plan="facts") == 0

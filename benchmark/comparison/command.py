@@ -13,14 +13,15 @@ import types
 from collections.abc import Callable, Collection, Mapping
 from typing import Annotated, Literal
 
+import attrs
 import cyclopts
 import msgspec
 
-from benchmark.comparison.authorization import Permission, check_credit, permit
+from benchmark.comparison.authorization import Budget, Permission, merged_seen, permit
 from benchmark.comparison.cases import add_seen, read_seen
 from benchmark.comparison.confirmation import Confirmation, confirm
 from benchmark.comparison.evidence import Evidence, read_replies, replies_path
-from benchmark.comparison.jobs import RESULTS_DIR, write_results
+from benchmark.comparison.jobs import RAW_DIR, RESULTS_DIR, write_results
 from benchmark.comparison.plans import PLANS_DIR, Plan, read_plan
 from benchmark.comparison.provenance import SOURCES, check_sdk, installed_prompts
 from benchmark.comparison.runs import fail, finish, read_log, start
@@ -55,6 +56,10 @@ MODULES: Mapping[Suite, str] = {
 # The suites that run a plan, with a function collect(plan, seen, workers, progress) that gives one Outcome for each
 # case and method. The command tests the outcomes, so a suite cannot choose the test.
 PLAN_SUITES: Mapping[str, str] = {"computed_facts": "benchmark.comparison.computed_facts"}
+
+
+# next to the saved replies, because an attempt that finds the replies must also find what they cost
+BUDGETS_DIR = RAW_DIR / "budgets"
 
 
 def _client() -> types.ModuleType:
@@ -99,10 +104,10 @@ def _run_plan(name: str, *, workers: int, progress: bool) -> None:
     path = PLANS_DIR / f"{name}.yml"
     plan = read_plan(path)
     permission = permit(path, plan, list(PLAN_SUITES), read_log(RESULTS_DIR))
-    check_credit(os.environ["OPENROUTER_API_KEY"], plan.most_dollars)
-    seen = read_seen(RESULTS_DIR)
-    make = functools.partial(_confirm, plan, seen, workers=workers, progress=progress)
-    _logged(plan.suite, make, permission)
+    budget = Budget(os.environ["OPENROUTER_API_KEY"], plan.most_dollars, BUDGETS_DIR / f"{name}.json")
+    budget.check()
+    make = functools.partial(_confirm, plan, merged_seen(), workers=workers, progress=progress)
+    _logged(plan.suite, make, attrs.evolve(permission, budget=budget))
 
 
 app: cyclopts.App = cyclopts.App(name="comparison", help=__doc__.splitlines()[0], result_action="return_value")

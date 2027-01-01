@@ -6,8 +6,8 @@ at the end. It also keeps the result of each finished run in ``results/runs/``, 
 that the reports read.
 
 The log only grows. ``scripts/evidence/experiments.py`` fails if a line of ``main`` changes or goes away, and if a
-result has replies that no logged run gave. The log cannot show a run on another machine whose line nobody committed.
-For a run that costs money, GitHub keeps a record of its own (``.github/workflows/comparison-confirm.yml``).
+result has replies that no logged run gave. The log cannot show a run whose lines nobody committed.
+The list of requests at OpenRouter shows each run that cost money.
 """
 
 import datetime as dt
