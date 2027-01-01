@@ -82,11 +82,18 @@ class _Choice:
 
 
 @attrs.frozen
+class _Usage:
+    prompt_tokens: int = 0
+    completion_tokens: int = 0
+
+
+@attrs.frozen
 class _Completion:
     # a provider that fails can answer with status 200 and an error in place of the choices
     choices: list[_Choice] = attrs.field(factory=list)
     model: str = ""
     provider: str = ""
+    usage: _Usage | None = None
 
 
 def _send(model: str, messages: Sequence[Message], temperature: float, max_tokens: int) -> _Choice:
@@ -116,7 +123,26 @@ def _send(model: str, messages: Sequence[Message], temperature: float, max_token
     response.raise_for_status()
     completion = msgspec.json.decode(response.content, type=_Completion)
     _evidence.served[f"{completion.model} @ {completion.provider or 'unnamed provider'}"] += 1
+    usage = completion.usage or _Usage()
+    count_tokens(model, usage.prompt_tokens, usage.completion_tokens)
     return next(iter(completion.choices), _Choice())
+
+
+def count_tokens(model: str, prompt_tokens: int, reply_tokens: int) -> None:
+    """Count the tokens of a new reply, so that the log of a rehearsal tells what a run costs.
+
+    Parameters
+    ----------
+    model: str
+        The model.
+    prompt_tokens: int
+        The tokens of the prompt.
+    reply_tokens: int
+        The tokens of the reply, with the hidden ones of a model that reasons.
+
+    """
+    _evidence.tokens[f"{model} input"] += prompt_tokens
+    _evidence.tokens[f"{model} output"] += reply_tokens
 
 
 def begin_run(evidence: Evidence, permission: Permission | None = None) -> None:
@@ -161,7 +187,14 @@ def run_replies() -> dict[str, str | None]:
     return _evidence.replies
 
 
-def ask(model: str, messages: Sequence[Message], *, temperature: float = 0.0, repeat: int = 0) -> str:
+def ask(
+    model: str,
+    messages: Sequence[Message],
+    *,
+    temperature: float = 0.0,
+    repeat: int = 0,
+    token_limits: Sequence[int] = TOKEN_LIMITS,
+) -> str:
     """Send a conversation, or read its reply from the cache.
 
     Parameters
@@ -174,6 +207,9 @@ def ask(model: str, messages: Sequence[Message], *, temperature: float = 0.0, re
         The sampling temperature.
     repeat: int
         A number that gives equal requests different entries in the cache.
+    token_limits: Sequence[int]
+        The token limit of the first request, and of the next one after a reply that does not fit. One large limit
+        saves the price of the first request for a task that needs long reasoning.
 
     Returns
     -------
@@ -185,7 +221,7 @@ def ask(model: str, messages: Sequence[Message], *, temperature: float = 0.0, re
     NoReplyError
         If each attempt fails or gives an empty text.
     OutOfTokensError
-        If the reply does not fit in the largest of ``TOKEN_LIMITS``.
+        If the reply does not fit in the largest of ``token_limits``.
 
     """
     key = hashlib.sha256(msgspec.json.encode([model, list(messages), temperature, repeat])).hexdigest()
@@ -198,7 +234,7 @@ def ask(model: str, messages: Sequence[Message], *, temperature: float = 0.0, re
     if path.exists():
         return _keep(key, path.read_text())
     _permission.check(model)
-    limits = list(TOKEN_LIMITS)
+    limits = list(token_limits)
     for attempt in range(ATTEMPTS):
         _wait_for_turn(model)
         try:

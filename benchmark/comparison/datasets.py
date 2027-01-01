@@ -393,10 +393,11 @@ def load(name: str) -> Table:
 
 @attrs.frozen
 class Data:
-    """The numbers of a task."""
+    """The numbers of a task, and the names of its features."""
 
     rows: npt.NDArray[np.float64]
     target: npt.NDArray[np.float64]
+    names: list[str]
 
 
 def read_task(task: str) -> Data:
@@ -414,6 +415,6 @@ def read_task(task: str) -> Data:
 
     """
     text = read_source(f"tabular-{task.replace('/', '-')}", f"{TABULAR_BENCHMARK}/{task}.csv", TASKS[task]).decode()
-    _, *lines = csv.reader(io.StringIO(text))
+    header, *lines = csv.reader(io.StringIO(text))
     values = np.array(lines, dtype=float)
-    return Data(values[:, :-1], values[:, -1])
+    return Data(values[:, :-1], values[:, -1], header[:-1])

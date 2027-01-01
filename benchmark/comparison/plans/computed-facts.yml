@@ -14,7 +14,7 @@ methods:
 # open: count the held-out cases of each condition, because a small dataset can have too few
 groups:
   pair-terms: 44
-  many-features: 44
+  several-changes: 44
   locked-features: 44
   several-classes: 44
   sufficient-reason: 44
@@ -36,14 +36,14 @@ hypotheses:
     score: valid
     smallest_effect: 0.25
     groups: [pair-terms]
-  - name: facts help with many features
+  - name: facts help when one change is not enough
     role: secondary
     claim: better
     first: facts-only
     second: graphs-only
     score: valid
     smallest_effect: 0.25
-    groups: [many-features]
+    groups: [several-changes]
   - name: the graphs add nothing to the facts
     role: secondary
     claim: equivalent

@@ -67,6 +67,8 @@ class RunEvent:
         The scores that the report of the suite starts with.
     served: dict[str, int]
         The number of replies of each model and provider, as the provider names them.
+    tokens: dict[str, int]
+        The number of tokens of the new replies, for each model and for the input and the output.
     error: str
         The class of the error of a failed run.
 
@@ -84,6 +86,7 @@ class RunEvent:
     kept: str = ""
     headline: dict[str, float] = attrs.field(factory=dict)
     served: dict[str, int] = attrs.field(factory=dict)
+    tokens: dict[str, int] = attrs.field(factory=dict)
     error: str = ""
 
 
@@ -96,9 +99,16 @@ class _Row:
 
 
 @attrs.frozen
+class _Scored:
+    method: str
+    scores: dict[str, float]
+
+
+@attrs.frozen
 class _Result:
-    summaries: list[_Row]
+    summaries: list[_Row] = attrs.field(factory=list)
     right: Estimate | None = None
+    outcomes: list[_Scored] = attrs.field(factory=list)
 
 
 def _descriptions(result: _Result) -> dict[str, float]:
@@ -118,11 +128,22 @@ def _conversation(result: _Result) -> dict[str, float]:
     return {"right": result.right.mean} if result.right is not None else {}
 
 
+def _computed_facts(result: _Result) -> dict[str, float]:
+    # a failure has no score, and it counts as 0
+    methods = dict.fromkeys(outcome.method for outcome in result.outcomes)
+    values = {
+        name: [item.scores.get("valid", 0.0) for item in result.outcomes if item.method == name] for name in methods
+    }
+    return {name: sum(scores) / len(scores) for name, scores in values.items()}
+
+
 # the scores that a reader compares between two runs of a suite
 HEADLINES: Mapping[str, Callable[[_Result], dict[str, float]]] = {
     "descriptions": _descriptions,
     "advice": _advice,
     "conversation": _conversation,
+    "computed_facts": _computed_facts,
+    "computed_facts_rehearsal": _computed_facts,
 }
 
 
@@ -246,7 +267,7 @@ def start(directory: Path, suite: str, *, plan: str = "", plan_digest: str = "")
     return event
 
 
-def finish(directory: Path, started: RunEvent, served: Mapping[str, int]) -> None:
+def finish(directory: Path, started: RunEvent, served: Mapping[str, int], tokens: Mapping[str, int]) -> None:
     """Log the end of a run, and keep its result.
 
     Parameters
@@ -257,6 +278,8 @@ def finish(directory: Path, started: RunEvent, served: Mapping[str, int]) -> Non
         The first line of the run.
     served: Mapping[str, int]
         The number of replies of each model and provider.
+    tokens: Mapping[str, int]
+        The number of tokens of the new replies.
 
     """
     result = directory / f"{started.suite}.json"
@@ -270,6 +293,7 @@ def finish(directory: Path, started: RunEvent, served: Mapping[str, int]) -> Non
         kept=kept,
         headline=headline(started.suite, result.read_bytes()),
         served=dict(sorted(served.items())),
+        tokens=dict(sorted(tokens.items())),
     )
     append(directory, [event])
 
