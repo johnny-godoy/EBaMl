@@ -11,8 +11,8 @@ builds them as the libraries `Aeneas` and `AeneasMeta`, with the option of the f
 `dupNamespace`.
 
 The translation itself needs the Aeneas program of the same commit. The job `rust translation` of
-`.github/workflows/proofs.yml` reads `COMMIT`, builds that program with Nix, and checks that each file of this
-directory is the same as the file of the fork at that commit.
+`.github/workflows/proofs.yml` reads `COMMIT`, builds that program with Nix, and runs `proofs/vendor/check.sh`, which
+checks that each file of this directory is the same as the file of the fork at that commit.
 
 To update the files:
 
