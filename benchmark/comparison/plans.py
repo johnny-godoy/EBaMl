@@ -126,7 +126,7 @@ class Plan:
     exclusions: list[str]
         The rules that keep a case out. Each one reads the case only, never an answer.
     most_dollars: float
-        The credit limit that the key must have.
+        What all attempts of the run may spend together.
 
     """
 
@@ -241,7 +241,7 @@ def plan_problems(plan: Plan, suites: Sequence[str]) -> list[str]:
         "name each model with its full name, not a router": all(
             "/" in name and not name.startswith("openrouter/") for name in llms
         ),
-        "give a credit limit above 0": plan.most_dollars > 0,
+        "give a budget above 0": plan.most_dollars > 0,
         f"no suite {plan.suite!r} can run a plan": plan.suite in suites,
     }
     problems = [problem for problem, holds in checks.items() if not holds]

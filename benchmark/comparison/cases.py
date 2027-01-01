@@ -115,6 +115,23 @@ def choose(dataset: str, rows: Iterable[Row], count: int, *, part: Part, seen: C
     return chosen
 
 
+def parse_seen(text: str) -> set[str]:
+    """Read the content of the list of seen cases.
+
+    Parameters
+    ----------
+    text: str
+        The content of the file.
+
+    Returns
+    -------
+    set[str]
+        The names of the cases.
+
+    """
+    return set(msgspec.json.decode(text, type=list[str]))
+
+
 def read_seen(directory: Path) -> set[str]:
     """Read the names of the cases that an LLM answered about.
 
@@ -130,7 +147,7 @@ def read_seen(directory: Path) -> set[str]:
 
     """
     path = directory / SEEN_FILE
-    return set(msgspec.json.decode(path.read_bytes(), type=list[str])) if path.exists() else set()
+    return parse_seen(path.read_text(encoding="utf-8")) if path.exists() else set()
 
 
 def add_seen(directory: Path, keys: Iterable[str]) -> None:

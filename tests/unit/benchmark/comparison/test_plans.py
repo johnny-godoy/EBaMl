@@ -52,7 +52,7 @@ def test_a_complete_plan_can_run() -> None:
         (attrs.evolve(PLAN, power=0.5), "the power is below 0.8"),
         (attrs.evolve(PLAN, spread=0), "the spread above 0"),
         (attrs.evolve(PLAN, spread_source=" "), "the spread needs its source"),
-        (attrs.evolve(PLAN, most_dollars=0), "a credit limit"),
+        (attrs.evolve(PLAN, most_dollars=0), "a budget"),
         (attrs.evolve(PLAN, suite="t"), "no suite 't'"),
         (attrs.evolve(PLAN, models=Models(["lab/a"], "lab/a", {})), "the reader must differ"),
         (attrs.evolve(PLAN, models=Models([], "lab/a", {})), "at least one writer"),
