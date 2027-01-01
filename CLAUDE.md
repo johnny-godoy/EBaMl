@@ -48,6 +48,7 @@ uv run --only-group dist python -m scripts.release.smoke_install dist/ebaml-X.Y.
 uv run python -m scripts.release.api_breaks --base origin/main   # a break of ebaml.__all__ needs a **BREAKING:** fragment
 uv run python scripts/mutation/run.py --module src/ebaml/<package>/x.py   # mutation tests of one module
 (cd proofs && lake build)          # check the Lean proofs; needs elan, CI runs it when proofs/ changes, see .claude/rules/proofs.md
+uv run --only-group lean python -m scripts.verification.lean_kernels   # after lake build: replay the proofs in independent kernels, compare proofs/statements.lock; needs bubblewrap
 python3 -m scripts.ci.lean_warnings <log of lake build>   # a warning of a Lean file fails CI, see .claude/rules/lean.md
 CHARON=… AENEAS=… proofs/translate.sh   # after a change of rust/kernels: write proofs/EBaMlProofs/Kernels/Rust.lean; CI checks it
 uv run python scripts/llm/openrouter.py   # optional live test; sends real requests
