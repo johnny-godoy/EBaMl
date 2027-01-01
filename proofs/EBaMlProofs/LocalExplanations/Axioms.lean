@@ -2,7 +2,6 @@ import EBaMlProofs.LocalExplanations.Model
 import EBaMlProofs.LocalExplanations.Regressor
 import EBaMlProofs.LocalExplanations.Multiclass
 import EBaMlProofs.LocalExplanations.FixedMargins
-import EBaMlProofs.LocalExplanations.HardnessPremises
 import EBaMlProofs.LocalExplanations.RobustScores
 
 /-!
