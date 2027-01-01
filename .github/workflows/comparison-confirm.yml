@@ -57,12 +57,26 @@ jobs:
           persist-credentials: false
           fetch-depth: 0 # the plan and the commit are compared with origin/main
       - uses: ./.github/actions/setup
+      - name: Take the replies of an earlier attempt that failed
+        # An attempt that stops has paid for its replies. The next one reads them, so it pays once and draws no second
+        # answer. Only runs on main can write the entry that a run on main reads.
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: benchmark/comparison/.raw/replies
+          key: comparison-confirm-${{ inputs.plan }}-${{ github.run_id }}
+          restore-keys: comparison-confirm-${{ inputs.plan }}-
       - name: Run the plan
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_CONFIRM_KEY }}
           PLAN: ${{ inputs.plan }}
         run: >
-          uv run --frozen --group comparison python benchmark/run.py comparison --plan "$PLAN" --workers 4
+          uv run --frozen --group comparison python benchmark/run.py comparison --plan "$PLAN" --workers 8
+      - name: Keep the replies for the next attempt
+        if: always()
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: benchmark/comparison/.raw/replies
+          key: comparison-confirm-${{ inputs.plan }}-${{ github.run_id }}
       - name: Save the results, the replies and the log, also of a failed run
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

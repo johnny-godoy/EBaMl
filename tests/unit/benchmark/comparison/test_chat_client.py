@@ -67,6 +67,16 @@ def test_a_reply_that_reaches_every_token_limit_is_no_silent_failure(
         ask("a-model:free", MESSAGES)
 
 
+def test_a_reply_that_did_not_fit_gets_no_second_chance_in_the_next_attempt(
+    serve: Callable[[Sequence[Reply]], FakeLLM],
+) -> None:
+    server = serve([*([CUT] * len(TOKEN_LIMITS)), RIGHT])
+    for _attempt in range(2):
+        with pytest.raises(OutOfTokensError):
+            ask("a-model:free", MESSAGES)
+    assert len(server.requests) == len(TOKEN_LIMITS)
+
+
 def test_a_rate_limit_is_tried_again(serve: Callable[[Sequence[Reply]], FakeLLM]) -> None:
     serve([Reply(status=429), RIGHT])
     assert ask("a-model:free", MESSAGES) == "class 1"
