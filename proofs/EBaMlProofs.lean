@@ -29,6 +29,8 @@ import EBaMlProofs.PolynomialTime.Functions
 import EBaMlProofs.PolynomialTime.Lists
 import EBaMlProofs.PolynomialTime.Numbers
 import EBaMlProofs.PolynomialTime.Fractions
+import EBaMlProofs.PolynomialTime.Composition
+import EBaMlProofs.PolynomialTime.Machines
 import EBaMlProofs.Recourse.Plans
 import EBaMlProofs.Recourse.Counterfactual
 import EBaMlProofs.Recourse.Target
