@@ -16,6 +16,7 @@ import EBaMlProofs.Kernels.CoverBounds
 import EBaMlProofs.Kernels.MipEncodingError
 import EBaMlProofs.Kernels.DiversePlansLimits
 import EBaMlProofs.Kernels.MulticlassCentringError
+import EBaMlProofs.Kernels.Witnesses
 
 /-!
 # Axiom check
@@ -83,3 +84,8 @@ for each is only `propext`, `Classical.choice` and `Quot.sound`.
 #print axioms EBaMlProofs.Kernels.MulticlassCentringError.centred_difference_error
 #print axioms EBaMlProofs.Kernels.MulticlassCentringError.rust_centre_rows_value
 #print axioms EBaMlProofs.Kernels.MulticlassCentringError.rust_centre_scores_difference
+#print axioms EBaMlProofs.Kernels.Witnesses.change_witness
+#print axioms EBaMlProofs.Kernels.Witnesses.sufficient_witness
+#print axioms EBaMlProofs.Kernels.Witnesses.gain_table_witness
+#print axioms EBaMlProofs.Kernels.Witnesses.cover_check_witness
+#print axioms EBaMlProofs.Kernels.Witnesses.prune_cover_witness
