@@ -39,18 +39,28 @@ term per feature.
 - **Hardness.** The sufficient reason of several margins contains Set Cover. A set of features is sufficient for the
   reduction iff the matching sets cover every element, and a multiclass classifier with one rival class for each
   element has this problem as its sufficient reason. The decision problem is NP-complete, so a polynomial algorithm for
-  the smallest sufficient set exists only if P = NP. This is why `MipCover` has a time limit, and the other solvers prove no ratio.
+  the smallest sufficient set exists only if P = NP. This is why `MipCover` has a
+  time limit.
 - **The same approximability as Set Cover.** The sufficient sets of the reduction are exactly the covers. So the two
   problems have the same smallest size and the same approximate solutions for every ratio. Lean checks this. The
   hardness result of Dinur and Steurer for Set Cover then holds for the sufficient reason: for every `α > 0`, it is
   NP-hard to find a sufficient set that is at most `max(1, (1 - α) ln m)` times the smallest, with `m` margins.
-- **What the hardness trusts.** Lean proves the three hardness results from named premises: the two results of Karp, the
-  result of Dinur and Steurer, and the running time of each reduction. The signature of each Lean theorem shows them.
+- **What the hardness trusts.** Lean proves the three hardness results from published results only: the two results of
+  Karp, and the result of Dinur and Steurer. The signature of each Lean theorem shows them as named premises. Lean proves
+  the rest for Turing machines: each reduction runs in polynomial time, and each decision problem is in NP.
+- **The size of the greedy set.** For the sufficient reason, `GreedyCover` returns at most `1 + g ln(m (1 + ε) / ε)`
+  features. Here `m` is the number of margins, `ε` is the tolerance `1e-6` of the code, and `g` is the size of any set whose
+  margins reach the tolerance. The bound is weak for small problems, so the lower bound of a result says more. On the
+  problems of the reduction from Set Cover, the set is at most `1 + ln m` times the smallest one.
 
 - **Three classes are enough.** The hardness needs no large number of classes. With two margins, the sufficient reason
   contains the partition problem: do some of the given numbers add up to half of their sum? So the decision problem is
   NP-complete for each fixed number of margins from two up, and a classifier with three classes has two margins. Lean
   checks the reduction. The general fact about two knapsacks is known, and the paper cites it.
+
+- **The easier cases of a fixed number of margins.** With `m` margins, an optimal vertex of a linear program gives a
+  sufficient set with at most `m - 1` features too many. That is one feature for three classes. For integer scores, a
+  dynamic program with a table of polynomial size gives the smallest set. Lean checks both. The code uses neither.
 
 - **Allowed bins.** The model of the counterfactual also accepts limits on the bins that each feature may move to.
   An immutable feature may move to no bin. The minimum change, the answer "inside" and the change of the class keep
@@ -146,26 +156,22 @@ the *gains*.
 - The completions. They are sampled, so there is nothing exact to prove.
 - A change that lands exactly on the threshold. The robust margin is then zero, and the code does not count it as a
   flip. A classifier has the same convention at the log-odds zero.
-- The order of the greedy. The proof allows any order, and it proves only that no feature can be removed.
+- The size of the greedy set in floating point, or compared with a set whose smallest margin is positive but below the
+  tolerance of the code. The counterfactual of a target class is also outside the bound, because its features have
+  several bins and its gains can be negative.
 - The certificates of the solvers. An optimal result of HiGHS, SCIP or CP-SAT rests on the solver and on its
   floating-point tolerances. A set whose smallest margin is positive but tiny can be missed, so `minimality` can be wrong
   in that case.
-- The number that the LP solver returns, and the coverage of the greedy. Lean checks the reduction of the problem and
+- The number that the LP solver returns. Lean checks the reduction of the problem and
   the lower bound of the LP for any number that bounds the LP from below. It does not check that the optimum of GLOP
-  is such a number, because that depends on the tolerances of the solver. EBaMl claims no ratio for `GreedyCover` and
-  `LocalSearchCover`, and their guarantee is the lower bound.
+  is such a number, because that depends on the tolerances of the solver. The
+  guarantee that `GreedyCover` and `LocalSearchCover` report is this lower bound.
 - A tie between the two highest classes of a multiclass classifier. The code takes the first class, and the margin is
   then zero. The proof needs a strict winner.
-- The running time of the reduction for the counterfactual with a chosen target class `j`. The Lean model of this page
-  covers "the predicted class is no longer `c`". The [recourse proof](recourse-proof.md) models the target class in
-  Lean and checks its reduction from Set Cover, and the Lean statements about the solvers apply to it.
-- The running time of the reductions, and the membership of the decision problems in NP. Lean checks that each reduction
-  is correct, and its running time is a premise of the hardness. The paper argues the running time and the membership in
-  a few lines, and it cites Karp for the NP-hardness of Set Cover and of the partition problem.
-- The hardness result of Dinur and Steurer and the algorithms of Chvátal and of Kolliopoulos and Young. The paper
-  cites them as stated, and it proves none of them. `GreedyCover` is a greedy of the kind of Chvátal, with no proved ratio.
-- The two easier cases for a fixed number of margins that the paper sketches: an exact algorithm for
-  small integer scores, and a set with at most one feature too many for three classes. The code uses neither of them.
+- The published results behind the hardness. The paper cites Karp, Dinur and Steurer, and Kolliopoulos and Young as
+  stated, and it proves none of them.
+- The running time of the two algorithms for a fixed number of margins. Lean checks their results and the size of the
+  table.
 - The confidence level of the counterfactual. Only the features that the counterfactual changes move by
   `deviation_weight` standard deviations. The other features keep their mean scores, and the proof covers this behavior.
 

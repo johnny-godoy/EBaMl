@@ -26,8 +26,9 @@ The counterfactual of two margins is the smaller of two exact answers. The suffi
 covering problem. The code solves it with a MIP solver, a local search or a greedy, and the paper states what a result proves. A multiclass classifier has one margin for each rival
 class, so it uses the same results. The sufficient reason of several margins is NP-hard, because it contains Set Cover, and it has the same hardness of
 approximation. It stays NP-hard with two margins only, so for three classes, because it contains the partition problem.
-Lean 4 @lean4 checks every statement except the facts about running time, two remarks on easier cases
-(@sec-fixed-margins) and the certificates of the solvers (@sec-solvers, @sec-limits), and the appendix tells the reader how to repeat the check.
+The set of the greedy has a logarithmic bound (@sec-bounds). Lean 4 @lean4 checks every statement except the published
+results on hardness, which are named premises (@sec-premises), and the certificates of the solvers (@sec-solvers,
+@sec-limits). The appendix tells the reader how to repeat the check.
 
 = Claims and scope <sec-claims>
 
@@ -71,14 +72,20 @@ rival class for each element has this problem as its sufficient reason (Theorem 
 (Corollary 3), so an algorithm that finds a smallest sufficient set in polynomial time exists only if P = NP. The
 reduction keeps the optimum and the approximation ratio (Theorem 9). So the hardness of approximation of Set Cover
 @dinur2014 holds for the sufficient reason (Corollary 4). The claim covers the gain table of the sufficient reason.
-It does not cover the counterfactual of a chosen class (@sec-limits). The question stays NP-complete for each fixed number
-of margins from two up, so also for a classifier with three classes (Theorem 33, Corollary 11).
+The recourse paper @ebamlrecourse states the same facts for the counterfactual of a chosen class. The question stays NP-complete for each
+fixed number of margins from two up, so also for a classifier with three classes (Theorem 33, Corollary 11). Lean proves
+these statements for polynomial time on a Turing machine, and it trusts only the published results of @sec-premises.
 
 *Claim 8 (allowed bins).* When the caller limits the bins that a feature may move to, and makes some features
 immutable, Claims 1, 4 and 6 hold for the changes that keep to these limits. The answer never changes an immutable
 feature, and fewer allowed bins never make a flip easier (@sec-allowed, Theorems 10 and 11, Lemmas 18 and 19). The
 code builds $A$ from `LocalOptions.recourse` in `RecourseOptions.restrict`, and computes the case $A = P$ when the
 options set no limit.
+
+*Claim 9 (the size of the greedy set).* For the sufficient reason, `GreedyCover` returns at most
+$1 + g ln(m (1 + epsilon) \/ epsilon)$ features over the real numbers, for each set of $g$ features whose $m$ margins reach the
+tolerance $epsilon$ of the code (Theorem 34). On the problems of the reduction from Set Cover, the ratio to the smallest
+size is $1 + ln m$.
 
 The proof does not cover the other parts of the code. @sec-limits lists them. The counterfactual and the sufficient
 reason move different scores by $z$ deviations. @sec-limits states the uncertainty model of each claim.
@@ -729,14 +736,19 @@ sets, and the answers are equal.
 #corollary("NP-completeness", [
   The question "does a sufficient set of at most $K$ features exist" for a problem with rational numbers is
   NP-complete. The same holds for the sufficient reason of a multiclass classifier with rational numbers.
-], lean: ("proofs/EBaMlProofs/LocalExplanations/HardnessPremises.lean", "EBaMlProofs.LocalExplanations.Hardness.covering_hard", "EBaMlProofs.LocalExplanations.Hardness.classifier_hard"))
+], lean: ("proofs/EBaMlProofs/LocalExplanations/HardnessNP.lean", "EBaMlProofs.LocalExplanations.Hardness.covering_complete", "EBaMlProofs.LocalExplanations.Hardness.classifier_complete"))
 
 #proof[
-  The question is in NP: a set $F$ of features is a certificate, and a check of the sums takes a time that is
-  polynomial in the size of the problem. The question is NP-hard: Set Cover is NP-hard @karp1972, and Theorem 7 reduces
-  it to this question in linear time. Theorem 8 gives the statement for a classifier. Lean checks the hardness from two
-  premises: the result of Karp and the time of the reductions (@sec-premises). It does not check the membership in NP
-  (@sec-limits).
+  *ASSUME:* Set Cover is NP-hard @karp1972. *PROVE:* both questions are NP-complete.
+  #step(1, "1", [The question is in NP. A certificate has one symbol for each feature, which says whether the feature is in
+    $F$. The check counts the features of $F$ and adds the gains of $F$ for each margin. It uses fractions with binary
+    numbers, and its time is polynomial in the length of the instance (`covering_mem_NP`, `classifier_mem_NP`).])
+  #step(1, "2", [The table of the reduction has one entry for each pair of an element and a set, so a machine writes it in
+    polynomial time (`coverToCovering_polyTime`). By Theorem 7, the answers are equal. So the question for a covering
+    problem is NP-hard.])
+  #step(1, "3", [The classifier of Lemma 28 has one score for each entry of the table, and a machine writes it in polynomial
+    time (`coveringToClassifier_polyTime`). So the question for a classifier is NP-hard.])
+  #step(1, "4", [*Q.E.D.* @sec-premises gives the meaning of polynomial time and of NP.])
 ]
 
 Theorem 7 is about an abstract table of gains. The next two statements show that a multiclass classifier of the model
@@ -813,7 +825,7 @@ statement uses this fact for the lower bound.
   with at most $rho(m)$ times the smallest size. Hence, for each $alpha > 0$, it is NP-hard to find a sufficient set with
   at most $max(1, (1 - alpha) ln m)$ times the smallest number of features. This holds for a covering problem with
   rational numbers, and for a multiclass classifier with one rival class for each element.
-], lean: ("proofs/EBaMlProofs/LocalExplanations/HardnessPremises.lean", "EBaMlProofs.LocalExplanations.Hardness.covering_approximation", "EBaMlProofs.LocalExplanations.Hardness.classifier_approximation", "EBaMlProofs.LocalExplanations.Hardness.covering_hard_to_approximate", "EBaMlProofs.LocalExplanations.Hardness.classifier_hard_to_approximate"))
+], lean: ("proofs/EBaMlProofs/LocalExplanations/HardnessPremises.lean and HardnessNP.lean", "EBaMlProofs.LocalExplanations.Hardness.covering_approximation", "EBaMlProofs.LocalExplanations.Hardness.classifier_approximation", "EBaMlProofs.LocalExplanations.Hardness.covering_ratio", "EBaMlProofs.LocalExplanations.Hardness.classifier_ratio"))
 
 #proof[
   *ASSUME:* an algorithm $A$ as in the statement. *PROVE:* an algorithm for Set Cover with the same ratio.
@@ -824,10 +836,16 @@ statement uses this fact for the lower bound.
     size of a cover.])
   #step(1, "4", [*Q.E.D.* For the second sentence, take $rho(m) = max(1, (1 - alpha) ln m)$. By Corollary 1.5 of Dinur and
     Steurer @dinur2014, for each $alpha > 0$ it is NP-hard to approximate Set Cover within $(1 - alpha) ln n$ for an
-    instance of size $n$. The maximum changes this ratio only for small $n$, which does not change the hardness. We read $n$ as the number of elements, as the proof of that corollary does. So an algorithm
-    $A$ with this ratio would give a polynomial-time algorithm for an NP-hard problem. The last sentence follows from
-    Theorem 8 in the same way.])
+    instance of size $n$. The maximum changes this ratio only for small $n$, which does not change the hardness. We read $n$ as the number of
+    elements, as the proof of that corollary does. So an algorithm $A$ with this ratio would give a polynomial-time
+    algorithm for an NP-hard problem. The last sentence follows from the classifier of Lemma 28 in the same way.])
 ]
+
+*The size $n$.* The corollary does not depend on this reading. Let another reading give an instance the size $n'$, and let
+$n'$ be at least the number $m$ of elements. An example is the length of the word of the instance, which has at least one
+symbol for each element (`elements_le_length`). The ratio $max(1, (1 - alpha) ln n)$ does not fall when $n$ grows. So a
+cover within the ratio for $m$ is also within the ratio for $n'$, and hardness for $n'$ gives hardness for $m$
+(`hard_to_approximate_of_le`). The Lean statements of Corollary 4 take the result of Dinur and Steurer for any such size.
 
 The maximum in the ratio is necessary. A set with fewer elements than the optimum does not exist, so no algorithm meets
 a ratio below $1$ when the optimum is positive (`not_isApprox_of_ratio_lt_one`). For small $m$, the number
@@ -841,12 +859,12 @@ $W_k + sum_(i in F) h_(k,i) > 0$ is the same as $W_k + sum_(i in F) h_(k,i) >= 1
 @kolliopoulos2005 give a polynomial-time algorithm with the ratio $O(log m)$ for such programs. So, with the bins fixed,
 the covering problem and Set Cover have the same approximability up to a constant factor. This paper does not prove the
 guarantee of Kolliopoulos and Young, and the code does not implement it. The solver `GreedyCover` follows the greedy of
-Chvátal with the coverage of Wolsey @wolsey1982 for real gains, but EBaMl proves no ratio for it (@sec-solvers). The
+Chvátal with the coverage of Wolsey @wolsey1982 for real gains, and Theorem 34 gives its bound. The
 counterfactual of a chosen class picks at most one bin for each feature. This constraint is not a covering constraint,
 and the paper states nothing about its approximability.
 
-*Meaning for the code.* `MipCover` runs a MIP solver with a time limit, `GreedyCover` and `LocalSearchCover` prove no
-ratio, and the status `minimality` needs a proof of the MIP solver or the lower bound of Lemma 17. These facts match the
+*Meaning for the code.* `MipCover` runs a MIP solver with a time limit, the set of `GreedyCover` has only a logarithmic
+bound (Theorem 34), and the status `minimality` needs a proof of the MIP solver or the lower bound of Lemma 17. These facts match the
 hardness. The test `test_the_mip_solves_set_cover_through_the_reduction_of_the_proof` runs the reduction on small
 instances, and compares the size of `MipCover`, with each of the three solvers of OR-Tools, with the size of a
 smallest cover.
@@ -866,29 +884,39 @@ smallest cover.
 
 == What the hardness trusts <sec-premises>
 
-Lean proves Corollaries 3, 4 and 11 from hypotheses that name each fact that the paper does not prove. The file
-`EfficientFunctions.lean` defines an abstract class of _efficient_ functions between encoded types. The class holds the
-identity and is closed under composition, and nothing else is assumed about it. The functions with a polynomial running
-time are the intended class. A question is _hard_ if each question of a class $cal(N)$ reduces to it by an efficient
-function, and the questions in NP are the intended class $cal(N)$. A problem is _hard to approximate_ within a ratio if
-an efficient algorithm with the ratio gives an efficient algorithm for each question of $cal(N)$.
+Lean proves Corollaries 3, 4 and 11 from hypotheses that name each fact that the paper does not prove. These facts are
+published results.
 
 #block(breakable: false, table(
   columns: (auto, 1fr, auto),
   stroke: 0.4pt + luma(160),
   inset: 5pt,
-  [*Premise in Lean*], [*Meaning for polynomial time and NP*], [*Source*],
+  [*Premise in Lean*], [*Meaning*], [*Source*],
   [`karp_set_cover`], [Set Cover is NP-hard.], [@karp1972],
   [`karp_partition`], [The partition problem is NP-hard.], [@karp1972],
-  [`dinur_steurer`], [For each $alpha > 0$, Set Cover with $m$ elements is NP-hard to approximate within
-    $max(1, (1 - alpha) ln m)$.], [@dinur2014, Corollary 1.5],
-  [`reduction_efficient`], [The reduction runs in polynomial time.], [argued in this paper],
-  [`classifier_efficient`], [The map from a covering problem to its classifier runs in polynomial time.],
-    [argued in this paper],
+  [`dinur_steurer`], [For each $alpha > 0$, Set Cover with an instance of size $n$ is NP-hard to approximate within
+    $max(1, (1 - alpha) ln n)$.], [@dinur2014, Corollary 1.5],
 ))
 
-Each reduction is one function on tables of rational numbers (`coverTable`, `partitionTable` and
-`CoveringTable.classifier` in `HardnessPremises.lean`), so a later proof can bound its running time.
+The file `EfficientFunctions.lean` defines an abstract class of _efficient_ functions between encoded types. The class holds
+the identity and is closed under composition. A question is _hard_ if each question of a class $cal(N)$ reduces to it by
+an efficient function. A problem is _hard to approximate_ within a ratio if an efficient algorithm with the ratio gives
+an efficient algorithm for each question of $cal(N)$. The files of `EBaMlProofs/PolynomialTime/` give these words their
+usual meaning:
+
+- _Polynomial time._ An efficient function is one that a Turing machine with several stacks computes in polynomial time
+  (`polynomialTime`). The machine is `TM2ComputableInPolyTime` of Mathlib. Mathlib proves only that the identity is such a
+  function. The file `Composition.lean` proves that the composition of two such functions is one.
+- _NP._ A question is in NP if a check in polynomial time accepts some certificate of polynomial length exactly when the
+  answer is yes (`NP`). The certificate is a word of bits.
+- _The word of an instance._ Each instance is a binary tree, and its word is the preorder of the tree (`treeCode`). A
+  table is a list with one row for each margin, and a row is a list with one entry for each feature. Each rational
+  number has its sign, its numerator and its denominator in lowest terms, both in binary notation. So the word is at most
+  a constant factor longer than the usual notation.
+- _The running times._ A small language of programs on trees computes the reductions and the checks. A theorem for each
+  construction of the language bounds the time by a polynomial in the length of the word, and a machine runs each program
+  (`PolyTime.efficient`). The file `HardnessCodes.lean` bounds the time of each reduction, and `HardnessNP.lean` proves
+  that each question is in NP.
 
 = Solvers, the greedy and the lower bound <sec-solvers>
 
@@ -985,16 +1013,17 @@ shows to be sufficient when any set is, and the counterfactual of a chosen class
 `None` would claim that no set exists. `GreedyCover` and `LocalSearchCover` raise it too when the greedy finds no set
 of a problem with negative gains.
 
-*The greedy.* Let $d_k = epsilon - W_k$ be the deficit of the margin $k$ and $c_k(F)$ the sum of the positive parts of
-the gains of $F$ for $k$. The coverage of $F$ is $sum_(k : d_k > 0) min(1, c_k(F) \/ d_k)$. Each step adds the
+*The greedy.* Let $d_k = epsilon l_k - W_k$ be the deficit of the margin $k$, where $l_k$ is the largest size of its numbers, and $c_k (F)$ the sum of the positive parts of
+the gains of $F$ for $k$. The coverage of $F$ is $sum_(k : d_k > 0) min(1, c_k (F) \/ d_k)$. Each step adds the
 alternative of an unused group with the largest gain of coverage, and the lowest position on a tie. The search keeps
 the last gain of each alternative in a heap and computes a gain again only at the top, as Minoux does @minoux1978. The
 gain of an alternative never grows when the set grows, because each term $min(h^+, max(d_k - c_k, 0)) \/ d_k$ falls
 when $c_k$ grows. So the lazy search picks what the plain search picks, and the test
-`test_the_lazy_greedy_picks_what_the_plain_greedy_picks` compares them. Wolsey @wolsey1982 proves a ratio for the greedy
-of a submodular cover function. This paper has not checked his statement against the code, with its removal pass and
-its $epsilon$, and a group with several alternatives is outside his setting. So EBaMl claims no ratio for
-`GreedyCover`. Its guarantee is the bound of Lemma 17.
+`test_the_lazy_greedy_picks_what_the_plain_greedy_picks` compares them. Lean proves this fact (`rise_antitone`). Wolsey
+@wolsey1982 proves a ratio for the greedy of a submodular cover function. Theorem 34 proves the bound for the search of the code,
+with its $epsilon$ and its removal pass, for one alternative in each group and gains that are not negative. The counterfactual of a
+chosen class has several alternatives in a group and negative gains, so the theorem says nothing about it. There, the
+guarantee of `GreedyCover` is the bound of Lemma 17.
 
 *The local search.* `LocalSearchCover` starts from the greedy set. Each step removes a random share of the current
 picks, at least one, and runs the greedy from the picks that stay, without the removed ones. It keeps the new set if it
@@ -1015,6 +1044,7 @@ Lemma 17. It stops early when a set reaches the bound. A fixed seed gives the sa
   [$ceil(L)$], [`math.ceil(result.objective - _ROUNDING_TOLERANCE)`], [`_lower_bound`],
   [$epsilon$], [`MARGIN_EPSILON`, times `_EPSILON_STEP`], [`MipCover.solve`],
   [at most $g - 1$ picks], [`max_picks=len(opening.greedy) - 1`], [`MipCover.solve`, `build_model`],
+  [$d_k$], [`MARGIN_EPSILON * scale - worst`], [`_deficits`],
   [the coverage gain], [`min(max(gain, 0.0), max(deficit - margin_covered, 0.0)) / deficit`], [`_coverage_gain`],
   [a step of the local search], [`greedy_cover(problem, stay, excluded=...)`], [`LocalSearchCover.solve`],
 )
@@ -2220,35 +2250,23 @@ with $e_k = -1$ asks for a small one. The term $C$ counts the features.
   Let $m >= 2$ be fixed. The question "does a sufficient set of at most $K$ features exist" is NP-complete for a covering
   problem with $m$ margins and rational numbers in binary notation. It is also NP-complete for a multiclass classifier
   with $m + 1$ classes.
-], lean: ("proofs/EBaMlProofs/LocalExplanations/HardnessPremises.lean", "EBaMlProofs.LocalExplanations.Hardness.fixed_covering_hard", "EBaMlProofs.LocalExplanations.Hardness.fixed_classifier_hard"))
+], lean: ("proofs/EBaMlProofs/LocalExplanations/HardnessNP.lean", "EBaMlProofs.LocalExplanations.Hardness.fixed_covering_complete", "EBaMlProofs.LocalExplanations.Hardness.fixed_classifier_complete"))
 
 #proof[
   The question is in NP, as in Corollary 3. Take one margin with the sign $1$ and $m - 1$ margins with the sign $-1$, and
   let $T$ be half of the sum of the numbers, also if the sum is odd. If the sum is odd, no half exists. The table also has
   no sufficient set of at most $n$ features. As in the proof of Theorem 32, such a set would have $n$ features and
   $|Y - T| < 1/2$, but $|Y - T| >= 1/2$ for an integer $Y$ (`Partition.small_sufficient_iff_hasHalf`). The table has $2 n m$ entries, and each entry has a number of
-  digits that is linear in the size of the instance. So the reduction needs polynomial time. By Theorem 33, it maps the
-  partition problem @karp1972 to the question with $K = n$. Lean checks the hardness from two premises: the result of Karp
-  and the time of the reductions (@sec-premises). It does not check the membership in NP (@sec-limits).
+  digits that is linear in the size of the instance. So the reduction needs polynomial time
+  (`partitionToCovering_polyTime`). By Theorem 33, it maps the partition problem @karp1972 to the question with $K = n$. The
+  classifier follows as in Corollary 3.
 ]
 
 *Why a fixed number of margins is easier than many.* The hardness of Corollary 11 comes from large numbers, and the
-hardness of Corollary 3 does not. The next two facts mark the difference. They follow from standard arguments, and
-Lean checks neither of them.
-
-- _Small numbers._ Let $m$ be fixed, and let the gains and the worst cases be integers. A dynamic program over the
-  features keeps, for each reachable vector of sums, the fewest features that reach it, and it cuts each sum at the number
-  that its margin needs. Its time is polynomial in the number of features and in the largest need. This is the known
-  algorithm for a knapsack with a fixed number of dimensions @gurski2019.
-- _A bound on the loss._ Write each condition as $W_k + sum_(i in F) h_(k,i) >= 1/q$, as in @sec-hardness. The linear program
-  with $0 <= x_i <= 1$ has an optimal vertex, and at most $m$ of its values are not integers. The features with a positive
-  value form a sufficient set. If a value is not an integer, this set has fewer than $m$ features more than the value of the
-  linear program. So it has at most $m - 1$ features more than a smallest set. For a classifier with three classes, this
-  is one feature. Corollary 4 excludes such a bound for a number of margins that grows, unless P = NP.
+hardness of Corollary 3 does not. Theorem 35 (@sec-bounds) marks the difference with two algorithms for a fixed number of margins.
 
 *Meaning for the code.* The code uses the same solvers for each number of margins above one. Corollary 11 says that no
-sorting rule replaces them for three classes, unless P = NP. The code implements neither the dynamic program nor the
-rounding of the vertex, and it claims no bound from them. The test
+sorting rule replaces them for three classes, unless P = NP. The test
 `test_the_mip_decides_the_partition_problem_through_two_margins` runs the reduction on small instances, and compares
 the answer of `MipCover` with a search for a half.
 
@@ -2264,6 +2282,106 @@ the answer of `MipCover` with a search for a half.
   [$h_(k,i)$], [`bound + sign * number`], [`partition_problem` of the tests],
   [a half], [`any(2 * sum(chosen) == sum(numbers) ...)`], [`has_half` of the tests],
 )
+
+= Algorithms with a bound <sec-bounds>
+
+@sec-hardness excludes a fast algorithm with a ratio below $(1 - alpha) ln m$, unless P = NP. This section states what three
+algorithms reach. The first one is the greedy of the code. The other two solve a problem with a fixed number of
+margins, and the code does not use them.
+
+*The setting.* Take a problem in the sense of @sec-covering with $m$ margins. Each feature has one alternative, and the
+gains are not negative. Each margin $k$ has a _need_ $t_k > 0$. A set $G$ _meets the needs_ iff
+$W_k + sum_(i in G) h_(k,i) >= t_k$ for each $k$. Such a set is sufficient. Let $d_k = t_k - W_k$ and
+$c_k (F) = sum_(i in F) h_(k,i)$. What a set $F$ _lacks_ is
+$ L(F) = sum_(k : d_k > 0) max(0, 1 - c_k (F) \/ d_k). $
+The gain of coverage of a feature $i in.not F$ is $L(F) - L(F union {i})$. The search of the code starts with the empty
+set. While the set is not sufficient, it adds a feature with the largest gain of coverage, and this gain is positive.
+
+#theorem("the size of the greedy set", [
+  #set enum(numbering: "(a)")
+  Let the empty set not be sufficient. Let $G$ be a set of $g$ features that meets the needs. Then the search ends with a
+  sufficient set, and the following hold.
+  + Let $lambda > 0$ be such that each set that is not sufficient lacks at least $lambda$. Then each set $F$ that the search
+    reaches has $|F| <= 1 + g ln(m \/ lambda)$.
+  + The number $lambda$ of (a) can be the smallest $t_k \/ d_k$ over the margins with $W_k <= 0$. The result of the
+    removal pass is a sufficient subset of $F$, so it has the same bound.
+  + Let $t_k = epsilon l_k$ with $epsilon > 0$, $l_k > 0$ and $-W_k <= l_k$, as in the code. Then the result has at most
+    $1 + g ln(m (1 + epsilon) \/ epsilon)$ features.
+  + For the problem of the reduction from Set Cover with $m >= 1$ elements, let $t_k <= 1/2$ for each $k$. Then the result
+    is a cover with at most $1 + ln m$ times the smallest number of sets.
+], lean: ("proofs/EBaMlProofs/LocalExplanations/GreedyRatio.lean", "EBaMlProofs.LocalExplanations.Covering.Problem.reached_card_le", "EBaMlProofs.LocalExplanations.Covering.Problem.exists_reached_sufficient", "EBaMlProofs.LocalExplanations.Covering.Problem.greedy_ratio", "EBaMlProofs.LocalExplanations.Covering.Problem.greedy_ratio_scale", "EBaMlProofs.LocalExplanations.Hardness.SetCover.greedy_ratio_cover"))
+
+#proof[
+  *ASSUME:* the empty set is not sufficient, and $G$ meets the needs with $|G| = g$. *PROVE:* the end of the search and (a) to (d).
+  #step(1, "1", [For each $F$, the gains of coverage of the features in $G without F$ have a sum of at least $L(F)$. For a
+    margin $k$ that is not full, $sum_(i in G) h_(k,i) >= d_k$, so the features of $G without F$ add at least
+    $d_k - c_k (F)$ to it. A cut of each gain at $d_k - c_k (F)$ keeps the sum at least this large.])
+  #step(1, "2", [If $F$ is not sufficient, then $L(F) > 0$, because a set with $L(F) = 0$ meets the needs. So some feature
+    of $G without F$ has a positive gain, and the search does not stop at $F$. The features are finite, so the search ends
+    with a sufficient set.])
+  #step(1, "3", [A pick $i$ has the largest gain, which is at least $L(F) \/ g$ by $chevron.l 1 chevron.r 1$. So
+    $L(F union {i}) <= (1 - 1 \/ g) L(F)$.])
+  #step(1, "4", [$L(emptyset) <= m$, so $L(F) <= m (1 - 1 \/ g)^(|F|) <= m e^(-|F| \/ g)$ for each set $F$ that the search
+    reaches.])
+  #step(1, "5", [(a) Let $F$ have a last pick, and let $F'$ be the set before it. $F'$ is not sufficient, so
+    $lambda <= L(F') <= m e^(-(|F| - 1) \/ g)$. The logarithm gives the bound.])
+  #step(1, "6", [(b) A set $F$ that is not sufficient has a margin with $W_k + c_k (F) <= 0$. Then $W_k <= 0$, and
+    $L(F) >= 1 - c_k (F) \/ d_k >= (d_k + W_k) \/ d_k = t_k \/ d_k$. Theorem 4 gives the claim on the removal pass.])
+  #step(1, "7", [(c) $t_k \/ d_k = epsilon l_k \/ (epsilon l_k - W_k) >= epsilon \/ (1 + epsilon)$, because $-W_k <= l_k$.])
+  #step(1, "8", [*Q.E.D.* (d) Here $d_k = t_k + 1/2 <= 1$, so one set that holds the element $k$ fills the margin $k$. So $L(F)$ is
+    the number of elements that $F$ does not cover, and $lambda = 1$. A smallest cover meets the needs, and it has $g >= 1$
+    sets, so $1 + g ln m <= (1 + ln m) g$.])
+]
+
+*What the bound says about the code.* The gain of coverage is the one of `_coverage_gain`. The sizes $l_k$ are
+`CoveringProblem.scales`, and $epsilon$ is `MARGIN_EPSILON` $= 10^(-6)$. The code breaks a tie by the lowest position, and
+the theorem allows any rule. Three limits remain. The bound (c) is weak: for three margins it is about $1 + 15 g$. The bound
+(a) depends on the problem and is often much smaller. The set $G$ must meet the needs, so the theorem does not compare the result
+with a set whose smallest margin is positive but below $epsilon l_k$. And the theorem works over the real numbers, while the code
+adds floating-point numbers. The lower bound of Lemma 17 says more about one result, because it comes from the problem itself. The
+test `test_the_greedy_meets_the_proved_bound_of_its_size` compares the search of the code with (a) on small problems, and it
+finds $g$ and $lambda$ by a search over every set.
+
+*The linear program.* The _relaxation_ of a problem with needs is the set of the vectors $x$ with $0 <= x_i <= 1$ for each feature
+and $W_k + sum_i h_(k,i) x_i >= t_k$ for each margin. A _vertex_ is an extreme point of this set. A problem with rational
+numbers that have the common denominator $q$ takes $t_k = 1 \/ q$, and then each sufficient set meets the needs
+(`meets_of_integers`).
+
+#theorem("a fixed number of margins", [
+  #set enum(numbering: "(a)")
+  + Let some set meet the needs. Then a vertex $x$ with the smallest $sum_i x_i$ of the relaxation exists. At most $m$ of its
+    values are not integers. For each such vertex, the features with $x_i > 0$ form a sufficient set, and it has at most
+    $m - 1$ features more than each set that meets the needs.
+  + Let the worst cases and the gains be integers, and let $n$ be the number of features. A dynamic program gives the size of a smallest
+    sufficient set. Its table has one row for each number of features from $0$ to $n$, and a row has at most $(N + 1)^m$ entries,
+    where $N$ is the largest $max(0, 1 - W_k)$. Each entry reads two entries of the row before.
+], lean: ("proofs/EBaMlProofs/LocalExplanations/VertexRounding.lean and SmallNumbers.lean", "EBaMlProofs.LocalExplanations.Covering.Problem.card_fractional_le", "EBaMlProofs.LocalExplanations.Covering.Problem.support_card_le", "EBaMlProofs.LocalExplanations.Covering.Problem.exists_optimal_vertex", "EBaMlProofs.LocalExplanations.Covering.fewest_le_iff_sufficient", "EBaMlProofs.LocalExplanations.Covering.card_remaining", "EBaMlProofs.LocalExplanations.Covering.sub_mem_remaining"))
+
+#proof[
+  (a) The relaxation is compact and convex. So the linear function $sum_i x_i$ has its smallest value on it, and it takes this value
+  at an extreme point.
+  #step(1, "1", [Let more than $m$ values of a vertex $x$ be strictly between $0$ and $1$. Then a vector $y != 0$ on these
+    features has $sum_i h_(k,i) y_i = 0$ for each of the $m$ margins. For a small $s > 0$, both $x + s y$ and $x - s y$ are in the
+    relaxation, so $x$ is not an extreme point. This is a contradiction.])
+  #step(1, "2", [Let $S$ be the set of the features with $x_i > 0$. The gains are not negative, so
+    $W_k + sum_(i in S) h_(k,i) >= W_k + sum_i h_(k,i) x_i >= t_k > 0$, and $S$ is sufficient.])
+  #step(1, "3", [Let $G$ meet the needs. The vector with the value $1$ on $G$ and $0$ elsewhere is in the relaxation, so
+    $sum_i x_i <= |G|$. If each $x_i$ is an integer, then $|S| = sum_i x_i <= |G|$. If not, the values that are not integers have a
+    positive sum, and at most $m$ features have them. So $|S| < sum_i x_i + m <= |G| + m$, and $|S| <= |G| + m - 1$.])
+  (b) For integers, $F$ is sufficient iff $sum_(i in F) h_(k,i) >= 1 - W_k$ for each $k$. The entry of a list of features and a
+  vector of needs is the fewest features of the list that meet the needs. It is $0$ if each need is $0$. If not, a smallest set skips the
+  first feature, or it uses it and the needs fall by the gains of this feature, with a cut at $0$. So the entry is the smaller of two entries of the rest of
+  the list. Each need stays between $0$ and $N$, which bounds the number of entries.
+]
+
+For a fixed number $m$, the table of (b) has a size that is polynomial in $n$ and $N$. This is the known algorithm for a knapsack with a fixed
+number of dimensions @gurski2019. It needs exponential time in the number of digits of $N$, as Corollary 11 demands unless P = NP. By
+(a), a classifier with three classes has a sufficient set with at most one feature more than a smallest one at a
+vertex of a linear program. Corollary 4 excludes such a bound for a number of margins that grows, unless P = NP. Lean checks the
+statements of the theorem. It does not check the running time of a solver for linear programs or of the dynamic program.
+
+*Meaning for the code.* The code implements neither the dynamic program nor the rounding of the vertex, and it claims no bound
+from Theorem 35.
 
 = Limits <sec-limits>
 
@@ -2329,20 +2447,15 @@ The proof does not cover the following points.
   convention as the logit $0$ of a classifier. Every change that the code finds does flip the decision (Lemma 8), and
   "fewest" counts the changes that cross $tau$ strictly. A point mass at $tau$ has no meaning in floating point.
 - *The order of the greedy.* The proof allows any order in both passes of the greedy. It proves a set from which no feature
-  can be removed (Theorem 4). About the size, it proves only Corollary 6 and the bound of Lemma 17.
-- *The running time in the hardness result.* Lean checks that the reduction is correct (Theorem 7), and it proves the
-  hardness of Corollaries 3, 4 and 11 from the premises of @sec-premises. It does not check the premises: that each
-  reduction runs in polynomial time, the results of Karp @karp1972, and Corollary 1.5 of @dinur2014. It also does not
-  check that the decision problem is in NP. The proof of Corollary 3 argues the running time and the membership in a few
-  lines, and the rest are citations. The paper reads the size $n$ in
-  that corollary as the number of elements, which is how its proof counts. A reader who wants another measure of size
-  must check the translation of $ln n$.
-- *The upper bound.* The ratio $O(log m)$ of Kolliopoulos and Young @kolliopoulos2005 and the ratio $1 + ln m$ of
-  Chvátal @chvatal1979 are citations. The paper proves neither. The code implements a greedy of the kind of Chvátal
-  (`GreedyCover`), and it claims no ratio for it.
-- *A fixed number of margins.* Lean checks Theorems 32 and 33 and Lemma 28, and the hardness of Corollary 11 from its
-  premises. The dynamic program for small numbers and the bound of $m - 1$ features in @sec-fixed-margins are not checked in Lean.
-  The hardness of approximation of Corollary 4 needs a number of margins that grows.
+  can be removed (Theorem 4). About the size, it proves Corollary 6, the bound of Lemma 17, and Theorem 34 over the real numbers
+  for one alternative in each group and gains that are not negative. The theorem compares the result only with sets that meet the
+  needs of the code.
+- *The published results.* The hardness of Corollaries 3, 4 and 11 trusts the results of Karp @karp1972 and Corollary 1.5 of
+  @dinur2014. They are named premises of the Lean theorems (@sec-premises), and the paper proves none of them.
+- *The upper bound.* The ratio $O(log m)$ of Kolliopoulos and Young @kolliopoulos2005 is a citation, and the code does not
+  implement their algorithm. The code implements a greedy of the kind of Chvátal @chvatal1979, and Theorem 34 is its bound.
+- *A fixed number of margins.* The hardness of approximation of Corollary 4 needs a number of margins that grows. Lean
+  checks the statements of Theorem 35, and not the running times of the two algorithms.
 - *The solvers.* A proved optimum rests on the certificate of HiGHS, SCIP or CP-SAT, which Lean does not check, and on
   their floating-point tolerances. A set whose smallest margin is positive but below $epsilon$ times the size of its
   numbers can be missed, so the status `minimality` can be wrong in that case (@sec-solvers). The lower bound depends on the
@@ -2364,8 +2477,8 @@ The proof does not cover the following points.
   reduction from Set Cover to it (`Recourse/TargetHardness.lean`). The code solves
   it as a problem of @sec-solvers with one alternative for each plausible bin (`_target_counterfactual`), so the search
   runs over every choice of bins. Lemmas 15 to 17 apply to it. Theorems 4 and 12 model one alternative for each feature
-  with gains that are not negative, so they do not apply. Lean does not check that its reduction runs in polynomial
-  time, as for Corollary 3.
+  with gains that are not negative, so they do not apply. Theorem 34 does not apply for the same reason. Lean
+  proves that the question for a chosen class is NP-complete (`Recourse/TargetNP.lean`).
 - *The probability of the new class.* `Counterfactual.new_output` of a multiclass classifier is the softmax probability
   from the mean scores after the change. It is a report and not an optimality claim, as for a binary classifier.
 - *The correlation between classes.* Lemma 12 shows an upper bound for the deviation of a margin. The code uses the
@@ -2392,7 +2505,10 @@ margins, the file `EBaMlProofs/LocalExplanations/Regressor.lean` holds the shift
 `EBaMlProofs/LocalExplanations/Hardness.lean` holds the reduction from Set Cover. The file
 `EBaMlProofs/LocalExplanations/FixedMargins.lean` holds the reduction of @sec-fixed-margins. The files
 `EfficientFunctions.lean` and `HardnessPremises.lean` in `EBaMlProofs/LocalExplanations/` hold Corollaries 3, 4 and 11
-with the premises of @sec-premises. The file
+from premises for any class of efficient functions. The files `HardnessCodes.lean` and `HardnessNP.lean` in the same directory hold the
+running times, the memberships in NP and the results with the published premises only, and the files of
+`EBaMlProofs/PolynomialTime/` hold the machines of @sec-premises. The files `GreedyRatio.lean`, `VertexRounding.lean` and
+`SmallNumbers.lean` hold the statements of @sec-bounds. The file
 `EBaMlProofs/LocalExplanations/RobustScores.lean` holds the robust scores at $RR$ and at `Float`, and the file
 `EBaMlProofs/Kernels/RobustScores.lean` holds the refinement of the Rust code of @sec-float, and the file
 `EBaMlProofs/Kernels/StableSort.lean` holds the stable sort of @sec-sort. The files `ThresholdGap.lean`, `RoundedRun.lean`
@@ -2437,14 +2553,14 @@ the versions, the expected output and a table from each statement to its Lean na
   inset: 5pt,
   [*Item*], [*Value*],
   [Repository], [`https://github.com/johnny-godoy/EBaMl`],
-  [Lean sources checked at commit], [`f3a70442ffa473eae9e97b27028869c234ae5f0a`],
+  [Lean sources checked at commit], [`72b96e8fd2317740af9e99f334e3e4030d6ae40a`],
   [Lean], [`leanprover/lean4:v4.35.0` (commit `eb6cafb7290e`)],
   [Mathlib], [tag `v4.35.0` (commit `56a005855ea17e0b0958f73ec801ae140b0a1679`)],
   [Aeneas], [fork `michaeljancsy/aeneas`, commit `5433b0974205f917f8393ea8c03d9683d9e464e3`, Lean library vendored],
   [Typst], [`0.15.1`],
 )
 
-The files in `proofs/EBaMlProofs/LocalExplanations/`, `proofs/lakefile.toml`, `proofs/lean-toolchain` and `proofs/lake-manifest.json`
+The files in `proofs/EBaMlProofs/LocalExplanations/` and `proofs/EBaMlProofs/PolynomialTime/`, `proofs/lakefile.toml`, `proofs/lean-toolchain` and `proofs/lake-manifest.json`
 are the same at the commit above and at the commit of this paper. The Lean files of Lemmas 15 to 17 and Corollary 5,
 `proofs/EBaMlProofs/Recourse/Reduction.lean` and `Bounds.lean`, were checked at the same commit, and the recourse paper
 prints their axioms. The Lean files of @sec-float are `proofs/kernels/EBaMlKernels/RobustScores.lean`,
@@ -2464,7 +2580,7 @@ the Rust statements. The Rust kernels are in `rust/kernels/src/lib.rs`. The func
 # install elan, then restart the shell
 curl https://elan.lean-lang.org/elan-init.sh -sSf | sh
 git clone https://github.com/johnny-godoy/EBaMl && cd EBaMl
-git checkout f3a70442ffa473eae9e97b27028869c234ae5f0a
+git checkout 72b96e8fd2317740af9e99f334e3e4030d6ae40a
 cd proofs
 lake exe cache get        # download the compiled Mathlib
 lake build                # check every proof
@@ -2478,89 +2594,109 @@ This takes tens of minutes, and the result is the same.
 with `error`. The file `Axioms.lean` prints these lines, in this order:
 
 ```text
-info: EBaMlProofs/LocalExplanations/Axioms.lean:16:0: 'EBaMlProofs.LocalExplanations.Greedy.threshold_minimal' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:17:0: 'EBaMlProofs.LocalExplanations.Model.min_change' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:18:0: 'EBaMlProofs.LocalExplanations.Model.min_change_none' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:19:0: 'EBaMlProofs.LocalExplanations.Model.chosen_bin_differs' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:20:0: 'EBaMlProofs.LocalExplanations.Model.min_sufficient_reason' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:21:0: 'EBaMlProofs.LocalExplanations.Model.min_sufficient_reason_none' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:22:0: 'EBaMlProofs.LocalExplanations.Model.shift_eps' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:23:0: 'EBaMlProofs.LocalExplanations.Model.shift_margin_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:24:0: 'EBaMlProofs.LocalExplanations.Model.shift_robustMargin_neg_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:25:0: 'EBaMlProofs.LocalExplanations.Model.canFlipInside_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:26:0: 'EBaMlProofs.LocalExplanations.Model.min_change_inside' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:27:0: 'EBaMlProofs.LocalExplanations.Model.min_change_inside_none' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:28:0: 'EBaMlProofs.LocalExplanations.problemOfModels_sufficient' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:29:0: 'EBaMlProofs.LocalExplanations.Covering.Problem.sufficient_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:30:0: 'EBaMlProofs.LocalExplanations.Covering.Problem.prune_minimal' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:31:0: 'EBaMlProofs.LocalExplanations.Covering.Problem.exact_minimum' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:32:0: 'EBaMlProofs.LocalExplanations.Covering.Problem.card_search_space' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:33:0: 'EBaMlProofs.LocalExplanations.Covering.Problem.minimum_of_card_le_one' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:34:0: 'EBaMlProofs.LocalExplanations.Multiclass.logit_marginModel' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:35:0: 'EBaMlProofs.LocalExplanations.Multiclass.winner_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:36:0: 'EBaMlProofs.LocalExplanations.Multiclass.marginModel_eps' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:37:0: 'EBaMlProofs.LocalExplanations.Multiclass.canFlipClass_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:38:0: 'EBaMlProofs.LocalExplanations.Multiclass.min_change_class' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:39:0: 'EBaMlProofs.LocalExplanations.Multiclass.min_change_class_none' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:40:0: 'EBaMlProofs.LocalExplanations.Multiclass.sufficient_class_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:41:0: 'EBaMlProofs.LocalExplanations.sd_sum_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:42:0: 'EBaMlProofs.LocalExplanations.Hardness.SetCover.half_lt_sum_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:43:0: 'EBaMlProofs.LocalExplanations.Hardness.SetCover.sufficient_iff_cover' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:44:0: 'EBaMlProofs.LocalExplanations.Hardness.SetCover.min_size_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:45:0: 'EBaMlProofs.LocalExplanations.Hardness.sufficient_of_shape' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:46:0: 'EBaMlProofs.LocalExplanations.Hardness.sufficient_reason_iff_cover' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:47:0: 'EBaMlProofs.LocalExplanations.Hardness.SetCover.isOptimum_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:48:0: 'EBaMlProofs.LocalExplanations.Hardness.SetCover.isApprox_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:49:0: 'EBaMlProofs.LocalExplanations.Hardness.multiclass_isOptimum_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:50:0: 'EBaMlProofs.LocalExplanations.Hardness.multiclass_isApprox_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:51:0: 'EBaMlProofs.LocalExplanations.Model.canFlipOn_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:52:0: 'EBaMlProofs.LocalExplanations.Model.min_changeOn' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:53:0: 'EBaMlProofs.LocalExplanations.Model.min_changeOn_none' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:54:0: 'EBaMlProofs.LocalExplanations.Model.chosen_bin_differsOn' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:55:0: 'EBaMlProofs.LocalExplanations.Model.dropOn_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:56:0: 'EBaMlProofs.LocalExplanations.Model.canFlipOn_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:57:0: 'EBaMlProofs.LocalExplanations.Model.dropOn_P' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:58:0: 'EBaMlProofs.LocalExplanations.Model.canFlipOn_P' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:59:0: 'EBaMlProofs.LocalExplanations.Model.isLowest_beta' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:60:0: 'EBaMlProofs.LocalExplanations.Model.canFlip_of_canFlipOn' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:61:0: 'EBaMlProofs.LocalExplanations.Model.canFlipInsideOn_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:62:0: 'EBaMlProofs.LocalExplanations.Model.min_change_insideOn' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:63:0: 'EBaMlProofs.LocalExplanations.Model.min_change_insideOn_none' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:64:0: 'EBaMlProofs.LocalExplanations.Model.canFlipInsideOn_P' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:65:0: 'EBaMlProofs.LocalExplanations.Multiclass.canFlipClassOn_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:66:0: 'EBaMlProofs.LocalExplanations.Multiclass.min_change_classOn' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:67:0: 'EBaMlProofs.LocalExplanations.Multiclass.min_change_classOn_none' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:68:0: 'EBaMlProofs.LocalExplanations.Multiclass.canFlipClassOn_P' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:69:0: 'FP.Native.float_add_equiv' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:70:0: 'FP.Native.float_mul_equiv' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:71:0: 'EBaMlProofs.GraphSimplification.FloatOrder.abs_lt_overflow_of_representable' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:72:0: 'EBaMlProofs.LocalExplanations.RobustScores.robustScore_real_g' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:73:0: 'EBaMlProofs.LocalExplanations.RobustScores.robustScore_real_p' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:74:0: 'EBaMlProofs.LocalExplanations.RobustScores.robustScore_float_value' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:75:0: 'EBaMlProofs.LocalExplanations.RobustScores.robustScore_float_error' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:76:0: 'EBaMlProofs.LocalExplanations.RobustScores.robustScore_float_mixed_error' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:77:0: 'EBaMlProofs.LocalExplanations.Hardness.classifier_sufficient_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:78:0: 'EBaMlProofs.LocalExplanations.Hardness.Partition.sufficient_iff_half' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:79:0: 'EBaMlProofs.LocalExplanations.Hardness.Partition.small_sufficient_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:80:0: 'EBaMlProofs.LocalExplanations.Hardness.Partition.all_sufficient' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:81:0: 'EBaMlProofs.LocalExplanations.Hardness.Partition.classifier_small_sufficient_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:82:0: 'EBaMlProofs.LocalExplanations.Hardness.exists_isOptimum' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:83:0: 'EBaMlProofs.LocalExplanations.Hardness.not_isApprox_of_ratio_lt_one' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:84:0: 'EBaMlProofs.LocalExplanations.Hardness.EfficientFunctions.Hard.of_reduces' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:85:0: 'EBaMlProofs.LocalExplanations.Hardness.EfficientFunctions.Hard.decides' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:86:0: 'EBaMlProofs.LocalExplanations.Hardness.EfficientFunctions.approximable_of_map' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:87:0: 'EBaMlProofs.LocalExplanations.Hardness.coverTable_problem' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:88:0: 'EBaMlProofs.LocalExplanations.Hardness.classifier_reason_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:89:0: 'EBaMlProofs.LocalExplanations.Hardness.Partition.small_sufficient_iff_hasHalf' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:90:0: 'EBaMlProofs.LocalExplanations.Hardness.partitionTable_small_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:91:0: 'EBaMlProofs.LocalExplanations.Hardness.covering_hard' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:92:0: 'EBaMlProofs.LocalExplanations.Hardness.classifier_hard' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:93:0: 'EBaMlProofs.LocalExplanations.Hardness.fixed_covering_hard' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:94:0: 'EBaMlProofs.LocalExplanations.Hardness.fixed_classifier_hard' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:95:0: 'EBaMlProofs.LocalExplanations.Hardness.covering_approximation' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:96:0: 'EBaMlProofs.LocalExplanations.Hardness.classifier_approximation' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:97:0: 'EBaMlProofs.LocalExplanations.Hardness.covering_hard_to_approximate' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: EBaMlProofs/LocalExplanations/Axioms.lean:98:0: 'EBaMlProofs.LocalExplanations.Hardness.classifier_hard_to_approximate' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:19:0: 'EBaMlProofs.LocalExplanations.Greedy.threshold_minimal' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:20:0: 'EBaMlProofs.LocalExplanations.Model.min_change' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:21:0: 'EBaMlProofs.LocalExplanations.Model.min_change_none' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:22:0: 'EBaMlProofs.LocalExplanations.Model.chosen_bin_differs' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:23:0: 'EBaMlProofs.LocalExplanations.Model.min_sufficient_reason' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:24:0: 'EBaMlProofs.LocalExplanations.Model.min_sufficient_reason_none' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:25:0: 'EBaMlProofs.LocalExplanations.Model.shift_eps' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:26:0: 'EBaMlProofs.LocalExplanations.Model.shift_margin_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:27:0: 'EBaMlProofs.LocalExplanations.Model.shift_robustMargin_neg_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:28:0: 'EBaMlProofs.LocalExplanations.Model.canFlipInside_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:29:0: 'EBaMlProofs.LocalExplanations.Model.min_change_inside' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:30:0: 'EBaMlProofs.LocalExplanations.Model.min_change_inside_none' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:31:0: 'EBaMlProofs.LocalExplanations.problemOfModels_sufficient' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:32:0: 'EBaMlProofs.LocalExplanations.Covering.Problem.sufficient_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:33:0: 'EBaMlProofs.LocalExplanations.Covering.Problem.prune_minimal' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:34:0: 'EBaMlProofs.LocalExplanations.Covering.Problem.exact_minimum' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:35:0: 'EBaMlProofs.LocalExplanations.Covering.Problem.card_search_space' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:36:0: 'EBaMlProofs.LocalExplanations.Covering.Problem.minimum_of_card_le_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:37:0: 'EBaMlProofs.LocalExplanations.Multiclass.logit_marginModel' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:38:0: 'EBaMlProofs.LocalExplanations.Multiclass.winner_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:39:0: 'EBaMlProofs.LocalExplanations.Multiclass.marginModel_eps' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:40:0: 'EBaMlProofs.LocalExplanations.Multiclass.canFlipClass_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:41:0: 'EBaMlProofs.LocalExplanations.Multiclass.min_change_class' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:42:0: 'EBaMlProofs.LocalExplanations.Multiclass.min_change_class_none' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:43:0: 'EBaMlProofs.LocalExplanations.Multiclass.sufficient_class_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:44:0: 'EBaMlProofs.LocalExplanations.sd_sum_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:45:0: 'EBaMlProofs.LocalExplanations.Hardness.SetCover.half_lt_sum_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:46:0: 'EBaMlProofs.LocalExplanations.Hardness.SetCover.sufficient_iff_cover' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:47:0: 'EBaMlProofs.LocalExplanations.Hardness.SetCover.min_size_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:48:0: 'EBaMlProofs.LocalExplanations.Hardness.sufficient_of_shape' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:49:0: 'EBaMlProofs.LocalExplanations.Hardness.sufficient_reason_iff_cover' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:50:0: 'EBaMlProofs.LocalExplanations.Hardness.SetCover.isOptimum_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:51:0: 'EBaMlProofs.LocalExplanations.Hardness.SetCover.isApprox_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:52:0: 'EBaMlProofs.LocalExplanations.Hardness.multiclass_isOptimum_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:53:0: 'EBaMlProofs.LocalExplanations.Hardness.multiclass_isApprox_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:54:0: 'EBaMlProofs.LocalExplanations.Model.canFlipOn_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:55:0: 'EBaMlProofs.LocalExplanations.Model.min_changeOn' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:56:0: 'EBaMlProofs.LocalExplanations.Model.min_changeOn_none' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:57:0: 'EBaMlProofs.LocalExplanations.Model.chosen_bin_differsOn' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:58:0: 'EBaMlProofs.LocalExplanations.Model.dropOn_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:59:0: 'EBaMlProofs.LocalExplanations.Model.canFlipOn_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:60:0: 'EBaMlProofs.LocalExplanations.Model.dropOn_P' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:61:0: 'EBaMlProofs.LocalExplanations.Model.canFlipOn_P' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:62:0: 'EBaMlProofs.LocalExplanations.Model.isLowest_beta' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:63:0: 'EBaMlProofs.LocalExplanations.Model.canFlip_of_canFlipOn' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:64:0: 'EBaMlProofs.LocalExplanations.Model.canFlipInsideOn_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:65:0: 'EBaMlProofs.LocalExplanations.Model.min_change_insideOn' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:66:0: 'EBaMlProofs.LocalExplanations.Model.min_change_insideOn_none' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:67:0: 'EBaMlProofs.LocalExplanations.Model.canFlipInsideOn_P' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:68:0: 'EBaMlProofs.LocalExplanations.Multiclass.canFlipClassOn_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:69:0: 'EBaMlProofs.LocalExplanations.Multiclass.min_change_classOn' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:70:0: 'EBaMlProofs.LocalExplanations.Multiclass.min_change_classOn_none' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:71:0: 'EBaMlProofs.LocalExplanations.Multiclass.canFlipClassOn_P' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:72:0: 'FP.Native.float_add_equiv' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:73:0: 'FP.Native.float_mul_equiv' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:74:0: 'EBaMlProofs.GraphSimplification.FloatOrder.abs_lt_overflow_of_representable' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:75:0: 'EBaMlProofs.LocalExplanations.RobustScores.robustScore_real_g' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:76:0: 'EBaMlProofs.LocalExplanations.RobustScores.robustScore_real_p' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:77:0: 'EBaMlProofs.LocalExplanations.RobustScores.robustScore_float_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:78:0: 'EBaMlProofs.LocalExplanations.RobustScores.robustScore_float_error' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:79:0: 'EBaMlProofs.LocalExplanations.RobustScores.robustScore_float_mixed_error' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:80:0: 'EBaMlProofs.LocalExplanations.Hardness.classifier_sufficient_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:81:0: 'EBaMlProofs.LocalExplanations.Hardness.Partition.sufficient_iff_half' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:82:0: 'EBaMlProofs.LocalExplanations.Hardness.Partition.small_sufficient_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:83:0: 'EBaMlProofs.LocalExplanations.Hardness.Partition.all_sufficient' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:84:0: 'EBaMlProofs.LocalExplanations.Hardness.Partition.classifier_small_sufficient_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:85:0: 'EBaMlProofs.LocalExplanations.Hardness.exists_isOptimum' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:86:0: 'EBaMlProofs.LocalExplanations.Hardness.not_isApprox_of_ratio_lt_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:87:0: 'EBaMlProofs.LocalExplanations.Hardness.EfficientFunctions.Hard.of_reduces' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:88:0: 'EBaMlProofs.LocalExplanations.Hardness.EfficientFunctions.Hard.decides' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:89:0: 'EBaMlProofs.LocalExplanations.Hardness.EfficientFunctions.approximable_of_map' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:90:0: 'EBaMlProofs.LocalExplanations.Hardness.coverTable_problem' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:91:0: 'EBaMlProofs.LocalExplanations.Hardness.classifier_reason_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:92:0: 'EBaMlProofs.LocalExplanations.Hardness.Partition.small_sufficient_iff_hasHalf' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:93:0: 'EBaMlProofs.LocalExplanations.Hardness.partitionTable_small_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:94:0: 'EBaMlProofs.LocalExplanations.Hardness.covering_hard' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:95:0: 'EBaMlProofs.LocalExplanations.Hardness.classifier_hard' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:96:0: 'EBaMlProofs.LocalExplanations.Hardness.fixed_covering_hard' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:97:0: 'EBaMlProofs.LocalExplanations.Hardness.fixed_classifier_hard' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:98:0: 'EBaMlProofs.LocalExplanations.Hardness.covering_approximation' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:99:0: 'EBaMlProofs.LocalExplanations.Hardness.classifier_approximation' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:100:0: 'EBaMlProofs.LocalExplanations.Hardness.covering_hard_to_approximate' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:101:0: 'EBaMlProofs.LocalExplanations.Hardness.classifier_hard_to_approximate' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:102:0: 'EBaMlProofs.LocalExplanations.Hardness.covering_complete' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:103:0: 'EBaMlProofs.LocalExplanations.Hardness.classifier_complete' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:104:0: 'EBaMlProofs.LocalExplanations.Hardness.fixed_covering_complete' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:105:0: 'EBaMlProofs.LocalExplanations.Hardness.fixed_classifier_complete' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:106:0: 'EBaMlProofs.LocalExplanations.Hardness.covering_ratio' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:107:0: 'EBaMlProofs.LocalExplanations.Hardness.classifier_ratio' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:108:0: 'EBaMlProofs.LocalExplanations.Hardness.elements_le_length' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:109:0: 'EBaMlProofs.LocalExplanations.Covering.Problem.card_fractional_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:110:0: 'EBaMlProofs.LocalExplanations.Covering.Problem.support_card_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:111:0: 'EBaMlProofs.LocalExplanations.Covering.Problem.exists_optimal_vertex' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:112:0: 'EBaMlProofs.LocalExplanations.Covering.Problem.meets_of_integers' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:113:0: 'EBaMlProofs.LocalExplanations.Covering.fewest_le_iff_sufficient' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:114:0: 'EBaMlProofs.LocalExplanations.Covering.sub_mem_remaining' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:115:0: 'EBaMlProofs.LocalExplanations.Covering.card_remaining' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:116:0: 'EBaMlProofs.LocalExplanations.Covering.Problem.rise_antitone' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:117:0: 'EBaMlProofs.LocalExplanations.Covering.Problem.exists_reached_sufficient' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:118:0: 'EBaMlProofs.LocalExplanations.Covering.Problem.reached_card_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:119:0: 'EBaMlProofs.LocalExplanations.Covering.Problem.greedy_ratio' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:120:0: 'EBaMlProofs.LocalExplanations.Covering.Problem.greedy_ratio_scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: EBaMlProofs/LocalExplanations/Axioms.lean:121:0: 'EBaMlProofs.LocalExplanations.Hardness.SetCover.greedy_ratio_cover' depends on axioms: [propext, Classical.choice, Quot.sound]
 ```
 
 The file `Kernels/Axioms.lean` prints these lines for the Rust statements of @sec-float to @sec-mip-encoding, after
@@ -2631,6 +2767,7 @@ stands for a Lean namespace:
 - `MC.` stands for `EBaMlProofs.LocalExplanations.Multiclass.`
 - `LE.` stands for `EBaMlProofs.LocalExplanations.`
 - `HD.` stands for `EBaMlProofs.LocalExplanations.Hardness.`
+- `PT.` stands for `EBaMlProofs.PolynomialTime.`, in `proofs/EBaMlProofs/PolynomialTime/`
 - `RP.` stands for `EBaMlProofs.Recourse.Problem.`, in `proofs/EBaMlProofs/Recourse/`
 - `RS.` stands for `EBaMlProofs.LocalExplanations.RobustScores.`
 - `KRS.` stands for `EBaMlProofs.Kernels.RobustScores.`, in `proofs/EBaMlProofs/Kernels/`
@@ -2706,7 +2843,9 @@ stands for a Lean namespace:
   [Corollary 3 (NP-hardness from premises)], [`HD.covering_hard`, `HD.classifier_hard`, `HD.coverTable_problem`,
     `HD.classifier_reason_iff`, `HD.EfficientFunctions.Hard.of_reduces`, `HD.EfficientFunctions.Hard.decides`],
     [`HardnessPremises.lean` \ `EfficientFunctions.lean`],
-  [Corollary 3 (membership in NP)], [Not checked in Lean (@sec-limits)], [none],
+  [Corollary 3], [`HD.covering_complete`, `HD.classifier_complete`, `HD.covering_mem_NP`, `HD.classifier_mem_NP`],
+    [`HardnessNP.lean`],
+  [Corollary 3 (running times)], [`HD.coverToCovering_polyTime`, `HD.coveringToClassifier_polyTime`], [`HardnessCodes.lean`],
   [Lemma 14 (the shape)], [`HD.sufficient_of_shape`], [`Hardness.lean`],
   [Theorem 8 (multiclass)], [`HD.multiclass`, `HD.sufficient_reason_iff_cover`], [`Hardness.lean`],
   [Theorem 9 (approximation ratio)], [`HD.SetCover.isOptimum_iff`, `HD.SetCover.isApprox_iff`, `HD.multiclass_isOptimum_iff`, `HD.multiclass_isApprox_iff`], [`Hardness.lean`],
@@ -2714,6 +2853,8 @@ stands for a Lean namespace:
     `HD.covering_hard_to_approximate`, `HD.classifier_hard_to_approximate`, `HD.exists_isOptimum`,
     `HD.EfficientFunctions.approximable_of_map`, `HD.not_isApprox_of_ratio_lt_one`],
     [`HardnessPremises.lean` \ `EfficientFunctions.lean`],
+  [Corollary 4], [`HD.covering_ratio`, `HD.classifier_ratio`, `HD.hard_to_approximate_of_le`, `HD.logRatio_mono`,
+    `HD.elements_le_length`], [`HardnessNP.lean`],
   [Lemma 15 (no positive gain)], [`RP.valid_erase`], [`Recourse/Reduction.lean`],
   [Lemma 16 (a dominated alternative)], [`RP.valid_swap`], [`Recourse/Reduction.lean`],
   [Corollary 5 (the reduction of the code)], [`RP.exists_kept`, `RP.exists_kept_plan`, `RP.exists_plan_iff_kept`, `RP.smallest_plan_iff_kept`], [`Recourse/Reduction.lean`],
@@ -2855,5 +2996,19 @@ stands for a Lean namespace:
     `HD.Partition.classifier_small_sufficient_iff`], [`FixedMargins.lean`],
   [Corollary 11 (NP-hardness from premises)], [`HD.fixed_covering_hard`, `HD.fixed_classifier_hard`,
     `HD.partitionTable_small_iff`, `HD.Partition.small_sufficient_iff_hasHalf`], [`HardnessPremises.lean`],
-  [Corollary 11 (membership in NP)], [Not checked in Lean (@sec-limits)], [none],
+  [Corollary 11], [`HD.fixed_covering_complete`, `HD.fixed_classifier_complete`, `HD.fixed_covering_mem_NP`,
+    `HD.fixed_classifier_mem_NP`], [`HardnessNP.lean`],
+  [Corollary 11 (running times)], [`HD.partitionToCovering_polyTime`, `HD.fixedToClassifier_polyTime`], [`HardnessCodes.lean`],
+  [Theorem 34 (the end of the search)], [`Covering.exists_reached_sufficient`, `Covering.exists_pick`, `Covering.rise_antitone`],
+    [`GreedyRatio.lean`],
+  [Theorem 34 (a)], [`Covering.reached_card_le`, `Covering.missing_pick`, `Covering.missing_le`], [`GreedyRatio.lean`],
+  [Theorem 34 (b), (c)], [`Covering.greedy_ratio`, `Covering.greedy_ratio_scale`, `Covering.least_le_missing`],
+    [`GreedyRatio.lean`],
+  [Theorem 34 (d)], [`HD.SetCover.greedy_ratio_cover`], [`GreedyRatio.lean`],
+  [Theorem 35 (a)], [`Covering.exists_optimal_vertex`, `Covering.card_fractional_le`, `Covering.support_sufficient`,
+    `Covering.support_card_le`, `Covering.meets_of_integers`], [`VertexRounding.lean`],
+  [Theorem 35 (b)], [`LE.Covering.fewest_le_iff`, `LE.Covering.fewest_le_iff_sufficient`, `LE.Covering.sufficient_iff_needs`,
+    `LE.Covering.sub_mem_remaining`, `LE.Covering.card_remaining`], [`SmallNumbers.lean`],
+  [Polynomial time and NP (@sec-premises)], [`PT.polynomialTime`, `PT.Composition.comp_nonempty`, `PT.treeCode`,
+    `PT.PolyTime.efficient`, `PT.NP`, `PT.mem_NP`, `PT.mem_NP_of_choice`], [`PolynomialTime/`],
 )

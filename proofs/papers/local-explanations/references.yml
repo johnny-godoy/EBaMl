@@ -142,3 +142,10 @@ aeneas:
     issue: ICFP
   serial-number:
     doi: "10.1145/3547647"
+
+ebamlrecourse:
+  type: web
+  title: "Cheapest Recourse Plans of EBaMl"
+  author: ["EBaMl contributors"]
+  date: 2026
+  url: https://github.com/johnny-godoy/EBaMl/blob/main/proofs/papers/recourse/paper.typ
