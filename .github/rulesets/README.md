@@ -11,7 +11,7 @@ read it by itself, so a maintainer applies each change.
 | `deletion`, `non_fast_forward` | Nobody can delete `main` or force-push to it. |
 | `pull_request` | A change reaches `main` only through a pull request, after every review thread is resolved. |
 | `allowed_merge_methods: ["rebase"]`, `required_linear_history` | A pull request merges by rebase. Its atomic commits reach `main` one by one, so `git bisect` and `git revert` can use them. |
-| `required_status_checks` | A pull request merges only when the CI gates, the docs build and the `Changelog` and `Commits` checks pass. |
+| `required_status_checks` | A pull request merges only when the CI gates, the docs build, the proofs (`lake build`, `rust translation`, `verus`, `nagini`) and the `Changelog` and `Commits` checks pass. |
 
 `integration_id` 15368 is the GitHub Actions app. A check of the same name from another app does not count.
 

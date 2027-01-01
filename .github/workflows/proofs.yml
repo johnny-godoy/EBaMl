@@ -29,24 +29,6 @@ on:
       - "scripts/verification/lean_*.py"
       - "scripts/verification/statement_lock.py"
   pull_request:
-    paths:
-      - "proofs/EBaMlProofs/**"
-      - "proofs/EBaMlProofs.lean"
-      - "proofs/lakefile.toml"
-      - "proofs/lean-toolchain"
-      - "proofs/lake-manifest.json"
-      - "proofs/kernels/**"
-      - "proofs/vendor/**"
-      - "proofs/translate.sh"
-      - "rust/kernels/**"
-      - ".github/workflows/proofs.yml"
-      - "proofs/checks/**"
-      - "proofs/statements.lock"
-      - "scripts/ci/lean_axioms.py"
-      - "scripts/ci/lean_warnings.py"
-      - "scripts/fixed_command.py"
-      - "scripts/verification/lean_*.py"
-      - "scripts/verification/statement_lock.py"
   workflow_dispatch:
 
 concurrency:
@@ -61,8 +43,49 @@ defaults:
     shell: bash # -eo pipefail, so `lake build | tee log` still fails when the build fails
 
 jobs:
+  changes:
+    name: proof changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    # The ruleset requires the jobs below on every pull request, so they are skipped with a job-level `if` and not
+    # removed with a workflow-level `paths:` filter, which would leave the checks pending forever. GitHub counts a
+    # skipped job as a pass. So the `if` skips a job only when the answer is "false": if this job fails, there is no
+    # answer, and the jobs run.
+    outputs:
+      proofs: ${{ github.event_name != 'pull_request' && 'true' || steps.filter.outputs.proofs }}
+    steps:
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        id: filter
+        if: github.event_name == 'pull_request'
+        with:
+          # The same paths as the trigger `push` above.
+          filters: |
+            proofs:
+              - "proofs/EBaMlProofs/**"
+              - "proofs/EBaMlProofs.lean"
+              - "proofs/lakefile.toml"
+              - "proofs/lean-toolchain"
+              - "proofs/lake-manifest.json"
+              - "proofs/kernels/**"
+              - "proofs/vendor/**"
+              - "proofs/translate.sh"
+              - "rust/kernels/**"
+              - ".github/workflows/proofs.yml"
+              - "proofs/checks/**"
+              - "proofs/statements.lock"
+              - "scripts/ci/lean_axioms.py"
+              - "scripts/ci/lean_warnings.py"
+              - "scripts/fixed_command.py"
+              - "scripts/verification/lean_*.py"
+              - "scripts/verification/statement_lock.py"
+
   lake-build:
     name: lake build
+    needs: [changes]
+    if: ${{ !cancelled() && needs.changes.outputs.proofs != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -102,6 +125,8 @@ jobs:
 
   rust-translation:
     name: rust translation
+    needs: [changes]
+    if: ${{ !cancelled() && needs.changes.outputs.proofs != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
