@@ -5,6 +5,7 @@ import EBaMlProofs.LocalExplanations.FixedMargins
 import EBaMlProofs.LocalExplanations.HardnessNP
 import EBaMlProofs.LocalExplanations.VertexRounding
 import EBaMlProofs.LocalExplanations.SmallNumbers
+import EBaMlProofs.LocalExplanations.GreedyRatio
 import EBaMlProofs.LocalExplanations.RobustScores
 
 /-!
@@ -112,3 +113,9 @@ The expected output for each is only `propext`, `Classical.choice` and `Quot.sou
 #print axioms EBaMlProofs.LocalExplanations.Covering.fewest_le_iff_sufficient
 #print axioms EBaMlProofs.LocalExplanations.Covering.sub_mem_remaining
 #print axioms EBaMlProofs.LocalExplanations.Covering.card_remaining
+#print axioms EBaMlProofs.LocalExplanations.Covering.Problem.rise_antitone
+#print axioms EBaMlProofs.LocalExplanations.Covering.Problem.exists_reached_sufficient
+#print axioms EBaMlProofs.LocalExplanations.Covering.Problem.reached_card_le
+#print axioms EBaMlProofs.LocalExplanations.Covering.Problem.greedy_ratio
+#print axioms EBaMlProofs.LocalExplanations.Covering.Problem.greedy_ratio_scale
+#print axioms EBaMlProofs.LocalExplanations.Hardness.SetCover.greedy_ratio_cover
