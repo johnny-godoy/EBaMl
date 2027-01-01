@@ -4,7 +4,8 @@ name: Proofs
 # break them. The drift between facts.py and the model of the proof is guarded by the unit tests, not by this workflow.
 #   lake build:        check every proof, its axioms (scripts/ci/lean_axioms.py) and its warnings
 #                      (scripts/ci/lean_warnings.py).
-#   rust translation:  translate rust/kernels to Lean again, and fail if the result differs from the committed file.
+#   rust translation:  compare the vendored Lean files with their upstream commits (proofs/vendor/check.sh), translate
+#                      rust/kernels to Lean again, and fail if the result differs from the committed file.
 on:
   push:
     branches: [main]
@@ -86,22 +87,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
-      - name: Check that the vendored Lean library is the one of its commit
-        # proofs/vendor/aeneas holds the Lean files of the fork at the commit in COMMIT (its README.md).
-        run: |
-          rev="$(cat proofs/vendor/aeneas/COMMIT)"
-          git init -q "$RUNNER_TEMP/aeneas-source"
-          git -C "$RUNNER_TEMP/aeneas-source" fetch -q --depth 1 https://github.com/michaeljancsy/aeneas "$rev"
-          git -C "$RUNNER_TEMP/aeneas-source" checkout -q FETCH_HEAD
-          status=0
-          while IFS= read -r file; do
-            relative="${file#proofs/vendor/aeneas/}"
-            if ! cmp -s "$file" "$RUNNER_TEMP/aeneas-source/backends/lean/$relative"; then
-              echo "::error file=$file::differs from backends/lean/$relative of michaeljancsy/aeneas at $rev"
-              status=1
-            fi
-          done < <(find proofs/vendor/aeneas -name '*.lean')
-          exit "$status"
+      - name: Check that the vendored Lean files are those of their commits
+        run: proofs/vendor/check.sh
       - name: Build Charon and Aeneas
         # The rev is the commit of proofs/vendor/aeneas. Its package links the Charon of its charon-pin into bin/.
         run: |
