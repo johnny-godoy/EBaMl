@@ -31,6 +31,8 @@ import EBaMlProofs.PolynomialTime.Numbers
 import EBaMlProofs.PolynomialTime.Fractions
 import EBaMlProofs.PolynomialTime.Composition
 import EBaMlProofs.PolynomialTime.Machines
+import EBaMlProofs.PolynomialTime.Choice
+import EBaMlProofs.PolynomialTime.Axioms
 import EBaMlProofs.Recourse.Plans
 import EBaMlProofs.Recourse.Counterfactual
 import EBaMlProofs.Recourse.Target
