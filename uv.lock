@@ -1350,6 +1350,11 @@ docs = [
     { name = "mkdocstrings", extra = ["python"] },
     { name = "zensical" },
 ]
+lean = [
+    { name = "attrs" },
+    { name = "cyclopts" },
+    { name = "msgspec" },
+]
 nagini = [
     { name = "attrs" },
     { name = "cyclopts" },
@@ -1443,6 +1448,11 @@ dist = [
 docs = [
     { name = "mkdocstrings", extras = ["python"], specifier = ">=1.0.8" },
     { name = "zensical", specifier = ">=0.1.6" },
+]
+lean = [
+    { name = "attrs", specifier = ">=26.1.0" },
+    { name = "cyclopts", specifier = ">=5.7.5" },
+    { name = "msgspec", specifier = ">=0.23.0" },
 ]
 nagini = [
     { name = "attrs", specifier = ">=26.1.0" },

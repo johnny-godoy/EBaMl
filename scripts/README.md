@@ -47,7 +47,10 @@ Repository maintenance scripts. Run them from the repo root with `uv run python 
 | `release/smoke_install.py` | Installs a wheel, an sdist or a published version in a clean environment, with no `baml` command, and runs a smoke test of the installed package. |
 | `release/toolchain_pin.py` | Fails unless `baml.toml`, the `baml-bridge` requirement of `pyproject.toml` and `uv.lock` name one BAML toolchain version. |
 | `release/version.py` | Prints the version that the release workflow gives to the pending changelog fragments. |
+| `verification/lean_export.py` | Reads the file that `leanexport` writes, and computes a digest of what each constant says. `lean_kernels.py` uses it. |
+| `verification/lean_kernels.py` | Exports the compiled Lean proofs, replays them in each kernel that Lean ships, and compares the statements with `proofs/statements.lock`. Fails unless the kernels reject the false theorem of `proofs/checks/KernelBypass.lean`. |
 | `verification/nagini.py` | Runs Nagini on each module of `src/ebaml` with contract comments (`# @`), and fails if a proof fails. |
+| `verification/statement_lock.py` | Computes, writes and compares the lines of `proofs/statements.lock`. `lean_kernels.py` uses it. |
 | `verification/verus.py` | Fails unless the Verus release, `rust/guards/Cargo.toml` and `Cargo.lock` name one `vstd`, then runs Verus on `rust/guards` (`--pins-only` runs no proof). |
 
 ## `ignores/check.py` and `ignores/report.py`

@@ -99,4 +99,5 @@ notebook for the input. Mark each step that sends real requests and needs OPENRO
 - [ ] `OPENROUTER_API_KEY=unused baml test -x root::Live` (if `baml_src/` changed)
 - [ ] `uv run python scripts/mutation/run.py --base origin/main` (if `src/ebaml/` changed)
 - [ ] `uv run --group docs python -m scripts.docs.build` (if the docs changed)
-- [ ] `cd proofs && lake build` (if `proofs/` or code that a proof covers changed)
+- [ ] `cd proofs && lake build`, then `uv run --only-group lean python -m scripts.verification.lean_kernels` (if `proofs/` or code that a proof covers changed)
+- [ ] Each changed line of `proofs/statements.lock` is a change of a claim that the maintainer approved

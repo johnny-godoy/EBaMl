@@ -68,8 +68,18 @@ One Lake project serves all topics. Add a topic. Do not add a project.
   commit in the appendix, and rebuild. A proof of old code is not a proof of the new code.
 - Do not mark a proof as checked without a successful `lake build`. If the network blocks elan or the Mathlib cache,
   read the environment documentation, report the blocked host, and say what you ran instead.
-- `.github/workflows/proofs.yml` runs `lake build` and checks the axioms, but only when the Lean files or the pins
-  change. A change to the code does not start it, because the proofs do not import the code. The unit tests guard the
+- `#print axioms` can be fooled, so CI also replays each proof in the other kernels of Lean
+  (`scripts/verification/lean_kernels.py`, `proofs/README.md`). Do not weaken that check, and do not remove its negative
+  test `proofs/checks/KernelBypass.lean`: a check that accepts a false theorem shows nothing.
+- `proofs/statements.lock` holds what the main theorems say. If it fails, a statement or a definition under it has
+  another meaning. Name each changed line to the user, say what it means for the claim, and write the lock with
+  `--update-lock` only after the user approves. A new theorem only adds lines, and needs no approval. The line
+  `library` changes with the pin of Lean, Mathlib or Aeneas.
+- A theorem with many hypotheses needs a witness: a theorem that applies it to one small input
+  (`EBaMlProofs/Kernels/Witnesses.lean`). Hypotheses that contradict each other make a theorem true and empty, and no
+  kernel reports it.
+- `.github/workflows/proofs.yml` runs these checks on each pull request that changes the Lean files, the pins or the
+  scripts of the checks. The ruleset of `main` requires them, and a skipped job counts as a pass. A change to the code does not start it, because the proofs do not import the code. The unit tests guard the
   link between the code and the model. The docs build compiles the papers.
 - Write the paper by `writing-style.md`: Bourbaki structure, Lamport steps, ASD-STE100 language, one term for one
   concept.
