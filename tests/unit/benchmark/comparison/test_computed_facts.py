@@ -34,8 +34,8 @@ def _evidence(monkeypatch: pytest.MonkeyPatch) -> Evidence:
 def _plan(problem: Problem, monkeypatch: pytest.MonkeyPatch) -> Plan:
     group = fact_cases.Group(lambda: (problem, problem.training.rows))
     monkeypatch.setattr(fact_cases, "GROUPS", {"several-changes": group})
-    plan = read_plan(PLANS_DIR / "computed-facts.yml")
-    return attrs.evolve(plan, groups={"several-changes": 3}, hypotheses=[], models=Models([WRITER], READER, "lab"))
+    plan = attrs.evolve(read_plan(PLANS_DIR / "computed-facts.yml"), methods=[*METHODS], hypotheses=[])
+    return attrs.evolve(plan, groups={"several-changes": 3}, models=Models([WRITER], READER, {}))
 
 
 def _llm(replies: Mapping[str, str]) -> Callable[..., str]:
@@ -80,7 +80,7 @@ def _fake_ebaml(monkeypatch: pytest.MonkeyPatch, *, stays_cut: bool) -> None:
 
 def test_the_plan_asks_for_what_the_suite_has() -> None:
     plan = read_plan(PLANS_DIR / "computed-facts.yml")
-    assert set(plan.methods) == set(METHODS)
+    assert set(plan.methods) <= set(METHODS)
     assert set(plan.groups) == set(GROUPS)
 
 
@@ -119,7 +119,7 @@ def test_a_writer_that_does_not_finish_fails(plan: Plan, monkeypatch: pytest.Mon
 @pytest.mark.usefixtures("evidence")
 def test_two_writers_of_one_case_count_as_one_case(plan: Plan, monkeypatch: pytest.MonkeyPatch) -> None:
     other = "lab/other:free"
-    plan = attrs.evolve(plan, methods=["graphs-only"], models=Models([WRITER, other], READER, "lab"))
+    plan = attrs.evolve(plan, methods=["graphs-only"], models=Models([WRITER, other], READER, {}))
     monkeypatch.setattr(computed_facts, "ask", _llm({WRITER: "a text", other: "", READER: CHANGES}))
     outcomes = collect(plan, (), workers=2, progress=False)
     assert [outcome.scores["valid"] for outcome in outcomes] == [0.5] * 3

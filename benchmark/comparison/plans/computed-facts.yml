@@ -1,24 +1,25 @@
-# The plan of the experiment behind docs/papers/computed-facts.typ. It is a draft: each "open" comment names a choice
-# that must be made before the status becomes "ready". benchmark/comparison/README.md explains the fields.
-status: draft
-question: When does an LLM need computed facts to give correct recourse from an EBM?
-# open: no suite runs these conditions
+# The plan of the experiment behind docs/papers/computed-facts.typ. README.md of the comparison explains the fields.
+# The merge of this file with the status "ready" approves the models, the cases and the budget.
+status: ready
+question: When does an LLM need computed facts to give correct explanations of an EBM?
 suite: computed_facts
+# The rehearsal also had graphs-and-facts. It agreed with facts-only in all 60 cases, and it took three quarters of the
+# input tokens, so the plan leaves it out.
 methods:
   - graphs-only
   - facts-only
-  - graphs-and-facts
   # facts-only without the check that EBaMl makes of its text, so that the report shows what the check adds
   - facts-only-unchecked
-# The conditions in which the literature review expects the LLM alone to fail. The pilot had none of them.
-# open: count the held-out cases of each condition, because a small dataset can have too few
+# The conditions in which the literature review expects the LLM alone to fail. fact_cases.py defines each one.
 groups:
-  pair-terms: 44
-  several-changes: 44
-  locked-features: 44
-  several-classes: 44
-  sufficient-reason: 44
-  margin-near-zero: 44
+  pair-terms: 35
+  several-changes: 35
+  locked-features: 35
+  several-classes: 35
+  sufficient-reason: 35
+  margin-near-zero: 35
+# "valid" is the score of an answer that the model confirms. A plan must reach the wanted class and change no locked
+# feature. A sufficient reason must keep the class for every value of the other features, and need each of its features.
 hypotheses:
   - name: facts help in the hard conditions
     role: primary
@@ -26,7 +27,14 @@ hypotheses:
     first: facts-only
     second: graphs-only
     score: valid
-    # open: is a gain of 10 points the smallest one that would change what a user does?
+    smallest_effect: 0.1
+  # A strong LLM may need no facts. This test can show it, which a failed primary test cannot.
+  - name: the LLM alone is as good
+    role: secondary
+    claim: equivalent
+    first: facts-only
+    second: graphs-only
+    score: valid
     smallest_effect: 0.1
   - name: facts help with pair terms
     role: secondary
@@ -36,33 +44,28 @@ hypotheses:
     score: valid
     smallest_effect: 0.25
     groups: [pair-terms]
-  - name: facts help when one change is not enough
+  - name: facts help with a sufficient reason
     role: secondary
     claim: better
     first: facts-only
     second: graphs-only
     score: valid
     smallest_effect: 0.25
-    groups: [several-changes]
-  - name: the graphs add nothing to the facts
-    role: secondary
-    claim: equivalent
-    first: graphs-and-facts
-    second: facts-only
-    score: valid
-    smallest_effect: 0.1
+    groups: [sufficient-reason]
 models:
-  # open: at least one strong model, and several models if the budget allows it
-  writers: []
-  # open: the reader and the provider
-  reader: ""
-  provider: ""
+  writers: [openai/gpt-6.1-sol]
+  # the reader of the rehearsal, at a provider that serves it with no compression
+  reader: nvidia/nemotron-3.5-lightning
+  providers:
+    openai/gpt-6.1-sol: openai
+    nvidia/nemotron-3.5-lightning: coreweave
 power: 0.9
-# open: replace this guess with the spread of a rehearsal on development cases
-spread: 0.45
-spread_source: ""
+spread: 0.4
+spread_source: >-
+  The field spread_for_plan of results/computed_facts_rehearsal.json: 0.39 for 60 development cases with a free model.
 exclusions:
   - A row that the model accepts already, because it needs no recourse.
   - A row with no valid plan, which the exact solver shows before any request.
-# open: the budget, which is also the credit limit of the key
-most_dollars: 0
+  - A row whose class differs between the model and the simplified graphs, because no reader of the graphs can find it.
+# twice the price that the tokens of the rehearsal give for 210 cases, because another model reasons more or less
+most_dollars: 130

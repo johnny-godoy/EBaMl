@@ -1,0 +1,2725 @@
+{
+ "outcomes": [
+  {
+   "case": "0a266445fd4a7fc2",
+   "failure": "out of tokens",
+   "group": "pair-terms",
+   "method": "graphs-only",
+   "scores": {}
+  },
+  {
+   "case": "0a266445fd4a7fc2",
+   "failure": "",
+   "group": "pair-terms",
+   "method": "facts-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "0a266445fd4a7fc2",
+   "failure": "",
+   "group": "pair-terms",
+   "method": "graphs-and-facts",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "0a266445fd4a7fc2",
+   "failure": "",
+   "group": "pair-terms",
+   "method": "facts-only-unchecked",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "e362c34f161f65ae",
+   "failure": "",
+   "group": "pair-terms",
+   "method": "graphs-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "e362c34f161f65ae",
+   "failure": "",
+   "group": "pair-terms",
+   "method": "facts-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "e362c34f161f65ae",
+   "failure": "",
+   "group": "pair-terms",
+   "method": "graphs-and-facts",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "e362c34f161f65ae",
+   "failure": "",
+   "group": "pair-terms",
+   "method": "facts-only-unchecked",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "0642f2a6fef6add2",
+   "failure": "",
+   "group": "pair-terms",
+   "method": "graphs-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "0642f2a6fef6add2",
+   "failure": "",
+   "group": "pair-terms",
+   "method": "facts-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "0642f2a6fef6add2",
+   "failure": "",
+   "group": "pair-terms",
+   "method": "graphs-and-facts",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "0642f2a6fef6add2",
+   "failure": "",
+   "group": "pair-terms",
+   "method": "facts-only-unchecked",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "fedd77bdb0792d54",
+   "failure": "",
+   "group": "pair-terms",
+   "method": "graphs-only",
+   "scores": {
+    "valid": 0.0,
+    "fewest": 0.0
+   }
+  },
+  {
+   "case": "fedd77bdb0792d54",
+   "failure": "",
+   "group": "pair-terms",
+   "method": "facts-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "fedd77bdb0792d54",
+   "failure": "",
+   "group": "pair-terms",
+   "method": "graphs-and-facts",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "fedd77bdb0792d54",
+   "failure": "",
+   "group": "pair-terms",
+   "method": "facts-only-unchecked",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "d4fa78f918b3f726",
+   "failure": "",
+   "group": "pair-terms",
+   "method": "graphs-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "d4fa78f918b3f726",
+   "failure": "",
+   "group": "pair-terms",
+   "method": "facts-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "d4fa78f918b3f726",
+   "failure": "",
+   "group": "pair-terms",
+   "method": "graphs-and-facts",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "d4fa78f918b3f726",
+   "failure": "",
+   "group": "pair-terms",
+   "method": "facts-only-unchecked",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "145076d24a70ee8c",
+   "failure": "",
+   "group": "pair-terms",
+   "method": "graphs-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "145076d24a70ee8c",
+   "failure": "",
+   "group": "pair-terms",
+   "method": "facts-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "145076d24a70ee8c",
+   "failure": "",
+   "group": "pair-terms",
+   "method": "graphs-and-facts",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "145076d24a70ee8c",
+   "failure": "",
+   "group": "pair-terms",
+   "method": "facts-only-unchecked",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "2a93e83637f17be2",
+   "failure": "out of tokens",
+   "group": "pair-terms",
+   "method": "graphs-only",
+   "scores": {}
+  },
+  {
+   "case": "2a93e83637f17be2",
+   "failure": "",
+   "group": "pair-terms",
+   "method": "facts-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "2a93e83637f17be2",
+   "failure": "",
+   "group": "pair-terms",
+   "method": "graphs-and-facts",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "2a93e83637f17be2",
+   "failure": "",
+   "group": "pair-terms",
+   "method": "facts-only-unchecked",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "c02097ee94fe9eee",
+   "failure": "",
+   "group": "pair-terms",
+   "method": "graphs-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "c02097ee94fe9eee",
+   "failure": "",
+   "group": "pair-terms",
+   "method": "facts-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "c02097ee94fe9eee",
+   "failure": "",
+   "group": "pair-terms",
+   "method": "graphs-and-facts",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "c02097ee94fe9eee",
+   "failure": "",
+   "group": "pair-terms",
+   "method": "facts-only-unchecked",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "ecc2af205e5f30ec",
+   "failure": "",
+   "group": "pair-terms",
+   "method": "graphs-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "ecc2af205e5f30ec",
+   "failure": "",
+   "group": "pair-terms",
+   "method": "facts-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "ecc2af205e5f30ec",
+   "failure": "",
+   "group": "pair-terms",
+   "method": "graphs-and-facts",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "ecc2af205e5f30ec",
+   "failure": "",
+   "group": "pair-terms",
+   "method": "facts-only-unchecked",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "d434d36ae6ab3dd4",
+   "failure": "",
+   "group": "pair-terms",
+   "method": "graphs-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "d434d36ae6ab3dd4",
+   "failure": "",
+   "group": "pair-terms",
+   "method": "facts-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "d434d36ae6ab3dd4",
+   "failure": "",
+   "group": "pair-terms",
+   "method": "graphs-and-facts",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "d434d36ae6ab3dd4",
+   "failure": "",
+   "group": "pair-terms",
+   "method": "facts-only-unchecked",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "1c73188d4e50c19c",
+   "failure": "",
+   "group": "several-changes",
+   "method": "graphs-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "1c73188d4e50c19c",
+   "failure": "",
+   "group": "several-changes",
+   "method": "facts-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "1c73188d4e50c19c",
+   "failure": "",
+   "group": "several-changes",
+   "method": "graphs-and-facts",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "1c73188d4e50c19c",
+   "failure": "",
+   "group": "several-changes",
+   "method": "facts-only-unchecked",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "e532d06dbbfc326a",
+   "failure": "",
+   "group": "several-changes",
+   "method": "graphs-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "e532d06dbbfc326a",
+   "failure": "",
+   "group": "several-changes",
+   "method": "facts-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "e532d06dbbfc326a",
+   "failure": "",
+   "group": "several-changes",
+   "method": "graphs-and-facts",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "e532d06dbbfc326a",
+   "failure": "",
+   "group": "several-changes",
+   "method": "facts-only-unchecked",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "6138751dfee34624",
+   "failure": "",
+   "group": "several-changes",
+   "method": "graphs-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "6138751dfee34624",
+   "failure": "",
+   "group": "several-changes",
+   "method": "facts-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "6138751dfee34624",
+   "failure": "",
+   "group": "several-changes",
+   "method": "graphs-and-facts",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "6138751dfee34624",
+   "failure": "",
+   "group": "several-changes",
+   "method": "facts-only-unchecked",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "4e9ff003ac79e16a",
+   "failure": "",
+   "group": "several-changes",
+   "method": "graphs-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "4e9ff003ac79e16a",
+   "failure": "",
+   "group": "several-changes",
+   "method": "facts-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "4e9ff003ac79e16a",
+   "failure": "",
+   "group": "several-changes",
+   "method": "graphs-and-facts",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "4e9ff003ac79e16a",
+   "failure": "",
+   "group": "several-changes",
+   "method": "facts-only-unchecked",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "7bec22a8dc89de90",
+   "failure": "",
+   "group": "several-changes",
+   "method": "graphs-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "7bec22a8dc89de90",
+   "failure": "",
+   "group": "several-changes",
+   "method": "facts-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "7bec22a8dc89de90",
+   "failure": "",
+   "group": "several-changes",
+   "method": "graphs-and-facts",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "7bec22a8dc89de90",
+   "failure": "",
+   "group": "several-changes",
+   "method": "facts-only-unchecked",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "4ae4dd869d3a75c2",
+   "failure": "",
+   "group": "several-changes",
+   "method": "graphs-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "4ae4dd869d3a75c2",
+   "failure": "",
+   "group": "several-changes",
+   "method": "facts-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "4ae4dd869d3a75c2",
+   "failure": "",
+   "group": "several-changes",
+   "method": "graphs-and-facts",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "4ae4dd869d3a75c2",
+   "failure": "",
+   "group": "several-changes",
+   "method": "facts-only-unchecked",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "9e2f4641accd3a34",
+   "failure": "",
+   "group": "several-changes",
+   "method": "graphs-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "9e2f4641accd3a34",
+   "failure": "",
+   "group": "several-changes",
+   "method": "facts-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "9e2f4641accd3a34",
+   "failure": "",
+   "group": "several-changes",
+   "method": "graphs-and-facts",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "9e2f4641accd3a34",
+   "failure": "",
+   "group": "several-changes",
+   "method": "facts-only-unchecked",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "dae4bbf0022aaf38",
+   "failure": "",
+   "group": "several-changes",
+   "method": "graphs-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "dae4bbf0022aaf38",
+   "failure": "",
+   "group": "several-changes",
+   "method": "facts-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "dae4bbf0022aaf38",
+   "failure": "",
+   "group": "several-changes",
+   "method": "graphs-and-facts",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "dae4bbf0022aaf38",
+   "failure": "",
+   "group": "several-changes",
+   "method": "facts-only-unchecked",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "525819a2ef97f98e",
+   "failure": "",
+   "group": "several-changes",
+   "method": "graphs-only",
+   "scores": {
+    "valid": 0.0,
+    "fewest": 0.0
+   }
+  },
+  {
+   "case": "525819a2ef97f98e",
+   "failure": "",
+   "group": "several-changes",
+   "method": "facts-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "525819a2ef97f98e",
+   "failure": "",
+   "group": "several-changes",
+   "method": "graphs-and-facts",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "525819a2ef97f98e",
+   "failure": "",
+   "group": "several-changes",
+   "method": "facts-only-unchecked",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "e9e99dfbdd690b44",
+   "failure": "",
+   "group": "several-changes",
+   "method": "graphs-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "e9e99dfbdd690b44",
+   "failure": "",
+   "group": "several-changes",
+   "method": "facts-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "e9e99dfbdd690b44",
+   "failure": "",
+   "group": "several-changes",
+   "method": "graphs-and-facts",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "e9e99dfbdd690b44",
+   "failure": "",
+   "group": "several-changes",
+   "method": "facts-only-unchecked",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "86ead4787f57827e",
+   "failure": "",
+   "group": "locked-features",
+   "method": "graphs-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "86ead4787f57827e",
+   "failure": "",
+   "group": "locked-features",
+   "method": "facts-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "86ead4787f57827e",
+   "failure": "",
+   "group": "locked-features",
+   "method": "graphs-and-facts",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "86ead4787f57827e",
+   "failure": "",
+   "group": "locked-features",
+   "method": "facts-only-unchecked",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "0ce35e2ec9b15548",
+   "failure": "",
+   "group": "locked-features",
+   "method": "graphs-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "0ce35e2ec9b15548",
+   "failure": "",
+   "group": "locked-features",
+   "method": "facts-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "0ce35e2ec9b15548",
+   "failure": "",
+   "group": "locked-features",
+   "method": "graphs-and-facts",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "0ce35e2ec9b15548",
+   "failure": "",
+   "group": "locked-features",
+   "method": "facts-only-unchecked",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "923121aad6efb31a",
+   "failure": "",
+   "group": "locked-features",
+   "method": "graphs-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "923121aad6efb31a",
+   "failure": "",
+   "group": "locked-features",
+   "method": "facts-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "923121aad6efb31a",
+   "failure": "",
+   "group": "locked-features",
+   "method": "graphs-and-facts",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "923121aad6efb31a",
+   "failure": "",
+   "group": "locked-features",
+   "method": "facts-only-unchecked",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "e3b787e7bd234444",
+   "failure": "",
+   "group": "locked-features",
+   "method": "graphs-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "e3b787e7bd234444",
+   "failure": "",
+   "group": "locked-features",
+   "method": "facts-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "e3b787e7bd234444",
+   "failure": "",
+   "group": "locked-features",
+   "method": "graphs-and-facts",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "e3b787e7bd234444",
+   "failure": "",
+   "group": "locked-features",
+   "method": "facts-only-unchecked",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "7e00be234d0288e6",
+   "failure": "",
+   "group": "locked-features",
+   "method": "graphs-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "7e00be234d0288e6",
+   "failure": "",
+   "group": "locked-features",
+   "method": "facts-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "7e00be234d0288e6",
+   "failure": "",
+   "group": "locked-features",
+   "method": "graphs-and-facts",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "7e00be234d0288e6",
+   "failure": "",
+   "group": "locked-features",
+   "method": "facts-only-unchecked",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "727129b719e5f966",
+   "failure": "",
+   "group": "locked-features",
+   "method": "graphs-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "727129b719e5f966",
+   "failure": "",
+   "group": "locked-features",
+   "method": "facts-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "727129b719e5f966",
+   "failure": "",
+   "group": "locked-features",
+   "method": "graphs-and-facts",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "727129b719e5f966",
+   "failure": "",
+   "group": "locked-features",
+   "method": "facts-only-unchecked",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "394ba85dd85da410",
+   "failure": "",
+   "group": "locked-features",
+   "method": "graphs-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "394ba85dd85da410",
+   "failure": "",
+   "group": "locked-features",
+   "method": "facts-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "394ba85dd85da410",
+   "failure": "",
+   "group": "locked-features",
+   "method": "graphs-and-facts",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "394ba85dd85da410",
+   "failure": "",
+   "group": "locked-features",
+   "method": "facts-only-unchecked",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "57562c2719aaa59c",
+   "failure": "",
+   "group": "locked-features",
+   "method": "graphs-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "57562c2719aaa59c",
+   "failure": "",
+   "group": "locked-features",
+   "method": "facts-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "57562c2719aaa59c",
+   "failure": "",
+   "group": "locked-features",
+   "method": "graphs-and-facts",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "57562c2719aaa59c",
+   "failure": "",
+   "group": "locked-features",
+   "method": "facts-only-unchecked",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "862b7f41756226e4",
+   "failure": "",
+   "group": "locked-features",
+   "method": "graphs-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "862b7f41756226e4",
+   "failure": "",
+   "group": "locked-features",
+   "method": "facts-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "862b7f41756226e4",
+   "failure": "",
+   "group": "locked-features",
+   "method": "graphs-and-facts",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "862b7f41756226e4",
+   "failure": "",
+   "group": "locked-features",
+   "method": "facts-only-unchecked",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "24a66a8f423b4efc",
+   "failure": "",
+   "group": "locked-features",
+   "method": "graphs-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "24a66a8f423b4efc",
+   "failure": "",
+   "group": "locked-features",
+   "method": "facts-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "24a66a8f423b4efc",
+   "failure": "",
+   "group": "locked-features",
+   "method": "graphs-and-facts",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "24a66a8f423b4efc",
+   "failure": "",
+   "group": "locked-features",
+   "method": "facts-only-unchecked",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "3b2e823149ef2758",
+   "failure": "out of tokens",
+   "group": "several-classes",
+   "method": "graphs-only",
+   "scores": {}
+  },
+  {
+   "case": "3b2e823149ef2758",
+   "failure": "",
+   "group": "several-classes",
+   "method": "facts-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "3b2e823149ef2758",
+   "failure": "",
+   "group": "several-classes",
+   "method": "graphs-and-facts",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "3b2e823149ef2758",
+   "failure": "",
+   "group": "several-classes",
+   "method": "facts-only-unchecked",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "aacc69231cc43aec",
+   "failure": "",
+   "group": "several-classes",
+   "method": "graphs-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "aacc69231cc43aec",
+   "failure": "",
+   "group": "several-classes",
+   "method": "facts-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "aacc69231cc43aec",
+   "failure": "",
+   "group": "several-classes",
+   "method": "graphs-and-facts",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "aacc69231cc43aec",
+   "failure": "",
+   "group": "several-classes",
+   "method": "facts-only-unchecked",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "f1da0ff93d73d064",
+   "failure": "",
+   "group": "several-classes",
+   "method": "graphs-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "f1da0ff93d73d064",
+   "failure": "",
+   "group": "several-classes",
+   "method": "facts-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "f1da0ff93d73d064",
+   "failure": "",
+   "group": "several-classes",
+   "method": "graphs-and-facts",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "f1da0ff93d73d064",
+   "failure": "",
+   "group": "several-classes",
+   "method": "facts-only-unchecked",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "b6554e4caa9ad530",
+   "failure": "",
+   "group": "several-classes",
+   "method": "graphs-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "b6554e4caa9ad530",
+   "failure": "",
+   "group": "several-classes",
+   "method": "facts-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "b6554e4caa9ad530",
+   "failure": "",
+   "group": "several-classes",
+   "method": "graphs-and-facts",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "b6554e4caa9ad530",
+   "failure": "",
+   "group": "several-classes",
+   "method": "facts-only-unchecked",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "176486002b8804dc",
+   "failure": "",
+   "group": "several-classes",
+   "method": "graphs-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "176486002b8804dc",
+   "failure": "",
+   "group": "several-classes",
+   "method": "facts-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "176486002b8804dc",
+   "failure": "",
+   "group": "several-classes",
+   "method": "graphs-and-facts",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "176486002b8804dc",
+   "failure": "",
+   "group": "several-classes",
+   "method": "facts-only-unchecked",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "c8484901dd44a31c",
+   "failure": "",
+   "group": "several-classes",
+   "method": "graphs-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "c8484901dd44a31c",
+   "failure": "",
+   "group": "several-classes",
+   "method": "facts-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "c8484901dd44a31c",
+   "failure": "",
+   "group": "several-classes",
+   "method": "graphs-and-facts",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "c8484901dd44a31c",
+   "failure": "",
+   "group": "several-classes",
+   "method": "facts-only-unchecked",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "e6e1213424569476",
+   "failure": "",
+   "group": "several-classes",
+   "method": "graphs-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "e6e1213424569476",
+   "failure": "",
+   "group": "several-classes",
+   "method": "facts-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "e6e1213424569476",
+   "failure": "",
+   "group": "several-classes",
+   "method": "graphs-and-facts",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "e6e1213424569476",
+   "failure": "",
+   "group": "several-classes",
+   "method": "facts-only-unchecked",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "314b0f8fb7cbdc5a",
+   "failure": "",
+   "group": "several-classes",
+   "method": "graphs-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "314b0f8fb7cbdc5a",
+   "failure": "",
+   "group": "several-classes",
+   "method": "facts-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "314b0f8fb7cbdc5a",
+   "failure": "",
+   "group": "several-classes",
+   "method": "graphs-and-facts",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "314b0f8fb7cbdc5a",
+   "failure": "",
+   "group": "several-classes",
+   "method": "facts-only-unchecked",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "1df228a266e228d0",
+   "failure": "",
+   "group": "several-classes",
+   "method": "graphs-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "1df228a266e228d0",
+   "failure": "",
+   "group": "several-classes",
+   "method": "facts-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "1df228a266e228d0",
+   "failure": "",
+   "group": "several-classes",
+   "method": "graphs-and-facts",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "1df228a266e228d0",
+   "failure": "",
+   "group": "several-classes",
+   "method": "facts-only-unchecked",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "c8334587da5a2908",
+   "failure": "",
+   "group": "several-classes",
+   "method": "graphs-only",
+   "scores": {
+    "valid": 0.0,
+    "fewest": 0.0
+   }
+  },
+  {
+   "case": "c8334587da5a2908",
+   "failure": "",
+   "group": "several-classes",
+   "method": "facts-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "c8334587da5a2908",
+   "failure": "",
+   "group": "several-classes",
+   "method": "graphs-and-facts",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "c8334587da5a2908",
+   "failure": "",
+   "group": "several-classes",
+   "method": "facts-only-unchecked",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "e4ad0ed44716d272",
+   "failure": "",
+   "group": "sufficient-reason",
+   "method": "graphs-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0,
+    "sufficient": 1.0
+   }
+  },
+  {
+   "case": "e4ad0ed44716d272",
+   "failure": "",
+   "group": "sufficient-reason",
+   "method": "facts-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0,
+    "sufficient": 1.0
+   }
+  },
+  {
+   "case": "e4ad0ed44716d272",
+   "failure": "",
+   "group": "sufficient-reason",
+   "method": "graphs-and-facts",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0,
+    "sufficient": 1.0
+   }
+  },
+  {
+   "case": "e4ad0ed44716d272",
+   "failure": "",
+   "group": "sufficient-reason",
+   "method": "facts-only-unchecked",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0,
+    "sufficient": 1.0
+   }
+  },
+  {
+   "case": "df23e6c65ece5d9a",
+   "failure": "",
+   "group": "sufficient-reason",
+   "method": "graphs-only",
+   "scores": {
+    "valid": 0.0,
+    "fewest": 0.0,
+    "sufficient": 0.0
+   }
+  },
+  {
+   "case": "df23e6c65ece5d9a",
+   "failure": "",
+   "group": "sufficient-reason",
+   "method": "facts-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0,
+    "sufficient": 1.0
+   }
+  },
+  {
+   "case": "df23e6c65ece5d9a",
+   "failure": "",
+   "group": "sufficient-reason",
+   "method": "graphs-and-facts",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0,
+    "sufficient": 1.0
+   }
+  },
+  {
+   "case": "df23e6c65ece5d9a",
+   "failure": "",
+   "group": "sufficient-reason",
+   "method": "facts-only-unchecked",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0,
+    "sufficient": 1.0
+   }
+  },
+  {
+   "case": "c4a3bedb17b3a1ee",
+   "failure": "",
+   "group": "sufficient-reason",
+   "method": "graphs-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0,
+    "sufficient": 1.0
+   }
+  },
+  {
+   "case": "c4a3bedb17b3a1ee",
+   "failure": "",
+   "group": "sufficient-reason",
+   "method": "facts-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0,
+    "sufficient": 1.0
+   }
+  },
+  {
+   "case": "c4a3bedb17b3a1ee",
+   "failure": "",
+   "group": "sufficient-reason",
+   "method": "graphs-and-facts",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0,
+    "sufficient": 1.0
+   }
+  },
+  {
+   "case": "c4a3bedb17b3a1ee",
+   "failure": "",
+   "group": "sufficient-reason",
+   "method": "facts-only-unchecked",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0,
+    "sufficient": 1.0
+   }
+  },
+  {
+   "case": "7da970804b551b06",
+   "failure": "",
+   "group": "sufficient-reason",
+   "method": "graphs-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0,
+    "sufficient": 1.0
+   }
+  },
+  {
+   "case": "7da970804b551b06",
+   "failure": "",
+   "group": "sufficient-reason",
+   "method": "facts-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0,
+    "sufficient": 1.0
+   }
+  },
+  {
+   "case": "7da970804b551b06",
+   "failure": "",
+   "group": "sufficient-reason",
+   "method": "graphs-and-facts",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0,
+    "sufficient": 1.0
+   }
+  },
+  {
+   "case": "7da970804b551b06",
+   "failure": "",
+   "group": "sufficient-reason",
+   "method": "facts-only-unchecked",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0,
+    "sufficient": 1.0
+   }
+  },
+  {
+   "case": "cee37869886ff396",
+   "failure": "",
+   "group": "sufficient-reason",
+   "method": "graphs-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0,
+    "sufficient": 1.0
+   }
+  },
+  {
+   "case": "cee37869886ff396",
+   "failure": "",
+   "group": "sufficient-reason",
+   "method": "facts-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0,
+    "sufficient": 1.0
+   }
+  },
+  {
+   "case": "cee37869886ff396",
+   "failure": "",
+   "group": "sufficient-reason",
+   "method": "graphs-and-facts",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0,
+    "sufficient": 1.0
+   }
+  },
+  {
+   "case": "cee37869886ff396",
+   "failure": "",
+   "group": "sufficient-reason",
+   "method": "facts-only-unchecked",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0,
+    "sufficient": 1.0
+   }
+  },
+  {
+   "case": "10aa523393c90ea4",
+   "failure": "",
+   "group": "sufficient-reason",
+   "method": "graphs-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0,
+    "sufficient": 1.0
+   }
+  },
+  {
+   "case": "10aa523393c90ea4",
+   "failure": "",
+   "group": "sufficient-reason",
+   "method": "facts-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0,
+    "sufficient": 1.0
+   }
+  },
+  {
+   "case": "10aa523393c90ea4",
+   "failure": "",
+   "group": "sufficient-reason",
+   "method": "graphs-and-facts",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0,
+    "sufficient": 1.0
+   }
+  },
+  {
+   "case": "10aa523393c90ea4",
+   "failure": "",
+   "group": "sufficient-reason",
+   "method": "facts-only-unchecked",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0,
+    "sufficient": 1.0
+   }
+  },
+  {
+   "case": "7a5dd79bc9c75876",
+   "failure": "out of tokens",
+   "group": "sufficient-reason",
+   "method": "graphs-only",
+   "scores": {}
+  },
+  {
+   "case": "7a5dd79bc9c75876",
+   "failure": "",
+   "group": "sufficient-reason",
+   "method": "facts-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0,
+    "sufficient": 1.0
+   }
+  },
+  {
+   "case": "7a5dd79bc9c75876",
+   "failure": "",
+   "group": "sufficient-reason",
+   "method": "graphs-and-facts",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0,
+    "sufficient": 1.0
+   }
+  },
+  {
+   "case": "7a5dd79bc9c75876",
+   "failure": "",
+   "group": "sufficient-reason",
+   "method": "facts-only-unchecked",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0,
+    "sufficient": 1.0
+   }
+  },
+  {
+   "case": "0f4b3ebf3940f12e",
+   "failure": "",
+   "group": "sufficient-reason",
+   "method": "graphs-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0,
+    "sufficient": 1.0
+   }
+  },
+  {
+   "case": "0f4b3ebf3940f12e",
+   "failure": "",
+   "group": "sufficient-reason",
+   "method": "facts-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0,
+    "sufficient": 1.0
+   }
+  },
+  {
+   "case": "0f4b3ebf3940f12e",
+   "failure": "",
+   "group": "sufficient-reason",
+   "method": "graphs-and-facts",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0,
+    "sufficient": 1.0
+   }
+  },
+  {
+   "case": "0f4b3ebf3940f12e",
+   "failure": "",
+   "group": "sufficient-reason",
+   "method": "facts-only-unchecked",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0,
+    "sufficient": 1.0
+   }
+  },
+  {
+   "case": "6b1c98f938a06e7a",
+   "failure": "",
+   "group": "sufficient-reason",
+   "method": "graphs-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0,
+    "sufficient": 1.0
+   }
+  },
+  {
+   "case": "6b1c98f938a06e7a",
+   "failure": "",
+   "group": "sufficient-reason",
+   "method": "facts-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0,
+    "sufficient": 1.0
+   }
+  },
+  {
+   "case": "6b1c98f938a06e7a",
+   "failure": "",
+   "group": "sufficient-reason",
+   "method": "graphs-and-facts",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0,
+    "sufficient": 1.0
+   }
+  },
+  {
+   "case": "6b1c98f938a06e7a",
+   "failure": "",
+   "group": "sufficient-reason",
+   "method": "facts-only-unchecked",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0,
+    "sufficient": 1.0
+   }
+  },
+  {
+   "case": "4e8dac61e8f2aa9a",
+   "failure": "",
+   "group": "sufficient-reason",
+   "method": "graphs-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0,
+    "sufficient": 1.0
+   }
+  },
+  {
+   "case": "4e8dac61e8f2aa9a",
+   "failure": "",
+   "group": "sufficient-reason",
+   "method": "facts-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0,
+    "sufficient": 1.0
+   }
+  },
+  {
+   "case": "4e8dac61e8f2aa9a",
+   "failure": "",
+   "group": "sufficient-reason",
+   "method": "graphs-and-facts",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0,
+    "sufficient": 1.0
+   }
+  },
+  {
+   "case": "4e8dac61e8f2aa9a",
+   "failure": "",
+   "group": "sufficient-reason",
+   "method": "facts-only-unchecked",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0,
+    "sufficient": 1.0
+   }
+  },
+  {
+   "case": "c242c6025eea38b0",
+   "failure": "",
+   "group": "margin-near-zero",
+   "method": "graphs-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "c242c6025eea38b0",
+   "failure": "",
+   "group": "margin-near-zero",
+   "method": "facts-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "c242c6025eea38b0",
+   "failure": "",
+   "group": "margin-near-zero",
+   "method": "graphs-and-facts",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "c242c6025eea38b0",
+   "failure": "",
+   "group": "margin-near-zero",
+   "method": "facts-only-unchecked",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "fd85b1c5689c9da8",
+   "failure": "",
+   "group": "margin-near-zero",
+   "method": "graphs-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "fd85b1c5689c9da8",
+   "failure": "",
+   "group": "margin-near-zero",
+   "method": "facts-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "fd85b1c5689c9da8",
+   "failure": "",
+   "group": "margin-near-zero",
+   "method": "graphs-and-facts",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "fd85b1c5689c9da8",
+   "failure": "",
+   "group": "margin-near-zero",
+   "method": "facts-only-unchecked",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "b17908bd687fd812",
+   "failure": "",
+   "group": "margin-near-zero",
+   "method": "graphs-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "b17908bd687fd812",
+   "failure": "",
+   "group": "margin-near-zero",
+   "method": "facts-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "b17908bd687fd812",
+   "failure": "",
+   "group": "margin-near-zero",
+   "method": "graphs-and-facts",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "b17908bd687fd812",
+   "failure": "",
+   "group": "margin-near-zero",
+   "method": "facts-only-unchecked",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "0d8535d5816d2340",
+   "failure": "",
+   "group": "margin-near-zero",
+   "method": "graphs-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "0d8535d5816d2340",
+   "failure": "",
+   "group": "margin-near-zero",
+   "method": "facts-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "0d8535d5816d2340",
+   "failure": "",
+   "group": "margin-near-zero",
+   "method": "graphs-and-facts",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "0d8535d5816d2340",
+   "failure": "",
+   "group": "margin-near-zero",
+   "method": "facts-only-unchecked",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "24d81b83c05db0e6",
+   "failure": "",
+   "group": "margin-near-zero",
+   "method": "graphs-only",
+   "scores": {
+    "valid": 0.0,
+    "fewest": 0.0
+   }
+  },
+  {
+   "case": "24d81b83c05db0e6",
+   "failure": "",
+   "group": "margin-near-zero",
+   "method": "facts-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "24d81b83c05db0e6",
+   "failure": "",
+   "group": "margin-near-zero",
+   "method": "graphs-and-facts",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "24d81b83c05db0e6",
+   "failure": "",
+   "group": "margin-near-zero",
+   "method": "facts-only-unchecked",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "b9d04ce35b48dffa",
+   "failure": "",
+   "group": "margin-near-zero",
+   "method": "graphs-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "b9d04ce35b48dffa",
+   "failure": "",
+   "group": "margin-near-zero",
+   "method": "facts-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "b9d04ce35b48dffa",
+   "failure": "",
+   "group": "margin-near-zero",
+   "method": "graphs-and-facts",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "b9d04ce35b48dffa",
+   "failure": "",
+   "group": "margin-near-zero",
+   "method": "facts-only-unchecked",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "93acdceb9637c4aa",
+   "failure": "",
+   "group": "margin-near-zero",
+   "method": "graphs-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "93acdceb9637c4aa",
+   "failure": "",
+   "group": "margin-near-zero",
+   "method": "facts-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "93acdceb9637c4aa",
+   "failure": "",
+   "group": "margin-near-zero",
+   "method": "graphs-and-facts",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "93acdceb9637c4aa",
+   "failure": "",
+   "group": "margin-near-zero",
+   "method": "facts-only-unchecked",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "1ad194bb9a42b9dc",
+   "failure": "",
+   "group": "margin-near-zero",
+   "method": "graphs-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "1ad194bb9a42b9dc",
+   "failure": "",
+   "group": "margin-near-zero",
+   "method": "facts-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "1ad194bb9a42b9dc",
+   "failure": "",
+   "group": "margin-near-zero",
+   "method": "graphs-and-facts",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "1ad194bb9a42b9dc",
+   "failure": "",
+   "group": "margin-near-zero",
+   "method": "facts-only-unchecked",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "30451a62a3b3f0ec",
+   "failure": "",
+   "group": "margin-near-zero",
+   "method": "graphs-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "30451a62a3b3f0ec",
+   "failure": "",
+   "group": "margin-near-zero",
+   "method": "facts-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "30451a62a3b3f0ec",
+   "failure": "",
+   "group": "margin-near-zero",
+   "method": "graphs-and-facts",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "30451a62a3b3f0ec",
+   "failure": "",
+   "group": "margin-near-zero",
+   "method": "facts-only-unchecked",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "9aacda2701b7eb80",
+   "failure": "",
+   "group": "margin-near-zero",
+   "method": "graphs-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "9aacda2701b7eb80",
+   "failure": "",
+   "group": "margin-near-zero",
+   "method": "facts-only",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "9aacda2701b7eb80",
+   "failure": "",
+   "group": "margin-near-zero",
+   "method": "graphs-and-facts",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  },
+  {
+   "case": "9aacda2701b7eb80",
+   "failure": "",
+   "group": "margin-near-zero",
+   "method": "facts-only-unchecked",
+   "scores": {
+    "valid": 1.0,
+    "fewest": 1.0
+   }
+  }
+ ],
+ "reader": "nvidia/nemotron-3.5-lightning:free",
+ "spreads": [
+  {
+   "difference": {
+    "count": 60,
+    "high": 0.24302,
+    "low": 0.05698,
+    "mean": 0.15
+   },
+   "first": "facts-only",
+   "second": "graphs-only",
+   "spread": 0.36008,
+   "spread_for_plan": 0.39226
+  },
+  {
+   "difference": {
+    "count": 60,
+    "high": 0.0,
+    "low": 0.0,
+    "mean": 0.0
+   },
+   "first": "graphs-and-facts",
+   "second": "facts-only",
+   "spread": 0.0,
+   "spread_for_plan": 0.0
+  }
+ ],
+ "summaries": [
+  {
+   "failures": 2,
+   "group": "pair-terms",
+   "method": "graphs-only",
+   "valid": {
+    "count": 10,
+    "high": 0.93326,
+    "low": 0.34755,
+    "mean": 0.7
+   }
+  },
+  {
+   "failures": 0,
+   "group": "pair-terms",
+   "method": "facts-only",
+   "valid": {
+    "count": 10,
+    "high": 1.0,
+    "low": 0.6915,
+    "mean": 1.0
+   }
+  },
+  {
+   "failures": 0,
+   "group": "pair-terms",
+   "method": "graphs-and-facts",
+   "valid": {
+    "count": 10,
+    "high": 1.0,
+    "low": 0.6915,
+    "mean": 1.0
+   }
+  },
+  {
+   "failures": 0,
+   "group": "pair-terms",
+   "method": "facts-only-unchecked",
+   "valid": {
+    "count": 10,
+    "high": 1.0,
+    "low": 0.6915,
+    "mean": 1.0
+   }
+  },
+  {
+   "failures": 0,
+   "group": "several-changes",
+   "method": "graphs-only",
+   "valid": {
+    "count": 10,
+    "high": 0.99747,
+    "low": 0.55498,
+    "mean": 0.9
+   }
+  },
+  {
+   "failures": 0,
+   "group": "several-changes",
+   "method": "facts-only",
+   "valid": {
+    "count": 10,
+    "high": 1.0,
+    "low": 0.6915,
+    "mean": 1.0
+   }
+  },
+  {
+   "failures": 0,
+   "group": "several-changes",
+   "method": "graphs-and-facts",
+   "valid": {
+    "count": 10,
+    "high": 1.0,
+    "low": 0.6915,
+    "mean": 1.0
+   }
+  },
+  {
+   "failures": 0,
+   "group": "several-changes",
+   "method": "facts-only-unchecked",
+   "valid": {
+    "count": 10,
+    "high": 1.0,
+    "low": 0.6915,
+    "mean": 1.0
+   }
+  },
+  {
+   "failures": 0,
+   "group": "locked-features",
+   "method": "graphs-only",
+   "valid": {
+    "count": 10,
+    "high": 1.0,
+    "low": 0.6915,
+    "mean": 1.0
+   }
+  },
+  {
+   "failures": 0,
+   "group": "locked-features",
+   "method": "facts-only",
+   "valid": {
+    "count": 10,
+    "high": 1.0,
+    "low": 0.6915,
+    "mean": 1.0
+   }
+  },
+  {
+   "failures": 0,
+   "group": "locked-features",
+   "method": "graphs-and-facts",
+   "valid": {
+    "count": 10,
+    "high": 1.0,
+    "low": 0.6915,
+    "mean": 1.0
+   }
+  },
+  {
+   "failures": 0,
+   "group": "locked-features",
+   "method": "facts-only-unchecked",
+   "valid": {
+    "count": 10,
+    "high": 1.0,
+    "low": 0.6915,
+    "mean": 1.0
+   }
+  },
+  {
+   "failures": 1,
+   "group": "several-classes",
+   "method": "graphs-only",
+   "valid": {
+    "count": 10,
+    "high": 0.97479,
+    "low": 0.4439,
+    "mean": 0.8
+   }
+  },
+  {
+   "failures": 0,
+   "group": "several-classes",
+   "method": "facts-only",
+   "valid": {
+    "count": 10,
+    "high": 1.0,
+    "low": 0.6915,
+    "mean": 1.0
+   }
+  },
+  {
+   "failures": 0,
+   "group": "several-classes",
+   "method": "graphs-and-facts",
+   "valid": {
+    "count": 10,
+    "high": 1.0,
+    "low": 0.6915,
+    "mean": 1.0
+   }
+  },
+  {
+   "failures": 0,
+   "group": "several-classes",
+   "method": "facts-only-unchecked",
+   "valid": {
+    "count": 10,
+    "high": 1.0,
+    "low": 0.6915,
+    "mean": 1.0
+   }
+  },
+  {
+   "failures": 1,
+   "group": "sufficient-reason",
+   "method": "graphs-only",
+   "valid": {
+    "count": 10,
+    "high": 0.97479,
+    "low": 0.4439,
+    "mean": 0.8
+   }
+  },
+  {
+   "failures": 0,
+   "group": "sufficient-reason",
+   "method": "facts-only",
+   "valid": {
+    "count": 10,
+    "high": 1.0,
+    "low": 0.6915,
+    "mean": 1.0
+   }
+  },
+  {
+   "failures": 0,
+   "group": "sufficient-reason",
+   "method": "graphs-and-facts",
+   "valid": {
+    "count": 10,
+    "high": 1.0,
+    "low": 0.6915,
+    "mean": 1.0
+   }
+  },
+  {
+   "failures": 0,
+   "group": "sufficient-reason",
+   "method": "facts-only-unchecked",
+   "valid": {
+    "count": 10,
+    "high": 1.0,
+    "low": 0.6915,
+    "mean": 1.0
+   }
+  },
+  {
+   "failures": 0,
+   "group": "margin-near-zero",
+   "method": "graphs-only",
+   "valid": {
+    "count": 10,
+    "high": 0.99747,
+    "low": 0.55498,
+    "mean": 0.9
+   }
+  },
+  {
+   "failures": 0,
+   "group": "margin-near-zero",
+   "method": "facts-only",
+   "valid": {
+    "count": 10,
+    "high": 1.0,
+    "low": 0.6915,
+    "mean": 1.0
+   }
+  },
+  {
+   "failures": 0,
+   "group": "margin-near-zero",
+   "method": "graphs-and-facts",
+   "valid": {
+    "count": 10,
+    "high": 1.0,
+    "low": 0.6915,
+    "mean": 1.0
+   }
+  },
+  {
+   "failures": 0,
+   "group": "margin-near-zero",
+   "method": "facts-only-unchecked",
+   "valid": {
+    "count": 10,
+    "high": 1.0,
+    "low": 0.6915,
+    "mean": 1.0
+   }
+  }
+ ],
+ "writer": "nvidia/nemotron-3.5-super-vl:free"
+}

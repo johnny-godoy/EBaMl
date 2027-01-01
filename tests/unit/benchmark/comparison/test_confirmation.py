@@ -21,7 +21,7 @@ def _plan(cases: int, *hypotheses: Hypothesis) -> Plan:
         methods=["ours", "theirs"],
         groups={"hard": cases},
         hypotheses=list(hypotheses) or [_claim("main", Role.PRIMARY)],
-        models=Models(["a/writer"], "a/reader", "a"),
+        models=Models(["a/writer"], "a/reader", {"a/writer": "a", "a/reader": "a"}),
         power=0.9,
         spread=0.5,
         spread_source="a pilot",

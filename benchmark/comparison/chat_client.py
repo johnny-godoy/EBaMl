@@ -106,7 +106,7 @@ def _send(model: str, messages: Sequence[Message], temperature: float, max_token
 
     """
     # one provider for the whole run, because two providers can serve different compressions of a model
-    provider = _permission.provider
+    provider = _permission.provider(model)
     routing = {"provider": {"only": [provider], "allow_fallbacks": False}} if provider else {}
     response = httpx2.post(
         f"{BASE_URL}/chat/completions",

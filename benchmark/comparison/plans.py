@@ -90,11 +90,11 @@ class Hypothesis:
 
 @attrs.frozen
 class Models:
-    """The LLMs of a run, each with its full name, and the one provider that serves them."""
+    """The LLMs of a run, each with its full name, and the one provider that serves each of them."""
 
     writers: list[str]
     reader: str
-    provider: str
+    providers: dict[str, str]
 
 
 @attrs.frozen
@@ -237,7 +237,7 @@ def plan_problems(plan: Plan, suites: Sequence[str]) -> list[str]:
         "the spread needs its source": bool(plan.spread_source.strip()),
         "the reader must differ from each writer": plan.models.reader not in plan.models.writers,
         "name at least one writer": bool(plan.models.writers),
-        "name one provider": bool(plan.models.provider),
+        "name one provider for each model": all(plan.models.providers.get(name) for name in llms),
         "name each model with its full name, not a router": all(
             "/" in name and not name.startswith("openrouter/") for name in llms
         ),

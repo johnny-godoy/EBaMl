@@ -1,5 +1,6 @@
 """Tests of the check of the log of the LLM runs and of the plans."""
 
+import re
 from pathlib import Path
 
 import attrs
@@ -68,7 +69,7 @@ def test_a_plan_cannot_change_after_its_run(tmp_path: Path) -> None:
     plan.write_bytes((PLANS_DIR / "computed-facts.yml").read_bytes())
     event = attrs.evolve(STARTED, plan="plan", plan_digest=plan_digest(plan))
     assert not problems_of([event], tmp_path, tmp_path)
-    plan.write_text(plan.read_text().replace("smallest_effect: 0.1", "smallest_effect: 0.01"))
+    plan.write_text(plan.read_text().replace("most_dollars: ", "most_dollars: 1"))
     assert "changed after a run" in problems_of([event], tmp_path, tmp_path)[0]
     plan.unlink()
     assert "plan of a logged run is missing" in problems_of([event], tmp_path, tmp_path)[0]
@@ -76,7 +77,8 @@ def test_a_plan_cannot_change_after_its_run(tmp_path: Path) -> None:
 
 def test_a_ready_plan_leaves_no_choice_open(tmp_path: Path) -> None:
     text = (PLANS_DIR / "computed-facts.yml").read_text()
-    (tmp_path / "plan.yml").write_text(text.replace("status: draft", "status: ready"))
+    assert "status: ready" in text
+    (tmp_path / "plan.yml").write_text(re.sub(r"spread_source: >-\n.*", "spread_source: ''", text))
     assert any("the spread needs its source" in problem for problem in problems_of([], tmp_path, tmp_path))
 
 
