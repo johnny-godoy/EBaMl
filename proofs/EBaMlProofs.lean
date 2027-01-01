@@ -22,6 +22,10 @@ import EBaMlProofs.LocalExplanations.ThresholdModel
 import EBaMlProofs.LocalExplanations.ThresholdGap
 import EBaMlProofs.LocalExplanations.SeveralMargins
 import EBaMlProofs.LocalExplanations.Axioms
+import EBaMlProofs.PolynomialTime.Trees
+import EBaMlProofs.PolynomialTime.Bounds
+import EBaMlProofs.PolynomialTime.Programs
+import EBaMlProofs.PolynomialTime.Functions
 import EBaMlProofs.Recourse.Plans
 import EBaMlProofs.Recourse.Counterfactual
 import EBaMlProofs.Recourse.Target
