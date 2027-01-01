@@ -1,7 +1,7 @@
 # The plan of the experiment behind docs/papers/computed-facts.typ. README.md of the comparison explains the fields.
 # The merge of this file with the status "ready" approves the models, the cases and the budget.
 status: ready
-question: When does an LLM need computed facts to give correct explanations of an EBM?
+question: When does an economical LLM need computed facts to give correct explanations of an EBM?
 suite: computed_facts
 # The rehearsal also had graphs-and-facts. It agreed with facts-only in all 60 cases, and it took three quarters of the
 # input tokens, so the plan leaves it out.
@@ -28,7 +28,7 @@ hypotheses:
     second: graphs-only
     score: valid
     smallest_effect: 0.1
-  # A strong LLM may need no facts. This test can show it, which a failed primary test cannot.
+  # The LLM may need no facts. This test can show it, which a failed primary test cannot.
   - name: the LLM alone is as good
     role: secondary
     claim: equivalent
@@ -53,11 +53,14 @@ hypotheses:
     smallest_effect: 0.25
     groups: [sufficient-reason]
 models:
-  writers: [openai/gpt-6.1-sol]
+  # An economical model, because that is what a user of EBaMl takes for this task. It has the highest Intelligence Index of
+  # Artificial Analysis among the models at its price (37 at its default effort, January 2027), so the LLM alone gets a
+  # fair chance. The claims cover economical models only.
+  writers: [meta/muse-ember-1.1]
   # the reader of the rehearsal, at a provider that serves it with no compression
   reader: nvidia/nemotron-3.5-lightning
   providers:
-    openai/gpt-6.1-sol: openai
+    meta/muse-ember-1.1: meta
     nvidia/nemotron-3.5-lightning: coreweave
 power: 0.9
 spread: 0.4
@@ -67,5 +70,6 @@ exclusions:
   - A row that the model accepts already, because it needs no recourse.
   - A row with no valid plan, which the exact solver shows before any request.
   - A row whose class differs between the model and the simplified graphs, because no reader of the graphs can find it.
-# twice the price that the tokens of the rehearsal give for 210 cases, because another model reasons more or less
-most_dollars: 130
+# The tokens of the rehearsal give about 3 dollars for 210 cases. The writer reasons at its highest effort by default, so the
+# limit leaves room for several times as many tokens.
+most_dollars: 15
