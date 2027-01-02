@@ -108,6 +108,22 @@ def test_equal_packages_have_no_break(old_package: griffe.Module) -> None:
     assert api_breaks.api_breaks(old_package, old_package) == []
 
 
+def moved_packages(tmp_path: Path, new_signature: str) -> tuple[griffe.Module, griffe.Module]:
+    init = "from pkg.{module} import drop_me\n__all__ = ['drop_me']\n"
+    old = load(tmp_path / "old", init.format(module="core"), "def drop_me(first: int) -> None: ...\n", "")
+    new = load(tmp_path / "new", init.format(module="hidden"), "", f"def drop_me({new_signature}) -> None: ...\n")
+    return old, new
+
+
+def test_a_move_of_an_exported_object_to_another_module_is_no_break(tmp_path: Path) -> None:
+    # the submodules are internal, and `from pkg import drop_me` works after the move
+    assert api_breaks.api_breaks(*moved_packages(tmp_path, "first: int")) == []
+
+
+def test_a_changed_signature_of_a_moved_object_is_a_break(tmp_path: Path) -> None:
+    assert api_breaks.api_breaks(*moved_packages(tmp_path, "")) == ["pkg.hidden.drop_me: Parameter was removed"]
+
+
 @attrs.frozen
 class Project:
     """A repository with a release tag and a changelog, whose API can break against the reference."""
