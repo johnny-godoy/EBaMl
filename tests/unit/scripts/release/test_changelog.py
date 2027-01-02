@@ -125,8 +125,55 @@ def write_project(
     )
     (root / "CHANGELOG.md").write_text(changelog)
     (root / "changelog.d").mkdir()
+    (root / "docs").mkdir()
+    (root / "docs" / "migration.md").write_text("# Migration guide\n\n## 1.0.0\n")
     for name, text in fragments.items():
         (root / "changelog.d" / name).write_text(text)
+
+
+LINKED = f"### Changed\n\n- **BREAKING:** A change. See {changelog_script.MIGRATION_GUIDE}#200.\n"
+
+
+@pytest.mark.parametrize(
+    ("fragment", "guide", "expected"),
+    [
+        (LINKED, "## 2.0.0\n\n## 1.0.0\n", []),
+        (LINKED, "## 1.0.0\n\nSee ## 2.0.0\n", ["docs/migration.md needs the section '## 2.0.0'"]),
+        (
+            "### Changed\n\n- **BREAKING:** A change.\n",
+            "## 2.0.0\n",
+            ["changelog.d/a.md has a breaking entry and no link"],
+        ),
+        ("### Removed\n\n- A name.\n", "## 2.0.0\n", ["changelog.d/a.md has a breaking entry and no link"]),
+        ("### Changed\n\n- A change.\n", "", []),
+    ],
+)
+def test_a_breaking_entry_needs_a_link_and_a_section_of_the_migration_guide(
+    fragment: str,
+    guide: str,
+    expected: list[str],
+) -> None:
+    found = changelog_script.migration_problems({"a.md": fragment}, (1, 4, 0), guide)
+    assert len(found) == len(expected)
+    assert all(problem.startswith(start) for problem, start in zip(found, expected, strict=True))
+
+
+@pytest.mark.parametrize("newest", [None, (0, 19, 6)])
+def test_before_1_0_0_a_breaking_entry_needs_no_migration_guide(newest: changelog_script.Version | None) -> None:
+    fragment = {"a.md": "### Changed\n\n- **BREAKING:** A change.\n"}
+    assert changelog_script.migration_problems(fragment, newest, "") == []
+
+
+def test_main_reports_a_breaking_entry_that_the_guide_does_not_explain(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    released = HEADER + "## [1.0.0] - 2027-01-02\n\n- A change.\n"
+    write_project(tmp_path, "1.0.0", released, {"a.md": LINKED})
+    monkeypatch.setattr(changelog_script, "ROOT", tmp_path)
+    assert changelog_script.main() == 1
+    assert "needs the section '## 2.0.0'" in capsys.readouterr().err
 
 
 def test_main_reports_problems(
