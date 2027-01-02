@@ -6,9 +6,11 @@ description: Install EBaMl from PyPI or from a source checkout, set the API key 
 
 ## Requirements
 
-- Python 3.12, 3.13, 3.14 or 3.15. CI tests each of them on Linux.
+- Python 3.12, 3.13, 3.14 or 3.15.
 - One of the platforms that has a wheel: Linux on x86-64 or arm64 (glibc 2.34 or later), macOS on arm64 or x86-64, or
-  Windows on x86-64. Each wheel holds the compiled Rust kernels, and CI runs the unit tests on it.
+  Windows on x86-64. Each wheel holds the compiled Rust kernels. CI tests each platform with each Python version
+  (see [Compatibility](releasing.md#compatibility)).
+- Python 3.15 on Linux arm64 does not work, because OR-Tools has no wheel for it. Use Python 3.14 or earlier there.
 - A package installer such as [pip](https://pip.pypa.io) or [uv](https://docs.astral.sh/uv/getting-started/installation/).
 - An API key for an LLM provider. The default is [OpenRouter](https://openrouter.ai)'s free router, which needs no
   paid plan. You can use another provider instead: see [Choosing the model](providers.md).

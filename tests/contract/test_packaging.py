@@ -197,6 +197,7 @@ def test_no_release_job_waits_for_an_arm64_macos_runner() -> None:
     for name in ("release.yml", "wheels.yml"):
         jobs = yaml.safe_load((workflows / name).read_text(encoding="utf-8"))["jobs"]
         labels += [job["runs-on"] for job in jobs.values() if not job.get("runs-on", "${{").startswith("${{")]
+        labels += [label for job in jobs.values() for label in job.get("strategy", {}).get("matrix", {}).get("os", [])]
     assert [label for label in labels if not intel_or_other.match(label)] == []
 
 

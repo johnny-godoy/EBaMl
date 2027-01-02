@@ -1,8 +1,9 @@
-name: Python versions (weekly)
+name: Platforms (weekly)
 
 # A pull request tests the oldest and the newest Python version that the package supports, and a push to main tests
-# every version (ci.yml). This run tests every version each week, and the next CPython pre-release too, so a change of
-# the runner image or of the interpreters shows before the next merge. It opens an issue when a supported version
+# every version (ci.yml), both on Linux x86-64. This run tests every version on every system that the package supports
+# each week, and the next CPython pre-release too, so a change of the runner image or of the interpreters shows before
+# the next merge. macos-arm64-daily.yml tests macOS on arm64. It opens an issue when a supported version or system
 # fails, and it adds a comment to that issue on later runs while the issue stays open.
 #
 # The pre-release job reports and does not gate: a dependency can lack a wheel for a pre-release for months. Its result
@@ -46,6 +47,66 @@ jobs:
           uv run python --version
           uv run pytest --color=no --no-cov tests/unit tests/integration tests/api tests/contract
 
+  sdk:
+    name: platform sdk
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      # The setup action installs the BAML toolchain for Linux only. The SDK is plain Python, so every system takes it.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: baml-sdk
+          path: src/baml_sdk/
+          include-hidden-files: true
+
+  platforms:
+    name: pytest (${{ matrix.os }}, Python ${{ matrix.python }})
+    needs: sdk
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false # a failure on one system must not hide the result of the others
+      matrix:
+        # tests/contract/test_platforms.py checks that the systems are the ones that pyproject.toml claims. The job
+        # `pytest` runs Linux on x86-64.
+        os: [ubuntu-24.04-arm, macos-15-intel, windows-latest]
+        python: ["3.12", "3.13", "3.14", "3.15"]
+        exclude: # OR-Tools has no wheel for Python 3.15 on Linux arm64 (the requirement in pyproject.toml has the reason)
+          - { os: ubuntu-24.04-arm, python: "3.15" }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: baml-sdk
+          path: src/baml_sdk/
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Build the package and run the tests of the package
+        # tests/unit/scripts tests the tools of the repository, which run on Linux only.
+        run: |
+          uv sync --frozen
+          uv run python --version
+          uv run pytest --color=no --no-cov tests/unit/ebaml tests/integration tests/api tests/contract
+      # The release runs this test on each of these systems before the tag, so a fault shows here before it stops a
+      # release.
+      - name: Install the wheel in a clean environment and run the smoke test
+        if: always()
+        env:
+          PYTHON: ${{ matrix.python }}
+          PYTHONUTF8: "1" # uv writes UTF-8, and the default encoding of Windows cannot read it
+        run: |
+          uv build --wheel
+          version="$(uv version --short --frozen)"
+          uv run --frozen --only-group dist python -m scripts.release.smoke_install dist/*.whl "$version" --extras mcp \
+            --python "$PYTHON"
+
   pre-release:
     name: pytest (Python pre-release ${{ matrix.python }})
     runs-on: ubuntu-latest
@@ -75,8 +136,9 @@ jobs:
 
   report:
     name: report
-    needs: [pytest]
-    if: failure()
+    needs: [pytest, platforms]
+    # a manual run on a branch tests a change, and opens no issue
+    if: failure() && github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -88,12 +150,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
-          echo "The weekly test of the supported Python versions failed. Run: $run_url" > /tmp/issue.md
-          open=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search 'in:title "Weekly Python versions check"' \
+          echo "The weekly test of the supported systems and Python versions failed. Run: $run_url" > /tmp/issue.md
+          open=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search 'in:title "Weekly platform check"' \
             --json number --jq '.[0].number // empty')
           if [ -n "$open" ]; then
             gh issue comment "$open" --repo "$GITHUB_REPOSITORY" --body-file /tmp/issue.md
           else
-            gh issue create --repo "$GITHUB_REPOSITORY" --title "Weekly Python versions check failed ($(date -u +%F))" \
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "Weekly platform check failed ($(date -u +%F))" \
               --body-file /tmp/issue.md
           fi
