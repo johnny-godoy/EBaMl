@@ -40,7 +40,7 @@ Repository maintenance scripts. Run them from the repo root with `uv run python 
 | `llm/token_weights.py` | Collects the token counts of real requests to a model, and fits the weights of its token estimate. `collect` costs money. `fit` sends nothing. |
 | `mutation/covering_tests.py` | Finds the tests that execute the lines of a mutant in the coverage map of `mutation/run.py`, so that they run first. |
 | `mutation/run.py` | Runs cosmic-ray mutation testing in parallel shards, for all modules, some modules or only the changed lines, and fails if any mutant survives. |
-| `release/api_breaks.py` | Fails when a change breaks the public API (`ebaml.__all__`) against a base revision and no changelog fragment has a `**BREAKING:**` entry. |
+| `release/api_breaks.py` | Fails when a change breaks the public API (`ebaml.__all__`) against the newest release tag and the next version has no higher MAJOR number. While no release from 1.0.0 on exists, it compares with a base revision and asks for a `**BREAKING:**` entry. |
 | `release/baml_toolchain.py` | Prints the version of `baml-bridge` in `uv.lock`. The setup action of CI installs the BAML toolchain of that version, because a newer toolchain writes a `baml_sdk` that `baml-bridge` cannot read. |
 | `release/changelog.py` | Fails unless `CHANGELOG.md`, the fragments in `changelog.d/` and the version in `pyproject.toml` agree. |
 | `release/fragment.py` | Fails a pull request that changes the package, its prompts or the benchmark but adds no changelog fragment. |

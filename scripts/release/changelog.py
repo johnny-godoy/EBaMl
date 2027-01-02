@@ -28,6 +28,8 @@ HEADING: re.Pattern[str] = re.compile(r"^## \[(?P<name>[^\]]+)\](?: - (?P<date>\
 CATEGORY: re.Pattern[str] = re.compile(r"^### (?P<name>.+?)\s*$", re.MULTILINE)
 COMMENT: re.Pattern[str] = re.compile(r"<!--.*?-->", re.DOTALL)
 VERSION: re.Pattern[str] = re.compile(r"(?P<major>0|[1-9]\d*)\.(?P<minor>0|[1-9]\d*)\.(?P<patch>0|[1-9]\d*)")
+# a breaking entry starts with **BREAKING:** (the changelog style) or **BREAKING**
+BREAKING_MARK: re.Pattern[str] = re.compile(r"\*\*BREAKING:?\*\*")
 
 type Version = tuple[int, int, int]
 
@@ -161,6 +163,23 @@ def fragment_categories(text: str) -> list[str]:
 
     """
     return [match["name"] for match in CATEGORY.finditer(COMMENT.sub("", text))]
+
+
+def has_breaking_entry(text: str) -> bool:
+    """Tell whether a fragment has a breaking entry outside its HTML comments.
+
+    Parameters
+    ----------
+    text: str
+        The content of the fragment.
+
+    Returns
+    -------
+    bool
+        True if an entry starts with ``**BREAKING:**``.
+
+    """
+    return BREAKING_MARK.search(COMMENT.sub("", text)) is not None
 
 
 def fragment_problems(name: str, text: str, categories: Collection[str]) -> list[str]:
