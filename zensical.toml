@@ -58,6 +58,7 @@ nav = [
   { Reference = [
     { "API reference" = "api.md" },
     { Stability = "stability.md" },
+    { "Migration guide" = "migration.md" },
     { "Environment variables" = "environment-variables.md" },
   ] },
   { Benchmarks = [

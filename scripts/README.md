@@ -134,7 +134,9 @@ merge, `.github/workflows/release.yml` releases the fragments. `.claude/rules/ch
 - `CHANGELOG.md` has an `[Unreleased]` heading, or lacks the line `<!-- scriv-insert-here -->`,
 - a heading is not `## [MAJOR.MINOR.PATCH] - YYYY-MM-DD`, or the versions do not decrease from top to bottom,
 - a fragment has no category, or a category that `[tool.scriv]` in `pyproject.toml` does not list,
-- the version in `pyproject.toml` is lower than the newest heading, or higher with no fragment to release.
+- the version in `pyproject.toml` is lower than the newest heading, or higher with no fragment to release,
+- from 1.0.0, a fragment with a breaking entry does not link the migration guide, or `docs/migration.md` has no section
+  for the next MAJOR version.
 
 `fragment` compares a pull request with its base. It fails when the pull request changes `src/ebaml/`,
 `baml_src/` (except the test files) or `benchmark/`, and adds no fragment. `.github/workflows/changelog.yml` runs it,

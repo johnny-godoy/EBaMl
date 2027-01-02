@@ -7,6 +7,8 @@ the release workflow raises the version, and ``scriv collect`` moves the fragmen
 - ``CHANGELOG.md`` has an ``[Unreleased]`` heading or lacks the scriv insert marker,
 - a heading is not a version with a date, or the versions do not decrease from top to bottom,
 - a fragment has no category, or a category that ``[tool.scriv]`` does not list,
+- from 1.0.0, a fragment with a breaking entry does not link the migration guide, or ``docs/migration.md`` has no
+  section for the next MAJOR version,
 - ``[tool.scriv]`` does not take its version from ``project.version``,
 - the version in ``pyproject.toml`` is lower than the newest heading, or higher with no fragment to release.
 
@@ -21,6 +23,7 @@ from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+MIGRATION_GUIDE = "https://johnny-godoy.github.io/EBaMl/migration/"
 INSERT_MARKER = "<!-- scriv-insert-here -->"
 # scriv stamps this version on the new heading, so it must follow the version that `uv version` writes
 SCRIV_VERSION = "literal: pyproject.toml: project.version"
@@ -210,6 +213,42 @@ def fragment_problems(name: str, text: str, categories: Collection[str]) -> list
     ]
 
 
+def migration_problems(fragments: Mapping[str, str], newest: Version | None, guide: str) -> list[str]:
+    """List the breaking and the removed entries whose change the migration guide does not explain.
+
+    Parameters
+    ----------
+    fragments: Mapping[str, str]
+        The content of each fragment, by file name.
+    newest: Version | None
+        The version of the newest heading, or ``None`` if the changelog has none.
+    guide: str
+        The content of ``docs/migration.md``.
+
+    Returns
+    -------
+    list[str]
+        One message for each problem. Before 1.0.0 the list is empty, because the guide starts with 1.0.0.
+
+    """
+    breaking = {
+        name: text
+        for name, text in fragments.items()
+        if has_breaking_entry(text) or "Removed" in fragment_categories(text)
+    }
+    if newest is None or newest[0] == 0 or not breaking:
+        return []
+    problems = [
+        f"changelog.d/{name} has a breaking entry and no link to {MIGRATION_GUIDE}"
+        for name, text in breaking.items()
+        if MIGRATION_GUIDE not in text
+    ]
+    section = f"## {newest[0] + 1}.0.0"
+    if section not in guide.splitlines():
+        problems.append(f"docs/migration.md needs the section '{section}' for the breaking entries of changelog.d/")
+    return problems
+
+
 def version_problems(version: str, newest: Version | None, *, has_fragments: bool) -> list[str]:
     """List the problems of the version in ``pyproject.toml``.
 
@@ -333,12 +372,15 @@ def main() -> int:
     """
     pyproject = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     scriv = pyproject["tool"]["scriv"]
-    problems = changelog_problems(
-        (ROOT / "CHANGELOG.md").read_text(encoding="utf-8"),
-        pyproject["project"]["version"],
-        read_fragments(ROOT / scriv["fragment_directory"]),
-        scriv["categories"],
-    ) + scriv_version_problems(scriv.get("version"))
+    changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+    fragments = read_fragments(ROOT / scriv["fragment_directory"])
+    released = released_versions(changelog)
+    guide = (ROOT / "docs" / "migration.md").read_text(encoding="utf-8")
+    problems = [
+        *changelog_problems(changelog, pyproject["project"]["version"], fragments, scriv["categories"]),
+        *migration_problems(fragments, released[0] if released else None, guide),
+        *scriv_version_problems(scriv.get("version")),
+    ]
     for problem in problems:
         sys.stderr.write(f"{problem}\n")
     return 1 if problems else 0

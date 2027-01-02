@@ -110,6 +110,7 @@ The [documentation](https://johnny-godoy.github.io/EBaMl/) holds the guides:
 | [Notebooks](https://johnny-godoy.github.io/EBaMl/notebooks/) | Run each feature step by step in a marimo notebook. |
 | [API reference](https://johnny-godoy.github.io/EBaMl/api/) | Read every public function and class. |
 | [Stability](https://johnny-godoy.github.io/EBaMl/stability/) | See what the public API covers, and which classes you can extend with a promise. |
+| [Migration guide](https://johnny-godoy.github.io/EBaMl/migration/) | See what to change in your code for a new MAJOR version. |
 
 ## Contributing
 

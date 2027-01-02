@@ -4,8 +4,9 @@ description: "What the public API of EBaMl covers, what can change in any releas
 
 # Stability
 
-From version 1.0.0, a breaking change of the public API needs a new MAJOR version. Before 1.0.0, any release can break
-it, and the [changelog](changelog.md) marks each break with **BREAKING**.
+EBaMl follows [Semantic Versioning](https://semver.org/). A breaking change of the public API needs a new MAJOR version.
+The [changelog](changelog.md) marks each break with **BREAKING**, and the [migration guide](migration.md) says what to
+change in your code.
 
 ## What the public API covers
 
@@ -31,12 +32,22 @@ from ebaml import describe_ebm
 
 Python does not stop you from importing these names. If you do, pin the version of `ebaml`.
 
+## How a name leaves the public API
+
+1. A MINOR release deprecates the name. The name works as before the release, and each use emits a `DeprecationWarning`
+   that names the replacement and the release that removes the name. The changelog has a `Deprecated` entry, and the
+   documentation marks the name as deprecated.
+2. The next MAJOR release, or a later one, removes the name. The [migration guide](migration.md) has a section for it.
+
+Python shows a `DeprecationWarning` only for code in `__main__` and in tests. To see each one, run Python with
+`-W default::DeprecationWarning`.
+
 ## Extend a class
 
 You can subclass each class that Python lets you subclass. EBaMl adds no check that stops you. The difference is the
 promise that you get:
 
-| Class | Promise from 1.0.0 |
+| Class | Promise |
 | --- | --- |
 | `Audience`, `Layperson`, `DataScientist` | Your subclass works in each release of a MAJOR version. See [Your own audience](local-explanations.md#your-own-audience). |
 | `MipBackend`, `ProgramBackend` | A class with their methods works in each release of a MAJOR version. See [Your own solver backend](local-explanations.md#your-own-solver-backend). |

@@ -129,14 +129,31 @@ which tests each of these versions. `tests/contract/test_python_versions.py` fai
 and the matrices of the workflows name different versions. To add a version, add its classifier and add it to each
 matrix that the test reads. `tests/contract/test_platforms.py` does the same for the `Operating System ::` classifiers.
 
-The documentation site shows the state of `main`. Each version has its entry in the [changelog](changelog.md).
+## The version of the documentation
 
-## Versions and deprecation before 1.0.0
+The site describes the newest release, and each page names that version at its top. Each merge to `main` starts a
+release, and the push of the release commit builds the site again with the new version. So the site has one version, and
+no selector. To read the documentation of an earlier version, open the folder `docs/` at its tag, for example
+<https://github.com/johnny-godoy/EBaMl/tree/v0.19.6/docs>. Each version has its entry in the [changelog](changelog.md).
 
-Before 1.0.0, a release can break the public API. The changelog marks such a change with **BREAKING**, and a pull
-request that removes or changes an exported name fails a CI step unless a fragment has that mark
-(`scripts/release/api_breaks.py`). The changelog entry names the replacement. Deprecation warnings and a migration guide
-start with 1.0.0. The page [Stability](stability.md) says what the public API covers.
+## Versions and deprecation
+
+A breaking change of the public API needs a new MAJOR version. The page [Stability](stability.md) says what the public
+API covers, and how a name leaves it. Three checks find a break in a pull request:
+
+| Part of the API | Check |
+| --- | --- |
+| `ebaml.__all__` | `scripts/release/api_breaks.py` compares it with the newest release tag. It fails unless the fragments give the next release a higher MAJOR number. |
+| The BAML functions | The snapshot `tests/api/baml_functions.json` changes, so the reviewer sees the new signature. |
+| The MCP tools | The snapshot `tests/unit/ebaml/mcp/tool_schemas.json` changes, so the reviewer sees the new schema. |
+
+A snapshot cannot tell a break from an addition. The author marks a break of a BAML function or an MCP tool with a
+**BREAKING** entry, and the release workflow then raises the MAJOR number.
+
+To deprecate a name, call `ebaml.core.deprecation.warn_deprecated` in it and add a `Deprecated` entry. A unit test fails
+if the entry is missing, or if the package reaches the release that must remove the name. A **BREAKING** entry links the
+[migration guide](migration.md), and the guide has a section for the new MAJOR version. `scripts/release/changelog.py`
+checks both.
 
 ## Saved files
 
