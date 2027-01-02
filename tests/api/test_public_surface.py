@@ -23,8 +23,9 @@ import ebaml
 
 SNAPSHOT = Path(__file__).parent / "public_api.json"
 
-# the repr of a default value that is an object or a function holds its address, which changes in each process
-_ADDRESS = re.compile(r" at 0x[0-9a-f]+")
+# the repr of a default value that is an object or a function holds its address, which changes in each process. Windows
+# writes it in upper case.
+_ADDRESS = re.compile(r" at 0x[0-9a-fA-F]+")
 # Each supported Python version must give one text. The standard library moves a class into a private module in some
 # versions (``pathlib.Path`` is ``pathlib._local.Path`` in 3.13), and ``typing`` writes ``Union[E, str]`` before 3.14
 # and ``E | str`` from 3.14. 3.15 writes a type alias with its module (``ebaml.core.custom_types.ClassLabel``), and
@@ -147,6 +148,12 @@ def test_the_description_of_a_class_leaves_out_its_private_fields() -> None:
         _lock: threading.RLock = attrs.field(init=False, factory=threading.RLock)
 
     assert describe("Locked", Locked)["fields"] == ["size: <class 'int'>"]
+
+
+@pytest.mark.parametrize("address", ["0x7f3b5c0a", "0x0000020F6C1BAD40"])
+def test_the_description_leaves_out_an_address_in_the_form_of_each_system(address: str) -> None:
+    # the snapshot failed on Windows, which writes the address in upper case
+    assert _ADDRESS.sub("", f"<function solve at {address}>") == "<function solve>"
 
 
 def test_all_has_no_duplicate() -> None:
