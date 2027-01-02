@@ -24,7 +24,7 @@ a change with no code. .claude/rules/testing.md tells which suite answers which 
 - [ ] Property-based tests (Hypothesis):
 - [ ] Differential test against a reference oracle. An oracle changes only with the approval of the user:
 - [ ] Integration tests in `tests/integration/` (the real `baml_sdk` and a local LLM server):
-- [ ] API tests and snapshots (`public_api.json`, `tool_schemas.json`, `test_mcp_tools.py`, `test_command_lines.py`,
+- [ ] API tests and snapshots (`public_api.json`, `baml_functions.json`, `tool_schemas.json`, `test_mcp_tools.py`, `test_command_lines.py`,
       `test_exceptions.py`):
 - [ ] Contract tests in `tests/contract/`. A new call into `baml_sdk` needs a row in `CALLED`:
 - [ ] Examples in the docs (`README.md`, `docs/*.md`, the docstring `Examples`):
@@ -66,7 +66,8 @@ config ignore). Write "None" for any other change. .claude/rules/prek-and-ignore
 
 ## Breaking changes
 
-<!-- "None", or what breaks and what users must change. Mark the fragment entry with **BREAKING:**. -->
+<!-- "None", or what breaks and what users must change. Mark the fragment entry with **BREAKING:**, and add a
+section to docs/migration.md. -->
 
 None.
 

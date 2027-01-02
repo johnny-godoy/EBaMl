@@ -14,8 +14,9 @@ reason to keep a worse API. Split a large change into commits instead (`commits-
   `facts.counterfactuals[0]` fails both tests: the caller can index the list, and the name hides that a list exists.
 - Read a list where it is used. If the code needs the first item, write `plans[0]` after the check, or unpack a list
   of one item with `(plan,) = plans`, so the reader sees the assumption.
-- The package has no users yet and promises no backward compatibility (`writing-style.md`). Mark the rename
-  **BREAKING** in the changelog fragment instead of keeping the old name.
+- A name of the public API (`docs/stability.md`) is the one exception, because the code of users holds it. Keep the old
+  name as a deprecated alias that calls `ebaml.core.deprecation.warn_deprecated`, and change every use in this
+  repository to the new name. Only a MAJOR release removes the alias (`changelog-and-versioning.md`).
 
 ## One name across a boundary
 

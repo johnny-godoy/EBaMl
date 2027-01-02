@@ -7,7 +7,9 @@ gives the fragments a version and moves them into `CHANGELOG.md`.
 2. Uncomment the section of each category that applies: `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed` or
    `Security`.
 3. Write one line for each change, for the users of the package.
-4. Mark a breaking change with `**BREAKING:**` at the start of its line.
+4. Mark a breaking change with `**BREAKING:**` at the start of its line. It makes the next release a MAJOR one. Link
+   <https://johnny-godoy.github.io/EBaMl/migration/> in the fragment, and add a section for the version to
+   `docs/migration.md`.
 5. Commit the fragment with the change.
 
 Do not edit `CHANGELOG.md` or the version in `pyproject.toml`. The release workflow changes them. A pull request that

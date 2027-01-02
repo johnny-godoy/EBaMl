@@ -134,11 +134,15 @@ Rules in `.claude/rules/` load automatically. Follow them, and keep these points
 - Write a reason next to each `noqa`, `type: ignore`, pragma, skipped test and config ignore (` -- reason`, or a
   `# reason:` block in TOML). Check with `uv run python -m scripts.ignores.check`. Fix the code or ask the user when a
   hook fails. Leave `scripts/ignores/check.py`, `scripts/ignores/sites.py` and the hook unchanged.
-- Describe the code as it is now. Do not compare with an earlier version or promise backward compatibility: the package
-  has no users yet (`.claude/rules/writing-style.md`).
-- Rename a name everywhere in the same change, including prompt keys, BAML tests and MCP output. Keep no alias or
-  convenience property of the old name to shrink a diff, and give a value that crosses into a prompt the name of its
-  Python field (`.claude/rules/renames.md`). `tests/contract/test_fact_keys.py` enforces the keys of the prompts.
+- Describe the code as it is now, and do not compare with an earlier version: the changelog and `docs/migration.md` hold
+  the history (`.claude/rules/writing-style.md`).
+- Keep the public API stable: a break needs a MAJOR version, after a deprecation in a MINOR one. `docs/stability.md` says
+  what the public API covers, and `ebaml.core.deprecation.warn_deprecated` marks a name
+  (`.claude/rules/changelog-and-versioning.md`).
+- Rename an internal name everywhere in the same change, including prompt keys, BAML tests and MCP output. Keep no alias or
+  convenience property of the old name to shrink a diff. A public name gets a deprecated alias until the next MAJOR
+  version (`.claude/rules/renames.md`). Give a value that crosses into a prompt the name of its
+  Python field. `tests/contract/test_fact_keys.py` enforces the keys of the prompts.
 - Give every variable, parameter and coefficient a descriptive name (`word_weight`, not `alpha`; `bin_index`, not `i`). See
   `.claude/rules/naming.md`.
 - Write documentation in ASD-STE100 style, and write LLM prompts to Anthropic's prompting guide. See
