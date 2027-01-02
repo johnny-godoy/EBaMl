@@ -61,11 +61,39 @@ def test_smoke_program_is_valid_python() -> None:
 
 
 def test_clean_environment_has_no_baml_and_no_key(tmp_path: Path) -> None:
-    assert smoke_install.clean_environment(tmp_path) == {
+    assert smoke_install.clean_environment(tmp_path, "linux") == {
         "HOME": str(tmp_path),
         "PATH": "/usr/bin:/bin",
         "PYTHONNOUSERSITE": "1",
     }
+
+
+def test_clean_environment_of_windows_keeps_only_the_system_folder(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    monkeypatch.setenv("SYSTEMROOT", str(tmp_path / "Windows"))
+    monkeypatch.setenv("OPENROUTER_API_KEY", "key")
+    assert smoke_install.clean_environment(tmp_path, "win32") == {
+        "USERPROFILE": str(tmp_path),
+        "TEMP": str(tmp_path),
+        "SYSTEMROOT": str(tmp_path / "Windows"),
+        "PATH": str(tmp_path / "Windows" / "System32"),
+        "PYTHONNOUSERSITE": "1",
+    }
+
+
+@pytest.mark.parametrize(
+    ("platform", "parts"),
+    [("win32", ("Scripts", "python.exe")), ("linux", ("bin", "python")), ("darwin", ("bin", "python"))],
+)
+def test_the_interpreter_of_the_environment_is_found_on_each_system(
+    tmp_path: Path,
+    platform: str,
+    parts: tuple[str, str],
+) -> None:
+    # the script used bin/python everywhere, so it could not run on Windows
+    assert smoke_install.environment_python(tmp_path, platform) == tmp_path.joinpath(*parts)
 
 
 def test_install_command_passes_a_requirement_as_it_is(tmp_path: Path) -> None:
