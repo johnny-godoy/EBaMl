@@ -6,7 +6,7 @@ name: Release
 #            releases the head of main if the current version has no tag yet. With nothing to release, the run stops here.
 #   wheels:  build the platform wheels and the sdist from the release commit, and test each of them (wheels.yml).
 #   build:   check the metadata and contents of the built files, then write the checksums and the SBOM.
-#   smoke:   install each built file in a clean environment of each supported Python version and run a smoke test.
+#   smoke:   install the wheel in a clean environment of each supported system and Python version and run a smoke test.
 #   tag:     only after build and smoke pass, push the release commit to main and the tag v<version>, and delete the
 #            release branch. A failed check before this job leaves main and the tags unchanged.
 #   cleanup: if the tag job did not run or failed, delete the release branch.
@@ -14,8 +14,8 @@ name: Release
 #            checksums and the SBOM.
 #   publish: check the checksums, then upload to PyPI with attestations, only if the repository variable
 #            PUBLISH_TO_PYPI is "true".
-#   verify:  install the published version from PyPI in a clean environment of each supported Python version and run
-#            the smoke test again.
+#   verify:  install the published version from PyPI in a clean environment of each supported system and Python version
+#            and run the smoke test again.
 # A tag pushed with the default token starts no other workflow, so the build and the upload run here, not on the tag.
 on:
   # A release needs a green CI run, so it starts when the CI workflow of main ends, not when main changes.
@@ -185,17 +185,27 @@ jobs:
           name: release-assets
           path: release-assets/
 
-  # A source checkout can hide a file that the wheel lacks, so each supported Python version installs the built files.
-  # tests/contract/test_python_versions.py checks that the versions are the versions that pyproject.toml claims.
+  # A source checkout can hide a file that the wheel lacks, so each supported Python version installs the built files on
+  # each supported system. tests/contract/test_python_versions.py checks that the versions are the versions that
+  # pyproject.toml claims. No job waits for an arm64 macOS runner: macos-arm64-daily.yml tests that wheel.
   smoke:
-    name: smoke (Python ${{ matrix.python }})
+    name: smoke (${{ matrix.os }}, Python ${{ matrix.python }})
     needs: [version, build]
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     strategy:
       fail-fast: false # a failure on one version must not hide the result of the others
       matrix:
+        # tests/contract/test_platforms.py checks that the systems are the ones that pyproject.toml claims.
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-15-intel, windows-latest]
         python: ["3.12", "3.13", "3.14", "3.15"]
+        exclude: # OR-Tools has no wheel for Python 3.15 on Linux arm64 (the requirement in pyproject.toml has the reason)
+          - { os: ubuntu-24.04-arm, python: "3.15" }
+        include:
+          - { os: ubuntu-latest, wheel: "manylinux*x86_64" }
+          - { os: ubuntu-24.04-arm, wheel: "manylinux*aarch64" }
+          - { os: macos-15-intel, wheel: "macosx*x86_64" }
+          - { os: windows-latest, wheel: "win_amd64" }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -206,18 +216,27 @@ jobs:
         with:
           name: dist
           path: dist/
-      - name: Install each file in a clean environment and run the smoke test
-        # Both runs install the newest release of each dependency that the requirements allow, as a user gets them. The
-        # runner is Linux x86-64, so it installs the wheel of that platform; wheels.yml tested the others. The install
-        # of the sdist compiles the Rust kernels with the cargo of the runner.
+      # Each run installs the newest release of each dependency that the requirements allow, as a user gets them.
+      - name: Install the wheel of the platform in a clean environment and run the smoke test
+        shell: bash
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+          PYTHON: ${{ matrix.python }}
+          WHEEL: ${{ matrix.wheel }}
+          PYTHONUTF8: "1" # uv writes UTF-8, and the default encoding of Windows cannot read it
+        run: |
+          wheel="$(find dist -name "*$WHEEL*.whl")"
+          uv run --frozen --only-group dist python -m scripts.release.smoke_install "$wheel" "$VERSION" --extras mcp \
+            --python "$PYTHON"
+      - name: Install the sdist in a clean environment and run the smoke test
+        # The install compiles the Rust kernels with the cargo of the runner, so one system is enough.
+        if: matrix.os == 'ubuntu-latest'
         env:
           VERSION: ${{ needs.version.outputs.version }}
           PYTHON: ${{ matrix.python }}
         run: |
-          for file in dist/*manylinux*x86_64.whl dist/*.tar.gz; do
-            uv run --frozen --only-group dist python -m scripts.release.smoke_install "$file" "$VERSION" --extras mcp \
-              --python "$PYTHON"
-          done
+          uv run --frozen --only-group dist python -m scripts.release.smoke_install dist/*.tar.gz "$VERSION" --extras mcp \
+            --python "$PYTHON"
 
   # The tag is the promise that a release exists, so it comes after every check of the built files. tests/contract/
   # test_packaging.py checks the order of the jobs.
@@ -330,14 +349,18 @@ jobs:
       - run: uv publish
 
   verify:
-    name: verify the published version (Python ${{ matrix.python }})
+    name: verify the published version (${{ matrix.os }}, Python ${{ matrix.python }})
     needs: [version, publish]
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
+        # tests/contract/test_platforms.py checks that the systems are the ones that pyproject.toml claims.
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-15-intel, windows-latest]
         python: ["3.12", "3.13", "3.14", "3.15"]
+        exclude: # OR-Tools has no wheel for Python 3.15 on Linux arm64 (the requirement in pyproject.toml has the reason)
+          - { os: ubuntu-24.04-arm, python: "3.15" }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -346,7 +369,9 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - name: Install the version from PyPI in a clean environment and run the smoke test
         # PyPI can need some minutes to list a new version, so the step tries again.
+        shell: bash
         env:
+          PYTHONUTF8: "1" # uv writes UTF-8, and the default encoding of Windows cannot read it
           VERSION: ${{ needs.version.outputs.version }}
           PYTHON: ${{ matrix.python }}
         run: |
@@ -361,6 +386,7 @@ jobs:
           echo "::error::ebaml $VERSION does not install from PyPI or fails its smoke test. See docs/releasing.md."
           exit 1
       - name: Check that PyPI has an attestation of each file
+        if: matrix.os == 'ubuntu-latest'
         env:
           VERSION: ${{ needs.version.outputs.version }}
         run: |

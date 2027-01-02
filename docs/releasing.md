@@ -31,7 +31,8 @@ The GitHub release has all these files. PyPI has the distribution files and an a
    - the wheel holds `baml_sdk`,
    - `twine check --strict` accepts the metadata of both files,
    - `pydistcheck` finds no unexpected file,
-   - each file installs in a clean environment with no `baml` command, and `scripts/release/smoke_install.py` passes. The test
+   - each file installs in a clean environment with no `baml` command, and `scripts/release/smoke_install.py` passes. It runs on each platform and Python version of
+     the table [Compatibility](#compatibility). The test
      imports the package and the SDK, builds the graph text of a small EBM, and runs `ebaml-mcp --help`.
 4. **Tag.** Only after the build and the smoke test pass, one atomic push moves `main` to the release commit, pushes the
    tag `v<version>` and deletes the release branch. If `main` moved on while the jobs ran, the push fails and changes
@@ -104,22 +105,29 @@ ruleset makes no other use of the bypass. Add a required review when a second ma
 
 ## Compatibility
 
+"All platforms" are Linux on x86-64, Linux on arm64, macOS on x86-64 and Windows on x86-64. macOS on arm64 has its own row,
+because GitHub often has no runner for it.
+
 | What | When it runs | State |
 | --- | --- | --- |
-| Tests with coverage | Each pull request. | Linux, Python 3.15. |
-| Tests without coverage | Each pull request. | Linux, Python 3.12. |
-| Tests without coverage | Each push to `main`. | Linux, Python 3.12, 3.13, 3.14 and 3.15. |
-| Tests without coverage | Each week. | Linux, Python 3.12, 3.13, 3.14 and 3.15. |
-| Mutation testing | Each pull request. | Linux, Python 3.13. |
-| Tests on the next CPython pre-release | Each week. It does not gate. | Linux, Python 3.16. |
-| Clean install of the wheel and the sdist | Each release. | Linux, Python 3.12, 3.13, 3.14 and 3.15. |
-| Install with the newest and the lowest dependencies | Each week. | Linux, Python 3.12, 3.13, 3.14 and 3.15. |
-| Other operating systems | Planned before 1.0.0. | The plan `docs/plans/stable-api.md` lists them. |
+| Tests with coverage | Each pull request. | Linux on x86-64, Python 3.15. |
+| Tests without coverage | Each pull request. | Linux on x86-64, Python 3.12. |
+| Tests without coverage | Each push to `main`. | Linux on x86-64, Python 3.12, 3.13, 3.14 and 3.15. |
+| Tests without coverage | Each week. | All platforms, Python 3.12, 3.13, 3.14 and 3.15. |
+| Unit tests of the published wheel | Each day. | macOS on arm64, Python 3.12, 3.13, 3.14 and 3.15. |
+| Unit tests of the built wheel | Each release. | All platforms, Python 3.12. |
+| Clean install of the wheel | Each release, before and after the upload. | All platforms, Python 3.12, 3.13, 3.14 and 3.15. |
+| Clean install of the sdist | Each release. | Linux on x86-64, Python 3.12, 3.13, 3.14 and 3.15. |
+| Install with the newest and the lowest dependencies | Each week. | Linux on x86-64, Python 3.12, 3.13, 3.14 and 3.15. |
+| Mutation testing | Each pull request. | Linux on x86-64, Python 3.13. |
+| Tests on the next CPython pre-release | Each week. It does not gate. | Linux on x86-64, Python 3.16. |
+
+One pair is left out of every row: Python 3.15 on Linux arm64. OR-Tools has no wheel for it, so the install fails.
 
 `requires-python` is `>=3.12`, and the classifiers name 3.12, 3.13, 3.14 and 3.15. A release needs a green CI run of `main`,
 which tests each of these versions. `tests/contract/test_python_versions.py` fails when the classifiers, `requires-python`
 and the matrices of the workflows name different versions. To add a version, add its classifier and add it to each
-matrix that the test reads.
+matrix that the test reads. `tests/contract/test_platforms.py` does the same for the `Operating System ::` classifiers.
 
 The documentation site shows the state of `main`. Each version has its entry in the [changelog](changelog.md).
 

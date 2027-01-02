@@ -19,37 +19,59 @@ defaults:
     shell: bash
 
 jobs:
-  test:
-    name: macos arm64 wheel
-    runs-on: macos-latest
-    timeout-minutes: 30
-    permissions:
-      contents: read
-      issues: write
+  latest:
+    name: macos arm64 version
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.latest.outputs.version }}
     steps:
       - name: Find the latest version on PyPI
         id: latest
         run: echo "version=$(curl -sSf https://pypi.org/pypi/ebaml/json | jq -er .info.version)" >> "$GITHUB_OUTPUT"
+
+  test:
+    name: macos arm64 wheel (Python ${{ matrix.python }})
+    needs: latest
+    runs-on: macos-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false # a failure on one version must not hide the result of the others
+      matrix:
+        # tests/contract/test_platforms.py checks that these are the versions that pyproject.toml claims.
+        python: ["3.12", "3.13", "3.14", "3.15"]
+    steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: v${{ steps.latest.outputs.version }}
+          ref: v${{ needs.latest.outputs.version }}
           persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          python-version: "3.12"
+          python-version: ${{ matrix.python }}
       - name: Install the published wheel and run the unit suite
         # The cooldown of pyproject.toml would hide a release of the last days, so the install of ebaml lifts it.
         env:
-          VERSION: ${{ steps.latest.outputs.version }}
+          VERSION: ${{ needs.latest.outputs.version }}
         run: |
           uv sync --frozen --no-install-project --all-extras
           uv pip install --no-deps --only-binary ebaml --exclude-newer "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "ebaml==$VERSION"
           .venv/bin/python -m pytest tests/unit/ebaml --no-cov -q -p no:cacheprovider
+
+  report:
+    name: macos arm64 report
+    needs: [latest, test]
+    # `failure()` is false for a job that was cancelled because GitHub had no runner.
+    if: failure() && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
       - name: Open an issue, or comment on the open one
-        if: failure() && github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ steps.latest.outputs.version }}
+          VERSION: ${{ needs.latest.outputs.version }}
         run: |
           body="The wheel of ebaml $VERSION for macOS on arm64 failed its daily test, or the test could not run.
           Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
