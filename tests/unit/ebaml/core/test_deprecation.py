@@ -10,6 +10,8 @@ from pathlib import Path
 import attrs
 import pytest
 from beartype import beartype
+from scripts.release.changelog import format_version
+from scripts.release.version import pending_version
 
 from ebaml.core import deprecation
 from ebaml.core.deprecation import warn_deprecated
@@ -73,6 +75,25 @@ def problems(names: Iterable[DeprecatedName], changelog_texts: Iterable[str], ve
     return found
 
 
+def next_release(root: Path) -> str:
+    """Read the version that the pending fragments give to the next release.
+
+    The release workflow raises the version after the merge. A check of the current version would pass in the pull
+    request with the breaking entry, and would then fail in the release.
+
+    Returns
+    -------
+    str
+        The next version, or the version of ``pyproject.toml`` if no fragment waits for a release.
+
+    """
+    pending = pending_version(root)
+    if pending is not None:
+        return format_version(pending)
+    version: str = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
+    return version
+
+
 def test_the_warning_names_the_replacement_and_the_release_that_removes_the_name() -> None:
     message = r"^old is deprecated and ebaml 2\.0\.0 removes it\. Use new instead\.$"
     with pytest.warns(DeprecationWarning, match=message):
@@ -129,8 +150,23 @@ def test_each_deprecated_name_of_the_package_is_announced_and_has_a_later_releas
     sources = sorted((ROOT / "src" / "ebaml").rglob("*.py"))
     names = [name for path in sources for name in deprecated_names(path.read_text(encoding="utf-8"))]
     changelogs = [ROOT / "CHANGELOG.md", *(ROOT / "changelog.d").glob("*.md")]
-    version = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
-    assert problems(names, [path.read_text(encoding="utf-8") for path in changelogs], version) == []
+    assert problems(names, [path.read_text(encoding="utf-8") for path in changelogs], next_release(ROOT)) == []
+
+
+@pytest.mark.parametrize(
+    ("fragment", "expected"),
+    [("", "1.3.0"), ("### Fixed\n\n- A fix.\n", "1.3.1"), ("### Changed\n\n- **BREAKING:** A break.\n", "2.0.0")],
+)
+def test_the_guard_reads_the_version_of_the_next_release(tmp_path: Path, fragment: str, expected: str) -> None:
+    (tmp_path / "pyproject.toml").write_text(
+        '[project]\nversion = "1.3.0"\n\n[tool.scriv]\nfragment_directory = "changelog.d"\n',
+        encoding="utf-8",
+    )
+    (tmp_path / "CHANGELOG.md").write_text("## [1.3.0] - 2027-01-02\n", encoding="utf-8")
+    (tmp_path / "changelog.d").mkdir()
+    if fragment:
+        (tmp_path / "changelog.d" / "a.md").write_text(fragment, encoding="utf-8")
+    assert next_release(tmp_path) == expected
 
 
 def test_the_guard_reads_the_literal_arguments_of_each_call() -> None:
