@@ -14,7 +14,7 @@ it, and the [changelog](changelog.md) marks each break with **BREAKING**.
 | The Python names that `ebaml` exports: the names in `ebaml.__all__`. | [API reference](api.md) |
 | The names and the argument schemas of the tools of the MCP server. | [MCP server](mcp.md) |
 | The flags of the commands `ebaml-mcp` and `ebaml-chat`. | [MCP server](mcp.md) |
-| The functions that `baml_sdk` exposes. | The files of `baml_src/` |
+| The functions of `baml_sdk` that the files of `baml_src/` declare, with their classes. The helpers of `baml_src/tests/` are not part of it. | The files of `baml_src/` |
 
 Import each Python name from `ebaml`:
 

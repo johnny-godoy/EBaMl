@@ -1,0 +1,165 @@
+{
+  "classes": {
+    "CallDefaults": [
+      "temperature: float",
+      "max_output_tokens: int"
+    ],
+    "ChatTurn": [
+      "speaker: typing.Union[typing.Literal['user'], typing.Literal['assistant']]",
+      "text: str"
+    ],
+    "Counted": [
+      "text: str",
+      "usage: TokenUsage"
+    ],
+    "Difficulty": [
+      "Easy = 'Easy'",
+      "Moderate = 'Moderate'",
+      "Hard = 'Hard'",
+      "VeryHard = 'VeryHard'"
+    ],
+    "DifficultyProposal": [
+      "difficulties: typing.List[FeatureDifficulty]",
+      "usage: TokenUsage"
+    ],
+    "FeatureDifficulty": [
+      "feature: str",
+      "difficulty: Difficulty",
+      "reason: str"
+    ],
+    "GraphPromptOptions": [
+      "expert_description: str",
+      "graph_description: str",
+      "dataset_description: str",
+      "task_description: str"
+    ],
+    "LocalExplanationText": [
+      "counterfactual: str",
+      "sufficient_reason: str",
+      "completions: str",
+      "usage: TokenUsage"
+    ],
+    "LocalFactTexts": [
+      "prediction: str",
+      "counterfactual: str",
+      "sufficient_reason: str",
+      "completions: str"
+    ],
+    "McpAgentReport": [
+      "report: str",
+      "tool_calls: typing.List[str]",
+      "usage: TokenUsage"
+    ],
+    "ModelSpec": [
+      "provider: str",
+      "model: str",
+      "api_key_env: typing.Optional[str] = None",
+      "base_url: typing.Optional[str] = None",
+      "temperature: typing.Optional[float] = None",
+      "max_output_tokens: typing.Optional[int] = None",
+      "headers: typing.Optional[typing.Dict[str, str]] = None",
+      "max_retries: typing.Optional[int] = None",
+      "timeout_seconds: typing.Optional[int] = None"
+    ],
+    "TokenSample": [
+      "provider: str",
+      "model: str",
+      "body: str",
+      "input_tokens: int"
+    ],
+    "TokenUsage": [
+      "input_tokens: int",
+      "output_tokens: int",
+      "samples: typing.List[TokenSample]"
+    ]
+  },
+  "functions": {
+    "BenchmarkAnswer": "(question: str, reasoning: str, answer_format: str, *, png_base64: typing.Union[str, None, UNSET]=None) -> str",
+    "BenchmarkReasoning": "(question: str, *, png_base64: typing.Union[str, None, UNSET]=None) -> str",
+    "EbmSummaryDraft": "(feature_importances: str, graph_descriptions: str, opts: GraphPromptOptions, *, omitted_terms: typing.Union[typing.List[str], UNSET]=[], omitted_features: typing.Union[typing.List[str], UNSET]=[], failed_terms: typing.Union[typing.List[str], UNSET]=[]) -> str",
+    "EbmSummaryShorten": "(feature_importances: str, graph_descriptions: str, draft: str, num_sentences: int, opts: GraphPromptOptions, *, omitted_terms: typing.Union[typing.List[str], UNSET]=[], omitted_features: typing.Union[typing.List[str], UNSET]=[], failed_terms: typing.Union[typing.List[str], UNSET]=[]) -> str",
+    "GraphFinalDescription": "(graph: typing.Optional[str], first_pass: str, surprises: str, num_sentences: int, opts: GraphPromptOptions, *, pair_terms: typing.Union[typing.List[str], UNSET]=[], png_base64: typing.Union[str, None, UNSET]=None, pair_term: typing.Union[bool, UNSET]=False) -> str",
+    "GraphFirstPass": "(graph: typing.Optional[str], opts: GraphPromptOptions, *, png_base64: typing.Union[str, None, UNSET]=None, pair_term: typing.Union[bool, UNSET]=False) -> str",
+    "GraphSurprises": "(graph: typing.Optional[str], first_pass: str, opts: GraphPromptOptions, *, png_base64: typing.Union[str, None, UNSET]=None, pair_term: typing.Union[bool, UNSET]=False) -> str",
+    "LocalCompletions": "(global_explanation: str, facts: LocalFactTexts, audience_guidance: str, num_sentences: int, opts: GraphPromptOptions, *, language: typing.Union[str, UNSET]='English') -> str",
+    "LocalCounterfactual": "(global_explanation: str, facts: LocalFactTexts, audience_guidance: str, num_sentences: int, opts: GraphPromptOptions, *, language: typing.Union[str, UNSET]='English') -> str",
+    "LocalRevision": "(facts: str, text: str, corrections: typing.List[str], audience_guidance: str, num_sentences: int, opts: GraphPromptOptions, *, language: typing.Union[str, UNSET]='English') -> str",
+    "LocalSufficientReason": "(global_explanation: str, facts: LocalFactTexts, audience_guidance: str, num_sentences: int, opts: GraphPromptOptions, *, language: typing.Union[str, UNSET]='English') -> str",
+    "McpChat": "(question: str, history: typing.List[ChatTurn]) -> str",
+    "McpExplainer": "(question: str) -> str",
+    "ProposeFeatureDifficulty": "(features: str, opts: GraphPromptOptions) -> typing.List[FeatureDifficulty]",
+    "add_usage": "(a: TokenUsage, b: TokenUsage) -> TokenUsage",
+    "answer_benchmark_question": "(question: str, answer_format: str, *, client: typing.Union[typing.Any, None, UNSET]=None, model: typing.Union[ModelSpec, None, UNSET]=None, png_base64: typing.Union[str, None, UNSET]=None) -> Counted",
+    "attempts_of": "(spec: ModelSpec) -> int",
+    "benchmark_defaults": "() -> CallDefaults",
+    "build_anthropic": "(spec: ModelSpec, settings: CallDefaults) -> typing.Any",
+    "build_azure": "(spec: ModelSpec, settings: CallDefaults) -> vendor.openai.AzureClient",
+    "build_bedrock": "(spec: ModelSpec, settings: CallDefaults) -> typing.Any",
+    "build_client": "(spec: ModelSpec, defaults: CallDefaults) -> typing.Any",
+    "build_google": "(spec: ModelSpec, settings: CallDefaults) -> typing.Any",
+    "build_ollama": "(spec: ModelSpec, settings: CallDefaults) -> typing.Any",
+    "build_openai": "(spec: ModelSpec, settings: CallDefaults) -> typing.Any",
+    "build_openai_generic": "(spec: ModelSpec, settings: CallDefaults) -> typing.Any",
+    "build_openrouter": "(spec: ModelSpec, settings: CallDefaults) -> typing.Any",
+    "build_vertex": "(spec: ModelSpec, settings: CallDefaults) -> typing.Any",
+    "chat_with_mcp": "(command: str, args: typing.List[str], *, client: typing.Union[typing.Any, None, UNSET]=None, model: typing.Union[ModelSpec, None, UNSET]=None, max_steps: typing.Union[int, UNSET]=12) -> int",
+    "chat_with_tools": "(question: str, history: typing.List[ChatTurn], tools: typing.List[ai.tools.Tool], *, client: typing.Union[typing.Any, None, UNSET]=None, model: typing.Union[ModelSpec, None, UNSET]=None, max_steps: typing.Union[int, UNSET]=12) -> McpAgentReport",
+    "check_model": "(spec: ModelSpec) -> bool",
+    "client_builders": "() -> typing.Dict[str, _BamlReturned1]",
+    "completions_question": "(num_sentences: int) -> str",
+    "conversation_text": "(history: typing.List[ChatTurn]) -> str",
+    "counterfactual_question": "(num_sentences: int) -> str",
+    "credential": "(name: typing.Optional[str]) -> typing.Optional[ai.Credential]",
+    "default_graph_options": "() -> GraphPromptOptions",
+    "describe_ebm": "(feature_names: typing.List[str], graphs: typing.List[str], feature_importances: str, num_sentences: int, graph_sentences: int, max_concurrency: int, opts: GraphPromptOptions, *, client: typing.Union[typing.Any, None, UNSET]=None, model: typing.Union[ModelSpec, None, UNSET]=None, omitted_terms: typing.Union[typing.List[str], UNSET]=[], omitted_features: typing.Union[typing.List[str], UNSET]=[]) -> Counted",
+    "describe_graph_cot": "(graph: typing.Optional[str], num_sentences: int, opts: GraphPromptOptions, *, client: typing.Union[typing.Any, None, UNSET]=None, model: typing.Union[ModelSpec, None, UNSET]=None, pair_terms: typing.Union[typing.List[str], UNSET]=[], png_base64: typing.Union[str, None, UNSET]=None, pair_term: typing.Union[bool, UNSET]=False) -> Counted",
+    "describe_graph_msg": "(graph: typing.Optional[str], opts: GraphPromptOptions, *, has_image: typing.Union[bool, UNSET]=False, pair_term: typing.Union[bool, UNSET]=False) -> str",
+    "difficulty_system_msg": "(expert_description: str) -> str",
+    "difficulty_user_msg": "(features: str, dataset_description: str) -> str",
+    "explain_local": "(global_explanation: str, facts: LocalFactTexts, audience_guidance: str, num_sentences: int, opts: GraphPromptOptions, *, language: typing.Union[str, UNSET]='English', client: typing.Union[typing.Any, None, UNSET]=None, model: typing.Union[ModelSpec, None, UNSET]=None) -> LocalExplanationText",
+    "explain_with_mcp": "(question: str, command: str, args: typing.List[str], *, client: typing.Union[typing.Any, None, UNSET]=None, model: typing.Union[ModelSpec, None, UNSET]=None, max_steps: typing.Union[int, UNSET]=12) -> McpAgentReport",
+    "explain_with_tools": "(question: str, tools: typing.List[ai.tools.Tool], *, client: typing.Union[typing.Any, None, UNSET]=None, model: typing.Union[ModelSpec, None, UNSET]=None, max_steps: typing.Union[int, UNSET]=12) -> McpAgentReport",
+    "final_description_request": "(num_sentences: int, *, pair_terms: typing.Union[typing.List[str], UNSET]=[]) -> str",
+    "graph_content_msg": "(graph: typing.Optional[str], has_image: bool, *, pair_term: typing.Union[bool, UNSET]=False) -> str",
+    "graph_image_msg": "() -> str",
+    "graph_image_part": "(png_base64: typing.Optional[str]) -> typing.Union[baml.media.Image, str]",
+    "graph_system_msg": "(expert_description: str) -> str",
+    "graph_text_and_image_msg": "(graph: str) -> str",
+    "graph_text_msg": "(graph: str) -> str",
+    "input_total": "(usage: ai.events.Usage) -> typing.Optional[int]",
+    "local_system_msg": "(expert_description: str) -> str",
+    "local_user_msg": "(global_explanation: str, prediction: str, question: str, facts: str, audience_guidance: str, dataset_description: str, *, language: typing.Union[str, UNSET]='English') -> str",
+    "long_defaults": "() -> CallDefaults",
+    "mcp_agent_system_msg": "() -> str",
+    "mcp_agent_user_msg": "(question: str) -> str",
+    "mcp_chat_system_msg": "() -> str",
+    "mcp_chat_user_msg": "(question: str, history: typing.List[ChatTurn]) -> str",
+    "mcp_tool_policy": "() -> str",
+    "multiclass_format": "(graph: str, *, items: typing.Union[str, UNSET]='3 to 5', place: typing.Union[str, UNSET]='bin') -> str",
+    "omitted_parts_msg": "(omitted_terms: typing.List[str], omitted_features: typing.List[str], *, failed_terms: typing.Union[typing.List[str], UNSET]=[]) -> str",
+    "pair_graph_image_msg": "() -> str",
+    "pair_graph_text_and_image_msg": "(graph: str) -> str",
+    "pair_graph_text_msg": "(graph: str) -> str",
+    "pair_terms_msg": "(pair_terms: typing.List[str]) -> str",
+    "propose_difficulty": "(features: str, opts: GraphPromptOptions, *, client: typing.Union[typing.Any, None, UNSET]=None, model: typing.Union[ModelSpec, None, UNSET]=None) -> DifficultyProposal",
+    "resolve_settings": "(spec: ModelSpec, defaults: CallDefaults) -> CallDefaults",
+    "retry_transient": "(failure: typing.Any) -> bool",
+    "revise_local": "(facts: str, text: str, corrections: typing.List[str], audience_guidance: str, num_sentences: int, opts: GraphPromptOptions, *, language: typing.Union[str, UNSET]='English', client: typing.Union[typing.Any, None, UNSET]=None, model: typing.Union[ModelSpec, None, UNSET]=None) -> Counted",
+    "revision_user_msg": "(facts: str, text: str, corrections: typing.List[str], audience_guidance: str, num_sentences: int, *, language: typing.Union[str, UNSET]='English') -> str",
+    "run_counted": "(spec: ai.FunctionSpec[str], *, client: typing.Union[typing.Any, None, UNSET]=None) -> Counted",
+    "run_with_tools": "(spec: ai.FunctionSpec[str], tools: typing.List[ai.tools.Tool], *, client: typing.Union[typing.Any, None, UNSET]=None, model: typing.Union[ModelSpec, None, UNSET]=None, max_steps: typing.Union[int, UNSET]=12) -> McpAgentReport",
+    "sample_graph_tokens": "(graph: str, opts: GraphPromptOptions, *, client: typing.Union[typing.Any, None, UNSET]=None, model: typing.Union[ModelSpec, None, UNSET]=None) -> typing.List[TokenSample]",
+    "sample_of": "(call: ai.events.ModelCall) -> typing.Optional[TokenSample]",
+    "samples_of": "(events: typing.List[ai.events.Event]) -> typing.List[TokenSample]",
+    "select_client": "(client: typing.Optional[typing.Any], model: typing.Optional[ModelSpec], defaults: CallDefaults) -> typing.Optional[typing.Any]",
+    "short_defaults": "() -> CallDefaults",
+    "sufficient_reason_question": "(num_sentences: int) -> str",
+    "summarize_ebm": "(feature_importances: str, graph_descriptions: str, num_sentences: typing.Optional[int], opts: GraphPromptOptions, *, client: typing.Union[typing.Any, None, UNSET]=None, model: typing.Union[ModelSpec, None, UNSET]=None, omitted_terms: typing.Union[typing.List[str], UNSET]=[], omitted_features: typing.Union[typing.List[str], UNSET]=[], failed_terms: typing.Union[typing.List[str], UNSET]=[]) -> Counted",
+    "summarize_ebm_msg": "(feature_importances: str, graph_descriptions: str, dataset_description: str, *, omitted_terms: typing.Union[typing.List[str], UNSET]=[], omitted_features: typing.Union[typing.List[str], UNSET]=[], failed_terms: typing.Union[typing.List[str], UNSET]=[]) -> str",
+    "summarize_ebm_system_msg": "(expert_description: str) -> str",
+    "supported_providers": "() -> typing.List[str]",
+    "surprises_request": "() -> str",
+    "timeout_of": "(spec: ModelSpec) -> typing.Optional[baml.time.Duration]",
+    "usage_of": "(result: ai.RunResult[Out], *, _types: dict[str, typing.Any] | None=None) -> TokenUsage"
+  }
+}
