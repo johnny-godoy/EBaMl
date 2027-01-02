@@ -60,8 +60,9 @@ jobs:
   report:
     name: macos arm64 report
     needs: [latest, test]
-    # `failure()` is false for a job that was cancelled because GitHub had no runner.
-    if: failure() && github.event_name != 'pull_request'
+    # `failure()` is false for a job that was cancelled because GitHub had no runner. A run on a branch tests a change,
+    # and opens no issue.
+    if: failure() && github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
