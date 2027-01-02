@@ -7,7 +7,7 @@ and a bug fix adds its guard to the suite where the bug shows (`bug-fixes.md`).
 | --- | --- | --- | --- | --- |
 | Unit | `tests/unit/ebaml/` | Does one module do its job? | Its neighbours, and `baml_sdk` through `fake_sdk` | The mirrored layout (`check_layout`), 100 % coverage, mutation testing |
 | Integration | `tests/integration/` | Do the parts work together, from an EBM to the text that the user reads? | Only the LLM, as a local server (`tests/conftest.py`) | `check_test_suites`: no fake of `baml_sdk` |
-| API | `tests/api/` | Do the public names, signatures, errors, tools and commands keep their promises? | Nothing | `public_api.json`, the tool snapshot and `check_api_breaks` |
+| API | `tests/api/` | Do the public names, signatures, errors, tools and commands keep their promises? | Nothing | `public_api.json`, `baml_functions.json`, the tool snapshot and `check_api_breaks` |
 | Contract | `tests/contract/` | Does ebaml agree with what it does not own: the generated SDK, the provider protocol, the packaging? | Nothing, or the local server | The checks of the SDK against the sources, and the wire format |
 | Site | `tests/site/` | Can every reader use the built docs site: a screen reader, a keyboard, a phone, the dark theme? Does each link lead somewhere? | Nothing; the suite builds the site and serves it locally | axe, html-validate, Lighthouse CI, the AEO score, the checks of the keyboard, the layout and the links |
 | Docs | `README.md`, `docs/`, docstrings | Does each example in the docs run? | The LLM, as in `tests/docs/conftest.py` | Sybil |
@@ -46,7 +46,8 @@ suites without coverage, so that a slow end-to-end test cannot stand in for a mi
 
 ## API tests
 
-- A change of a public name changes `tests/api/public_api.json`. Review the diff, then update the snapshot with
+- A change of a public name changes `tests/api/public_api.json`, and a change of a BAML signature changes
+  `tests/api/baml_functions.json`. Review the diff, then update the snapshot with
   `EBAML_UPDATE_SNAPSHOTS=1 uv run pytest tests/api --no-cov`. A break needs a `**BREAKING:**` fragment
   (`changelog-and-versioning.md`).
 - A new exception needs a row in `BUILTIN_BASE` of `test_exceptions.py`. A new command flag needs a row in
