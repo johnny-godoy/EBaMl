@@ -1,13 +1,13 @@
 [project]
 name = "ebaml"
-version = "0.19.6"
+version = "1.0.0"
 description = "Explain and edit Explainable Boosting Machines in plain words with any LLM."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 keywords = ["baml", "llm", "explainable-ai", "explainable-boosting-machine", "interpretml"]
 classifiers = [
-    "Development Status :: 3 - Alpha",
+    "Development Status :: 5 - Production/Stable",
     "Intended Audience :: Developers",
     "Intended Audience :: Science/Research",
     "Operating System :: MacOS",
