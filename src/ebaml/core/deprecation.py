@@ -14,6 +14,8 @@ from pathlib import Path
 PACKAGE_DIRECTORY: str = f"{Path(__file__).parents[1]}{os.sep}"
 # beartype wraps each function of ebaml in a function that it compiles under a file name with this start
 BEARTYPE_WRAPPER_PREFIX: str = "<@beartype("
+# attrs compiles the __init__ of each class under a file name with this start, and it calls the validators
+ATTRS_METHOD_PREFIX: str = "<attrs generated "
 
 
 def warn_deprecated(name: str, *, replacement: str, removed_in: str) -> None:
@@ -42,5 +44,5 @@ def warn_deprecated(name: str, *, replacement: str, removed_in: str) -> None:
     warnings.warn(
         f"{name} is deprecated and ebaml {removed_in} removes it. Use {replacement} instead.",
         DeprecationWarning,
-        skip_file_prefixes=(PACKAGE_DIRECTORY, BEARTYPE_WRAPPER_PREFIX),
+        skip_file_prefixes=(PACKAGE_DIRECTORY, BEARTYPE_WRAPPER_PREFIX, ATTRS_METHOD_PREFIX),
     )

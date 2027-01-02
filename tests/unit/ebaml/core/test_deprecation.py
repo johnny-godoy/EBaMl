@@ -99,6 +99,26 @@ def test_the_warning_points_at_the_line_of_the_user_and_not_into_the_package(
     assert [warning.filename for warning in caught] == [__file__]
 
 
+def test_the_warning_of_a_deprecated_field_points_at_the_line_that_builds_the_object(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    # attrs compiles __init__ under a file name of its own, and a warning that points there is hidden by default
+    (tmp_path / "fake_options.py").write_text(
+        "import attrs\nfrom ebaml.core.deprecation import warn_deprecated\n\n\n"
+        "@attrs.frozen\nclass Options:\n    mode: str\n\n"
+        "    def __attrs_post_init__(self) -> None:\n"
+        '        warn_deprecated("Options.mode", replacement="new", removed_in="2.0.0")\n',
+        encoding="utf-8",
+    )
+    monkeypatch.syspath_prepend(tmp_path)
+    monkeypatch.setattr(deprecation, "PACKAGE_DIRECTORY", str(tmp_path))
+    options_class = importlib.import_module("fake_options").Options
+    with pytest.warns(DeprecationWarning, match=r"Options\.mode is deprecated") as caught:
+        options_class("text")
+    assert [warning.filename for warning in caught] == [__file__]
+
+
 def test_only_the_files_of_the_package_are_skipped() -> None:
     directory = Path(deprecation.__file__).parents[1]
     assert str(directory / "core" / "deprecation.py").startswith(deprecation.PACKAGE_DIRECTORY)
