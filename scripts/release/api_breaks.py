@@ -1,28 +1,43 @@
-"""Fail when a pull request breaks the public API and no changelog fragment says so.
+"""Fail when a change breaks the public API and the next release does not say so with its version.
 
-The public API of ``ebaml`` is the names that ``ebaml.__all__`` lists. This check loads the package at a base revision
-and at the working tree with griffe, and it lists each change that can break the code of a user: a removed name, a
-removed or renamed parameter, a changed default, a changed type and so on. Before 1.0.0 such a change is allowed, but a
-reader of the changelog must see it, so the check passes only if a fragment in ``changelog.d/`` has an entry that starts
-with ``**BREAKING:**``.
+The public API of ``ebaml`` is the names that ``ebaml.__all__`` lists. This check loads the package at a reference
+revision and at the working tree with griffe, and it lists each change that can break the code of a user: a removed
+name, a removed or renamed parameter, a changed default, a changed type and so on.
 
-Run it from the repo root with a base revision: ``uv run python -m scripts.release.api_breaks --base origin/main``.
+Each merge to ``main`` is released, so the reference is the newest release tag, and a break must raise the MAJOR number
+of the next version (``scripts/release/version.py``). A fragment in ``changelog.d/`` with an entry that starts with
+``**BREAKING:**`` raises it. Semantic Versioning allows a break in each release before 1.0.0. So while no tag of 1.0.0
+or later exists, the reference is the base revision, and a fragment that announces the break is enough.
+
+Run it from the repo root with a base revision: ``uv run python -m scripts.release.api_breaks --base origin/main``. It
+reads the tags of the local repository, so fetch them first.
 """
 
 import sys
-from collections.abc import Iterable, Sequence
+from collections.abc import Sequence
 from pathlib import Path
 
+import attrs
 import cyclopts
 import griffe
 
-from scripts.release.changelog import read_fragments
-from scripts.release.version import BREAKING_MARK
+from scripts.fixed_command import run_fixed
+from scripts.release.changelog import Version, format_version, has_breaking_entry, parse_version, read_fragments
+from scripts.release.version import pending_version
 
 ROOT = Path(__file__).resolve().parents[2]
 PACKAGE = "ebaml"
 SEARCH_PATHS = [ROOT / "src"]
 FRAGMENTS = ROOT / "changelog.d"
+FIRST_STABLE: Version = (1, 0, 0)
+
+
+@attrs.frozen
+class Verdict:
+    """Whether the next release may hold the breaks of the API, and what to tell the author."""
+
+    passes: bool
+    message: str
 
 
 def as_module(loaded: griffe.Object | griffe.Alias) -> griffe.Module:
@@ -99,21 +114,58 @@ def api_breaks(old: griffe.Module, new: griffe.Module) -> list[str]:
     return sorted(set(breaks))
 
 
-def has_breaking_entry(fragments: Iterable[str]) -> bool:
-    """Tell whether a changelog fragment has a breaking entry.
+def newest_stable_release(repository: Path) -> Version | None:
+    """Find the newest release tag from 1.0.0 on.
 
     Parameters
     ----------
-    fragments : Iterable[str]
-        The text of each pending fragment.
+    repository : Path
+        The root of a git repository.
 
     Returns
     -------
-    bool
-        ``True`` if an entry starts with ``**BREAKING:**``.
+    Version | None
+        The version of the tag ``v<version>``, or ``None`` if the repository has no such tag.
 
     """
-    return any(BREAKING_MARK.search(fragment) for fragment in fragments)
+    tags = run_fixed(["git", "tag", "--list", "v*"], cwd=repository, check=True).stdout.split()
+    versions = [version for tag in tags if (version := parse_version(tag.removeprefix("v"))) is not None]
+    return max((version for version in versions if version >= FIRST_STABLE), default=None)
+
+
+def judge(released: Version | None) -> Verdict:
+    """Decide whether the next release may break the API.
+
+    Parameters
+    ----------
+    released : Version | None
+        The newest stable release, or ``None`` before 1.0.0.
+
+    Returns
+    -------
+    Verdict
+        The decision, with the version that holds the breaks or the step that fixes the failure.
+
+    """
+    if released is None:
+        if any(has_breaking_entry(fragment) for fragment in read_fragments(FRAGMENTS).values()):
+            return Verdict(passes=True, message="A fragment announces it.")
+        return Verdict(
+            passes=False,
+            message="Add an entry that starts with **BREAKING:** to a changelog fragment, or restore the API.",
+        )
+    pending = pending_version(ROOT)
+    if pending is not None and pending[0] > released[0]:
+        return Verdict(passes=True, message=f"The next version is {format_version(pending)}.")
+    chosen = "has no fragment" if pending is None else f"is {format_version(pending)}"
+    return Verdict(
+        passes=False,
+        message=(
+            f"The next release {chosen}, and a break needs version {released[0] + 1}.0.0. Restore the API and "
+            "deprecate the name (ebaml.core.deprecation), or ask the maintainer for a MAJOR release: an entry that "
+            "starts with **BREAKING:** in a changelog fragment makes one."
+        ),
+    )
 
 
 app: cyclopts.App = cyclopts.App(
@@ -125,34 +177,31 @@ app: cyclopts.App = cyclopts.App(
 
 @app.default
 def check_api_breaks(*, base: str) -> int:
-    """Compare the public API with a base revision.
+    """Compare the public API with the newest stable release, or with a base revision before 1.0.0.
 
     Parameters
     ----------
     base : str
-        The git revision to compare with, for example ``origin/main``.
+        The git revision to compare with while no release from 1.0.0 on exists, for example ``origin/main``.
 
     Returns
     -------
     int
-        0 if the API has no break or a fragment announces it, 1 otherwise.
+        0 if the API has no break or the next release may hold it, 1 otherwise.
 
     """
-    old = as_module(griffe.load_git(PACKAGE, ref=base, repo=ROOT, search_paths=["src"]))
+    released = newest_stable_release(ROOT)
+    reference = base if released is None else f"v{format_version(released)}"
+    old = as_module(griffe.load_git(PACKAGE, ref=reference, repo=ROOT, search_paths=["src"]))
     new = as_module(griffe.load(PACKAGE, search_paths=SEARCH_PATHS))
     breaks = api_breaks(old, new)
     if not breaks:
         return 0
-    announced = has_breaking_entry(read_fragments(FRAGMENTS).values())
+    verdict = judge(released)
     listing = "\n".join(f"  {line}" for line in breaks)
-    if announced:
-        sys.stdout.write(f"The public API breaks against {base}, and a fragment announces it:\n{listing}\n")
-        return 0
-    sys.stderr.write(
-        f"The public API breaks against {base}:\n{listing}\n"
-        "Add an entry that starts with **BREAKING:** to a changelog fragment, or restore the API.\n",
-    )
-    return 1
+    stream = sys.stdout if verdict.passes else sys.stderr
+    stream.write(f"The public API breaks against {reference}:\n{listing}\n{verdict.message}\n")
+    return int(not verdict.passes)
 
 
 def main(argv: Sequence[str] | None = None) -> int:

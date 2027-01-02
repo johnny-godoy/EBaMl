@@ -126,16 +126,18 @@ jobs:
         run: |
           mkdir -p "$CI_LOGS"
           uv run --frozen prek run --all-files --show-diff-on-failure --color never 2>&1 | tee "$CI_LOGS/prek.log"
-      - name: Fetch the base branch
-        # The checkout holds the merge of the pull request. The API break check compares with the base branch, so it
-        # must exist locally.
+      - name: Fetch the base branch and the newest release tag
+        # The checkout holds the merge of the pull request and no tag. The API break check compares with the newest
+        # release, or with the base branch while no release from 1.0.0 on exists, so both must exist locally.
         if: github.event_name == 'pull_request'
         env:
           BASE_REF: ${{ github.base_ref }}
         run: |
           git fetch --no-tags --depth=1 origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}"
-      - name: Check that a break of the public API has a changelog entry
-        # griffe loads the base revision from git, so the base branch must exist locally (the step above fetched it).
+          tag="$(git ls-remote --tags --refs --sort=-v:refname origin 'refs/tags/v[0-9]*.[0-9]*.[0-9]*' | sed -n '1s|.*refs/tags/||p')"
+          git fetch --no-tags --depth=1 origin "refs/tags/${tag}:refs/tags/${tag}"
+      - name: Check that the next release may hold the breaks of the public API
+        # griffe loads the reference revision from git, and the step above fetched it.
         if: github.event_name == 'pull_request'
         env:
           BASE_REF: ${{ github.base_ref }}

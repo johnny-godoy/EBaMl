@@ -45,7 +45,7 @@ task:
 baml test -i root::Live            # live prompt tests (baml_src/tests/live/); send real requests, need a real key
 uv run python -m scripts.architecture.abstractions --search graph text   # find a shared contract before you add one; --check validates architecture/abstractions.yml
 uv run --only-group dist python -m scripts.release.smoke_install dist/ebaml-X.Y.Z-py3-none-any.whl X.Y.Z --extras mcp   # install a built file in a clean environment; the release workflow runs it
-uv run python -m scripts.release.api_breaks --base origin/main   # a break of ebaml.__all__ needs a **BREAKING:** fragment
+uv run python -m scripts.release.api_breaks --base origin/main   # a break of ebaml.__all__ against the newest release needs a MAJOR version
 uv run python scripts/mutation/run.py --module src/ebaml/<package>/x.py   # mutation tests of one module
 (cd proofs && lake build)          # check the Lean proofs; needs elan, CI runs it when proofs/ changes, see .claude/rules/proofs.md
 uv run --only-group lean python -m scripts.verification.lean_kernels   # after lake build: replay the proofs in independent kernels, compare proofs/statements.lock; needs bubblewrap

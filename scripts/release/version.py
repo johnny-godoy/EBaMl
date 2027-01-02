@@ -14,18 +14,16 @@ The script fails if ``scripts.release.changelog`` finds a problem. Run it from t
 ``uv run python -m scripts.release.version``.
 """
 
-import re
 import sys
 import tomllib
 from collections.abc import Iterable, Mapping
+from pathlib import Path
 
 from scripts.release import changelog
 from scripts.release.changelog import Version
 
 MAJOR_CATEGORIES = frozenset({"Removed"})
 MINOR_CATEGORIES = frozenset({"Added", "Changed", "Deprecated"})
-# a breaking entry starts with **BREAKING:** (the changelog style) or **BREAKING**
-BREAKING_MARK: re.Pattern[str] = re.compile(r"\*\*BREAKING:?\*\*")
 
 
 def bump(newest: Version, fragments: Iterable[str]) -> Version:
@@ -49,7 +47,7 @@ def bump(newest: Version, fragments: Iterable[str]) -> Version:
         return major, minor, patch + 1
     texts = list(fragments)
     categories = {category for text in texts for category in changelog.fragment_categories(text)}
-    if categories & MAJOR_CATEGORIES or any(BREAKING_MARK.search(changelog.COMMENT.sub("", text)) for text in texts):
+    if categories & MAJOR_CATEGORIES or any(changelog.has_breaking_entry(text) for text in texts):
         return major + 1, 0, 0
     if categories & MINOR_CATEGORIES:
         return major, minor + 1, 0
@@ -81,6 +79,30 @@ def next_version(version: Version, newest: Version, fragments: Mapping[str, str]
     return bump(newest, fragments.values())
 
 
+def pending_version(root: Path) -> Version | None:
+    """Choose the version of the next release of a repository whose changelog check passes.
+
+    Parameters
+    ----------
+    root: Path
+        The root of the repository.
+
+    Returns
+    -------
+    Version | None
+        The next version, or ``None`` if no fragment waits for a release, or if the project has no valid version or no
+        release heading.
+
+    """
+    pyproject = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))
+    fragments = changelog.read_fragments(root / pyproject["tool"]["scriv"]["fragment_directory"])
+    version = changelog.parse_version(pyproject["project"]["version"])
+    released = changelog.released_versions((root / "CHANGELOG.md").read_text(encoding="utf-8"))
+    if version is None or not released:
+        return None
+    return next_version(version, released[0], fragments)
+
+
 def main() -> int:
     """Print the next version, or nothing if no fragment waits for a release.
 
@@ -92,15 +114,7 @@ def main() -> int:
     """
     if changelog.main():
         return 1
-    root = changelog.ROOT
-    pyproject = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))
-    fragments = changelog.read_fragments(root / pyproject["tool"]["scriv"]["fragment_directory"])
-    version = changelog.parse_version(pyproject["project"]["version"])
-    released = changelog.released_versions((root / "CHANGELOG.md").read_text(encoding="utf-8"))
-    # the changelog check passed, so the version is valid and the changelog has a release heading
-    if version is None or not released:
-        return 1
-    chosen = next_version(version, released[0], fragments)
+    chosen = pending_version(changelog.ROOT)
     if chosen is not None:
         sys.stdout.write(f"{changelog.format_version(chosen)}\n")
     return 0
