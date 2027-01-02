@@ -26,6 +26,14 @@ capabilities:
     keywords: [json, encode, decode, serialize, parse, msgspec, numpy]
     status: active
 
+  - id: deprecation-warning
+    responsibility: Warn the caller of a deprecated public name and name the release that removes it
+    owner: ebaml.core
+    symbol: ebaml.core.deprecation:warn_deprecated
+    consumers: [ebaml.graphs, ebaml.local, ebaml.edit, ebaml.llm, ebaml.mcp]
+    keywords: [deprecated, deprecation, warning, removal, stability, release]
+    status: active
+
   - id: ebm-graph
     responsibility: Extract the graph of one feature from an EBM and simplify it
     owner: ebaml.graphs
