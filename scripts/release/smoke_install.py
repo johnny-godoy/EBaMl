@@ -62,7 +62,9 @@ graph_text = graph.to_text()
 assert graph_text.strip(), "the text of the graph is empty"
 EBMGraph.from_text(graph_text)
 if "mcp" in extras:
-    server = Path(sys.executable).parent / "ebaml-mcp"
+    # the command is ebaml-mcp on Linux and macOS, and ebaml-mcp.exe on Windows
+    server = shutil.which("ebaml-mcp", path=str(Path(sys.executable).parent))
+    assert server is not None, "the package installed no ebaml-mcp command"
     result = subprocess.run([server, "--help"], check=False, capture_output=True, text=True)
     assert result.returncode == 0, f"ebaml-mcp --help exited with {result.returncode}: {result.stderr[-800:]}"
     assert "ebaml" in result.stdout.lower(), "the ebaml-mcp command printed no help"
@@ -70,13 +72,34 @@ print(f"smoke test passed: ebaml {installed_version}")
 """
 
 
-def clean_environment(home: Path) -> dict[str, str]:
+def environment_python(environment: Path, platform: str = sys.platform) -> Path:
+    """Find the interpreter of a virtual environment.
+
+    Parameters
+    ----------
+    environment : Path
+        The virtual environment.
+    platform : str
+        The value of ``sys.platform`` on the machine that made the environment.
+
+    Returns
+    -------
+    Path
+        ``Scripts/python.exe`` on Windows, and ``bin/python`` on every other system.
+
+    """
+    return environment / "Scripts" / "python.exe" if platform == "win32" else environment / "bin" / "python"
+
+
+def clean_environment(home: Path, platform: str = sys.platform) -> dict[str, str]:
     """Build the environment of the smoke test: no ``baml`` command, no key, and an empty home directory.
 
     Parameters
     ----------
     home : Path
         An empty directory to use as the home directory.
+    platform : str
+        The value of ``sys.platform`` on this machine.
 
     Returns
     -------
@@ -84,7 +107,17 @@ def clean_environment(home: Path) -> dict[str, str]:
         The environment variables for the new interpreter.
 
     """
-    return {"HOME": str(home), "PATH": os.pathsep.join(["/usr/bin", "/bin"]), "PYTHONNOUSERSITE": "1"}
+    if platform == "win32":
+        # Windows starts no Python without SYSTEMROOT, and it reads the home directory from USERPROFILE
+        system_root = os.environ["SYSTEMROOT"]
+        return {
+            "USERPROFILE": str(home),
+            "TEMP": str(home),
+            "SYSTEMROOT": system_root,
+            "PATH": str(Path(system_root) / "System32"),
+            "PYTHONNOUSERSITE": "1",
+        }
+    return {"HOME": str(home), "PATH": "/usr/bin:/bin", "PYTHONNOUSERSITE": "1"}
 
 
 def install_command(
@@ -122,7 +155,7 @@ def install_command(
     elif extras:
         name, separator, version = requirement.partition("==")
         target = f"{name}[{','.join(extras)}]{separator}{version}"
-    python = str(environment / "bin" / "python")
+    python = str(environment_python(environment))
     return [uv, "pip", "install", "--refresh", "--resolution", resolution, "--python", python, target]
 
 
@@ -210,7 +243,7 @@ def smoke_install(
             working_directory=workspace,
         )
         _run(
-            [str(environment / "bin" / "python"), "-I", "-c", SMOKE_PROGRAM, expected_version, *extras],
+            [str(environment_python(environment)), "-I", "-c", SMOKE_PROGRAM, expected_version, *extras],
             environment=clean_environment(home),
             working_directory=home,
         )
