@@ -49,6 +49,8 @@ docs/notebooks/
 docs/proofs/
 # Figures and tables written by scripts/docs/figures.py and scripts/docs/comparison_tables.py
 docs/generated/
+# The version of the package that scripts/docs/build.py writes for the template of the pages
+overrides/version.txt
 # The comparison reports that scripts/docs/build.py compiles
 docs/reports/
 

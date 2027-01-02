@@ -8,12 +8,14 @@ description of a page, so each page has its own.
 import collections
 import itertools
 import posixpath
+import tomllib
 from collections.abc import Mapping
 from urllib.parse import unquote, urlsplit
 
 import attrs
 import pytest
 from playwright.sync_api import Browser
+from scripts.docs.build import PYPROJECT
 
 from tests.site.conftest import NAV_PAGES, Site
 
@@ -151,3 +153,12 @@ def test_each_page_has_a_description(page_facts: Mapping[str, PageFacts], page: 
 def test_no_two_pages_have_the_same_description(page_facts: Mapping[str, PageFacts]) -> None:
     counts = collections.Counter(facts.description for facts in page_facts.values())
     assert [description for description, count in counts.items() if count > 1] == []
+
+
+def test_each_page_names_the_version_that_the_site_describes(site: Site) -> None:
+    version = tomllib.loads(PYPROJECT.read_text(encoding="utf-8"))["project"]["version"]
+    banner = f"This site describes EBaMl {version}."
+    missing = [
+        page for page in site.project_pages() if banner not in " ".join(page.read_text(encoding="utf-8").split())
+    ]
+    assert missing == []
