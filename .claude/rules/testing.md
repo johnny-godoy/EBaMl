@@ -48,7 +48,7 @@ suites without coverage, so that a slow end-to-end test cannot stand in for a mi
 
 - A change of a public name changes `tests/api/public_api.json`, and a change of a BAML signature changes
   `tests/api/baml_functions.json`. Review the diff, then update the snapshot with
-  `EBAML_UPDATE_SNAPSHOTS=1 uv run pytest tests/api --no-cov`. A break needs a `**BREAKING:**` fragment
+  `EBAML_UPDATE_SNAPSHOTS=1 uv run pytest tests/api --no-cov`. A break needs a MAJOR version
   (`changelog-and-versioning.md`).
 - A new exception needs a row in `BUILTIN_BASE` of `test_exceptions.py`. A new command flag needs a row in
   `test_command_lines.py`. A new MCP tool needs a name in `test_mcp_tools.py` and a snapshot in the unit suite.

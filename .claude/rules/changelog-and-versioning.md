@@ -10,13 +10,15 @@ requests never conflict on the version or the changelog.
 - In a PR with a user-visible change, run `uv run scriv create`, uncomment the right category sections of the new file
   in `changelog.d/`, and write the entries there. Commit the fragment with the change. `changelog.d/README.md` has the
   steps.
-- Mark a breaking change with `**BREAKING:**` at the start of its entry, or put it under `Removed`.
+- Mark a breaking change with `**BREAKING:**` at the start of its entry, or put it under `Removed`. It makes the next
+  release a MAJOR one, so get the approval of the user first. Link the migration guide in the fragment
+  (<https://johnny-godoy.github.io/EBaMl/migration/>), and add a section for the MAJOR version to `docs/migration.md`.
 - Do not edit `CHANGELOG.md` or `version` in `pyproject.toml`. After the merge, `.github/workflows/release.yml` chooses
   the version (`scripts/release/version.py`), runs `uv version`, moves the fragments into `CHANGELOG.md` with `scriv collect`,
   and pushes the release commit and the tag `vX.Y.Z`. It then creates the GitHub release of the tag, with the
   `CHANGELOG.md` entry as notes (`scriv print`) and the built files. Do not push tags or create releases by hand.
 - The one exception: the PR that completes a milestone also sets `version` in `pyproject.toml` to the
-  milestone version (for example 0.1.0) and runs `uv lock`. The release workflow then uses that version.
+  milestone version (for example 1.2.0) and runs `uv lock`. The release workflow then uses that version.
 - A PR with no user-visible change (tests, CI, hooks, contributor docs, plans, an internal refactor) gets no fragment.
   If it changes `src/ebaml/`, `baml_src/` or `benchmark/`, add the label `no-changelog` to the PR.
 - Guards: the `check-changelog` hook (`scripts/release/changelog.py`) checks the fragments, the headings and the
@@ -26,16 +28,12 @@ requests never conflict on the version or the changelog.
 ## Semantic versioning
 
 The project follows [Semantic Versioning 2.0.0](https://semver.org/) strictly. The single source of truth is `version`
-in `pyproject.toml`. The user decides each milestone and its version. Every milestone comes before 1.0.0, and 1.0.0
-is the last one: the package has no users yet, so the API stays free to change until every planned feature is on `main`.
+in `pyproject.toml`. The fragments decide each version, except the version of a milestone, which the user decides.
 
-| Version range | Breaking change | New feature | Fix, docs, internal change |
-| --- | --- | --- | --- |
-| Before 1.0.0 | PATCH, marked **BREAKING** | PATCH | PATCH |
-| From 1.0.0 | MAJOR, after a deprecation in a MINOR | MINOR | PATCH |
+| Breaking change | New feature | Fix, docs, internal change |
+| --- | --- | --- |
+| MAJOR, after a deprecation in a MINOR | MINOR | PATCH |
 
-- Before 1.0.0, the PR that completes a milestone takes the MINOR version of that milestone (for example 0.1.0)
-  instead of a PATCH. The milestones then decide the MINOR numbers, and the PRs between milestones do not use them up.
 - The public API is the names of `ebaml.__all__`, the BAML entry points that `baml_sdk` exposes, the MCP tool names and
   argument schemas, and the flags of the installed commands. Submodules, `ebaml.benchmark`, prompt wording, LLM output
   text and log events are not part of it. `docs/stability.md` is the contract for users: change it with this rule.
@@ -44,8 +42,12 @@ is the last one: the package has no users yet, so the API stays free to change u
 - `ebaml.experimental` is outside the public API. It can change in any release, so say so in its docstrings. Put a
   feature there while its API is not settled, and move it out when it is. The layout check accepts layers only, so
   add `experimental` to the layers contract and to `architecture.md` with its first feature.
-- From 1.0.0, deprecate before you remove: keep the old name for at least one MINOR with a `DeprecationWarning`, and add
-  a `Deprecated` entry. Remove it only in the next MAJOR.
+- Deprecate before you remove: keep the old name for at least one MINOR, call
+  `ebaml.core.deprecation.warn_deprecated` in it, and add a `Deprecated` entry that quotes the name. Remove it only in a
+  MAJOR. `tests/unit/ebaml/core/test_deprecation.py` checks the entry and the release of the removal.
+- `scripts/release/api_breaks.py` compares `ebaml.__all__` with the newest release tag, and fails a break whose next
+  version is not a MAJOR one. The snapshots of `tests/api/` and `tool_schemas.json` show a change of a BAML function or
+  an MCP tool, and the author marks a break there by hand.
 - Never invent a version. `scripts/release/version.py` derives it from the table above, and a milestone PR takes it from
   the user.
 
