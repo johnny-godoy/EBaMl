@@ -100,15 +100,22 @@ def api_breaks(old: griffe.Module, new: griffe.Module) -> list[str]:
     Returns
     -------
     list[str]
-        One line for each name that left ``__all__`` and each breaking change of an exported object.
+        One line for each name that left ``__all__`` and each breaking change of an exported object. A move of an
+        object to another module is no break while ``__all__`` exports its name, because the submodules are internal.
 
     """
     old_paths = exported_paths(old)
+    new_paths = exported_paths(new)
     new_names = {str(export) for export in new.exports or []}
     breaks = [f"{old.name}.{name}: removed from __all__" for name in old_paths if name not in new_names]
-    public = tuple(old_paths.values())
+    kept_names = old_paths.keys() & new_paths.keys()
+    kept_paths = {old_paths[name] for name in kept_names}
+    # griffe reports a change of a moved object at its new path
+    public = {*old_paths.values(), *(new_paths[name] for name in kept_names)}
     for change in griffe.find_breaking_changes(old, new):
         path = change.obj.path
+        if change.kind is griffe.BreakageKind.OBJECT_REMOVED and path in kept_paths:
+            continue
         if any(path == prefix or path.startswith(f"{prefix}.") for prefix in public):
             breaks.append(f"{path}: {change.kind.value}")
     return sorted(set(breaks))
