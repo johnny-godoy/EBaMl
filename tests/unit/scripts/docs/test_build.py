@@ -32,6 +32,9 @@ def sources(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[Path, ...]
     monkeypatch.setattr(build, "PAPERS_ROOT", tmp_path / "papers")
     monkeypatch.setattr(build, "PAPER_DIR", tmp_path / "docs" / "proofs")
     monkeypatch.setattr(build, "SITE_DIR", tmp_path / "site")
+    monkeypatch.setattr(build, "PYPROJECT", tmp_path / "pyproject.toml")
+    monkeypatch.setattr(build, "VERSION_FILE", tmp_path / "version.txt")
+    (tmp_path / "pyproject.toml").write_text('[project]\nversion = "1.2.3"\n', encoding="utf-8")
     # the figures fit a real EBM, which test_figures.py covers
     monkeypatch.setattr(build, "write_figures", list)
     monkeypatch.setattr(build, "build_reports", skip_reports)
@@ -271,6 +274,19 @@ def test_build_and_serve_export_the_papers_before_the_site(
     monkeypatch.setattr(build, "export_papers", lambda: events.append(["papers"]))
     build.COMMANDS[command]()
     assert [event[0] if event == ["papers"] else event[2] for event in events[-2:]] == ["papers", "zensical"]
+
+
+@pytest.mark.parametrize("command", ["build", "serve"])
+def test_build_and_serve_write_the_version_of_the_package_for_the_template(
+    command: str,
+    sources: tuple[Path, ...],
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    del sources
+    record_runs(monkeypatch)
+    build.COMMANDS[command]()
+    assert (tmp_path / "version.txt").read_text(encoding="utf-8") == "1.2.3"
 
 
 @pytest.mark.parametrize("command", ["build", "serve"])

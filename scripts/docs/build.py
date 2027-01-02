@@ -7,7 +7,8 @@ The proof papers of ``proofs/papers/<topic>/paper.typ`` are compiled into ``docs
 and the proof pages link to them. The reports of the comparison benchmark go to ``docs/reports/<name>.pdf``, and
 ``scripts/docs/comparison_tables.py`` writes their main numbers as tables into ``docs/generated/``.
 ``scripts/docs/figures.py`` writes the figures of the pages into ``docs/generated/``
-from a fitted EBM.
+from a fitted EBM. ``overrides/main.html`` shows the version of the package at the top of each page, and the script
+writes that version into ``overrides/version.txt``.
 
 The notebook pages embed ``notebooks/<name>.html``. The script exports these files into ``docs/notebooks/`` before
 the build. Zensical copies a non-Markdown file of ``docs/`` to the site unchanged, so the public URL stays
@@ -72,6 +73,8 @@ PAPER_DIR = ROOT / "docs" / "proofs"
 REPORT_DIR = ROOT / "docs" / "reports"
 WARNING_PREFIX = "griffe:"
 CONFIG = ROOT / "zensical.toml"
+PYPROJECT = ROOT / "pyproject.toml"
+VERSION_FILE = ROOT / "overrides" / "version.txt"
 SITE_DIR = ROOT / "site"
 # Zensical writes every attribute in double quotes
 LINK: re.Pattern[str] = re.compile(r'\b(?:href|src)="([^"]*)"')
@@ -137,8 +140,19 @@ def export_papers() -> None:
         typst.compile(paper, output=PAPER_DIR / f"{paper.parent.name}.pdf", root=PAPERS_ROOT)
 
 
+def write_version() -> None:
+    """Write the version of ``pyproject.toml`` into the file that the template of the pages includes.
+
+    The release workflow raises the version in ``pyproject.toml`` only, and its push to ``main`` builds the site again.
+
+    """
+    version: str = tomllib.loads(PYPROJECT.read_text(encoding="utf-8"))["project"]["version"]
+    VERSION_FILE.write_text(version, encoding="utf-8")
+
+
 def write_sources() -> None:
     """Write each file that the pages show and that git does not track."""
+    write_version()
     export_notebooks()
     export_papers()
     build_reports(output=REPORT_DIR)

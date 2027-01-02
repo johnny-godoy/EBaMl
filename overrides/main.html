@@ -2,8 +2,14 @@
   Add the tags that an answer engine reads to the head of each page: a JSON-LD block of schema.org and the Open Graph
   tags. The block names the page with its title, description and canonical address, and links it to the package. The
   home page also describes the package as a SoftwareSourceCode. tests/site/test_aeo.py scores the result.
+
+  Show the version that the site describes at the top of each page. scripts/docs/build.py writes version.txt.
 -#}
 {% extends "base.html" %}
+{% block announce %}
+  This site describes EBaMl {% include "version.txt" %}.
+  Read the <a href="{{ 'changelog/' | url }}">changelog</a> for the other versions.
+{% endblock %}
 {% block extrahead %}
   {{ super() }}
   {% set page_title = page.meta.title if page.meta and page.meta.title
