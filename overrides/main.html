@@ -4,11 +4,12 @@
   home page also describes the package as a SoftwareSourceCode. tests/site/test_aeo.py scores the result.
 
   Show the version that the site describes at the top of each page. scripts/docs/build.py writes version.txt.
+  The text has no link, because the nav links the changelog, and a link here adds a Tab stop to each page.
 -#}
 {% extends "base.html" %}
 {% block announce %}
   This site describes EBaMl {% include "version.txt" %}.
-  Read the <a href="{{ 'changelog/' | url }}">changelog</a> for the other versions.
+  The changelog lists the other versions.
 {% endblock %}
 {% block extrahead %}
   {{ super() }}
